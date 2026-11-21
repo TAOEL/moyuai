@@ -18,6 +18,10 @@ namespace DesignStudio.LicensingProbe
 
         private static int Main(string[] args)
         {
+            if (args.Length == 2 && string.Equals(args[0], "--cloud", StringComparison.Ordinal))
+            {
+                return CloudProbe.Run(args[1]);
+            }
             var root = Path.Combine(Path.GetTempPath(), "ds-licensing-probe-" + Guid.NewGuid().ToString("N"));
             try
             {

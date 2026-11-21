@@ -1,6 +1,6 @@
 # DESIGN STUDIO｜基线文档包
 
-版本：1.7｜基线日期：2026-11-21
+版本：1.8｜基线日期：2026-11-21
 
 本包包含：
 
@@ -64,6 +64,7 @@
 | `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md` | C2 Admin 服务端控制面、迁移、路由、验收核对与 DEFERRED 项 | SERVER SCOPE CONDITIONAL PASS / ADMIN UI DEFERRED |
 | `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` | 单机 VPS + 宝塔的受管文件密钥基线、备份、轮换、加固与验收清单 | ACCEPTED FOR EARLY DEPLOYMENT / KMS-HSM DEFERRED |
 | `m3/M3_C_LOCAL_DEPLOY.md` | Windows 单机本地部署步骤、凭据位置、常用命令与验证结果 | LOCAL DEV DEPLOYED / VERIFIED |
+| `m3/M3_C_C3_A_CLOUD_CLIENT.md` | CDR C# Cloud 客户端、设备/激活/OfflineGrant 链路与本地探针结果 | C3-A PARTIAL PASS / LOCAL CLIENT PROBE |
 | `m3/M3_C_TASK_STATUS.md` | M3-C 分阶段状态、阻塞项与证据索引 | PARTIAL / BLOCKED |
 
 M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外声明兼容或商业可用。
@@ -77,6 +78,8 @@ M3-A 云端契约文件位于 `contracts/`：`cloud.v1.json`（OpenAPI 3.1.0，C
 C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`entitlement-policy.v1.json`，校验命令 `node contracts/validate-admin-policy.mjs`、`node contracts/validate-entitlement-policy.mjs`。C2 已按这两个文件实现 Admin 服务端控制面、BFF HttpOnly Cookie + 双提交 CSRF、产品策略编辑、密钥轮换 request/approve/execute（execute 仅 CLI）与 MFA 密钥环/`admin:mfa-rekey`；Admin API 契约位于 `contracts/admin-api.v1.json`，校验命令 `node contracts/validate-admin-api.mjs`；C3/C4 运行时仍未接线。C2 范围为服务端控制面，Admin UI 为 DEFERRED；生产密钥按 `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线，KMS/HSM DEFERRED。
 
 M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 17/17、e2e 38/38（C1 20 + C2 Admin 15 + Admin 限流 3），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；C2 为服务端范围 CONDITIONAL PASS，Admin UI DEFERRED；key execution 仅 CLI；KMS/HSM DEFERRED，按受管文件基线部署；商业有效期/权益目录未定。
+
+C3-A 已在 CDR 代码库落下 C# Cloud 客户端、DPAPI 会话、设备注册、激活、LicenseToken 刷新与 OfflineGrant，并用本地 `127.0.0.1:3000` 跑通探针（15/15 PASS）；原离线校验探针 21/21 PASS。说明见 `m3/M3_C_C3_A_CLOUD_CLIENT.md`，证据见 `m3/evidence/c3-a-cloud-client-20261121.txt`。**WebView 面板、entitlement + capability 门禁和真实 CDR 宿主验收仍属 C3-B，不得写成 C3 完成。**
 
 ## 状态定义
 

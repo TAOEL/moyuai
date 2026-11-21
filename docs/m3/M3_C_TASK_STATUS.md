@@ -1,10 +1,10 @@
 # DESIGN STUDIO · M3-C 任务状态
 
-> 版本：1.9
+> 版本：2.0
 > 日期：2026-11-21
 > 总状态：**PARTIAL / BLOCKED**
-> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C2-local 本地服务端部署 VERIFIED；C3/C4 NotStarted**
-> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；**Admin UI DEFERRED；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
+> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B/C4 NotStarted**
+> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；C3-A 已完成 C# 客户端登录、设备注册、激活、刷新、OfflineGrant 与 DPAPI 落盘验证（见 `M3_C_C3_A_CLOUD_CLIENT.md`）；**Admin UI DEFERRED；CDR WebView 未接 Cloud、命令门禁未接；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
 
 ## 1. 状态口径
 
@@ -40,6 +40,7 @@
 | C2 | Admin/Audit 实现 | **Server Scope Conditional Pass / Admin UI Deferred** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 17/17；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Admin API 契约、Step-up、审计、产品策略、MFA 密钥环/rekey、轮换 request/approve/execute、限流探针已接通；密钥部署按 `M3_C_DEPLOY_SECRETS_BASELINE.md` | Admin UI、KMS/HSM/多实例 |
 | C2-local | Windows 单机本地部署 | **Local Dev Deployed / Verified** | 独立库 `designstudio_local`；7 迁移；`dev:local-setup`；`dev:totp`；Admin 登录、BFF Cookie、`/admin/me` 8 权限、产品策略读取均实测；见 `M3_C_LOCAL_DEPLOY.md` | 不是生产部署；CDR 客户端接线属 C3；无 HTTPS/服务化/备份 |
 | C3-13 | 内容安全与限流默认值 | **Done（限流部分）** | 跨进程限流已落；邮件 Provider 未接 | 邮件/内容安全 Provider 未接 |
+| C3-A | CDR Cloud 客户端与本地授权链路 | **Partial Pass / Local Client Probe** | `M3_C_C3_A_CLOUD_CLIENT.md`；C# API 客户端、DPAPI 会话、设备注册、激活、Token 刷新、OfflineGrant、状态同步；本地探针 15 项 PASS；原离线库 21 项 PASS | WebView UI、命令门禁、真实 CDR 宿主、撤销 UI 未做 |
 | C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
 | C4-14 | Adobe 坐标/单位/结果语义 | **Pending** | Bridge 已有命令但无跨宿主语义 | 用户确认与宿主探测 |
 | C4 | Adobe 受控写入与真实宿主证据 | **NotStarted / Blocked by C1/C4-14** | 当前只读 snapshot；M2 静态 PASS | 依赖 C1、C4-14 |
@@ -82,7 +83,8 @@
 - [x] 全局 AuditEvent 业务接入。
 - [ ] 生产 RSA 密钥托管。
 - [ ] 生产多实例并发/限流压测。
-- [ ] CDR 面板真实联网同步（C3）。
+- [x] C3-A C# Cloud 客户端与本地授权链路探针（登录/设备/激活/刷新/OfflineGrant）。
+- [ ] CDR 面板真实联网同步（C3-B）。
 
 ## 5. C1 第二批实现项（C1-3 / C1-4 / C1-6 / C1-8）
 
@@ -175,8 +177,8 @@
 2. **C1-9/C1-10 已决定**：Admin 模型与 Host Entitlement 策略已落盘并通过 validator。
 3. **C2 服务端范围 CONDITIONAL PASS**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin UI 为 `DEFERRED`，不进 C2 验收；生产密钥按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线执行，KMS/HSM `DEFERRED`。
 4. **M3-C 整体仍不通过**：C3/C4 未完成，R-02/R-03 仍 OPEN；R-01 降级为受管文件基线下的已接受风险，不等于生产级托管完成。
-5. 下一步顺序：执行密钥部署基线验收 → C3 CDR 云同步与生产基础设施 → C4 Adobe 受控写入；Admin UI 另立任务。
-6. CDR 面板到 Cloud 的真实请求/同步属于 C3，不在本轮伪装为已完成。
+5. 下一步顺序：C3-B 将 Cloud 客户端接入 Bridge/UI 并执行 entitlement + capability 双重门禁 → 真实 CDR 在线/离线/撤销验收 → C4 Adobe 受控写入；Admin UI 另立任务。
+6. CDR 面板到 Cloud 的真实请求/同步属于 C3；C3-A 的 C# 客户端与本地 API 已跑通，但 WebView/面板接线、命令门禁与真实宿主验收仍未完成，不能写成 C3 完成。
 7. CEP OfflineGrant 已决定不做；若变更范围需另立任务。
 8. KMS/HSM/文件保险库与生产多实例压测未完成；当前不阻塞单机早期部署。
 
@@ -207,6 +209,8 @@
 | C1-9 机器可读策略 | `contracts/admin-policy.v1.json` |
 | C2 Admin 实现与验证 | `docs/m3/M3_C_C2_ADMIN_IMPLEMENTATION.md` |
 | C2 Admin 验证证据 | `docs/m3/evidence/c2-admin-verification-20261120.txt` |
+| C3-A Cloud 客户端说明 | `docs/m3/M3_C_C3_A_CLOUD_CLIENT.md` |
+| C3-A 本地链路证据 | `docs/m3/evidence/c3-a-cloud-client-20261121.txt` |
 | C1-10 Host Entitlement | `docs/m3/M3_C_C1_10_HOST_ENTITLEMENT.md` |
 | C1-10 机器可读策略 | `contracts/entitlement-policy.v1.json` |
 | 策略校验日志 | `docs/m3/evidence/c1-9-c1-10-policy-validation-20261120.txt` |
