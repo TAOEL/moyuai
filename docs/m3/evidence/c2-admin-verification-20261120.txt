@@ -116,7 +116,7 @@ SQL after run: 4 rows, all prefix `v2.legacy`.
 Conclusion: rekey is idempotent and converts legacy ciphertext; no secret printed.
 
 KNOWN GAPS / NOT PROVEN IN THIS ROUND
-- Key rotation execution is implemented only through the deployment-side CLI (`admin-key-rotate`); no HTTP execute endpoint. Production private-key custody/delivery remains OPEN.
-- No Admin web UI (login page, MFA enrollment, audit export UI).
-- MFA key ring, startup fail-fast and `admin:mfa-rekey` are implemented and proven in the test DB; production managed-key custody (KMS/HSM/secret manager), access audit, recovery and destruction remain OPEN.
-- `M3_C_TASK_STATUS` and execution docs must not be read as C2 complete until open gaps are reflected.
+- Key rotation execution is implemented only through the deployment-side CLI (`admin-key-rotate`); no HTTP execute endpoint. Private keys use the managed-file baseline in `docs/m3/M3_C_DEPLOY_SECRETS_BASELINE.md`; KMS/HSM are DEFERRED.
+- Admin UI (login page, MFA enrollment, audit export UI) is DEFERRED and out of C2 scope.
+- MFA key ring, startup fail-fast and `admin:mfa-rekey` are implemented and proven in the test DB; production managed-file permissions, backup/restore and panel hardening are pending deployment-side execution and are not proven here.
+- C2 server scope may be read as CONDITIONAL PASS only; Admin UI and KMS/HSM must not be read as completed.

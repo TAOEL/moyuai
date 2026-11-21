@@ -225,7 +225,7 @@ E2E 结果：
 
 原始证据：`docs/m3/evidence/c1-key-rotation-20261120.txt`。
 
-未完成：生产新私钥写入 env/KMS 的部署流程。已加固：生产启动时若环境配置的 active kid 与数据库持久 active kid 不一致，`KeyIdRegistryService` 直接抛 `INTERNAL_ERROR` 拒绝启动，不会静默回退到旧 key；E2E 已覆盖该拒绝。部署仍必须把与持久 active kid 对应的私钥写入部署环境。
+未完成：生产新私钥自动写入 KMS 的流程；当前按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 由部署侧更新受管文件并重启。已加固：生产启动时若环境配置的 active kid 与数据库持久 active kid 不一致，`KeyIdRegistryService` 直接抛 `INTERNAL_ERROR` 拒绝启动，不会静默回退到旧 key；E2E 已覆盖该拒绝。部署仍必须把与持久 active kid 对应的私钥写入部署环境。
 
 ## 8. 跨实例限流证据
 
@@ -298,7 +298,7 @@ PASS
 
 | 项 | 状态 | 影响 |
 |---|---|---|
-| 生产私钥托管 | 未完成 | 当前 `NODE_ENV=production` 无私钥直接失败；实际 KMS/HSM/保险库未接 |
+| 生产私钥托管 | 受管文件基线（早期部署）；KMS/HSM DEFERRED | 当前 `NODE_ENV=production` 无私钥直接失败；按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 使用 Web 根目录外 600 文件与离线备份 |
 | 生产密钥轮换流程 | 部分 | 运行时轮换已实现且审计；生产启动不一致会拒绝启动，但新私钥自动写入部署环境/KMS 未完成 |
 | CDR 面板云同步 | 未完成（C3） | 离线库已验证，但真实 UI 尚未调用 `/licenses/offline-grant` |
 | 真实 CDR 宿主离线 UI | 未完成 | 未在真实宿主验证状态提示/降级 |

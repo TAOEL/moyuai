@@ -1,10 +1,10 @@
 # DESIGN STUDIO · M3-C 任务状态
 
-> 版本：1.7
+> 版本：1.8
 > 日期：2026-11-21
 > 总状态：**PARTIAL / BLOCKED**
-> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 IMPLEMENTED PARTIAL / NOT ACCEPTED；C3/C4 NotStarted**
-> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、密钥轮换 request/approve/execute 仅 CLI）；**Admin UI、生产 MFA/私钥托管未完成**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
+> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C3/C4 NotStarted**
+> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；**Admin UI DEFERRED；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
 
 ## 1. 状态口径
 
@@ -26,18 +26,18 @@
 | C1-11 | 并发：刷新/解绑/重激活/第 3 解绑 vs 第 4 激活 | **Done** | 5 类并发 E2E；最终 active≤3、无会话复活 | 生产多实例未压测 |
 | C1-11 | 解绑 AuditEvent | **Done（C1-3 已扩展到全局）** | 同事务 1 条，重复解绑不新增；全局审计事件 11 条/10 类探针 | 审计导出/保留期/Admin 查询未定义 |
 | C1-3 | 全局 AuditEvent | **Done（基础设施）** | 跨 Auth/Session/Device/License/Entitlement/Refresh 重放/Admin 预留；同事务回滚探针；metadata 清洗 | 保留期、导出、Admin 权限未定义 |
-| C1-4 | Online/Offline KeyProvider | **Done（env 持久化）** | 独立密钥/kid/信任集；生产无密钥安全失败；轮换+审计；重启旧 Token 验签；启动时配置与持久 active 不一致拒绝启动 | 未接 KMS/HSM/文件保险库；无 Admin 轮换入口 |
+| C1-4 | Online/Offline KeyProvider | **Done（env 持久化）** | 独立密钥/kid/信任集；生产无密钥安全失败；轮换+审计；重启旧 Token 验签；启动时配置与持久 active 不一致拒绝启动 | KMS/HSM/文件保险库 DEFERRED；按受管文件基线；无 Admin 轮换入口 |
 | C1-6 | 跨进程共享限流 | **Done（PostgreSQL）** | 双实例 5×401→429，第二实例立即 429，同一 bucket | 生产连接池/超时/清理与 Redis/网关未评估 |
 | C1-8 | 24h LicenseToken / 7d OfflineGrant 决策 | **APPROVED** | `M3_C_OFFLINE_TOKEN_TTL_DECISION.md` 十项决策 | 真实旧客户端未知字段 oracle 仍 UNKNOWN |
 | C1-8 | 在线 refresh 严格 exp / 旧 Token revoked/epoch | **Done** | `ignoreExpiration` 移除；过期 401 `TOKEN_EXPIRED`；恢复 201 | 无专项长时运行监测 |
 | C1-8 | OfflineGrant 契约与独立 Validator | **Done** | 20 ops / 19 paths / 34 schemas / 19 fixtures；两个 validator PASS | M3-A 契约文档未同步（C3） |
-| C1-8 | OfflineGrant 服务端签发 | **Done** | 独立 201 端点；设备绑定；产品宽限 3600；allowlist 过滤；credential replay 409；审计 | 生产密钥托管未完成 |
+| C1-8 | OfflineGrant 服务端签发 | **Done** | 独立 201 端点；设备绑定；产品宽限 3600；allowlist 过滤；credential replay 409；审计 | KMS/HSM DEFERRED；按受管文件基线 |
 | C1-8 | CDR 离线验证与 DPAPI | **Done（离线库）** | C# 探针 21 项；Node→C# 互操作 PASS | 面板真实联网同步属 C3；未做真实宿主 UI 验证 |
-| C1-9 | Admin 认证与权限模型 | **Decided / Approved for C2** | `M3_C_C1_9_ADMIN_AUTH_MODEL.md`；`contracts/admin-policy.v1.json`；validator PASS | Admin 代码、MFA、Guard、Admin 前端、迁移属 C2 |
+| C1-9 | Admin 认证与权限模型 | **Decided / Approved for C2** | `M3_C_C1_9_ADMIN_AUTH_MODEL.md`；`contracts/admin-policy.v1.json`；validator PASS | Admin 代码、MFA、Guard、迁移属 C2；Admin 前端 DEFERRED，不纳入 C2 |
 | C1-10 | Host Entitlement 判定 | **Decided / Approved for C2-C4** | `M3_C_C1_10_HOST_ENTITLEMENT.md`；`contracts/entitlement-policy.v1.json`；validator PASS | C2 产品策略编辑、C3/C4 运行时双重校验未做 |
-| C1 | 契约/Prisma/客户端包/宿主接线 | **Partial** | C1-3/4/6/8 实现与证据冻结；C1-9/C1-10 决策完成；C1-8 契约与服务端完成 | Admin 实现与 CDR/Adobe 运行时接线未完成 |
+| C1 | 契约/Prisma/客户端包/宿主接线 | **Partial** | C1-3/4/6/8 实现与证据冻结；C1-9/C1-10 决策完成；C1-8 契约与服务端完成；Admin 服务端控制面 C2 CONDITIONAL PASS | Admin UI DEFERRED；CDR/Adobe 运行时接线未完成 |
 | C2-12 | Admin 权限目录 | **Done（policy v1 已代码化）** | 4 角色、14 权限、8 敏感操作、密钥双人控制；`admin-policy.ts` 与合同一致性测试 PASS；E2E 覆盖 4 角色×18 操作 403 矩阵 | 无 |
-| C2 | Admin/Audit 实现 | **Implemented Partial / Not Accepted** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 17/17；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Admin API 契约、Step-up、审计、产品策略、轮换 request/approve/execute、MFA 密钥环/rekey、限流探针已接通 | Admin UI、生产 MFA/私钥托管 |
+| C2 | Admin/Audit 实现 | **Server Scope Conditional Pass / Admin UI Deferred** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 17/17；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Admin API 契约、Step-up、审计、产品策略、MFA 密钥环/rekey、轮换 request/approve/execute、限流探针已接通；密钥部署按 `M3_C_DEPLOY_SECRETS_BASELINE.md` | Admin UI、KMS/HSM/多实例 |
 | C3-13 | 内容安全与限流默认值 | **Done（限流部分）** | 跨进程限流已落；邮件 Provider 未接 | 邮件/内容安全 Provider 未接 |
 | C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
 | C4-14 | Adobe 坐标/单位/结果语义 | **Pending** | Bridge 已有命令但无跨宿主语义 | 用户确认与宿主探测 |
@@ -108,7 +108,8 @@
 - [x] 启动时配置 active kid 与持久 active kid 不一致，生产拒绝启动，不静默回退。
 - [x] Offline 公钥未进分发列表时拒绝签发。
 - [x] 重启后旧 Token/旧 Grant 验签。
-- [ ] KMS/HSM/文件保险库。
+- [x] 受管文件基线（早期单机部署，见 `M3_C_DEPLOY_SECRETS_BASELINE.md`）。
+- [ ] KMS/HSM/文件保险库（DEFERRED，非当前阶段阻塞）。
 - [ ] Admin/HTTP 轮换入口。
 
 ### 5.3 C1-6 RateLimit
@@ -150,7 +151,7 @@
 - [x] `contracts/admin-policy.v1.json` + `validate-admin-policy.mjs` PASS。
 - [x] Admin 代码、MFA、Guard、数据库模型（C2 服务端）。
 - [x] 审计查询/导出；保留期仍 OPEN。
-- [ ] Admin UI（C2 OPEN）；BFF Cookie/CSRF 与 Admin API 契约已实现。
+- [ ] Admin UI（OUT OF SCOPE for C2 / DEFERRED）；BFF Cookie/CSRF 与 Admin API 契约已实现。
 - [ ] Key rotation 生产私钥托管/交付（CLI execution 已实现）。
 
 ### 5.6 C1-10 Host Entitlement
@@ -171,12 +172,12 @@
 
 1. **C1 第二批已冻结**：C1-3/C1-4/C1-6/C1-8 为“有条件通过”，排除项见 `M3_C_C1_SECOND_BATCH_ACCEPTANCE.md`。
 2. **C1-9/C1-10 已决定**：Admin 模型与 Host Entitlement 策略已落盘并通过 validator。
-3. **C2 已实现服务端控制面但未验收**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin UI、生产 MFA/私钥托管仍 OPEN。
-4. **M3-C 整体仍不通过**：C2 未验收，C3/C4 未完成，R-01/R-02/R-03 仍 OPEN。
-5. 下一步顺序：关闭 C2 OPEN 项 → C3 CDR 云同步与生产基础设施 → C4 Adobe 受控写入。
+3. **C2 服务端范围 CONDITIONAL PASS**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin UI 为 `DEFERRED`，不进 C2 验收；生产密钥按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线执行，KMS/HSM `DEFERRED`。
+4. **M3-C 整体仍不通过**：C3/C4 未完成，R-02/R-03 仍 OPEN；R-01 降级为受管文件基线下的已接受风险，不等于生产级托管完成。
+5. 下一步顺序：执行密钥部署基线验收 → C3 CDR 云同步与生产基础设施 → C4 Adobe 受控写入；Admin UI 另立任务。
 6. CDR 面板到 Cloud 的真实请求/同步属于 C3，不在本轮伪装为已完成。
 7. CEP OfflineGrant 已决定不做；若变更范围需另立任务。
-8. 生产密钥托管（KMS/HSM/文件保险库）与生产多实例压测未完成。
+8. KMS/HSM/文件保险库与生产多实例压测未完成；当前不阻塞单机早期部署。
 
 ## 7. 证据索引
 
@@ -217,8 +218,8 @@
 ## 8. 不得提前勾选
 
 - [ ] C1 完成（C1-10 运行时接线未完成；C1-9 Admin 服务端已部分实现）。
-- [ ] C2 完成（服务端控制面、BFF/CSRF 与 OpenAPI 已实现，key execution 仅 CLI、Admin UI 等 OPEN）。
-- [x] C2 Admin 服务端控制面已实现（未验收）。
+- [ ] C2 完成（服务端范围为 CONDITIONAL PASS；Admin UI、KMS/HSM 为 DEFERRED）。
+- [x] C2 Admin 服务端控制面通过（SERVER SCOPE CONDITIONAL PASS）。
 - [ ] C3 完成。
 - [ ] C4 完成。
 - [ ] Admin 实现完成。

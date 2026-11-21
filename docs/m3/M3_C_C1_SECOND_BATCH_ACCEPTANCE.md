@@ -78,3 +78,9 @@ Get-FileHash artifacts/releases/DesignStudio-0.1.0-portable.zip -Algorithm SHA25
 **C1 第二批：CONDITIONAL PASS / FROZEN。**
 
 **M3-C 总体：PARTIAL / BLOCKED。** 解除阻塞的条件不是修改本记录，而是按顺序完成 C1-9 Admin 实现、C1-10 运行时接线、C2 Admin、C3 CDR 云同步与生产基础设施，并分别验收 R-01/R-02/R-03。
+
+## 7. 2026-11-21 附注（不修改冻结判定）
+
+用户确认当前为单机 VPS + 宝塔的早期部署，D39 将生产密钥托管改为**受管文件基线**：密钥在 Web 根目录之外、目录 700/文件 600、离线备份、轮换与恢复演练，KMS/HSM DEFERRED。
+
+这不关闭 R-01：R-01 仍代表“生产级密钥托管未验收”，但早期单机部署可在 `M3_C_DEPLOY_SECRETS_BASELINE.md` 的基线内运行。R-02/R-03 保持 OPEN，冻结判定不变。

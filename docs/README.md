@@ -1,6 +1,6 @@
 # DESIGN STUDIO｜基线文档包
 
-版本：1.5｜基线日期：2026-11-20
+版本：1.6｜基线日期：2026-11-21
 
 本包包含：
 
@@ -59,9 +59,10 @@
 | `m3/M3_B_MIGRATION.md` | M3-B 首版数据库迁移、启动、生产清单与回滚 | APPLIED |
 | `m3/M3_C_C1_SECOND_BATCH_ACCEPTANCE.md` | C1-3/C1-4/C1-6/C1-8 验收冻结、排除项与独立风险 | FROZEN / CONDITIONAL PASS |
 | `m3/M3_C_EXECUTION.md` | C1 第二批实现文件、契约、迁移、测试、探针、轮换与限流证据 | IMPLEMENTED / FROZEN |
-| `m3/M3_C_C1_9_ADMIN_AUTH_MODEL.md` | Admin 角色、权限、敏感操作审计、密钥轮换双人控制 | DECIDED / ADMIN IMPLEMENTATION IN C2 |
+| `m3/M3_C_C1_9_ADMIN_AUTH_MODEL.md` | Admin 角色、权限、敏感操作审计、密钥轮换双人控制 | DECIDED / SERVER IMPLEMENTED IN C2 / ADMIN UI DEFERRED |
 | `m3/M3_C_C1_10_HOST_ENTITLEMENT.md` | 产品权益、宿主能力、离线允许项、高风险在线项映射 | DECIDED / RUNTIME IN C2–C4 |
-| `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md` | C2 Admin 服务端控制面、迁移、路由、验收核对与 OPEN 项 | IMPLEMENTED PARTIAL / NOT ACCEPTED |
+| `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md` | C2 Admin 服务端控制面、迁移、路由、验收核对与 DEFERRED 项 | SERVER SCOPE CONDITIONAL PASS / ADMIN UI DEFERRED |
+| `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` | 单机 VPS + 宝塔的受管文件密钥基线、备份、轮换、加固与验收清单 | ACCEPTED FOR EARLY DEPLOYMENT / KMS-HSM DEFERRED |
 | `m3/M3_C_TASK_STATUS.md` | M3-C 分阶段状态、阻塞项与证据索引 | PARTIAL / BLOCKED |
 
 M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外声明兼容或商业可用。
@@ -72,9 +73,9 @@ M2-D 真实宿主事实：PS 2026 `27.9.1.1` 与 AI 2026 `30.0.0` 均能加载 `
 
 M3-A 云端契约文件位于 `contracts/`：`cloud.v1.json`（OpenAPI 3.1.0，C1-8 后 20 operations / 19 paths / 34 schemas / 28 error codes）、`license-token.v1.json`（LicenseToken v1 decoded schema）、`offline-grant.v1.json`（OfflineGrant v1）、`cloud.v1.ts`（TypeScript 类型）、`fixtures/cloud/`（19 个样例）、`cloud.fixtures.json`（fixture 清单）、`validate-cloud.mjs`（契约校验）、`validate-offline-grant.mjs`（离线 Grant 校验）。校验命令：`node contracts/validate-cloud.mjs`、`node contracts/validate-offline-grant.mjs`、`node --experimental-strip-types --check contracts/cloud.v1.ts`。M3-A 已按 7 项正式决策更新；C1-8 的离线协议以 `M3_C_OFFLINE_TOKEN_TTL_DECISION.md` 为准。
 
-C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`entitlement-policy.v1.json`，校验命令 `node contracts/validate-admin-policy.mjs`、`node contracts/validate-entitlement-policy.mjs`。C2 已按这两个文件实现 Admin 服务端控制面、BFF HttpOnly Cookie + 双提交 CSRF、产品策略编辑、密钥轮换 request/approve/execute（execute 仅 CLI）与 MFA 密钥环/`admin:mfa-rekey`；Admin API 契约位于 `contracts/admin-api.v1.json`，校验命令 `node contracts/validate-admin-api.mjs`；C3/C4 运行时仍未接线。Admin UI、生产私钥/MFA 托管载体仍 OPEN，见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。
+C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`entitlement-policy.v1.json`，校验命令 `node contracts/validate-admin-policy.mjs`、`node contracts/validate-entitlement-policy.mjs`。C2 已按这两个文件实现 Admin 服务端控制面、BFF HttpOnly Cookie + 双提交 CSRF、产品策略编辑、密钥轮换 request/approve/execute（execute 仅 CLI）与 MFA 密钥环/`admin:mfa-rekey`；Admin API 契约位于 `contracts/admin-api.v1.json`，校验命令 `node contracts/validate-admin-api.mjs`；C3/C4 运行时仍未接线。C2 范围为服务端控制面，Admin UI 为 DEFERRED；生产密钥按 `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线，KMS/HSM DEFERRED。
 
-M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 17/17、e2e 38/38（C1 20 + C2 Admin 15 + Admin 限流 3），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；Admin 服务端已实现但未验收；key execution 仅 CLI、Admin UI、生产 MFA 密钥托管载体未定；商业有效期/权益目录未定。
+M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 17/17、e2e 38/38（C1 20 + C2 Admin 15 + Admin 限流 3），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；C2 为服务端范围 CONDITIONAL PASS，Admin UI DEFERRED；key execution 仅 CLI；KMS/HSM DEFERRED，按受管文件基线部署；商业有效期/权益目录未定。
 
 ## 状态定义
 

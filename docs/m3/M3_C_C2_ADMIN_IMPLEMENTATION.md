@@ -1,20 +1,21 @@
 # M3-C C2 Admin 实现与验证
 
-> 版本：1.2
+> 版本：1.3
 > 日期：2026-11-21
-> 状态：**IMPLEMENTED PARTIAL / NOT ACCEPTED**
+> 状态：**SERVER SCOPE CONDITIONAL PASS / ADMIN UI DEFERRED**
 > 依据：`M3_C_C1_9_ADMIN_AUTH_MODEL.md`、`M3_C_C1_10_HOST_ENTITLEMENT.md`
 > 证据：`docs/m3/evidence/c2-admin-verification-20261120.txt`
+> 密钥部署基线：`docs/m3/M3_C_DEPLOY_SECRETS_BASELINE.md`
 
 ## 1. 结论先行
 
-C2 的 Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换执行、BFF Cookie + CSRF、角色×操作 403 矩阵、限流探针、Admin API 契约与 MFA 密钥环/轮换机制已经接通并通过构建与测试。**但 C2 不能判定为完成**，原因有三：
+C2 的 Admin 服务端控制面已经接通：Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换 request/approve/execute（CLI）、BFF Cookie + CSRF、角色×操作 403 矩阵、限流探针、Admin API 契约、MFA 密钥环与 `admin:mfa-rekey`，构建、单测、e2e 与契约校验均通过。
 
-1. 密钥轮换 execute 仅 CLI，生产私有密钥托管与交付流程仍 OPEN。
-2. 没有 Admin 前端（登录页、MFA 绑定页、审计导出 UI）。
-3. MFA 密钥环与 `admin:mfa-rekey` 已实现，但生产密钥托管载体（KMS/HSM/secret manager）、恢复与销毁流程仍 OPEN。
+2026-11-21 经用户确认，C2 范围收敛为**服务端控制面**，并按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 的受管文件基线部署：
 
-因此当前状态是“服务端控制面已可用，验收未闭合”。
+1. **Admin UI 不纳入 C2**，状态为 `DEFERRED`，后续单独立项。
+2. **生产密钥托管采用受管文件基线**（Web 根目录之外、目录 700、文件 600、离线备份）；KMS/HSM `DEFERRED`，不得写成已实现。
+3. C2 服务端范围可标 `CONDITIONAL PASS`；这不等同于生产级验收，也不代表 Admin UI 或 KMS/HSM 已完成。
 
 ## 2. 本轮落地内容
 
@@ -202,7 +203,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 3. 再次运行应得到 `rotated=0`，证明幂等。
 4. 确认无 `v1`/旧 key id 密文后再从环境移除旧 key。
 
-边界：该机制解决应用层密钥轮换与恢复路径，**不等于生产托管**；密钥仍由环境变量提供，KMS/HSM/secret manager 接入、访问审计、销毁与灾难恢复未实现。
+边界：该机制解决应用层密钥轮换与恢复路径；当前生产部署按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 的受管文件基线执行，**KMS/HSM 仍 DEFERRED**，不等于生产级密钥托管已完成。
 
 ## 3. 修改文件
 
@@ -226,6 +227,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - `contracts/fixtures/admin/login.response.json`
 - `contracts/fixtures/admin/me.response.json`
 - `contracts/fixtures/admin/error.response.json`
+- `docs/m3/M3_C_DEPLOY_SECRETS_BASELINE.md`（新建：受管文件密钥基线）
 
 修改：
 
@@ -252,6 +254,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - Admin bootstrap token CLI：exit 0。
 - Key rotation execute：E2E 已验证 `approved → executed`、`executedAt` 写入、`stage=executed` 审计、active kid 切换。
 - `npm run admin:mfa-rekey`：测试库植入 1 条 `v1` 密文后运行，输出 `rotated=1, skipped=3, total=4`；第二次输出 `rotated=0, skipped=4`；4 条密文均转为 `v2.legacy`。
+- 部署侧验收（目录/权限/备份/面板加固）尚未在目标 VPS 执行，按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 清单待办。
 
 ## 5. C1-9 验收清单核对
 
@@ -288,20 +291,20 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 | 项 | 状态 | 说明 |
 |---|---|---|
 | Admin BFF Cookie / CSRF | DONE | HttpOnly `ds_admin_at` / `ds_admin_rt`，`Session.csrfHash`，写请求双提交校验；Bearer 保留给 CLI |
-| Key rotation execution | DONE（CLI） | request / approve / execute 已接通；生产私有密钥托管与交付自动化仍 OPEN |
+| Key rotation execution | DONE（CLI） | request / approve / execute 已接通；生产私钥按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线，KMS/HSM DEFERRED |
 | Offline rotation 分发校验 | DONE | request 与 execute 均校验 `OFFLINE_GRANT_DISTRIBUTED_KEY_IDS` |
 | 审计失败回滚探针 | DONE | E2E 注入 AuditService 失败，业务事务回滚 |
 | Admin 限流探针 | DONE | 登录、MFA、Step-up 均有 6 次探针；登录与 Step-up 已跨两个应用实例共享 DB bucket |
 | Admin OpenAPI / fixtures | DONE | `contracts/admin-api.v1.json`：24 paths、26 operations、22 protected；validator 与控制器元数据比对 PASS |
-| MFA 密钥环 / 轮换 | DONE（应用层） | 多 key、active id、`v1` 兼容、启动 fail-fast、`admin:mfa-rekey` 事务重加密与幂等；托管载体仍 OPEN |
-| 生产 MFA 密钥托管 | OPEN | 密钥仍来自环境变量；KMS/HSM/secret manager、访问审计、恢复与销毁未定义 |
-| Admin 前端 | OPEN | 无登录页、MFA 绑定页、审计导出 UI |
+| MFA 密钥环 / 轮换 | DONE（应用层） | 多 key、active id、`v1` 兼容、启动 fail-fast、`admin:mfa-rekey` 事务重加密与幂等 |
+| 生产 MFA / 私钥托管 | DEFERRED（接受受管文件基线） | 单机 VPS + 宝塔按 600/700 权限、Web 根目录之外、离线备份执行；KMS/HSM/访问审计/双人 custody 未做，不得写成生产级托管完成 |
+| Admin 前端 | OUT OF SCOPE（C2） / DEFERRED | 无登录页、MFA 绑定页、审计导出 UI；后续独立任务 |
 | Entitlement 运行时消费 | PARTIAL | 产品策略可写，运行时仍未统一消费该策略 |
-| C1 R-01/R-02/R-03 | OPEN | 生产密钥托管、CDR 全链路、生产压测仍未完成 |
+| C1 R-02/R-03 | OPEN | CDR 全链路、生产多实例压测仍未完成 |
 
 ## 7. 下一步建议
 
-1. 决定生产 MFA 密钥托管载体：KMS/HSM/secret manager 的注入方式、访问审计、轮换授权、恢复与销毁；应用层 key ring 与 rekey 命令已就绪。
-2. 决定 Admin Web 是否纳入 C2；服务端 BFF Cookie/CSRF 与 OpenAPI 已就绪，前端仍需登录页、MFA 绑定页与审计导出 UI。
-3. 补生产私有密钥交付：明确 KMS/HSM/文件保险库的密钥落盘、权限、轮换与销毁流程；CLI 执行链路已就绪。
-4. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。
+1. 按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 在目标服务器执行目录、权限、systemd 注入、备份与恢复演练，逐项勾选验收清单。
+2. Admin UI 单独立项：先确认是否真的需要非技术人员日常操作，再决定技术栈与范围；C2 不以 UI 为验收条件。
+3. 保留 KMS/HSM 升级触发条件：多人运维、多实例、合规审计、密钥泄露或签发量扩大时再立项。
+4. C2 可标 `SERVER SCOPE CONDITIONAL PASS`；不得写成生产级验收完成，也不得把 Admin UI 或 KMS/HSM 写成已实现。

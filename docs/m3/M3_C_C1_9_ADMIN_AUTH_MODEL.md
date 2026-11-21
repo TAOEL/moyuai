@@ -1,8 +1,8 @@
 # DESIGN STUDIO · M3-C C1-9 Admin 认证与权限模型
 
-> 版本：1.0（DECIDED / APPROVED FOR C2）
-> 日期：2026-11-20
-> 状态：**模型已决定；Admin 实现未开始，属 C2**
+> 版本：1.1（DECIDED / APPROVED FOR C2）
+> 日期：2026-11-21
+> 状态：**模型已决定；Admin 服务端已在 C2 实现（SERVER SCOPE CONDITIONAL PASS）；Admin UI DEFERRED**
 > 机器可读策略：`contracts/admin-policy.v1.json`
 > 校验器：`contracts/validate-admin-policy.mjs`
 > 边界：本文件只定义认证、角色、权限、审计和密钥轮换授权，不新增 Admin 代码、不新增 Admin 契约操作
@@ -188,10 +188,10 @@ C2 实现必须补齐以下测试和证据：
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| Admin 代码与 UI | 未开始（C2） | 本文件只冻结模型 |
-| MFA secret 加密密钥 | 未定 | C2 需要独立密钥管理，不得复用 License 私钥 |
+| Admin 代码与 UI | 服务端代码已实现（C2）；UI DEFERRED | 本文件只冻结模型；Admin UI 不纳入 C2 |
+| MFA secret 加密密钥 | 受管文件基线（D39） | C2 使用独立 `ADMIN_MFA_ENCRYPTION_KEY` / key ring，不得复用 License 私钥；KMS/HSM DEFERRED |
 | 管理员身份目录 | 未定 | 当前无 SSO/LDAP；C2 可先本地 AdminPrincipal |
 | 审计保留期/导出格式 | 未定 | C1-3 基础设施已有，治理策略在 C2 |
 | IP allowlist | 未定 | 建议 C2 可选配置，不作为 MFA 替代 |
 | 紧急 break-glass | 未定 | 必须部署侧人工，不能做 API 后门 |
-| Admin 前端技术栈 | 未定 | 不建议在 C2 之前创建空壳 Admin 应用 |
+| Admin 前端技术栈 | DEFERRED（不纳入 C2） | 不建议在 C2 之前创建空壳 Admin 应用；需要时单独立项 |
