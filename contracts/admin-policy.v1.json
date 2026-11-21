@@ -1,0 +1,263 @@
+{
+  "policyId": "designstudio-admin-v1",
+  "version": "1",
+  "status": "approved-for-c2",
+  "effectiveDate": "2026-11-20",
+  "defaultEffect": "deny",
+  "authentication": {
+    "identity": "opaque-access-token",
+    "adminSessionType": "admin",
+    "mfa": "totp-required",
+    "passwordPolicy": "15-128-argon2id",
+    "accessTokenTtlSeconds": 900,
+    "idleTimeoutSeconds": 1800,
+    "absoluteTimeoutSeconds": 28800,
+    "stepUpWindowSeconds": 300,
+    "tokenStorage": "httponly-cookie-via-bff",
+    "pluginSessionMayAccessAdmin": false,
+    "adminSessionMayAccessPlugin": false,
+    "loginRateLimit": "5/15min/account+ip",
+    "mfaRateLimit": "5/5min/principal"
+  },
+  "permissions": [
+    {
+      "key": "admin.principal.manage",
+      "category": "admin",
+      "risk": "critical",
+      "description": "Create, disable or change another admin principal"
+    },
+    {
+      "key": "audit.read",
+      "category": "audit",
+      "risk": "medium",
+      "description": "Read redacted audit events"
+    },
+    {
+      "key": "audit.export",
+      "category": "audit",
+      "risk": "high",
+      "description": "Export audit evidence"
+    },
+    {
+      "key": "license.read",
+      "category": "license",
+      "risk": "low",
+      "description": "Read licenses and activation state"
+    },
+    {
+      "key": "license.revoke",
+      "category": "license",
+      "risk": "high",
+      "description": "Revoke a license and advance revocation epoch"
+    },
+    {
+      "key": "license.extend",
+      "category": "license",
+      "risk": "high",
+      "description": "Extend a license validity window"
+    },
+    {
+      "key": "device.read",
+      "category": "device",
+      "risk": "low",
+      "description": "Read device bindings"
+    },
+    {
+      "key": "device.unbind",
+      "category": "device",
+      "risk": "high",
+      "description": "Force-unbind a device"
+    },
+    {
+      "key": "product.read",
+      "category": "product",
+      "risk": "low",
+      "description": "Read product entitlement and offline policy"
+    },
+    {
+      "key": "product.write",
+      "category": "product",
+      "risk": "medium",
+      "description": "Change product entitlement or offline policy"
+    },
+    {
+      "key": "key.online.rotate.request",
+      "category": "key",
+      "risk": "critical",
+      "description": "Request an online LicenseToken signing-key rotation"
+    },
+    {
+      "key": "key.online.rotate.approve",
+      "category": "key",
+      "risk": "critical",
+      "description": "Approve an online LicenseToken signing-key rotation"
+    },
+    {
+      "key": "key.offline.rotate.request",
+      "category": "key",
+      "risk": "critical",
+      "description": "Request an OfflineGrant signing-key rotation"
+    },
+    {
+      "key": "key.offline.rotate.approve",
+      "category": "key",
+      "risk": "critical",
+      "description": "Approve an OfflineGrant signing-key rotation"
+    }
+  ],
+  "roles": [
+    {
+      "key": "owner",
+      "description": "Administrative owner; approves key rotation, owns product policy, cannot initiate rotation alone",
+      "permissions": [
+        "admin.principal.manage",
+        "audit.read",
+        "license.read",
+        "device.read",
+        "product.read",
+        "product.write",
+        "key.online.rotate.approve",
+        "key.offline.rotate.approve"
+      ]
+    },
+    {
+      "key": "ops",
+      "description": "Support operator for license and device operations",
+      "permissions": [
+        "license.read",
+        "license.revoke",
+        "license.extend",
+        "device.read",
+        "device.unbind",
+        "product.read",
+        "audit.read"
+      ]
+    },
+    {
+      "key": "secops",
+      "description": "Security operator; initiates key rotation and exports audit evidence",
+      "permissions": [
+        "key.online.rotate.request",
+        "key.offline.rotate.request",
+        "audit.read",
+        "audit.export",
+        "product.read"
+      ]
+    },
+    {
+      "key": "auditor",
+      "description": "Read-only auditor with export capability",
+      "permissions": [
+        "audit.read",
+        "audit.export",
+        "license.read",
+        "device.read",
+        "product.read"
+      ]
+    }
+  ],
+  "sensitiveOperations": [
+    {
+      "operation": "admin.principal.manage",
+      "permission": "admin.principal.manage",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "license.revoke",
+      "permission": "license.revoke",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "license.extend",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "device.unbind",
+      "permission": "device.unbind",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "product.write",
+      "permission": "product.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "audit.export",
+      "permission": "audit.export",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "key.online.rotate",
+      "requestPermission": "key.online.rotate.request",
+      "approvePermission": "key.online.rotate.approve",
+      "stepUp": "required",
+      "dualControl": true,
+      "separatePrincipal": true,
+      "offlinePublicKeyDistributionRequired": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "key.offline.rotate",
+      "requestPermission": "key.offline.rotate.request",
+      "approvePermission": "key.offline.rotate.approve",
+      "stepUp": "required",
+      "dualControl": true,
+      "separatePrincipal": true,
+      "offlinePublicKeyDistributionRequired": true,
+      "reasonRequired": true
+    }
+  ],
+  "audit": {
+    "sensitiveAction": "admin.sensitive_operation",
+    "authActions": [
+      "admin.auth.login",
+      "admin.auth.login_failed",
+      "admin.auth.step_up",
+      "admin.auth.logout",
+      "admin.permission_denied"
+    ],
+    "mutationAuditInSameTransaction": true,
+    "deniedAttemptsAudited": true,
+    "actorRequired": true,
+    "correlationRequired": true,
+    "reasonMaxLength": 256,
+    "forbiddenMetadata": [
+      "password",
+      "mfaSecret",
+      "accessToken",
+      "refreshToken",
+      "privateKey",
+      "publicKey",
+      "signature",
+      "authorization",
+      "cookie"
+    ]
+  },
+  "bootstrap": {
+    "mode": "one-time-cli-token",
+    "publicEndpoint": false,
+    "defaultPasswordAllowed": false,
+    "defaultAdminAccountAllowed": false
+  },
+  "boundaries": [
+    "No role may grant itself additional permissions",
+    "No wildcard permission or super-admin role is allowed",
+    "Plugin sessions never authorize admin operations",
+    "Admin sessions never authorize plugin or Cloud client operations",
+    "Key rotation is never automatic on deploy",
+    "A policy change requires a version bump, tests and audit evidence"
+  ]
+}

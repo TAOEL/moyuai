@@ -1,0 +1,261 @@
+# M3-C C2 Admin 实现与验证
+
+> 版本：1.1
+> 日期：2026-11-21
+> 状态：**IMPLEMENTED PARTIAL / NOT ACCEPTED**
+> 依据：`M3_C_C1_9_ADMIN_AUTH_MODEL.md`、`M3_C_C1_10_HOST_ENTITLEMENT.md`
+> 证据：`docs/m3/evidence/c2-admin-verification-20261120.txt`
+
+## 1. 结论先行
+
+C2 的 Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换执行以及 BFF Cookie + CSRF 已经接通并通过构建、单元测试与 E2E。**但 C2 不能判定为完成**，原因有三：
+
+1. 密钥轮换 execute 仅 CLI，生产私有密钥托管与交付流程仍 OPEN。
+2. Admin OpenAPI/fixtures/错误码审查没有专项证据；MFA/Step-up 限流与多实例限流没有独立探针。
+3. 没有 Admin 前端，也没有生产 MFA 加密密钥托管方案。
+
+因此当前状态是“服务端控制面已可用，验收未闭合”。
+
+## 2. 本轮落地内容
+
+### 2.1 数据模型与迁移
+
+在 `server/prisma/schema.prisma` 新增：
+
+- `AdminPrincipal`：与 `User` 一对一；MFA secret 加密保存；恢复码只存哈希。
+- `AdminGrant`：`(principalId, permission, scopeType, scopeId)` 唯一；默认拒绝，权限必须显式授予。
+- `AdminApproval`：密钥轮换请求与批准；`requestId` 唯一；记录 requester / approver / payload / expiresAt。
+- `AdminBootstrapToken`：一次性 CLI token，只存 SHA-256 哈希。
+- `Session` 扩展：`adminPrincipalId`、`mfaVerifiedAt`、`stepUpAt`、`absoluteExpiresAt`、`csrfHash`；Admin 使用 `sessionType="admin"`。
+- `LicenseActivation` 恢复声明 `@@index([deviceId, revocationEpoch])`。
+
+迁移：
+
+| 迁移 | 说明 |
+|---|---|
+| `20261120123001_c2_admin` | 创建 Admin 表与 Session 字段；`DROP INDEX` 改为 `IF EXISTS` |
+| `20261120155000_c2_restore_activation_index` | 恢复被前一迁移删除的 `LicenseActivation_deviceId_revocationEpoch_idx` |
+| `20261121101000_c2_admin_csrf` | `Session` 增加 `csrfHash`，用于 BFF 双提交 CSRF |
+
+已对 `designstudio` 与 `designstudio_test` 执行 `prisma migrate deploy`，当前 7 个迁移；索引已在 dev 库核验存在。
+
+> 说明：C2 原迁移时间戳早于 C1-8 的 `20261120153000_activation_revocation_epoch`，在 shadow database 重放时会先删不存在的索引。已改为 `DROP INDEX IF EXISTS` 并同步 `_prisma_migrations.checksum`，没有 reset 开发库。
+
+### 2.2 Admin 会话与认证
+
+- `POST /admin/auth/login`：邮箱 + 15–128 位密码 + 必填 TOTP；登录限流 5/15min/account+ip，MFA 限流 5/5min/principal。
+- Admin session 固定 `sessionType="admin"`，与普通 `plugin` session 分离。
+- Access 900s、idle 1800s、absolute 28800s、Step-up 窗口 300s，均来自配置。
+- `POST /admin/auth/refresh`：只接受 admin refresh token；检查 session 类型、absolute lifetime、idle timeout、principal 状态。
+- `POST /admin/auth/step-up`：重新校验 TOTP，写 `admin.auth.step_up`。
+- `POST /admin/auth/logout`：撤销该 Admin session 的 session / access / refresh。
+- `GET /admin/me`：返回 principal 与当前有效 grants。
+
+隔离：
+
+- `AccessTokenGuard` 显式拒绝 `sessionType="admin"`，Admin token 不能调 `/me` 等普通接口。
+- `AdminTokenGuard` 显式拒绝非 admin session。
+- `AuthService.refresh` 拒绝 admin refresh token。
+- `AuthService.logout(allSessions=true)` 只撤销非 admin session 的 session/access/refresh，不影响 Admin session。
+
+### 2.2.1 BFF HttpOnly Cookie 与双提交 CSRF
+
+新增 `AdminBffController`：
+
+- `POST /admin/bff/login`：校验邮箱/密码/TOTP，设置 `ds_admin_at`（路径 `/admin`，HttpOnly、SameSite=Strict、生产 Secure）与 `ds_admin_rt`（路径 `/admin/bff`）；响应只返回 principal 与一次性的 `csrfToken`，不返回 access/refresh token。
+- `POST /admin/bff/refresh`：从 `ds_admin_rt` 读取 refresh token，轮换 refresh 与 CSRF，重新设置 cookies。
+- `POST /admin/bff/logout`：要求 Admin access cookie 与 CSRF header，撤销 session/token 并清除 cookies。
+
+`AdminTokenGuard` 现在同时接受 Bearer 与 `ds_admin_at` Cookie。Cookie 模式下的非 GET/HEAD/OPTIONS 请求必须先通过 Origin/Referer 校验，再校验 `x-csrf-token`：CSRF 的 SHA-256 必须与 `Session.csrfHash` 匹配；任一失败返回 403 并写 `admin.permission_denied`（`reason=origin_mismatch` 或 `csrf_token_invalid`）。允许来源由 `ADMIN_BFF_ORIGIN` 指定；未配置时按请求 Host 与协议推导同源地址。Bearer 模式行为保持不变，供 CLI 与服务间调用使用。
+
+`AdminAuthService` 在创建 Admin session 时生成 CSRF token 并只存哈希；refresh 时同步轮换 `csrfHash`。
+
+### 2.3 权限与敏感操作
+
+`AdminPermissionGuard` 从 handler 元数据读取 `@RequireAdminPermission(permission, stepUp?)`；无权限或无 Step-up 均拒绝，并写 `admin.permission_denied`。
+
+角色与权限严格来自 `contracts/admin-policy.v1.json`，并由 `test/unit/admin-policy.spec.ts` 校验常量一致。
+
+已注册路由：
+
+| 方法 | 路径 | 权限 | Step-up |
+|---|---|---|---|
+| POST | `/admin/bff/login` | 无（公开，TOTP + 限流） | 否 |
+| POST | `/admin/bff/refresh` | Refresh cookie | 否 |
+| POST | `/admin/bff/logout` | Admin cookie + CSRF | 否 |
+| GET | `/admin/principals` | `admin.principal.manage` | 否 |
+| POST | `/admin/principals` | `admin.principal.manage` | 是 |
+| PATCH | `/admin/principals/:id/disable` | `admin.principal.manage` | 是 |
+| POST | `/admin/principals/:id/grants` | `admin.principal.manage` | 是 |
+| GET | `/admin/licenses` | `license.read` | 否 |
+| POST | `/admin/licenses/:id/revoke` | `license.revoke` | 是 |
+| POST | `/admin/licenses/:id/extend` | `license.extend` | 是 |
+| GET | `/admin/devices` | `device.read` | 否 |
+| POST | `/admin/devices/:id/unbind` | `device.unbind` | 是 |
+| GET | `/admin/audit` | `audit.read` | 否 |
+| POST | `/admin/audit/export` | `audit.export` | 是 |
+| GET | `/admin/products/:id/policy` | `product.read` + product scope | 否 |
+| PUT | `/admin/products/:id/policy` | `product.write` + product scope | 是 |
+| GET | `/admin/key-rotations` | `audit.read` | 否 |
+| POST | `/admin/key-rotations/online` | `key.online.rotate.request` | 是 |
+| POST | `/admin/key-rotations/offline` | `key.offline.rotate.request` | 是 |
+| POST | `/admin/key-rotations/online/:id/approve` | `key.online.rotate.approve` | 是 |
+| POST | `/admin/key-rotations/offline/:id/approve` | `key.offline.rotate.approve` | 是 |
+
+所有写操作通过 `AdminPrincipalService` / `AdminLicenseService` / `AdminDeviceService` / `AdminProductService` / `AdminKeyRotationService` 执行，业务写入与 `admin.sensitive_operation` 审计在同一 Prisma 事务内完成（审计写入失败会回滚事务）。
+
+管理员禁用时同时撤销其 Admin session、access/refresh token，并把其作为 requester 或 approver 的 pending `AdminApproval` 置为 `cancelled`。
+
+敏感操作 reason：
+
+- license revoke / extend、device unbind、key rotation、principal create / disable / grant、product policy、audit export 均要求 `reason`，并写入脱敏审计 metadata。
+
+### 2.4 产品策略受控编辑
+
+`AdminProductService` 只接受产品策略字段：
+
+- `defaultEntitlements`
+- `offlineGraceSeconds`
+- `offlineAllowedEntitlements`
+
+校验规则来自 `contracts/entitlement-policy.v1.json`：
+
+- 拒绝 `ai.*` / `cloud.*` / `admin` 等高风险项进入产品 License 策略。
+- 只允许 6 个产品 License entitlement。
+- `core.app` 与 `host.bridge` 必须存在。
+- `max.objects` 必须是 1–1000 的整数。
+- 离线 allowlist 只允许 4 个离线项，且必须已出现在 `defaultEntitlements`。
+- `offlineGraceSeconds` 限制 0–604800。
+
+C2 没有新增 Entitlement 规则，也没有把 `max.objects` 的运行时宿主上限 200 写进产品策略；实际消费仍按 `min(权益值, 宿主硬上限 200)`。
+
+### 2.5 密钥轮换双人控制
+
+已实现：
+
+- `POST /admin/key-rotations/{online|offline}`：校验 kid 命名空间、SPKI 公钥 PEM、公钥指纹；写 pending `AdminApproval`，15 分钟有效；只保存公钥，不接收私钥。
+- `POST .../{approvalId}/approve`：要求 `requestedBy != approvedBy`，写 approved 审计；同一 principal 自批返回 409。
+- 权限分离：`secops` 只有 request，`owner` 只有 approve，单一角色不能独立完成。
+- Offline 轮换在 request 阶段校验 `OFFLINE_GRANT_DISTRIBUTED_KEY_IDS`，未分发的新 kid 直接拒绝。
+
+执行：
+
+- 只通过部署侧 CLI 执行，不提供 HTTP execute 端点，Admin 前端无法自动触发。
+- `npm run admin:key-rotate -- <approvalId> <privateKeyFile>`。
+- 执行前校验：approval 必须是 `approved`、未过期、有 approver、公钥指纹未变、kid 命名空间匹配且未被使用。
+- `KeyRotationService` 在同一事务内完成 KeyIdRegistry 写入、旧 active 降为 trusted、`AdminApproval.status=executed`、`executedAt` 写入和 `admin.sensitive_operation / stage=executed` 审计；事务提交后才切换内存 KeyProvider。
+- 失败时写 `stage=failed` 审计，旧 active key 保留；不自动重试。
+- 私钥只从 CLI 读取的文件进入内存，不写数据库、不写审计、不经 HTTP。
+
+### 2.6 Bootstrap CLI
+
+新增 `server/scripts/admin-bootstrap.ts` 与 npm script：
+
+```powershell
+npm run admin:bootstrap -- token
+npm run admin:bootstrap -- consume <token> <verified-user-email>
+```
+
+- 没有默认管理员、默认密码或 `/admin/bootstrap` HTTP 端点。
+- token 只存哈希，单次消费；消费时要求用户邮箱已验证。
+- 消费后输出一次 MFA secret 与恢复码，之后无法再次获取。
+
+### 2.7 密钥轮换执行 CLI
+
+新增 `server/scripts/admin-key-rotate.ts` 与 npm script：
+
+```powershell
+npm run admin:key-rotate -- <approvalId> <privateKeyFile>
+```
+
+- 只执行已批准且未过期的 `AdminApproval`。
+- 私钥文件由部署侧提供，脚本不打印私钥。
+- 事务成功后才激活新 KeyProvider；失败保留旧 active key。
+
+## 3. 修改文件
+
+新增：
+
+- `server/prisma/migrations/20261120123001_c2_admin/migration.sql`
+- `server/prisma/migrations/20261120155000_c2_restore_activation_index/migration.sql`
+- `server/prisma/migrations/20261121101000_c2_admin_csrf/migration.sql`
+- `server/src/admin/*`（policy、entitlement policy、TOTP、secret、access、guard、auth、BFF、dto、principal、bootstrap、audit、license、device、product、key rotation、controllers、module、decorator）
+- `server/scripts/admin-bootstrap.ts`
+- `server/scripts/admin-key-rotate.ts`
+- `server/test/admin.e2e-spec.ts`
+- `server/test/admin-rate-limit.e2e-spec.ts`
+- `server/test/unit/admin-policy.spec.ts`
+
+修改：
+
+- `server/prisma/schema.prisma`
+- `server/src/app.module.ts`：注册 `AdminModule`
+- `server/src/config.ts`：Admin 配置
+- `server/src/common/audit-actions.ts`：Admin audit action
+- `server/src/common/access-token.guard.ts`：拒绝 admin session
+- `server/src/auth/auth.service.ts`：refresh 拒绝 admin；logout-all 隔离 admin
+- `server/test/setup-env.ts`：Admin 测试密钥与 TTL
+- `server/test/app.e2e-spec.ts`：TRUNCATE 增加 Admin 表
+- `server/.env.example`：Admin 配置
+- `server/package.json`：`admin:bootstrap` script
+
+## 4. 验证结果
+
+事实结果见 `docs/m3/evidence/c2-admin-verification-20261120.txt`：
+
+- `npm run build`：PASS。
+- `npm test -- --runInBand`：11/11 PASS。
+- `npm run test:e2e -- --runInBand`：35/35 PASS（C1 20 + C2 Admin 14 + Admin 限流 1）。
+- 四个 validator：全部 PASS。
+- Admin bootstrap token CLI：exit 0。
+- Key rotation execute：E2E 已验证 `approved → executed`、`executedAt` 写入、`stage=executed` 审计、active kid 切换。
+
+## 5. C1-9 验收清单核对
+
+- [x] Plugin Session 调 Admin API → 403；Admin Bearer 调 Plugin API → 403。
+- [x] BFF 登录只下发 HttpOnly Cookie，响应不含 access/refresh token；Cookie 可访问 `/admin/me`。
+- [x] Cookie 模式下缺少 Origin、错误 Origin、缺少 CSRF 均 403；正确 Origin + CSRF → logout 204，随后 Cookie 失效 401。
+- [x] Admin Session 调 Plugin/Cloud 客户端 API → 403。
+- [x] 无权限角色调用写操作 → 403，并产生 `admin.permission_denied`（已测 auditor revoke、ops export）。
+- [ ] 每个写操作 × 每个角色的完整 403 矩阵：未逐项覆盖。
+- [x] `ops` 不能导出 audit：E2E 已测。
+- [x] `auditor` 不能执行写操作：已测 license revoke。
+- [x] 只有 `owner` 拥有 `product.write`：策略常量与合同测试已证明。
+- [x] `product.write` 拒绝高风险/未知/非法离线项：E2E 已测高风险项。
+- [x] `owner` 不能单独发起 key rotation：策略上 owner 无 request 权限。
+- [x] `secops` 不能批准 key rotation：策略上 secops 无 approve 权限。
+- [x] 同一 principal 同时 request + approve → 409：显式授予 approve 后 E2E 已测。
+- [x] 已批准请求可执行并写 executed 审计：E2E 已验证，执行仅 CLI。
+- [x] 未分发 Offline kid 拒绝：E2E 已验证 400。
+- [x] 缺 Step-up → 403：E2E 已测。
+- [x] Step-up 过期 / MFA 未验证 → 403：E2E 已测。
+- [x] 审计写入失败 → 事务回滚：E2E 已注入失败，license 保持 active 且无敏感审计。
+- [x] 审计 metadata 不含私钥：密钥轮换 payload 断言无 `PRIVATE KEY`。
+- [x] 登录/MFA/Step-up/权限拒绝审计：登录、失败、Step-up、权限拒绝、导出、敏感操作均有写入路径。
+- [x] 登录限流生效：独立 E2E 探针 5×401 → 第 6 次 429。
+- [x] bootstrap 无默认管理员，token 单次使用：E2E 已测。
+- [x] `validate-admin-policy.mjs` PASS。
+- [ ] Admin OpenAPI、fixtures、错误码审查：未做。
+
+## 6. 未完成与风险
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| Admin BFF Cookie / CSRF | DONE | HttpOnly `ds_admin_at` / `ds_admin_rt`，`Session.csrfHash`，写请求双提交校验；Bearer 保留给 CLI |
+| Key rotation execution | DONE（CLI） | request / approve / execute 已接通；生产私有密钥托管与交付自动化仍 OPEN |
+| Offline rotation 分发校验 | DONE | request 与 execute 均校验 `OFFLINE_GRANT_DISTRIBUTED_KEY_IDS` |
+| 审计失败回滚探针 | DONE | E2E 注入 AuditService 失败，业务事务回滚 |
+| Admin 限流探针 | DONE（登录） | 5×401 → 第 6 次 429；MFA/Step-up 限流未单独压测 |
+| Admin OpenAPI / fixtures | OPEN | 未生成、未审查 |
+| 生产 MFA 密钥托管 | OPEN | 测试使用固定测试密钥；生产托管/轮换/恢复未定义 |
+| Admin 前端 | OPEN | 无登录页、MFA 绑定页、审计导出 UI |
+| Entitlement 运行时消费 | PARTIAL | 产品策略可写，运行时仍未统一消费该策略 |
+| C1 R-01/R-02/R-03 | OPEN | 生产密钥托管、CDR 全链路、生产压测仍未完成 |
+
+## 7. 下一步建议
+
+1. 决定 Admin Web 是否纳入 C2；服务端 BFF Cookie/CSRF 已就绪，前端仍需登录页、MFA 绑定页与审计导出 UI。
+2. 补生产私有密钥交付：明确 KMS/HSM/文件保险库的密钥落盘、权限、轮换与销毁流程；CLI 执行链路已就绪。
+3. 补完整角色 × 操作 403 矩阵、MFA/Step-up 限流与多实例限流探针。
+4. 生成 Admin OpenAPI 与 fixtures，单独审查错误码。
+5. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。

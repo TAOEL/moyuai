@@ -1,0 +1,7 @@
+{
+  "type": "response",
+  "requestId": "req-unsubscribe-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": { "unsubscribed": true }
+}

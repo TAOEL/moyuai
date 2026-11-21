@@ -1,0 +1,54 @@
+import { Module } from "@nestjs/common";
+import { LicensesModule } from "../licenses/licenses.module";
+import { AdminAccessService } from "./admin-access.service";
+import { AdminAuditController } from "./admin-audit.controller";
+import { AdminAuditService } from "./admin-audit.service";
+import { AdminBffController } from "./admin-bff.controller";
+import { AdminAuthController, AdminMeController } from "./admin-auth.controller";
+import { AdminPermissionGuard, AdminTokenGuard } from "./admin-auth.guard";
+import { AdminAuthService } from "./admin-auth.service";
+import { AdminBootstrapService } from "./admin-bootstrap.service";
+import { AdminDeviceController } from "./admin-device.controller";
+import { AdminDeviceService } from "./admin-device.service";
+import { AdminKeyRotationController } from "./admin-key-rotation.controller";
+import { AdminKeyRotationService } from "./admin-key-rotation.service";
+import { AdminLicenseController } from "./admin-license.controller";
+import { AdminLicenseService } from "./admin-license.service";
+import { AdminPrincipalController } from "./admin-principal.controller";
+import { AdminPrincipalService } from "./admin-principal.service";
+import { AdminProductController } from "./admin-product.controller";
+import { AdminProductService } from "./admin-product.service";
+import { AdminSecretService } from "./admin-secret.service";
+import { AdminTotpService } from "./admin-totp.service";
+
+@Module({
+  imports: [LicensesModule],
+  controllers: [
+    AdminAuthController,
+    AdminMeController,
+    AdminBffController,
+    AdminPrincipalController,
+    AdminLicenseController,
+    AdminDeviceController,
+    AdminAuditController,
+    AdminProductController,
+    AdminKeyRotationController,
+  ],
+  providers: [
+    AdminTotpService,
+    AdminSecretService,
+    AdminAccessService,
+    AdminAuthService,
+    AdminPrincipalService,
+    AdminBootstrapService,
+    AdminLicenseService,
+    AdminDeviceService,
+    AdminAuditService,
+    AdminProductService,
+    AdminKeyRotationService,
+    AdminTokenGuard,
+    AdminPermissionGuard,
+  ],
+  exports: [AdminAuthService, AdminPrincipalService, AdminBootstrapService],
+})
+export class AdminModule {}

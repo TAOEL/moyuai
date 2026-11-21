@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "RATE_LIMITED",
+    "category": "protocol",
+    "message": "Too many requests. Retry after the indicated delay.",
+    "retryable": true,
+    "details": { "retryAfterSeconds": 60 },
+    "correlationId": "corr-example-rate-limited"
+  }
+}

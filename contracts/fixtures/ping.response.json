@@ -1,0 +1,7 @@
+{
+  "type": "response",
+  "requestId": "req-ping-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": { "timestamp": "2026-11-20T12:00:00.0000000+08:00" }
+}

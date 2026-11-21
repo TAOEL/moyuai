@@ -1,0 +1,10 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-modify-1",
+  "command": "host.modifySelection",
+  "payload": {
+    "width": 30,
+    "height": 15
+  }
+}

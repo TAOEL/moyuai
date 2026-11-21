@@ -1,0 +1,19 @@
+CDR 2024 M0 managed load and Bridge test
+Date: 2026-11-19
+Runtime: Windows PowerShell 5.1 / .NET Framework 4.8 / STA / no GUI
+
+PASS: net48 WPF DockerEntry constructor and Dispose
+PASS: bridge.hello / helloAck
+PASS: host.ping with negotiated session
+PASS: invalid hostSessionId rejected
+PASS: unknown command rejected
+PASS: unavailable CDR host returns structured error
+ALL MANAGED LOAD AND BRIDGE TESTS PASSED
+
+Command:
+& "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -STA -File .\scripts\Test-Cdr2024ManagedLoad.ps1
+
+Scope note:
+These tests use a dummy object instead of the CorelDRAW COM application.
+They prove net48 assembly loading, WPF construction/disposal and Bridge behavior only.
+They do not prove CDR plugin loading, WebView2 embedding, document access or host events.

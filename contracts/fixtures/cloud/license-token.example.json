@@ -1,0 +1,27 @@
+{
+  "header": {
+    "alg": "RS256",
+    "typ": "JWT",
+    "kid": "license-2026-01"
+  },
+  "claims": {
+    "iss": "designstudio-cloud",
+    "aud": "designstudio-plugin",
+    "sub": "usr_example0001",
+    "jti": "lt_example0001",
+    "productId": "prod_designstudio",
+    "deviceId": "dev_example0001",
+    "licenseId": "lic_example0001",
+    "entitlements": [
+      { "key": "core.host.read", "value": true },
+      { "key": "core.host.write", "value": true },
+      { "key": "text.batch", "value": true },
+      { "key": "ai.tasks", "value": 0 }
+    ],
+    "iat": 1795158000,
+    "nbf": 1795158000,
+    "exp": 1795244400,
+    "revocationEpoch": 1,
+    "offlineGraceSeconds": 604800
+  }
+}

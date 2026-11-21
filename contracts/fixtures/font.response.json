@@ -1,0 +1,27 @@
+{
+  "type": "response",
+  "requestId": "req-font-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": {
+    "total": 2693,
+    "returned": 2,
+    "truncated": true,
+    "items": [
+      {
+        "family": "Arial",
+        "style": "Regular",
+        "fullName": "Arial",
+        "postScriptName": "ArialMT",
+        "isInstalled": true
+      },
+      {
+        "family": "思源黑体 CN",
+        "style": "Heavy",
+        "fullName": "思源黑体 CN Heavy",
+        "postScriptName": "SourceHanSansCN-Heavy",
+        "isInstalled": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "productId": "prod_designstudio",
+  "authorizationSource": "activationCode",
+  "activationCode": "ACT-EXAMPLE-ONLY",
+  "deviceId": "dev_example0001",
+  "challengeId": "chl_example0001",
+  "signature": "c2lnbmF0dXJlLWV4YW1wbGUtb25seS1kZXZpY2UtcHJvb2YtMTIzNDU2Nzg5MA=="
+}

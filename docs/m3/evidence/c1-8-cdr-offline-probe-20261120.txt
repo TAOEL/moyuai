@@ -1,0 +1,30 @@
+# C1-8 CDR offline licensing probe (2026-11-20)
+# Build: dotnet build src/DesignStudio.Cdr2024/DesignStudio.Cdr2024.csproj -c Release (0 warnings, 0 errors)
+# Build: dotnet build tools/DesignStudio.LicensingProbe/DesignStudio.LicensingProbe.csproj -c Release (0 warnings, 0 errors)
+# Command: tools\DesignStudio.LicensingProbe\bin\Release\net48\DesignStudio.LicensingProbe.exe docs\m3\evidence\c1-8-offline-token-interop-20261120.json
+
+PASS device fingerprint: ecb6580475b9514cd3ccacb78565cf21a183ceeb3f555920efd0b88e5bfdcce6
+PASS device proof: RSA/SHA256 device proof signature
+PASS install grant: GRANT_VALID:
+PASS offline active: Active
+PASS state reload: DPAPI state reload
+PASS DPAPI at rest: token plaintext absent from the protected state file
+PASS entitlement missing: EntitlementMissing
+PASS device binding rejection: GRANT_DEVICE_KEY
+PASS signature rejection: GRANT_SIGNATURE
+PASS online-only rejection: GRANT_ONLINE_ONLY_ENTITLEMENT
+PASS license bound rejection: GRANT_LICENSE_BOUND
+PASS clock advance: Active
+PASS clock rollback: ClockRollback
+PASS offline expiry: Expired
+PASS online epoch revocation: Revoked
+PASS online revocation sync: Revoked
+PASS grace ceiling rejection: GRANT_GRACE
+PASS issuer rejection: GRANT_ISSUER
+PASS future issuance rejection: GRANT_IAT_FUTURE
+PASS revocation epoch regression: REVOCATION_EPOCH_REGRESSION
+PASS no plaintext credential files: device key XML is DPAPI protected
+PASS node-to-csharp offline grant interop: GRANT_VALID:og_interop_1795173368694
+PASS interop claims: 604800
+PASS
+EXITCODE 0

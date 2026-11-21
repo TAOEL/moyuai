@@ -1,0 +1,7 @@
+{
+  "productId": "prod_designstudio",
+  "deviceId": "dev_example0001",
+  "challengeId": "chl_example0002",
+  "signature": "c2lnbmF0dXJlLWV4YW1wbGUtb25seS1kZXZpY2UtcHJvb2YtcmVmcmVzaA==",
+  "licenseToken": "lt_example_compact_token_value_1234567890"
+}

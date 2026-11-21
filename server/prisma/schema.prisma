@@ -1,0 +1,384 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id
+  email           String    @unique
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  status          String    @default("active")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile        UserProfile?
+  sessions       Session[]
+  accessTokens   AccessToken[]
+  emailTokens    EmailVerificationToken[]
+  passwordTokens PasswordResetToken[]
+  devices        Device[]
+  licenses       License[]
+  auditEvents    AuditEvent[]
+  adminPrincipal AdminPrincipal?
+}
+
+model UserProfile {
+  userId      String   @id
+  displayName String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id                String    @id
+  userId            String
+  deviceId          String?
+  adminPrincipalId  String?
+  sessionType       String    @default("plugin")
+  familyId          String
+  mfaVerifiedAt     DateTime?
+  stepUpAt          DateTime?
+  absoluteExpiresAt DateTime?
+  csrfHash          String?
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  lastSeenAt        DateTime  @default(now())
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device         Device?         @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  adminPrincipal AdminPrincipal? @relation(fields: [adminPrincipalId], references: [id], onDelete: SetNull)
+  refreshTokens  RefreshToken[]
+  accessTokens   AccessToken[]
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([deviceId])
+  @@index([sessionType])
+  @@index([adminPrincipalId])
+}
+
+model RefreshToken {
+  id         String    @id
+  sessionId  String
+  tokenHash  String    @unique
+  generation Int       @default(1)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model AccessToken {
+  id        String    @id
+  tokenHash String    @unique
+  userId    String
+  sessionId String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id         String    @id
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id         String    @id
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Device {
+  id             String   @id
+  userId         String
+  installId      String
+  deviceName     String   @default("")
+  publicKey      String   @db.Text
+  keyFingerprint String
+  platform       String
+  host           String
+  appVersion     String
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions    Session[]
+  challenges  DeviceChallenge[]
+  activations LicenseActivation[]
+
+  @@unique([userId, installId, host])
+  @@unique([userId, keyFingerprint])
+  @@index([userId, status])
+}
+
+model DeviceChallenge {
+  id         String    @id
+  deviceId   String
+  nonce      String    @unique
+  operation  String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, operation])
+}
+
+model Product {
+  id                         String   @id
+  code                       String   @unique
+  name                       String
+  status                     String   @default("active")
+  defaultEntitlements        Json?
+  offlineGraceSeconds        Int?
+  offlineAllowedEntitlements Json?
+  createdAt                  DateTime @default(now())
+
+  licenses        License[]
+  activationCodes ActivationCode[]
+}
+
+model License {
+  id              String    @id
+  userId          String
+  productId       String
+  status          String    @default("active")
+  validFrom       DateTime  @default(now())
+  validTo         DateTime?
+  revocationEpoch Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product         Product              @relation(fields: [productId], references: [id])
+  activations     LicenseActivation[]
+  entitlements    Entitlement[]
+  tokenRecords    LicenseTokenRecord[]
+  activationCodes ActivationCode[]
+
+  @@index([userId, productId])
+  @@index([status])
+}
+
+model LicenseActivation {
+  id              String    @id
+  licenseId       String
+  deviceId        String
+  status          String    @default("active")
+  revocationEpoch Int       @default(0)
+  activatedAt     DateTime  @default(now())
+  lastRefreshAt   DateTime?
+  revokedAt       DateTime?
+
+  license      License              @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  device       Device               @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  tokenRecords LicenseTokenRecord[]
+
+  @@unique([licenseId, deviceId])
+  @@index([deviceId, status])
+  @@index([deviceId, revocationEpoch])
+}
+
+model LicenseTokenRecord {
+  jti          String    @id
+  licenseId    String
+  activationId String
+  tokenHash    String    @unique
+  issuedAt     DateTime
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  license    License           @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  activation LicenseActivation @relation(fields: [activationId], references: [id], onDelete: Cascade)
+
+  @@index([licenseId])
+}
+
+model Entitlement {
+  id        String    @id
+  licenseId String
+  key       String
+  valueJson Json
+  validFrom DateTime  @default(now())
+  validTo   DateTime?
+  createdAt DateTime  @default(now())
+
+  license License @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@unique([licenseId, key])
+}
+
+model ActivationCode {
+  id               String    @id
+  codeHash         String    @unique
+  productId        String
+  status           String    @default("available")
+  redeemedByUserId String?
+  redeemedAt       DateTime?
+  licenseId        String?
+  createdAt        DateTime  @default(now())
+
+  product Product  @relation(fields: [productId], references: [id])
+  license License? @relation(fields: [licenseId], references: [id])
+}
+
+model IdempotencyRecord {
+  id          String   @id
+  scope       String
+  endpoint    String
+  key         String
+  requestHash String
+  status      String   @default("processing")
+  resultJson  Json?
+  resourceId  String?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@unique([scope, endpoint, key])
+  @@index([expiresAt])
+}
+
+model AuditEvent {
+  id               String   @id
+  actorId          String?
+  action           String
+  targetType       String
+  targetId         String?
+  correlationId    String
+  metadataRedacted Json?
+  createdAt        DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId, createdAt])
+}
+
+model RateLimitBucket {
+  id          String   @id
+  keyHash     String
+  windowStart DateTime
+  count       Int      @default(0)
+  expiresAt   DateTime
+  updatedAt   DateTime @updatedAt
+
+  @@unique([keyHash, windowStart])
+  @@index([expiresAt])
+}
+
+model KeyIdRecord {
+  kid                  String    @id
+  keyType              String
+  publicKeyFingerprint String
+  status               String    @default("active")
+  firstActivatedAt     DateTime  @default(now())
+  lastActivatedAt      DateTime  @default(now())
+  retiredAt            DateTime?
+
+  @@unique([keyType, publicKeyFingerprint])
+  @@index([keyType, status])
+}
+
+model AdminPrincipal {
+  id                 String    @id
+  userId             String    @unique
+  status             String    @default("active")
+  mfaSecretEncrypted String    @db.Text
+  recoveryCodeHashes Json?
+  createdAt          DateTime  @default(now())
+  disabledAt         DateTime?
+
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grants             AdminGrant[]
+  sessions           Session[]
+  approvalsRequested AdminApproval[] @relation("AdminApprovalsRequested")
+  approvalsApproved  AdminApproval[] @relation("AdminApprovalsApproved")
+
+  @@index([status])
+}
+
+model AdminGrant {
+  id          String    @id
+  principalId String
+  permission  String
+  scopeType   String    @default("global")
+  scopeId     String    @default("*")
+  status      String    @default("active")
+  grantedBy   String
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  principal AdminPrincipal @relation(fields: [principalId], references: [id], onDelete: Cascade)
+
+  @@unique([principalId, permission, scopeType, scopeId])
+  @@index([principalId, status])
+}
+
+model AdminApproval {
+  id          String    @id
+  operation   String
+  requestId   String    @unique
+  requestedBy String
+  approvedBy  String?
+  status      String    @default("pending")
+  payload     Json
+  reason      String
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  approvedAt  DateTime?
+  executedAt  DateTime?
+
+  requester AdminPrincipal  @relation("AdminApprovalsRequested", fields: [requestedBy], references: [id], onDelete: Cascade)
+  approver  AdminPrincipal? @relation("AdminApprovalsApproved", fields: [approvedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, expiresAt])
+  @@index([requestedBy, createdAt])
+}
+
+model AdminBootstrapToken {
+  id         String    @id
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([expiresAt])
+}

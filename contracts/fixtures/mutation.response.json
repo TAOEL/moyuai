@@ -1,0 +1,27 @@
+{
+  "type": "response",
+  "requestId": "req-fit-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": {
+    "operationId": "op-20261120-001",
+    "total": 2,
+    "changed": 2,
+    "skipped": 0,
+    "failed": 0,
+    "colorShift": false,
+    "items": [
+      {
+        "staticId": 10,
+        "status": "changed",
+        "fromFont": "思源黑体 CN Heavy",
+        "toFont": "思源黑体 CN Heavy",
+        "beforeFontSize": 158.615,
+        "afterFontSize": 5.531,
+        "beforeBounds": { "x": 50.8, "y": 20.0, "width": 80.0, "height": 30.0 },
+        "afterBounds": { "x": 50.8, "y": 20.0, "width": 20.0, "height": 10.0 },
+        "fits": true
+      }
+    ]
+  }
+}

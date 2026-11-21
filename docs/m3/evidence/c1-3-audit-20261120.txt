@@ -1,0 +1,17 @@
+# C1-3 global AuditEvent evidence (2026-11-20)
+# Commands: npm run test:e2e; npm test
+# E2E test: "C1-3 records cross-module audit events without credential material..."
+# Observed action counts for one user:
+# {"admin.sensitive_operation":1,"auth.email_verified":1,"auth.login":2,"auth.refresh":1,
+#  "auth.refresh_reuse_detected":1,"auth.register":1,"device.challenge_issued":1,
+#  "device.registered":1,"entitlement.read":1,"license.activated":1}
+# Probe summary: events=11, actionCount=10, same-transaction rollback retained product name,
+# metadata contained no AccessToken/refreshToken/password/device public key.
+# Additional audited actions exercised by other E2E cases:
+# auth.logout, session.revoked, device.unbind, license.refreshed, license.offline_grant_issued,
+# key.online.rotated, key.offline.rotated
+# Negative probes:
+# - rate-limit store failure -> CLOUD_UNAVAILABLE (unit)
+# - admin operation normalized through admin.sensitive_operation (unit)
+# - metadata redaction removed token/password/offlineGrant keys (unit)
+# Unclosed: retention, export/query API, Admin RBAC.

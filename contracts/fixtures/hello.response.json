@@ -1,0 +1,24 @@
+{
+  "type": "response",
+  "requestId": "req-hello-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": {
+    "host": "CorelDRAW 2024",
+    "hostVersion": "25.0.0.230",
+    "hostSessionId": "session-20261120-001",
+    "protocolVersion": "1",
+    "capabilities": [
+      "host.getSnapshot",
+      "host.createRectangle",
+      "host.modifySelection",
+      "events.subscribe",
+      "events.unsubscribe",
+      "font.list",
+      "text.list",
+      "text.replaceFont",
+      "text.fitSize",
+      "text.setFillColor"
+    ]
+  }
+}

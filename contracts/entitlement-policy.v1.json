@@ -1,0 +1,249 @@
+{
+  "policyId": "designstudio-entitlements-v1",
+  "version": "1",
+  "status": "approved-for-c2-c3-c4",
+  "effectiveDate": "2026-11-20",
+  "defaultEffect": "deny",
+  "entitlements": [
+    {
+      "key": "core.app",
+      "kind": "boolean",
+      "offlineAllowed": true,
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "Desktop application shell and local UI"
+    },
+    {
+      "key": "host.bridge",
+      "kind": "boolean",
+      "offlineAllowed": true,
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "Host Bridge protocol and event subscription"
+    },
+    {
+      "key": "host.cdr",
+      "kind": "boolean",
+      "offlineAllowed": true,
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "CorelDRAW host adapter and document write commands"
+    },
+    {
+      "key": "host.photoshop",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "Adobe Photoshop CEP host adapter; online only in v1"
+    },
+    {
+      "key": "host.illustrator",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "Adobe Illustrator CEP host adapter; online only in v1"
+    },
+    {
+      "key": "max.objects",
+      "kind": "number",
+      "offlineAllowed": true,
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "Maximum objects per batch operation; effective cap is the lower of this value and the host hard cap"
+    },
+    {
+      "key": "admin",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": true,
+      "inProductLicense": false,
+      "description": "Reserved administrative entitlement; never issued to client licenses"
+    },
+    {
+      "key": "ai.generate",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": true,
+      "inProductLicense": false,
+      "description": "Cloud AI generation; requires online entitlement check"
+    },
+    {
+      "key": "ai.publish",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": true,
+      "inProductLicense": false,
+      "description": "Cloud AI publish; requires online entitlement check"
+    },
+    {
+      "key": "cloud.ai",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": true,
+      "inProductLicense": false,
+      "description": "Cloud AI service access; never offline"
+    },
+    {
+      "key": "cloud.collaboration",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": true,
+      "inProductLicense": false,
+      "description": "Cloud collaboration; never offline"
+    },
+    {
+      "key": "cloud.sync",
+      "kind": "boolean",
+      "offlineAllowed": false,
+      "onlineOnly": true,
+      "inProductLicense": false,
+      "description": "Cloud document sync; never offline"
+    }
+  ],
+  "highRiskOnlineEntitlements": [
+    "admin",
+    "ai.generate",
+    "ai.publish",
+    "cloud.ai",
+    "cloud.collaboration",
+    "cloud.sync"
+  ],
+  "productPolicies": {
+    "prod_designstudio": {
+      "licenseEntitlements": [
+        "core.app",
+        "host.bridge",
+        "host.cdr",
+        "host.photoshop",
+        "host.illustrator",
+        "max.objects"
+      ],
+      "offlineAllowedEntitlements": [
+        "core.app",
+        "host.bridge",
+        "host.cdr",
+        "max.objects"
+      ],
+      "hostBindings": {
+        "cdr": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ],
+        "photoshop": [
+          "core.app",
+          "host.bridge",
+          "host.photoshop"
+        ],
+        "illustrator": [
+          "core.app",
+          "host.bridge",
+          "host.illustrator"
+        ]
+      },
+      "maxObjectsEntitlement": "max.objects",
+      "maxObjectsHardCap": 200
+    }
+  },
+  "hostCapabilities": {
+    "cdr": {
+      "host.getSnapshot": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "host.createRectangle": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "host.modifySelection": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"],
+        "objectLimitEntitlement": "max.objects"
+      },
+      "events.subscribe": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "events.unsubscribe": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "font.list": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "text.list": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "text.replaceFont": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "text.fitSize": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      },
+      "text.setFillColor": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.cdr"]
+      }
+    },
+    "photoshop": {
+      "host.getSnapshot": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.photoshop"]
+      },
+      "host.createRectangle": {
+        "status": "planned-c4",
+        "requires": ["core.app", "host.bridge", "host.photoshop"]
+      },
+      "host.modifySelection": {
+        "status": "planned-c4",
+        "requires": ["core.app", "host.bridge", "host.photoshop"],
+        "objectLimitEntitlement": "max.objects"
+      }
+    },
+    "illustrator": {
+      "host.getSnapshot": {
+        "status": "active",
+        "requires": ["core.app", "host.bridge", "host.illustrator"]
+      },
+      "host.createRectangle": {
+        "status": "planned-c4",
+        "requires": ["core.app", "host.bridge", "host.illustrator"]
+      },
+      "host.modifySelection": {
+        "status": "planned-c4",
+        "requires": ["core.app", "host.bridge", "host.illustrator"],
+        "objectLimitEntitlement": "max.objects"
+      }
+    }
+  },
+  "offlinePolicy": {
+    "grantMayContainOnlyOfflineAllowedEntitlements": true,
+    "highRiskNeverOffline": true,
+    "adobeV1Offline": false,
+    "unknownEntitlements": "ignore",
+    "missingEntitlement": "deny"
+  },
+  "rules": [
+    "An entitlement grants a commercial right; it never creates a host capability",
+    "A host capability enables a local command; it never creates an entitlement",
+    "Effective permission requires both the entitlement and the enabled host capability",
+    "OfflineGrant entitlements equal license entitlements intersected with the product offline allowlist, minus high-risk online entitlements",
+    "High-risk online entitlements never appear in an OfflineGrant",
+    "Adobe v1 has no OfflineGrant; host.photoshop and host.illustrator are online only",
+    "Unknown entitlement keys are ignored; unknown capabilities are disabled",
+    "max.objects is capped by the lower of the entitlement value and the 200-object host hard cap",
+    "C2, C3 and C4 must consume this policy and must not invent additional entitlement keys or host rules"
+  ],
+  "boundaries": [
+    "Server issues entitlements; only the client can observe host capability support",
+    "Host capability reports are not authorization evidence and must not be sent to replace server checks",
+    "Changing entitlement keys, offline allowlists or host mappings requires a policy version bump and tests",
+    "The current single product seed is a development baseline, not a commercial catalog decision"
+  ]
+}

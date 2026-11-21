@@ -1,0 +1,24 @@
+# C1 second batch security probes (2026-11-20, final rerun)
+
+CMD ignoreExpiration :: ignoreExpiration in server\src
+NO MATCHES
+
+CMD OfflineGrantRecord :: OfflineGrantRecord in server\src
+NO MATCHES
+
+CMD CEP offline :: OfflineGrant|offline-grant in src\DesignStudio.AdobeCep
+NO MATCHES
+
+CMD private key in source :: BEGIN .*PRIVATE KEY in server\src
+NO MATCHES
+
+CMD private key in contracts :: BEGIN .*PRIVATE KEY in contracts
+NO MATCHES
+
+CMD dynamic admin audit action :: admin\.\$\{ in server\src
+NO MATCHES
+
+CMD Get-FileHash
+2A6B4F9D721A391CB5385EC8F61CAFF9648D1A670ED9015AA58DD8EF2CFB9C74  C:\Users\Administrator\Desktop\DEo\doubao\刀\artifacts\releases\DesignStudio-0.1.0-portable.zip
+61778147DAB0B081490CC911BFA906212AA2AB06AC9A47C8F0D3990A881871C1  C:\Users\Administrator\Desktop\DEo\doubao\刀\contracts\cloud.v1.json
+FAA83219A96CCC21F4E273D863E6486479A88AEC12A994540B8905EA0EB81E59  C:\Users\Administrator\Desktop\DEo\doubao\刀\contracts\offline-grant.v1.json

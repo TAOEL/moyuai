@@ -1,0 +1,625 @@
+import { generateKeyPairSync, randomUUID } from "node:crypto";
+import type { AddressInfo } from "node:net";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import { AppModule } from "../src/app.module";
+import { AdminBootstrapService } from "../src/admin/admin-bootstrap.service";
+import { AdminPrincipalService } from "../src/admin/admin-principal.service";
+import { AdminTotpService } from "../src/admin/admin-totp.service";
+import { AdminKeyRotationService } from "../src/admin/admin-key-rotation.service";
+import { AuditService } from "../src/common/audit.service";
+import { CloudExceptionFilter } from "../src/common/cloud-exception.filter";
+import { PasswordService } from "../src/common/password.service";
+import { TokenService } from "../src/common/token.service";
+import { PrismaService } from "../src/prisma/prisma.service";
+
+const PRODUCT_ID = "prod_designstudio";
+const PRODUCT_CODE = "designstudio";
+const PASSWORD = "Example-Password-123";
+
+interface ApiResult {
+  status: number;
+  body: any;
+}
+
+let app: INestApplication;
+let prisma: PrismaService;
+let baseUrl: string;
+let passwords: PasswordService;
+let totp: AdminTotpService;
+let principals: AdminPrincipalService;
+let bootstrap: AdminBootstrapService;
+let audit: AuditService;
+let tokens: TokenService;
+let adminKeyRotation: AdminKeyRotationService;
+let sequence = 0;
+
+function next(prefix: string): string {
+  sequence += 1;
+  return `${prefix}-${Date.now()}-${sequence}`;
+}
+
+async function api(
+  path: string,
+  options: {
+    method?: string;
+    token?: string;
+    body?: unknown;
+  } = {},
+): Promise<ApiResult> {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: options.method ?? "GET",
+    headers: {
+      ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+    },
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  });
+  const text = await response.text();
+  return { status: response.status, body: text ? JSON.parse(text) : undefined };
+}
+
+async function createUser(): Promise<{ userId: string; email: string }> {
+  const email = `${next("admin")}@example.com`;
+  const userId = randomUUID();
+  await prisma.user.create({
+    data: {
+      id: userId,
+      email,
+      passwordHash: await passwords.hash(PASSWORD),
+      emailVerifiedAt: new Date(),
+      profile: { create: { displayName: "admin user" } },
+    },
+  });
+  return { userId, email };
+}
+
+async function createAdminUser(role: string): Promise<{
+  userId: string;
+  principalId: string;
+  email: string;
+  secret: string;
+}> {
+  const user = await createUser();
+  const created = await principals.createPrincipal({
+    userId: user.userId,
+    role,
+    correlationId: "c2-admin-test",
+    source: "admin",
+  });
+  return { userId: user.userId, principalId: created.principalId, email: user.email, secret: created.mfaSecret };
+}
+
+async function adminLogin(admin: { email: string; secret: string }): Promise<ApiResult> {
+  return api("/admin/auth/login", {
+    method: "POST",
+    body: { email: admin.email, password: PASSWORD, totp: totp.code(admin.secret) },
+  });
+}
+
+async function stepUp(token: string, secret: string): Promise<ApiResult> {
+  return api("/admin/auth/step-up", {
+    method: "POST",
+    token,
+    body: { totp: totp.code(secret) },
+  });
+}
+
+async function bffLogin(admin: { email: string; secret: string }): Promise<{
+  status: number;
+  body: any;
+  cookie: string;
+  setCookies: string[];
+}> {
+  const response = await fetch(`${baseUrl}/admin/bff/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: admin.email,
+      password: PASSWORD,
+      totp: totp.code(admin.secret),
+    }),
+  });
+  const body = await response.json();
+  const setCookies = response.headers.getSetCookie();
+  return {
+    status: response.status,
+    body,
+    cookie: setCookies.map((cookie) => cookie.split(";")[0]).join("; "),
+    setCookies,
+  };
+}
+
+async function createLicense(userId: string, validTo = new Date(Date.now() + 86400000)): Promise<string> {
+  const id = next("lic");
+  await prisma.license.create({
+    data: {
+      id,
+      userId,
+      productId: PRODUCT_ID,
+      status: "active",
+      validFrom: new Date(),
+      validTo,
+    },
+  });
+  return id;
+}
+
+beforeAll(async () => {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  app = moduleRef.createNestApplication();
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalFilters(new CloudExceptionFilter());
+  await app.init();
+  await app.listen(0);
+  const address = app.getHttpServer().address() as AddressInfo;
+  baseUrl = `http://127.0.0.1:${address.port}`;
+  prisma = app.get(PrismaService);
+  passwords = app.get(PasswordService);
+  totp = app.get(AdminTotpService);
+  principals = app.get(AdminPrincipalService);
+  bootstrap = app.get(AdminBootstrapService);
+  audit = app.get(AuditService);
+  tokens = app.get(TokenService);
+  adminKeyRotation = app.get(AdminKeyRotationService);
+});
+
+beforeEach(async () => {
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE TABLE "KeyIdRecord","RateLimitBucket","AuditEvent","IdempotencyRecord","ActivationCode","Entitlement","LicenseTokenRecord","LicenseActivation","License","Product","DeviceChallenge","Device","PasswordResetToken","EmailVerificationToken","AccessToken","RefreshToken","Session","AdminApproval","AdminGrant","AdminPrincipal","AdminBootstrapToken","UserProfile","User" CASCADE',
+  );
+  await prisma.product.create({
+    data: {
+      id: PRODUCT_ID,
+      code: PRODUCT_CODE,
+      name: "DESIGN STUDIO",
+      status: "active",
+      defaultEntitlements: [
+        { key: "core.app", value: true },
+        { key: "host.bridge", value: true },
+        { key: "max.objects", value: 1000 },
+      ],
+      offlineGraceSeconds: 604800,
+      offlineAllowedEntitlements: ["core.app", "host.bridge", "max.objects"],
+    },
+  });
+});
+
+afterAll(async () => {
+  await app.close();
+});
+
+describe("C2 admin authentication and isolation", () => {
+  it("bootstraps an owner through a one-time token and logs in with TOTP", async () => {
+    const user = await createUser();
+
+    const token = await bootstrap.createToken();
+    const bootstrapped = await bootstrap.consumeToken(token.token, user.email);
+    expect(bootstrapped.role).toBe("owner");
+    expect(bootstrapped.mfaSecret.length).toBeGreaterThan(16);
+
+    const login = await adminLogin({ email: user.email, secret: bootstrapped.mfaSecret });
+    expect(login.status).toBe(200);
+    expect(login.body.tokens.accessToken).toBeTruthy();
+    expect(login.body.principal.permissions).toContain("admin.principal.manage");
+    expect(login.body.principal.permissions).not.toContain("license.revoke");
+
+    const me = await api("/admin/me", { token: login.body.tokens.accessToken });
+    expect(me.status).toBe(200);
+    expect(me.body.principal.email).toBe(user.email);
+
+    await expect(bootstrap.consumeToken(token.token, user.email)).rejects.toThrow();
+  });
+
+  it("rejects admin access tokens on end-user routes and plugin tokens on admin routes", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+
+    const userRoute = await api("/me", { token: login.body.tokens.accessToken });
+    expect(userRoute.status).toBe(403);
+    expect(userRoute.body.error.code).toBe("FORBIDDEN");
+
+    const adminRoute = await api("/admin/me", { token: login.body.tokens.accessToken });
+    expect(adminRoute.status).toBe(200);
+
+    const noToken = await api("/admin/me");
+    expect(noToken.status).toBe(401);
+  });
+
+  it("rejects admin refresh tokens on the end-user refresh endpoint", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+
+    const userRefresh = await api("/auth/refresh", {
+      method: "POST",
+      body: { refreshToken: login.body.tokens.refreshToken },
+    });
+    expect(userRefresh.status).toBe(403);
+    expect(userRefresh.body.error.code).toBe("FORBIDDEN");
+  });
+
+  it("does not revoke admin sessions when an end user logs out of all plugin sessions", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+
+    const pluginAccess = tokens.opaque("atk");
+    const sessionId = tokens.id("ses");
+    await prisma.session.create({
+      data: {
+        id: sessionId,
+        userId: owner.userId,
+        sessionType: "plugin",
+        familyId: tokens.id("fam"),
+      },
+    });
+    await prisma.accessToken.create({
+      data: {
+        id: tokens.id("atk"),
+        tokenHash: tokens.hash(pluginAccess),
+        userId: owner.userId,
+        sessionId,
+        expiresAt: new Date(Date.now() + 900000),
+      },
+    });
+
+    const logout = await api("/auth/logout", {
+      method: "POST",
+      token: pluginAccess,
+      body: { allSessions: true },
+    });
+    expect(logout.status).toBe(204);
+
+    const adminStillValid = await api("/admin/me", { token: login.body.tokens.accessToken });
+    expect(adminStillValid.status).toBe(200);
+    const pluginSession = await prisma.session.findUniqueOrThrow({ where: { id: sessionId } });
+    expect(pluginSession.revokedAt).not.toBeNull();
+  });
+
+  it("rejects an admin session whose MFA verification was cleared", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+
+    await prisma.session.updateMany({
+      where: { adminPrincipalId: owner.principalId, sessionType: "admin" },
+      data: { mfaVerifiedAt: null },
+    });
+    const me = await api("/admin/me", { token: login.body.tokens.accessToken });
+    expect(me.status).toBe(403);
+    expect(me.body.error.message).toContain("MFA");
+  });
+
+  it("supports HttpOnly BFF cookies and requires double-submit CSRF on writes", async () => {
+    const owner = await createAdminUser("owner");
+    const bff = await bffLogin(owner);
+    expect(bff.status).toBe(200);
+    expect(bff.body.principal).toBeTruthy();
+    expect(bff.body.csrfToken).toBeTruthy();
+    expect(bff.body.tokens).toBeUndefined();
+    expect(bff.setCookies).toHaveLength(2);
+    expect(bff.setCookies.every((cookie) => cookie.includes("HttpOnly"))).toBe(true);
+    expect(bff.setCookies.every((cookie) => cookie.includes("SameSite=Strict"))).toBe(true);
+
+    const me = await fetch(`${baseUrl}/admin/me`, { headers: { Cookie: bff.cookie } });
+    expect(me.status).toBe(200);
+
+    const noOrigin = await fetch(`${baseUrl}/admin/bff/logout`, {
+      method: "POST",
+      headers: { Cookie: bff.cookie, "x-csrf-token": bff.body.csrfToken },
+    });
+    expect(noOrigin.status).toBe(403);
+    expect((await noOrigin.json()).error.message).toContain("origin");
+
+    const wrongOrigin = await fetch(`${baseUrl}/admin/bff/logout`, {
+      method: "POST",
+      headers: {
+        Cookie: bff.cookie,
+        Origin: "https://evil.example",
+        "x-csrf-token": bff.body.csrfToken,
+      },
+    });
+    expect(wrongOrigin.status).toBe(403);
+
+    const noCsrf = await fetch(`${baseUrl}/admin/bff/logout`, {
+      method: "POST",
+      headers: { Cookie: bff.cookie, Origin: baseUrl },
+    });
+    expect(noCsrf.status).toBe(403);
+
+    const withCsrf = await fetch(`${baseUrl}/admin/bff/logout`, {
+      method: "POST",
+      headers: { Cookie: bff.cookie, Origin: baseUrl, "x-csrf-token": bff.body.csrfToken },
+    });
+    expect(withCsrf.status).toBe(204);
+
+    const afterLogout = await fetch(`${baseUrl}/admin/me`, { headers: { Cookie: bff.cookie } });
+    expect(afterLogout.status).toBe(401);
+  });
+});
+
+describe("C2 explicit permissions, step-up and audited sensitive operations", () => {
+  it("denies a permission the principal does not hold", async () => {
+    const auditor = await createAdminUser("auditor");
+    const login = await adminLogin(auditor);
+    expect(login.status).toBe(200);
+
+    const license = await createLicense(auditor.userId);
+    const revoke = await api(`/admin/licenses/${license}/revoke`, {
+      method: "POST",
+      token: login.body.tokens.accessToken,
+      body: { reason: "auditor must not revoke" },
+    });
+    expect(revoke.status).toBe(403);
+    expect(revoke.body.error.message).toContain("license.revoke");
+  });
+
+  it("allows only audit.export holders to export audit evidence", async () => {
+    const auditor = await createAdminUser("auditor");
+    const ops = await createAdminUser("ops");
+    const auditorLogin = await adminLogin(auditor);
+    const opsLogin = await adminLogin(ops);
+    expect(auditorLogin.status).toBe(200);
+    expect(opsLogin.status).toBe(200);
+    await stepUp(auditorLogin.body.tokens.accessToken, auditor.secret);
+    await stepUp(opsLogin.body.tokens.accessToken, ops.secret);
+
+    const exported = await api("/admin/audit/export", {
+      method: "POST",
+      token: auditorLogin.body.tokens.accessToken,
+      body: { reason: "quarterly evidence export" },
+    });
+    expect(exported.status).toBe(200);
+    expect(exported.body.count).toBeGreaterThan(0);
+
+    const denied = await api("/admin/audit/export", {
+      method: "POST",
+      token: opsLogin.body.tokens.accessToken,
+      body: { reason: "ops must not export" },
+    });
+    expect(denied.status).toBe(403);
+  });
+
+  it("requires step-up before revoking a license and writes an admin audit event", async () => {
+    const ops = await createAdminUser("ops");
+    const login = await adminLogin(ops);
+    expect(login.status).toBe(200);
+    const license = await createLicense(ops.userId);
+
+    const withoutStepUp = await api(`/admin/licenses/${license}/revoke`, {
+      method: "POST",
+      token: login.body.tokens.accessToken,
+      body: { reason: "support revocation" },
+    });
+    expect(withoutStepUp.status).toBe(403);
+    expect(withoutStepUp.body.error.message).toContain("step-up");
+
+    const stepped = await stepUp(login.body.tokens.accessToken, ops.secret);
+    expect(stepped.status).toBe(200);
+
+    const revoked = await api(`/admin/licenses/${license}/revoke`, {
+      method: "POST",
+      token: login.body.tokens.accessToken,
+      body: { reason: "support revocation" },
+    });
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.licenseId).toBe(license);
+
+    const stored = await prisma.license.findUniqueOrThrow({ where: { id: license } });
+    expect(stored.status).toBe("revoked");
+    expect(stored.revocationEpoch).toBe(1);
+
+    const auditEvent = await prisma.auditEvent.findFirst({
+      where: { action: "admin.sensitive_operation", targetId: license },
+    });
+    expect(auditEvent).toBeTruthy();
+    expect((auditEvent?.metadataRedacted as any).operation).toBe("license.revoke");
+    expect((auditEvent?.metadataRedacted as any).reason).toBe("support revocation");
+  });
+
+  it("rejects an expired step-up window", async () => {
+    const ops = await createAdminUser("ops");
+    const login = await adminLogin(ops);
+    expect(login.status).toBe(200);
+    const license = await createLicense(ops.userId);
+    const stepped = await stepUp(login.body.tokens.accessToken, ops.secret);
+    expect(stepped.status).toBe(200);
+
+    await prisma.session.updateMany({
+      where: { adminPrincipalId: ops.principalId, sessionType: "admin" },
+      data: { stepUpAt: new Date(Date.now() - 600000) },
+    });
+    const revoked = await api(`/admin/licenses/${license}/revoke`, {
+      method: "POST",
+      token: login.body.tokens.accessToken,
+      body: { reason: "expired step-up" },
+    });
+    expect(revoked.status).toBe(403);
+    expect(revoked.body.error.message).toContain("step-up");
+    const stored = await prisma.license.findUniqueOrThrow({ where: { id: license } });
+    expect(stored.status).toBe("active");
+  });
+
+  it("rolls back the sensitive write when the audit write fails", async () => {
+    const ops = await createAdminUser("ops");
+    const login = await adminLogin(ops);
+    expect(login.status).toBe(200);
+    const license = await createLicense(ops.userId);
+    const stepped = await stepUp(login.body.tokens.accessToken, ops.secret);
+    expect(stepped.status).toBe(200);
+
+    const spy = jest
+      .spyOn(audit, "recordAdminSensitive")
+      .mockRejectedValueOnce(new Error("audit store unavailable"));
+    try {
+      const revoked = await api(`/admin/licenses/${license}/revoke`, {
+        method: "POST",
+        token: login.body.tokens.accessToken,
+        body: { reason: "audit failure probe" },
+      });
+      expect(revoked.status).toBe(500);
+    } finally {
+      spy.mockRestore();
+    }
+
+    const stored = await prisma.license.findUniqueOrThrow({ where: { id: license } });
+    expect(stored.status).toBe("active");
+    expect(stored.revocationEpoch).toBe(0);
+    const sensitiveEvents = await prisma.auditEvent.count({
+      where: { action: "admin.sensitive_operation", targetId: license },
+    });
+    expect(sensitiveEvents).toBe(0);
+  });
+});
+
+describe("C2 product entitlement policy editing", () => {
+  it("rejects high-risk or unapproved entitlements", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+    await stepUp(login.body.tokens.accessToken, owner.secret);
+
+    const rejected = await api(`/admin/products/${PRODUCT_ID}/policy`, {
+      method: "PUT",
+      token: login.body.tokens.accessToken,
+      body: {
+        defaultEntitlements: [
+          { key: "core.app", value: true },
+          { key: "host.bridge", value: true },
+          { key: "ai.generate", value: true },
+        ],
+        offlineGraceSeconds: 3600,
+        reason: "reject high-risk entitlement",
+        offlineAllowedEntitlements: ["core.app"],
+      },
+    });
+    expect(rejected.status).toBe(400);
+    expect(rejected.body.error.message).toContain("High-risk entitlement");
+  });
+
+  it("writes an approved policy with an audit event", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+    await stepUp(login.body.tokens.accessToken, owner.secret);
+
+    const updated = await api(`/admin/products/${PRODUCT_ID}/policy`, {
+      method: "PUT",
+      token: login.body.tokens.accessToken,
+      body: {
+        defaultEntitlements: [
+          { key: "core.app", value: true },
+          { key: "host.bridge", value: true },
+          { key: "host.cdr", value: false },
+          { key: "max.objects", value: 750 },
+        ],
+        offlineGraceSeconds: 86400,
+        reason: "approve policy for support",
+        offlineAllowedEntitlements: ["core.app", "host.bridge", "max.objects"],
+      },
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.offlineGraceSeconds).toBe(86400);
+
+    const product = await prisma.product.findUniqueOrThrow({ where: { id: PRODUCT_ID } });
+    expect((product.defaultEntitlements as any[]).find((item) => item.key === "max.objects").value).toBe(750);
+    const auditEvent = await prisma.auditEvent.findFirst({
+      where: { action: "admin.sensitive_operation", targetId: PRODUCT_ID },
+    });
+    expect((auditEvent?.metadataRedacted as any).operation).toBe("product.write");
+  });
+});
+
+describe("C2 key rotation dual control", () => {
+  it("requires a different principal to approve a key rotation", async () => {
+    const secops = await createAdminUser("secops");
+    const owner = await createAdminUser("owner");
+    await principals.grant({
+      principalId: secops.principalId,
+      permission: "key.online.rotate.approve",
+      scopeType: "global",
+      scopeId: "*",
+      actorPrincipalId: owner.principalId,
+      actorUserId: owner.userId,
+      correlationId: "c2-admin-test-grant",
+      reason: "dual-control test grant",
+    });
+    const secopsLogin = await adminLogin(secops);
+    const ownerLogin = await adminLogin(owner);
+    expect(secopsLogin.status).toBe(200);
+    expect(ownerLogin.status).toBe(200);
+    await stepUp(secopsLogin.body.tokens.accessToken, secops.secret);
+    await stepUp(ownerLogin.body.tokens.accessToken, owner.secret);
+
+    const keyPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const publicKeyPem = keyPair.publicKey.export({ format: "pem", type: "spki" }).toString();
+    const privateKeyPem = keyPair.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+
+    const requested = await api("/admin/key-rotations/online", {
+      method: "POST",
+      token: secopsLogin.body.tokens.accessToken,
+      body: {
+        keyType: "online",
+        kid: "license-2026-12",
+        publicKeyPem,
+        reason: "quarterly rotation",
+      },
+    });
+    expect(requested.status).toBe(201);
+
+    const undisclosedOffline = await api("/admin/key-rotations/offline", {
+      method: "POST",
+      token: secopsLogin.body.tokens.accessToken,
+      body: {
+        keyType: "offline",
+        kid: "offline-2027-01",
+        publicKeyPem,
+        reason: "must be distributed first",
+      },
+    });
+    expect(undisclosedOffline.status).toBe(400);
+
+    const selfApprove = await api(`/admin/key-rotations/online/${requested.body.approvalId}/approve`, {
+      method: "POST",
+      token: secopsLogin.body.tokens.accessToken,
+    });
+    expect(selfApprove.status).toBe(409);
+
+    const approved = await api(`/admin/key-rotations/online/${requested.body.approvalId}/approve`, {
+      method: "POST",
+      token: ownerLogin.body.tokens.accessToken,
+    });
+    expect(approved.status).toBe(200);
+    expect(approved.body.status).toBe("approved");
+
+    const approval = await prisma.adminApproval.findUniqueOrThrow({
+      where: { id: requested.body.approvalId },
+    });
+    expect(approval.requestedBy).toBe(secops.principalId);
+    expect(approval.approvedBy).toBe(owner.principalId);
+    expect(approval.executedAt).toBeNull();
+    expect(JSON.stringify(approval.payload)).not.toContain("PRIVATE KEY");
+
+    const executed = await adminKeyRotation.execute({
+      approvalId: requested.body.approvalId,
+      privateKeyPem,
+      correlationId: "c2-admin-key-execute-test",
+    });
+    expect(executed.status).toBe("executed");
+    expect(executed.kid).toBe("license-2026-12");
+
+    const executedApproval = await prisma.adminApproval.findUniqueOrThrow({
+      where: { id: requested.body.approvalId },
+    });
+    expect(executedApproval.status).toBe("executed");
+    expect(executedApproval.executedAt).not.toBeNull();
+    const executeAudit = await prisma.auditEvent.findFirst({
+      where: { action: "admin.sensitive_operation", targetId: "license-2026-12" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect((executeAudit?.metadataRedacted as any).operation).toBe("key.online.rotate.execute");
+    expect((executeAudit?.metadataRedacted as any).stage).toBe("executed");
+  });
+});

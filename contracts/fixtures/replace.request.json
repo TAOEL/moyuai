@@ -1,0 +1,15 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-replace-1",
+  "command": "text.replaceFont",
+  "payload": {
+    "scope": "selection",
+    "targetFont": "Arial",
+    "targetStyle": "Regular",
+    "includeArtistic": true,
+    "includeParagraph": true,
+    "expandGroups": true,
+    "maxItems": 200
+  }
+}

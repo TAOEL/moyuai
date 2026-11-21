@@ -1,0 +1,9 @@
+{
+  "installId": "install-example-0001",
+  "deviceName": "DESKTOP-EXAMPLE",
+  "platform": "windows",
+  "host": "cdr",
+  "appVersion": "0.1.0",
+  "keyAlgorithm": "RS256",
+  "publicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEExamplePublicKeyOnlyForContractFixture1234567890"
+}

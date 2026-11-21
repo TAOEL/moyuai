@@ -1,0 +1,18 @@
+{
+  "license": {
+    "licenseId": "lic_example0001",
+    "activationId": "act_example0001",
+    "status": "active",
+    "licenseToken": "lt_example_compact_token_value_1234567890",
+    "tokenExpiresAt": "2026-11-21T07:00:00Z",
+    "offlineGraceSeconds": 604800,
+    "revocationEpoch": 1,
+    "entitlements": [
+      { "key": "core.host.read", "value": true },
+      { "key": "core.host.write", "value": true },
+      { "key": "text.batch", "value": true },
+      { "key": "ai.tasks", "value": 0 }
+    ]
+  },
+  "correlationId": "corr-example-license-activate"
+}

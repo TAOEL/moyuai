@@ -1,0 +1,87 @@
+# DESIGN STUDIO｜基线文档包
+
+版本：1.5｜基线日期：2026-11-20
+
+本包包含：
+
+1. `01_PRODUCT.md` 产品定义与范围
+2. `02_ARCHITECTURE.md` 总体架构
+3. `03_TECH_STACK_COMPATIBILITY.md` 技术栈与宿主兼容矩阵
+4. `04_SDK_BRIDGE.md` 统一 SDK 与消息协议
+5. `05_PLATFORM_LICENSE_DATA.md` 云端平台、授权与数据模型
+6. `06_SECURITY_DISTRIBUTION.md` 安全、隐私与分发
+7. `07_TEST_RELEASE_PLAN.md` POC、测试与发布计划
+8. `08_AI_AGENT_RULES_DECISIONS.md` AI 编码规则与决策记录
+
+核心原则：**一套产品、一套业务契约、一套 UI 规范、多套宿主兼容适配层。**
+
+## 已锁定实施路线
+
+- 仅开发 CDR Windows；不开发 CDR macOS。
+- CDR 插件采用 C# / .NET Framework 4.8 + WPF Docker + WebView2；**CorelDRAW 2024 为当前开发与调试宿主**。
+- Photoshop 采用 **CEP + ExtendScript/JSX**；原 UXP 方案已被取代，不作为当前路线、备选路线或本期迁移目标。
+- Illustrator 采用 CEP + ExtendScript；未来平台迁移不在本期承诺范围内。
+- Python 仅作为可选 AI / 算法 Worker，不是插件运行的硬依赖。
+- 客户首期独立包可暂不代码签名；授权 Token 与自动更新清单必须独立验签。
+- 不建设永久图片存储。
+- 模块化单体优先，不上微服务 / Kubernetes。
+
+## 当前执行基线
+
+| 宿主 | 当前状态 | 用途 | 对外支持声明 |
+|---|---|---|---|
+| CorelDRAW 2024 | 开发基线；真实宿主主链路 PASS，M1 P0 主链路 PASS（限制见 `m0/STATUS.md`、`m1/STATUS.md`） | 功能开发、调试、主 POC | 不对外声明 |
+| CorelDRAW 2025 / 2026 | 本机冒烟候选 | 独立安装与核心回归，不得干扰 2024 | 未测试，不声明 |
+| CorelDRAW 2020 | 远期目标 | 旧版兼容目标 | 未安装、未测试，不声明 |
+| Photoshop 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |
+| Illustrator 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |
+| Adobe 旧版本 / macOS | 外部待测 | 后续兼容矩阵 | 未测试，不声明 |
+
+本表记录的是**计划和当前事实边界**，不是兼容认证结果。具体 build、操作系统、运行时和测试证据必须登记在 `07_TEST_RELEASE_PLAN.md` 的测试矩阵中；只有完成真实宿主测试并归档证据，才能把相应版本写成“已测试支持”。
+
+## 阶段门禁与清单
+
+| 文档 | 用途 | 当前状态 |
+|---|---|---|
+| `m0/STATUS.md` | M0 宿主技术 POC 状态与历史限制 | 主链路 PASS；前置项已由 M1 补测 |
+| `m1/STATUS.md` | M1 P0 CDR 2024 垂直切片状态 | PASS |
+| `m1/M1_EXIT_REVIEW.md` | M1 退出门评审、已知限制与后续门禁 | CLOSED（GO，2026-11-20） |
+| `m1/RELEASE_HARDENING_CHECKLIST.md` | 发布前代码清理、真实输入、安装/卸载、长稳与安全清单 | ACCEPTED（0.1.0 内部技术预览；RH-09/10/38 风险接受，其余阻塞 PASS） |
+| `m1/RISK_ACCEPTANCE_0.1.0.md` | 0.1.0 风险接受记录、发布约束与撤回条件 | ACCEPTED（2026-11-20） |
+| `m1/MANUAL_MOUSE_ACCEPTANCE_0.1.0.md` | 0.1.0 真实鼠标人工验收步骤（RH-09/RH-10） | READY FOR MANUAL RUN |
+| `m1/CDR_VERSION_SMOKE_CHECKLIST.md` | CDR 2025 / 2026 隔离冒烟清单 | PLANNED / NOT EXECUTED |
+| `m2/M2_PLAN.md` | M2 共享契约与 Adobe 最小面板计划 | CONDITIONAL PASS（M2-A～D 完成） |
+| `m2/M2_EXIT_GATE.md` | M2 退出门禁汇总、未关闭项与判定 | CONDITIONAL PASS |
+| `m2/BRIDGE_CONTRACT_V1.md` | Bridge v1 命令、payload、结果、错误、限制 | FROZEN-V1 / 28 fixtures validated |
+| `m2/BRIDGE_CONTRACT_GAP.md` | 契约与 C# / Adobe CEP 实现的差异、未闭环项 | 命令 fixture 全量对齐；Adobe 最小快照已实测，AI 选区 PARTIAL |
+| `m3/M3_A_PLATFORM_CONTRACT.md` | P0 云端账号、设备、License、Entitlement、ClientConfig 契约与 7 项已确认决策 | CONTRACT BASELINE v1.1 / VALIDATED |
+| `m3/M3_B_SERVER_IMPLEMENTATION.md` | M3-B NestJS + Prisma 服务端实现、D1–D7 落点、测试结果与已知边界 | IMPLEMENTED / TESTED |
+| `m3/M3_B_MIGRATION.md` | M3-B 首版数据库迁移、启动、生产清单与回滚 | APPLIED |
+| `m3/M3_C_C1_SECOND_BATCH_ACCEPTANCE.md` | C1-3/C1-4/C1-6/C1-8 验收冻结、排除项与独立风险 | FROZEN / CONDITIONAL PASS |
+| `m3/M3_C_EXECUTION.md` | C1 第二批实现文件、契约、迁移、测试、探针、轮换与限流证据 | IMPLEMENTED / FROZEN |
+| `m3/M3_C_C1_9_ADMIN_AUTH_MODEL.md` | Admin 角色、权限、敏感操作审计、密钥轮换双人控制 | DECIDED / ADMIN IMPLEMENTATION IN C2 |
+| `m3/M3_C_C1_10_HOST_ENTITLEMENT.md` | 产品权益、宿主能力、离线允许项、高风险在线项映射 | DECIDED / RUNTIME IN C2–C4 |
+| `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md` | C2 Admin 服务端控制面、迁移、路由、验收核对与 OPEN 项 | IMPLEMENTED PARTIAL / NOT ACCEPTED |
+| `m3/M3_C_TASK_STATUS.md` | M3-C 分阶段状态、阻塞项与证据索引 | PARTIAL / BLOCKED |
+
+M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外声明兼容或商业可用。
+
+M2 共享契约文件位于 `contracts/`：`bridge.v1.json`（机器可读契约）、`bridge.v1.ts`（TypeScript 类型）、`fixtures/`（28 个样例）、`validate.mjs`（契约校验）、`test-ui-capabilities.mjs`（CDR UI 能力绑定静态校验）、`test-ui-behavior.mjs`（CDR UI 能力降级行为测试）、`test-adobe-cep.mjs`（Adobe CEP 面板静态校验）。校验命令：`node contracts/validate.mjs`、`node contracts/test-ui-capabilities.mjs`、`node contracts/test-ui-behavior.mjs`、`node contracts/test-adobe-cep.mjs`。
+
+M2-D 真实宿主事实：PS 2026 `27.9.1.1` 与 AI 2026 `30.0.0` 均能加载 `DESIGN STUDIO M2` CEP 面板、完成 `bridge.hello`、读取文档/页面/图层/单位；PS 选区读取 `1 个对象`，AI 选区在面板聚焦时读数为 `0`，保持 `PARTIAL`。证据见 `m2/evidence/host-adobe-ps-panel-20261120.png`、`m2/evidence/host-adobe-ai-panel-20261120.png`。M2-E 判定 `CONDITIONAL PASS`，未关闭项见 `m2/M2_EXIT_GATE.md`。
+
+M3-A 云端契约文件位于 `contracts/`：`cloud.v1.json`（OpenAPI 3.1.0，C1-8 后 20 operations / 19 paths / 34 schemas / 28 error codes）、`license-token.v1.json`（LicenseToken v1 decoded schema）、`offline-grant.v1.json`（OfflineGrant v1）、`cloud.v1.ts`（TypeScript 类型）、`fixtures/cloud/`（19 个样例）、`cloud.fixtures.json`（fixture 清单）、`validate-cloud.mjs`（契约校验）、`validate-offline-grant.mjs`（离线 Grant 校验）。校验命令：`node contracts/validate-cloud.mjs`、`node contracts/validate-offline-grant.mjs`、`node --experimental-strip-types --check contracts/cloud.v1.ts`。M3-A 已按 7 项正式决策更新；C1-8 的离线协议以 `M3_C_OFFLINE_TOKEN_TTL_DECISION.md` 为准。
+
+C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`entitlement-policy.v1.json`，校验命令 `node contracts/validate-admin-policy.mjs`、`node contracts/validate-entitlement-policy.mjs`。C2 已按这两个文件实现 Admin 服务端控制面、BFF HttpOnly Cookie + 双提交 CSRF、产品策略编辑与密钥轮换 request/approve/execute（execute 仅 CLI）；C3/C4 运行时仍未接线。Admin OpenAPI/UI、生产私钥/MFA 托管仍 OPEN，见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。
+
+M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 11/11、e2e 35/35（C1 20 + C2 Admin 14 + Admin 限流 1），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；Admin 服务端已实现但未验收；key execution 仅 CLI、Admin OpenAPI/UI、生产 MFA 密钥托管未完成；商业有效期/权益目录未定。
+
+## 状态定义
+
+- **Accepted**：已确认的产品或工程决策，可以据此设计。
+- **Validation Required**：方向已选，但关键技术事实尚未通过真实宿主 POC。
+- **Target**：未来希望支持的范围，不是当前承诺。
+- **Superseded**：已被新决策取代，不得继续作为实施依据。
+- **Proposed**：仍待讨论，不得当作既定事实。
+
+未经真实宿主测试的兼容范围不构成对外承诺。文档之间如有冲突，以 `08_AI_AGENT_RULES_DECISIONS.md` 的决策状态和 `03_TECH_STACK_COMPATIBILITY.md` 的宿主矩阵为准，并应立即修正冲突文档。

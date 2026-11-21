@@ -1,0 +1,12 @@
+{
+  "device": {
+    "deviceId": "dev_example0001",
+    "deviceName": "DESKTOP-EXAMPLE",
+    "platform": "windows",
+    "host": "cdr",
+    "appVersion": "0.1.0",
+    "status": "active",
+    "createdAt": "2026-11-20T07:00:00Z"
+  },
+  "correlationId": "corr-example-device-register"
+}

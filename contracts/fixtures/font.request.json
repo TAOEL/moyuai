@@ -1,0 +1,7 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-font-1",
+  "command": "font.list",
+  "payload": { "limit": 200, "includeStyles": true }
+}

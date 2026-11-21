@@ -1,0 +1,19 @@
+{
+  "config": {
+    "productId": "prod_designstudio",
+    "flags": {
+      "maintenance": false,
+      "cloudAi": false,
+      "autoUpdate": false
+    },
+    "minVersions": {
+      "cdr": "0.1.0",
+      "photoshop": "0.1.0",
+      "illustrator": "0.1.0"
+    },
+    "offlineGraceSeconds": 604800,
+    "maxActiveDevicesPerProduct": 3,
+    "licenseKeyIds": ["license-2026-01"]
+  },
+  "correlationId": "corr-example-client-config"
+}

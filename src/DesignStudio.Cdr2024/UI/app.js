@@ -1,0 +1,506 @@
+(() => {
+  "use strict";
+
+  const protocolVersion = "1";
+  const REQUEST_TIMEOUT_MS = 35000;
+  const LONG_REQUEST_TIMEOUT_MS = 65000;
+  const LOCK_STALE_MS = 120000;
+  const CAPABILITY_BINDINGS = {
+    refresh: "host.getSnapshot",
+    create: "host.createRectangle",
+    modify: "host.modifySelection",
+    subscribe: "events.subscribe",
+    unsubscribe: "events.unsubscribe",
+    readTexts: "text.list",
+    refreshFonts: "font.list",
+    replaceFont: "text.replaceFont",
+    setFillColor: "text.setFillColor",
+    fitText: "text.fitSize"
+  };
+  const pending = new Map();
+  const lines = [];
+  let hostSessionId = null;
+  let subscriptionId = null;
+  let requestCounter = 0;
+  let busySince = 0;
+  let fontsLoaded = false;
+  let lastTextItems = [];
+  let capabilities = new Set();
+  let capabilitiesLoaded = false;
+
+  const $ = (id) => document.getElementById(id);
+  const logElement = $("log");
+
+  function appendLog(label, data, isError = false) {
+    const timestamp = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    const body = data === undefined ? "" : `\n${typeof data === "string" ? data : JSON.stringify(data, null, 2)}`;
+    lines.push(`[${timestamp}] ${isError ? "ERROR " : ""}${label}${body}`);
+    if (lines.length > 80) lines.shift();
+    logElement.textContent = lines.join("\n\n");
+    logElement.scrollTop = logElement.scrollHeight;
+  }
+
+  function setConnection(connected, text) {
+    const pill = $("connection");
+    pill.className = `pill ${connected ? "online" : "offline"}`;
+    pill.textContent = text;
+  }
+
+  function applyCapabilities(values) {
+    capabilities = new Set(Array.isArray(values) ? values : []);
+    capabilitiesLoaded = true;
+    const missing = [];
+    for (const [id, capability] of Object.entries(CAPABILITY_BINDINGS)) {
+      const control = $(id);
+      if (!control) continue;
+      const supported = capabilities.has(capability);
+      control.dataset.unsupported = supported ? "false" : "true";
+      control.disabled = !supported;
+      control.title = supported ? "" : `当前宿主不支持 ${capability}`;
+      if (!supported && !missing.includes(capability)) missing.push(capability);
+    }
+    const notice = $("capabilityNotice");
+    if (notice) {
+      if (missing.length > 0) {
+        notice.hidden = false;
+        notice.textContent = `当前宿主缺少能力：${missing.join("、")}。相关入口已禁用。`;
+      } else {
+        notice.hidden = true;
+        notice.textContent = "";
+      }
+    }
+    appendLog("capabilities", {
+      available: capabilities.size,
+      missing
+    });
+  }
+
+  function requireCapability(command) {
+    if (!capabilitiesLoaded) return;
+    if (command === "bridge.hello" || command === "host.ping") return;
+    if (!capabilities.has(command)) {
+      const error = new Error(`UNSUPPORTED_CAPABILITY: ${command}`);
+      error.code = "UNSUPPORTED_CAPABILITY";
+      throw error;
+    }
+  }
+
+  function setBusy(value) {
+    busySince = value ? Date.now() : 0;
+    document.querySelectorAll("button").forEach((button) => {
+      if (button.id === "unlock" || button.id === "clearLog") return;
+      button.disabled = value || button.dataset.unsupported === "true";
+    });
+  }
+
+  function releasePending(reason) {
+    for (const [requestId, item] of pending.entries()) {
+      clearTimeout(item.timeout);
+      item.reject(new Error(reason));
+      pending.delete(requestId);
+    }
+  }
+
+  function forceUnlock(reason) {
+    if (busySince) appendLog("操作锁", reason, true);
+    releasePending(reason);
+    setBusy(false);
+  }
+
+  function checkStaleLock() {
+    if (busySince && Date.now() - busySince > LOCK_STALE_MS) {
+      forceUnlock("操作超过 120 秒，已自动解锁；请先关闭 CorelDRAW 的对话框。");
+    }
+  }
+
+  function nextRequestId() {
+    requestCounter += 1;
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+      return globalThis.crypto.randomUUID();
+    }
+    return `poc-${Date.now()}-${requestCounter}`;
+  }
+
+  function request(command, payload = {}) {
+    return new Promise((resolve, reject) => {
+      try {
+        requireCapability(command);
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      const requestId = nextRequestId();
+      const timeoutMs = command.startsWith("text.") || command === "font.list"
+        ? LONG_REQUEST_TIMEOUT_MS
+        : REQUEST_TIMEOUT_MS;
+      const timeout = setTimeout(() => {
+        pending.delete(requestId);
+        reject(new Error(`请求超时：${command}`));
+      }, timeoutMs);
+      pending.set(requestId, { resolve, reject, timeout, command });
+      chrome.webview.postMessage({
+        protocolVersion,
+        hostSessionId: command === "bridge.hello" ? null : hostSessionId,
+        requestId,
+        command,
+        payload
+      });
+    });
+  }
+
+  async function hello() {
+    setConnection(false, "协商中");
+    const data = await request("bridge.hello", { client: "local-poc-ui" });
+    hostSessionId = data.hostSessionId;
+    if (Array.isArray(data.capabilities)) {
+      applyCapabilities(data.capabilities);
+    } else {
+      capabilitiesLoaded = false;
+      appendLog("能力协商", "宿主未返回 capabilities；保持全部入口可用。", true);
+    }
+    setConnection(true, "Bridge 已连接");
+    appendLog("helloAck", data);
+    return data;
+  }
+
+  async function ensureReady() {
+    if (!hostSessionId) await hello();
+  }
+
+  function updateSnapshot(snapshot) {
+    $("hostVersion").textContent = snapshot.HostVersion || "—";
+    $("documentName").textContent = snapshot.HasDocument ? (snapshot.DocumentName || "未命名文档") : "无活动文档";
+    $("pageLayer").textContent = snapshot.HasDocument ? `${snapshot.ActivePage || "—"} / ${snapshot.ActiveLayer || "—"}` : "—";
+    $("selection").textContent = snapshot.HasDocument ? `${snapshot.SelectionCount} 个对象${snapshot.SelectedShape ? ` · #${snapshot.SelectedShape.StaticId}` : ""}` : "—";
+    $("documentUnit").textContent = snapshot.HasDocument ? (snapshot.DocumentUnit || "—") : "—";
+    if (snapshot.ReadError) appendLog("快照读取警告", snapshot.ReadError, true);
+  }
+
+  async function refreshSnapshot() {
+    await ensureReady();
+    const snapshot = await request("host.getSnapshot");
+    updateSnapshot(snapshot);
+    appendLog("host.getSnapshot", snapshot);
+  }
+
+  function numberPayload(ids) {
+    const payload = {};
+    for (const [name, id] of Object.entries(ids)) {
+      const raw = $(id).value.trim();
+      if (raw === "") continue;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) throw new Error(`无效数值：${name}`);
+      payload[name] = value;
+    }
+    return payload;
+  }
+
+  function optionalNumber(id, label) {
+    const raw = $(id).value.trim();
+    if (raw === "") return null;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) throw new Error(`无效数值：${label}`);
+    return value;
+  }
+
+  function requiredNumber(id, label) {
+    const value = optionalNumber(id, label);
+    if (value === null) throw new Error(`缺少数值：${label}`);
+    return value;
+  }
+
+  function integerOrNull(id, label) {
+    const value = optionalNumber(id, label);
+    if (value === null) return null;
+    if (!Number.isInteger(value) || value <= 0) throw new Error(`必须是正整数：${label}`);
+    return value;
+  }
+
+  function normalizeHex(value) {
+    const text = String(value || "").trim().toUpperCase();
+    if (!/^#[0-9A-F]{6}$/.test(text)) throw new Error("颜色必须是 #RRGGBB");
+    return text;
+  }
+
+  function kindLabel(kind) {
+    return { artistic: "美术字", paragraph: "段落文本", unknown: "非文本" }[kind] || kind;
+  }
+
+  function renderTextList(data) {
+    const list = $("textList");
+    const items = data.items || [];
+    lastTextItems = items;
+    list.textContent = "";
+    $("textCount").textContent = `${data.total} 个候选 · 显示 ${data.returned}${data.truncated ? " · 已截断" : ""}`;
+
+    if (items.length === 0) {
+      list.textContent = "没有文本对象。";
+      return;
+    }
+
+    for (const item of items) {
+      const row = document.createElement("div");
+      row.className = "text-row";
+      const heading = document.createElement("strong");
+      heading.textContent = `#${item.staticId} · ${kindLabel(item.kind)}${item.locked ? " · 锁定" : ""}`;
+      row.appendChild(heading);
+
+      const detail = document.createElement("div");
+      const parts = [];
+      if (item.fontFamily) parts.push(item.fontFamily);
+      if (item.fontSize !== null && item.fontSize !== undefined) parts.push(`${item.fontSize} pt`);
+      if (item.fill && item.fill.hex) parts.push(item.fill.hex);
+      if (item.charCount) parts.push(`${item.charCount} 字符`);
+      if (item.skipReason) parts.push(`跳过：${item.skipReason}`);
+      detail.textContent = parts.join(" · ") || "无可用元数据";
+      row.appendChild(detail);
+
+      if (item.textPreview) {
+        const preview = document.createElement("div");
+        preview.className = "muted";
+        preview.textContent = item.textPreview;
+        row.appendChild(preview);
+      }
+      list.appendChild(row);
+    }
+  }
+
+  async function readTexts() {
+    const data = await request("text.list", {
+      scope: $("textScope").value,
+      includeGeometry: true,
+      includeTextPreview: true,
+      maxItems: 200
+    });
+    renderTextList(data);
+    appendLog("text.list", {
+      scope: data.scope,
+      total: data.total,
+      returned: data.returned,
+      truncated: data.truncated
+    });
+    return data;
+  }
+
+  function populateFontSelect(select, items, includeAll) {
+    const previous = select.value;
+    select.textContent = "";
+    if (includeAll) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "全部字体";
+      select.appendChild(option);
+    }
+    if (items.length === 0) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "无可用字体";
+      select.appendChild(option);
+      return;
+    }
+    for (const item of items) {
+      const option = document.createElement("option");
+      option.value = item.family;
+      option.textContent = item.style && item.style !== "Regular"
+        ? `${item.family} · ${item.style}`
+        : item.family;
+      select.appendChild(option);
+    }
+    if (previous) {
+      for (const option of select.options) {
+        if (option.value === previous) {
+          select.value = previous;
+          return;
+        }
+      }
+    }
+    if (!includeAll && select.options.length === 0) {
+      select.value = "";
+    }
+  }
+
+  async function loadFonts() {
+    const data = await request("font.list", { limit: 500, includeStyles: true });
+    fontsLoaded = true;
+    populateFontSelect($("sourceFont"), data.items || [], true);
+    populateFontSelect($("targetFont"), data.items || [], false);
+    appendLog("font.list", {
+      total: data.total,
+      returned: data.returned,
+      truncated: data.truncated
+    });
+    return data;
+  }
+
+  async function runReadTexts() {
+    await ensureReady();
+    return readTexts();
+  }
+
+  async function runLoadFonts() {
+    await ensureReady();
+    return loadFonts();
+  }
+
+  async function runReplaceFont() {
+    if (!fontsLoaded) await loadFonts();
+    const targetFont = $("targetFont").value;
+    if (!targetFont) throw new Error("请选择目标字体。");
+    const payload = {
+      scope: $("textScope").value,
+      targetFont,
+      includeArtistic: true,
+      includeParagraph: true,
+      expandGroups: true,
+      maxItems: 200
+    };
+    const sourceFont = $("sourceFont").value;
+    if (sourceFont) payload.sourceFont = sourceFont;
+    const targetStyle = $("targetStyle").value;
+    if (targetStyle) payload.targetStyle = targetStyle;
+
+    const result = await request("text.replaceFont", payload);
+    appendLog("text.replaceFont", result);
+    await readTexts();
+    await refreshSnapshot();
+  }
+
+  async function runFitText() {
+    const containerShapeId = integerOrNull("fitContainerId", "容器静态 ID");
+    const width = optionalNumber("fitWidth", "可用宽");
+    const height = optionalNumber("fitHeight", "可用高");
+    if (containerShapeId === null && (width === null || height === null)) {
+      throw new Error("请填写容器静态 ID，或同时填写可用宽/高。");
+    }
+    const padding = requiredNumber("fitPadding", "内边距");
+    const payload = {
+      scope: $("textScope").value,
+      unit: "mm",
+      padding: { left: padding, right: padding, top: padding, bottom: padding },
+      minFontSize: requiredNumber("fitMin", "字号下限"),
+      maxFontSize: requiredNumber("fitMax", "字号上限"),
+      includeArtistic: true,
+      includeParagraph: true,
+      expandGroups: true,
+      maxItems: 100
+    };
+    if (containerShapeId !== null) payload.containerShapeId = containerShapeId;
+    if (width !== null) payload.width = width;
+    if (height !== null) payload.height = height;
+
+    const result = await request("text.fitSize", payload);
+    appendLog("text.fitSize", result);
+    await readTexts();
+    await refreshSnapshot();
+  }
+
+  async function runSetFillColor() {
+    const payload = {
+      scope: $("textScope").value,
+      color: normalizeHex($("textFillColor").value),
+      includeArtistic: true,
+      includeParagraph: true,
+      expandGroups: true,
+      maxItems: 200
+    };
+    const result = await request("text.setFillColor", payload);
+    appendLog("text.setFillColor", result);
+    await readTexts();
+    await refreshSnapshot();
+  }
+
+  async function run(action) {
+    checkStaleLock();
+    if (busySince) {
+      appendLog("操作锁", "已有操作正在进行；如长时间无响应，请点击“强制解锁”。", true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      appendLog("请求失败", error.message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  chrome.webview.addEventListener("message", (event) => {
+    const message = event.data;
+    if (!message || typeof message !== "object") return;
+
+    if (message.type === "response") {
+      const item = pending.get(message.requestId);
+      if (!item) return;
+      pending.delete(message.requestId);
+      clearTimeout(item.timeout);
+      if (message.ok) item.resolve(message.data);
+      else item.reject(new Error(`${message.error?.code || "ERROR"}: ${message.error?.message || "未知错误"}`));
+      return;
+    }
+
+    if (message.type === "event") {
+      if (message.hostSessionId !== hostSessionId) return;
+      appendLog(`${message.event} · seq=${message.seq}`, message.data);
+      if (message.data) updateSnapshot(message.data);
+      if (message.event === "host.documentClosed") {
+        subscriptionId = null;
+        $("subscription").textContent = "文档已关闭，订阅已释放";
+      }
+    }
+  });
+
+  $("refresh").addEventListener("click", () => run(refreshSnapshot));
+  $("create").addEventListener("click", () => run(async () => {
+    await ensureReady();
+    const payload = numberPayload({ x: "createX", y: "createY", width: "createWidth", height: "createHeight" });
+    const result = await request("host.createRectangle", payload);
+    appendLog("host.createRectangle", result);
+    await refreshSnapshot();
+  }));
+  $("modify").addEventListener("click", () => run(async () => {
+    await ensureReady();
+    const payload = numberPayload({ width: "modifyWidth", height: "modifyHeight", deltaX: "deltaX", deltaY: "deltaY" });
+    const result = await request("host.modifySelection", payload);
+    appendLog("host.modifySelection", result);
+    await refreshSnapshot();
+  }));
+  $("subscribe").addEventListener("click", () => run(async () => {
+    await ensureReady();
+    const result = await request("events.subscribe");
+    subscriptionId = result.subscriptionId;
+    $("subscription").textContent = `subscriptionId: ${subscriptionId}`;
+    appendLog("events.subscribe", result);
+  }));
+  $("unsubscribe").addEventListener("click", () => run(async () => {
+    await ensureReady();
+    const result = await request("events.unsubscribe");
+    subscriptionId = null;
+    $("subscription").textContent = "未订阅";
+    appendLog("events.unsubscribe", result);
+  }));
+  $("clearLog").addEventListener("click", () => {
+    lines.length = 0;
+    logElement.textContent = "日志已清空。";
+  });
+  $("readTexts").addEventListener("click", () => run(runReadTexts));
+  $("refreshFonts").addEventListener("click", () => run(runLoadFonts));
+  $("replaceFont").addEventListener("click", () => run(runReplaceFont));
+  $("setFillColor").addEventListener("click", () => run(runSetFillColor));
+  $("fitText").addEventListener("click", () => run(runFitText));
+  $("unlock").addEventListener("click", () => {
+    forceUnlock("用户点击“强制解锁”。");
+  });
+  setInterval(checkStaleLock, 1000);
+
+  if (!globalThis.chrome?.webview) {
+    setConnection(false, "WebView Bridge 不可用");
+    appendLog("初始化失败", "当前页面未运行在 WebView2 中。", true);
+  } else {
+    setBusy(false);
+    hello().catch((error) => {
+      setConnection(false, "Bridge 连接失败");
+      appendLog("初始化失败", error.message, true);
+    });
+  }
+})();

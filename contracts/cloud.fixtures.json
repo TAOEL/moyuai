@@ -1,0 +1,121 @@
+{
+  "contractVersion": "1.0.0",
+  "contract": "cloud.v1.json",
+  "tokenSchema": "license-token.v1.json",
+  "fixtures": [
+    {
+      "file": "cloud/auth-register.request.json",
+      "operationId": "authRegister",
+      "kind": "request",
+      "schema": "RegisterRequest"
+    },
+    {
+      "file": "cloud/auth-login.response.json",
+      "operationId": "authLogin",
+      "kind": "response",
+      "schema": "AuthResponse"
+    },
+    {
+      "file": "cloud/auth-verify-email.request.json",
+      "operationId": "authVerifyEmail",
+      "kind": "request",
+      "schema": "VerifyEmailRequest"
+    },
+    {
+      "file": "cloud/auth-password-reset-request.request.json",
+      "operationId": "authPasswordResetRequest",
+      "kind": "request",
+      "schema": "PasswordResetRequest"
+    },
+    {
+      "file": "cloud/auth-password-reset-confirm.request.json",
+      "operationId": "authPasswordResetConfirm",
+      "kind": "request",
+      "schema": "PasswordResetConfirmRequest"
+    },
+    {
+      "file": "cloud/device-register.request.json",
+      "operationId": "devicesRegister",
+      "kind": "request",
+      "schema": "DeviceRegisterRequest"
+    },
+    {
+      "file": "cloud/device-register.response.json",
+      "operationId": "devicesRegister",
+      "kind": "response",
+      "schema": "DeviceRegisterResponse"
+    },
+    {
+      "file": "cloud/challenge.response.json",
+      "operationId": "devicesChallenge",
+      "kind": "response",
+      "schema": "ChallengeResponse"
+    },
+    {
+      "file": "cloud/license-activate.request.json",
+      "operationId": "licensesActivate",
+      "kind": "request",
+      "schema": "LicenseActivateRequest"
+    },
+    {
+      "file": "cloud/license-activate-existing.request.json",
+      "operationId": "licensesActivate",
+      "kind": "request",
+      "schema": "LicenseActivateRequest"
+    },
+    {
+      "file": "cloud/license-activate.response.json",
+      "operationId": "licensesActivate",
+      "kind": "response",
+      "schema": "LicenseResultResponse"
+    },
+    {
+      "file": "cloud/license-refresh.request.json",
+      "operationId": "licensesRefresh",
+      "kind": "request",
+      "schema": "LicenseRefreshRequest"
+    },
+    {
+      "file": "cloud/license-status.response.json",
+      "operationId": "licensesStatus",
+      "kind": "response",
+      "schema": "LicenseStatusResponse"
+    },
+    {
+      "file": "cloud/licenses-offline-grant.request.json",
+      "operationId": "licensesOfflineGrant",
+      "kind": "request",
+      "schema": "OfflineGrantRequest"
+    },
+    {
+      "file": "cloud/licenses-offline-grant.response.json",
+      "operationId": "licensesOfflineGrant",
+      "kind": "response",
+      "schema": "OfflineGrantResponse"
+    },
+    {
+      "file": "cloud/offline-grant.example.json",
+      "operationId": "offlineGrantToken",
+      "kind": "token",
+      "schema": "offline-grant.v1.json"
+    },
+    {
+      "file": "cloud/client-config.response.json",
+      "operationId": "clientConfigGet",
+      "kind": "response",
+      "schema": "ClientConfigResponse"
+    },
+    {
+      "file": "cloud/error-rate-limited.response.json",
+      "operationId": "shared",
+      "kind": "error",
+      "schema": "ErrorResponse"
+    },
+    {
+      "file": "cloud/license-token.example.json",
+      "operationId": "licenseToken",
+      "kind": "token",
+      "schema": "license-token.v1.json"
+    }
+  ]
+}

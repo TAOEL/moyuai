@@ -1,0 +1,5 @@
+# C1-6 cross-process shared rate limit (2026-11-20)
+# Environment: PostgreSQL designstudio_test, two independent Node server processes,
+# RATE_LIMIT_DISABLED=false, ports 18101 and 18102, same client IP/email key.
+# Command: node scripts/c1-rate-limit-probe.mjs
+{"probe":"c1-6-cross-process-shared-rate-limit","instances":[18101,18102],"sequenceOnA":["401:INVALID_CREDENTIALS","401:INVALID_CREDENTIALS","401:INVALID_CREDENTIALS","401:INVALID_CREDENTIALS","401:INVALID_CREDENTIALS","429:RATE_LIMITED"],"firstRequestOnB":"429:RATE_LIMITED","retryAfterSeconds":32,"sharedBuckets":1,"persistedCounter":7}

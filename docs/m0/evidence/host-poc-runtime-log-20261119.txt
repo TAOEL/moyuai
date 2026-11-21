@@ -1,0 +1,12 @@
+2026-11-19T15:03:50.9061075+08:00 [INFO] docker.lifecycle: DockerEntry constructed; application=available
+2026-11-19T15:03:50.9226650+08:00 [INFO] docker.lifecycle: DockerEntry disposed.
+2026-11-19T15:04:42.7031239+08:00 [INFO] docker.lifecycle: DockerEntry constructed; application=available
+2026-11-19T15:04:42.7121229+08:00 [INFO] docker.lifecycle: DockerEntry disposed.
+2026-11-19T15:04:42.7981520+08:00 [ERROR] bridge.request: SESSION_MISMATCH: hostSessionId 与当前 Docker 会话不一致。 | DesignStudio.Cdr2024.Host.HostException: hostSessionId 与当前 Docker 会话不一致。
+2026-11-19T15:04:42.8011517+08:00 [ERROR] bridge.request: COMMAND_NOT_ALLOWED: 命令不在 POC 白名单中：system.execute | DesignStudio.Cdr2024.Host.HostException: 命令不在 POC 白名单中：system.execute
+2026-11-19T15:04:42.8054085+08:00 [ERROR] bridge.request: HOST_UNAVAILABLE: 未取得 CorelDRAW 2024 IVGApplication 实例。 | DesignStudio.Cdr2024.Host.HostException: 未取得 CorelDRAW 2024 IVGApplication 实例。
+2026-11-19T15:43:16.8104565+08:00 [INFO] docker.lifecycle: DockerEntry constructed; application=available
+2026-11-19T15:43:17.4584260+08:00 [INFO] webview.lifecycle: WebView2 initialized and navigation started.
+2026-11-19T15:43:17.6371574+08:00 [INFO] webview.lifecycle: Local UI navigation completed.
+2026-11-19T15:50:39.5571131+08:00 [INFO] host.events: Subscribed to SelectionChange and Close.
+2026-11-19T15:55:46.8082697+08:00 [INFO] host.events: Unsubscribed from document events.

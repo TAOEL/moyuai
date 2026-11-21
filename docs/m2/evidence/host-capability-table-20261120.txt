@@ -1,0 +1,40 @@
+2026-11-20 Asia/Shanghai
+Host: CorelDRAW 2024 25.0.0.230
+Desktop: pip virtual desktop
+Install target: C:\Program Files\Corel\CorelDRAW Graphics Suite\25\Programs64\Addons\DesignStudioPoc
+
+1. Normal M2 build
+- dotnet build Debug -p:Platform=x64 -p:DefineConstants=(default)
+- result: 0 warnings, 0 errors
+- installed manifest version: 0.1.0-m2
+- panel: Bridge 已连接
+- snapshot: 25.0.0.230 / 未命名-1 / 页1 / 图层1 / 0 个对象 / cdrInch
+- created rectangle: property bar 50.8 x 25.4 mm
+- capability notice: hidden
+- screenshot: docs/m2/evidence/host-m2-capabilities-normal-20261120.png
+
+2. Degraded M2 build
+- dotnet build Debug -p:Platform=x64 -p:DefineConstants=DESIGNSTUDIO_M2_DEGRADE_CREATE
+- result: 0 warnings, 0 errors
+- installed manifest version: 0.1.0-m2-degraded
+- hello capabilities omit host.createRectangle
+- panel notice: 当前宿主缺少能力：host.createRectangle。相关入口已禁用。
+- create button: disabled state preserved after panel load
+- screenshots: docs/m2/evidence/host-m2-capability-notice-20261120.png
+              docs/m2/evidence/host-m2-capability-disabled-20261120.png
+- note: UI preflight blocks the disabled command, so the server-side UNSUPPORTED_CAPABILITY return was not exercised through a bypass request; the gate is checked by contracts/validate.mjs source validation.
+
+3. Restore
+- installed 0.1.0 portable package
+- manifest version: 0.1.0
+- manifest files: 13
+- directory files: 14
+- capabilityNotice present in restored UI: false
+- release ZIP SHA-256: 2A6B4F9D721A391CB5385EC8F61CAFF9648D1A670ED9015AA58DD8EF2CFB9C74
+- installed DLL SHA-256: 64CF652884264E940B2998C1E1898EC867156C1C70DCD1758C8E11FEE66CD41B
+- payload DLL SHA-256: 64CF652884264E940B2998C1E1898EC867156C1C70DCD1758C8E11FEE66CD41B
+- installed DLL matches 0.1.0 payload: true
+
+4. Build hashes
+- normal M2 DLL: 376EB1BF96D07AA1290CAD8E5FF0E0EC8F32D7303FCAEEF895843D3BDBD247E7
+- degraded M2 DLL: 53046BBA6B5E11CF35F339FAD08CFC342388F02543B911697DAC0AB582A2804F

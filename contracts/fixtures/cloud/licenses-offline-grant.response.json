@@ -1,0 +1,26 @@
+{
+  "grant": {
+    "grantId": "og_0123456789abcdef01234567",
+    "offlineGrant": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Im9mZmxpbmUtMjAyNi0xMSJ9.eyJ0b2tlblVzZSI6Im9mZmxpbmUtZ3JhbnQiLCJhdWQiOiJkZXNpZ25zdHVkaW8tb2ZmbGluZS1ncmFudCJ9.c2lnbmF0dXJlLXBsYWNlaG9sZGVy",
+    "offlineKeyId": "offline-2026-11",
+    "offlineUntil": "2026-11-27T00:00:00.000Z",
+    "licenseExpiresAt": "2027-11-20T00:00:00.000Z",
+    "offlineGraceSeconds": 604800,
+    "revocationEpoch": 0,
+    "entitlements": [
+      {
+        "key": "core.app",
+        "value": true
+      },
+      {
+        "key": "host.bridge",
+        "value": true
+      },
+      {
+        "key": "max.objects",
+        "value": 1000
+      }
+    ]
+  },
+  "correlationId": "corr-c1-offline-0001"
+}

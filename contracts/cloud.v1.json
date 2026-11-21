@@ -1,0 +1,2340 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DESIGN STUDIO Cloud API",
+    "version": "1.0.0",
+    "description": "M3-A P0 contract: account, device registration, device proof-of-possession, license activation/refresh, entitlement and client config. Contract-only; no server implementation is included."
+  },
+  "servers": [
+    {
+      "url": "https://api.designstudio.example/api/v1",
+      "description": "Production placeholder; must be replaced by the real HTTPS API host."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Account registration, login, refresh and logout."
+    },
+    {
+      "name": "Profile",
+      "description": "Current user profile."
+    },
+    {
+      "name": "Devices",
+      "description": "Device registration, listing, unbinding and proof challenges."
+    },
+    {
+      "name": "Licenses",
+      "description": "License activation, refresh and status."
+    },
+    {
+      "name": "Entitlements",
+      "description": "Effective entitlement snapshot."
+    },
+    {
+      "name": "Config",
+      "description": "Client flags and version policy; never executable code."
+    }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register a user account",
+        "operationId": "authRegister",
+        "security": [],
+        "x-idempotency": "required",
+        "x-rate-limit": "3/hour/IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-credential-response": true
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Log in and create a session family",
+        "operationId": "authLogin",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "5/15min/account+IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "423": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-credential-response": true
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Rotate a refresh token",
+        "operationId": "authRefresh",
+        "security": [],
+        "x-idempotency": "required",
+        "x-rate-limit": "10/min/session",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refresh token rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-credential-response": true
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Revoke the current session or all sessions",
+        "operationId": "authLogout",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "10/min/session",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Session revoked"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verify an email address with a single-use token",
+        "operationId": "authVerifyEmail",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "10/min/IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Email verified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/resend-verification": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Request another email verification message",
+        "operationId": "authResendVerification",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "3/hour/email+IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Verification email accepted for delivery"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/password-reset/request": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Request a password reset message",
+        "operationId": "authPasswordResetRequest",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "3/hour/email+IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Password reset message accepted for delivery"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/auth/password-reset/confirm": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Reset a password with a single-use token",
+        "operationId": "authPasswordResetConfirm",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "10/min/IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password reset completed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Read the current user profile",
+        "operationId": "getMe",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Update the current user profile",
+        "operationId": "patchMe",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "10/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/devices/register": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Register a device public key",
+        "operationId": "devicesRegister",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "required",
+        "x-rate-limit": "5/hour/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceRegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Device registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceRegisterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/devices": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "List devices for the current user",
+        "operationId": "devicesList",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "30/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Device list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/devices/{deviceId}": {
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Revoke a device and its device-bound sessions",
+        "operationId": "devicesUnbind",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "5/hour/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Device revoked"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/devices/{deviceId}/challenge": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Issue a single-use challenge for device proof",
+        "operationId": "devicesChallenge",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "10/min/device",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceId"
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "required": true,
+            "description": "Challenge operation; binds the nonce to a single activation or refresh proof.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "license.activate",
+                "license.refresh"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Challenge issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/licenses/activate": {
+      "post": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Activate a license for a registered device",
+        "operationId": "licensesActivate",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "required",
+        "x-rate-limit": "5/min/device",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseActivateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "License activated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-credential-response": true,
+        "x-requires-email-verification": true,
+        "x-device-limit": "3/perUserPerProduct",
+        "x-signature-canonical": "DESIGNSTUDIO-DEVICE-PROOF-V1\\nlicense.activate\\n{challengeId}\\n{nonce}\\n{deviceId}\\n{productId}\\n{activationCodeSha256OrHyphen}"
+      }
+    },
+    "/licenses/refresh": {
+      "post": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Rotate a LicenseToken with device proof",
+        "operationId": "licensesRefresh",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "required",
+        "x-rate-limit": "10/min/device",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseRefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "LicenseToken rotated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-credential-response": true,
+        "x-signature-canonical": "DESIGNSTUDIO-DEVICE-PROOF-V1\\nlicense.refresh\\n{challengeId}\\n{nonce}\\n{deviceId}\\n{productId}\\n{licenseTokenJti}"
+      }
+    },
+    "/licenses/status": {
+      "get": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Read license state for a device",
+        "operationId": "licensesStatus",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "30/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/ProductIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "License status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/entitlements": {
+      "get": {
+        "tags": [
+          "Entitlements"
+        ],
+        "summary": "Read effective entitlements",
+        "operationId": "entitlementsList",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "30/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProductIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entitlement snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/client-config": {
+      "get": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "Read client flags, version policy and license key identifiers",
+        "operationId": "clientConfigGet",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "30/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProductIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/HostQuery"
+          },
+          {
+            "$ref": "#/components/parameters/HostVersionQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AppVersionQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Client configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientConfigResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/licenses/offline-grant": {
+      "post": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Issue an independent offline authorization grant for this device",
+        "operationId": "licensesOfflineGrant",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "required",
+        "x-credential-response": true,
+        "x-device-binding": "required",
+        "x-rate-limit": "10/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineGrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OfflineGrant issued; the grant is not a Cloud API bearer credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineGrantResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "OpaqueAccessToken",
+        "description": "Opaque bearer access token. JWT access tokens are not part of the client contract."
+      }
+    },
+    "parameters": {
+      "CorrelationId": {
+        "name": "X-Correlation-Id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 80
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 80
+        }
+      },
+      "DeviceId": {
+        "name": "deviceId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+        }
+      },
+      "DeviceIdQuery": {
+        "name": "deviceId",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+        }
+      },
+      "ProductIdQuery": {
+        "name": "productId",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+        }
+      },
+      "HostQuery": {
+        "name": "host",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "cdr",
+            "photoshop",
+            "illustrator"
+          ]
+        }
+      },
+      "HostVersionQuery": {
+        "name": "hostVersion",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "AppVersionQuery": {
+        "name": "appVersion",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed request or invalid argument",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing, invalid, expired or revoked credential",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Authenticated but not permitted",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "User, device or license not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "State conflict, duplicate key, device limit or idempotency conflict",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Gone": {
+        "description": "Expired challenge, license or revoked grant",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Rate limit or account lockout",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Internal error without sensitive details",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "CloudError": {
+        "type": "object",
+        "required": [
+          "code",
+          "category",
+          "message",
+          "retryable",
+          "correlationId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_ARGUMENT",
+              "MALFORMED_MESSAGE",
+              "RATE_LIMITED",
+              "EMAIL_TAKEN",
+              "INVALID_CREDENTIALS",
+              "ACCOUNT_LOCKED",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "TOKEN_EXPIRED",
+              "TOKEN_REVOKED",
+              "SESSION_REUSE_DETECTED",
+              "DEVICE_NOT_REGISTERED",
+              "DEVICE_REVOKED",
+              "DEVICE_LIMIT_REACHED",
+              "DEVICE_KEY_CONFLICT",
+              "CHALLENGE_EXPIRED",
+              "SIGNATURE_INVALID",
+              "LICENSE_NOT_FOUND",
+              "LICENSE_INACTIVE",
+              "LICENSE_EXPIRED",
+              "LICENSE_REVOKED",
+              "ENTITLEMENT_REQUIRED",
+              "IDEMPOTENCY_CONFLICT",
+              "CLOUD_UNAVAILABLE",
+              "INTERNAL_ERROR",
+              "EMAIL_NOT_VERIFIED",
+              "VERIFICATION_INVALID",
+              "CREDENTIAL_REPLAY_REJECTED"
+            ],
+            "description": "Cloud API error registry. Credential replay is rejected with CREDENTIAL_REPLAY_REJECTED."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "protocol",
+              "cloud"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Redacted structured details only; never tokens, passwords, private keys or design content."
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/CloudError"
+          }
+        }
+      },
+      "AuthTokens": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "refreshToken",
+          "refreshExpiresIn",
+          "tokenType"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512,
+            "description": "Opaque 256-bit bearer token; server stores only a hash; client must not parse it."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 3600,
+            "default": 900,
+            "description": "Recommended 15-minute lifetime."
+          },
+          "refreshToken": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512,
+            "description": "Rotating opaque token; server stores only a hash; client stores only in approved secure storage."
+          },
+          "refreshExpiresIn": {
+            "type": "integer",
+            "minimum": 3600,
+            "maximum": 2592000,
+            "default": 2592000
+          },
+          "tokenType": {
+            "type": "string",
+            "const": "Bearer"
+          }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "required": [
+          "userId",
+          "email",
+          "displayName",
+          "status",
+          "emailVerified"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "pattern": "^usr_[A-Za-z0-9_-]{8,64}$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "Must be true before activation or entitlement redemption."
+          },
+          "emailVerifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "required": [
+          "tokens",
+          "user",
+          "correlationId"
+        ],
+        "properties": {
+          "tokens": {
+            "$ref": "#/components/schemas/AuthTokens"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "displayName"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "description": "Minimum 15 characters; maximum supports 128; no forced composition rules."
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512
+          }
+        }
+      },
+      "LogoutRequest": {
+        "type": "object",
+        "properties": {
+          "allSessions": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "ProfileResponse": {
+        "type": "object",
+        "required": [
+          "user",
+          "correlationId"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "ProfilePatchRequest": {
+        "type": "object",
+        "required": [
+          "displayName"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "DeviceRegisterRequest": {
+        "type": "object",
+        "required": [
+          "installId",
+          "deviceName",
+          "platform",
+          "host",
+          "appVersion",
+          "keyAlgorithm",
+          "publicKey"
+        ],
+        "properties": {
+          "installId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64
+          },
+          "deviceName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "windows"
+            ]
+          },
+          "host": {
+            "type": "string",
+            "enum": [
+              "cdr",
+              "photoshop",
+              "illustrator"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "keyAlgorithm": {
+            "type": "string",
+            "enum": [
+              "RS256"
+            ]
+          },
+          "publicKey": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 4096,
+            "description": "Base64 DER SubjectPublicKeyInfo; public material only."
+          }
+        }
+      },
+      "DeviceSummary": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "deviceName",
+          "platform",
+          "host",
+          "appVersion",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+          },
+          "deviceName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "windows"
+            ]
+          },
+          "host": {
+            "type": "string",
+            "enum": [
+              "cdr",
+              "photoshop",
+              "illustrator"
+            ]
+          },
+          "appVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DeviceRegisterResponse": {
+        "type": "object",
+        "required": [
+          "device",
+          "correlationId"
+        ],
+        "properties": {
+          "device": {
+            "$ref": "#/components/schemas/DeviceSummary"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "DeviceListResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor",
+          "correlationId"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceSummary"
+            },
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "Challenge": {
+        "type": "object",
+        "required": [
+          "challengeId",
+          "nonce",
+          "operation",
+          "expiresAt"
+        ],
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "pattern": "^chl_[A-Za-z0-9_-]{8,64}$"
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 128
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "license.activate",
+              "license.refresh"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChallengeResponse": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "correlationId"
+        ],
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/Challenge"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "LicenseActivateRequest": {
+        "type": "object",
+        "required": [
+          "productId",
+          "deviceId",
+          "challengeId",
+          "signature",
+          "authorizationSource"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+          },
+          "activationCode": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "writeOnly": true,
+            "description": "One-time secret; required only when authorizationSource=activationCode; never log."
+          },
+          "deviceId": {
+            "type": "string",
+            "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+          },
+          "challengeId": {
+            "type": "string",
+            "pattern": "^chl_[A-Za-z0-9_-]{8,64}$"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 1024,
+            "description": "Base64 device signature over the canonical LICENCE-ACTIVATE string."
+          },
+          "authorizationSource": {
+            "type": "string",
+            "enum": [
+              "activationCode",
+              "existingLicense"
+            ],
+            "description": "Exactly one authorization source per request; server must not guess."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "authorizationSource": {
+                  "const": "activationCode"
+                }
+              },
+              "required": [
+                "authorizationSource"
+              ]
+            },
+            "then": {
+              "required": [
+                "activationCode"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "authorizationSource": {
+                  "const": "existingLicense"
+                }
+              },
+              "required": [
+                "authorizationSource"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "activationCode"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "LicenseRefreshRequest": {
+        "type": "object",
+        "required": [
+          "productId",
+          "deviceId",
+          "challengeId",
+          "signature",
+          "licenseToken"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+          },
+          "deviceId": {
+            "type": "string",
+            "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+          },
+          "challengeId": {
+            "type": "string",
+            "pattern": "^chl_[A-Za-z0-9_-]{8,64}$"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 1024,
+            "description": "Base64 device signature over the canonical LICENCE-REFRESH string."
+          },
+          "licenseToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 8192
+          }
+        }
+      },
+      "Entitlement": {
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{2,63}$"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validTo": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LicenseTokenResult": {
+        "type": "object",
+        "required": [
+          "licenseId",
+          "activationId",
+          "status",
+          "licenseToken",
+          "tokenExpiresAt",
+          "offlineGraceSeconds",
+          "revocationEpoch",
+          "entitlements"
+        ],
+        "properties": {
+          "licenseId": {
+            "type": "string",
+            "pattern": "^lic_[A-Za-z0-9_-]{8,64}$"
+          },
+          "activationId": {
+            "type": "string",
+            "pattern": "^act_[A-Za-z0-9_-]{8,64}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended"
+            ]
+          },
+          "licenseToken": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 8192,
+            "description": "Signed LicenseToken. Client verifies with a trusted kid public key."
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offlineGraceSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2592000,
+            "default": 604800,
+            "description": "Server policy; default 604800 seconds (7 days). Never extend beyond License expiresAt."
+          },
+          "revocationEpoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entitlement"
+            },
+            "maxItems": 50
+          }
+        }
+      },
+      "LicenseResultResponse": {
+        "type": "object",
+        "required": [
+          "license",
+          "correlationId"
+        ],
+        "properties": {
+          "license": {
+            "$ref": "#/components/schemas/LicenseTokenResult"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "LicenseStatus": {
+        "type": "object",
+        "required": [
+          "licenseId",
+          "productId",
+          "deviceId",
+          "status",
+          "offlineGraceSeconds",
+          "revocationEpoch",
+          "entitlements"
+        ],
+        "properties": {
+          "licenseId": {
+            "type": "string",
+            "pattern": "^lic_[A-Za-z0-9_-]{8,64}$"
+          },
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+          },
+          "deviceId": {
+            "type": "string",
+            "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "expired",
+              "revoked"
+            ]
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastRefreshAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offlineGraceSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2592000,
+            "default": 604800,
+            "description": "Server policy; default 604800 seconds (7 days). Never extend beyond License expiresAt."
+          },
+          "revocationEpoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entitlement"
+            },
+            "maxItems": 50
+          }
+        }
+      },
+      "LicenseStatusResponse": {
+        "type": "object",
+        "required": [
+          "license",
+          "correlationId"
+        ],
+        "properties": {
+          "license": {
+            "$ref": "#/components/schemas/LicenseStatus"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "EntitlementsResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "correlationId"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entitlement"
+            },
+            "maxItems": 50
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "ClientConfig": {
+        "type": "object",
+        "required": [
+          "productId",
+          "flags",
+          "minVersions",
+          "offlineGraceSeconds",
+          "licenseKeyIds",
+          "maxActiveDevicesPerProduct"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+          },
+          "flags": {
+            "type": "object",
+            "required": [
+              "maintenance",
+              "cloudAi",
+              "autoUpdate"
+            ],
+            "properties": {
+              "maintenance": {
+                "type": "boolean"
+              },
+              "cloudAi": {
+                "type": "boolean"
+              },
+              "autoUpdate": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "minVersions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "offlineGraceSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2592000,
+            "default": 604800,
+            "description": "Server policy; default 604800 seconds (7 days). Never extend beyond License expiresAt."
+          },
+          "licenseKeyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^license-[0-9]{4}-[0-9]{2}$"
+            },
+            "maxItems": 8
+          },
+          "maxActiveDevicesPerProduct": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 3,
+            "description": "Active devices allowed per user per product; default 3."
+          }
+        }
+      },
+      "ClientConfigResponse": {
+        "type": "object",
+        "required": [
+          "config",
+          "correlationId"
+        ],
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/ClientConfig"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "VerifyEmailRequest": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512,
+            "writeOnly": true,
+            "description": "Single-use email verification token; never log."
+          }
+        }
+      },
+      "ResendVerificationRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      },
+      "PasswordResetConfirmRequest": {
+        "type": "object",
+        "required": [
+          "token",
+          "newPassword"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512,
+            "writeOnly": true,
+            "description": "Single-use password reset token; never log."
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 15,
+            "maxLength": 128,
+            "description": "Argon2id-hashed server-side; never log or return."
+          }
+        }
+      },
+      "OfflineGrantRequest": {
+        "type": "object",
+        "required": [
+          "productId",
+          "deviceId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+          },
+          "deviceId": {
+            "type": "string",
+            "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+          }
+        }
+      },
+      "OfflineGrant": {
+        "type": "object",
+        "required": [
+          "grantId",
+          "offlineGrant",
+          "offlineKeyId",
+          "offlineUntil",
+          "licenseExpiresAt",
+          "offlineGraceSeconds",
+          "revocationEpoch",
+          "entitlements"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "grantId": {
+            "type": "string",
+            "pattern": "^og_[A-Za-z0-9_-]{8,64}$"
+          },
+          "offlineGrant": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 16384,
+            "description": "Independent RS256 OfflineGrant. It must not be sent as a Cloud API bearer token, cannot refresh AccessToken or LicenseToken, and is bound to one device."
+          },
+          "offlineKeyId": {
+            "type": "string",
+            "pattern": "^offline-[0-9]{4}-[0-9]{2}$"
+          },
+          "offlineUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "licenseExpiresAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offlineGraceSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800,
+            "description": "Effective product-scoped offline grace; never longer than the approved seven-day ceiling."
+          },
+          "revocationEpoch": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "entitlements": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Entitlement"
+            }
+          }
+        }
+      },
+      "OfflineGrantResponse": {
+        "type": "object",
+        "required": [
+          "grant",
+          "correlationId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "grant": {
+            "$ref": "#/components/schemas/OfflineGrant"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      }
+    }
+  }
+}
