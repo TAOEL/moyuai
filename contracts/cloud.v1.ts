@@ -25,6 +25,7 @@ export type CloudErrorCode =
   | "ENTITLEMENT_REQUIRED"
   | "IDEMPOTENCY_CONFLICT"
   | "CREDENTIAL_REPLAY_REJECTED"
+  | "OFFLINE_DISABLED"
   | "CLOUD_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
@@ -195,7 +196,6 @@ export interface LicenseTokenResult {
   status: "active" | "suspended";
   licenseToken: string;
   tokenExpiresAt: string;
-  offlineGraceSeconds: number;
   revocationEpoch: number;
   entitlements: Entitlement[];
 }
@@ -212,7 +212,6 @@ export interface LicenseStatus {
   status: LicenseStatusValue;
   tokenExpiresAt?: string;
   lastRefreshAt?: string;
-  offlineGraceSeconds: number;
   revocationEpoch: number;
   entitlements: Entitlement[];
 }
@@ -227,21 +226,6 @@ export interface OfflineGrantRequest {
   deviceId: string;
 }
 
-export interface OfflineGrant {
-  grantId: string;
-  offlineGrant: string;
-  offlineKeyId: string;
-  offlineUntil: string;
-  licenseExpiresAt: string | null;
-  offlineGraceSeconds: number;
-  revocationEpoch: number;
-  entitlements: Entitlement[];
-}
-
-export interface OfflineGrantResponse {
-  grant: OfflineGrant;
-  correlationId: string;
-}
 
 export interface EntitlementsResponse {
   items: Entitlement[];
@@ -256,7 +240,6 @@ export interface ClientConfig {
     autoUpdate: boolean;
   };
   minVersions: Record<string, string>;
-  offlineGraceSeconds: number;
   maxActiveDevicesPerProduct: number;
   licenseKeyIds: string[];
 }
@@ -290,7 +273,6 @@ export interface LicenseTokenClaims {
   nbf: number;
   exp: number;
   revocationEpoch: number;
-  offlineGraceSeconds: number;
 }
 
 export interface DecodedLicenseToken {
@@ -326,5 +308,6 @@ export const CLOUD_ERROR_CODES: readonly CloudErrorCode[] = [
   "INTERNAL_ERROR",
   "EMAIL_NOT_VERIFIED",
   "VERIFICATION_INVALID",
-  "CREDENTIAL_REPLAY_REJECTED"
+  "CREDENTIAL_REPLAY_REJECTED",
+  "OFFLINE_DISABLED"
 ] as const;

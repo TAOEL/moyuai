@@ -1,6 +1,6 @@
 import { createHash, createPublicKey } from "node:crypto";
 
-export type KeyScope = "online" | "offline";
+export type KeyScope = "online";
 
 export interface KeyDescriptor {
   kid: string;

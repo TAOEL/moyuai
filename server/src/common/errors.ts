@@ -28,7 +28,8 @@ export type CloudErrorCode =
   | "INTERNAL_ERROR"
   | "EMAIL_NOT_VERIFIED"
   | "VERIFICATION_INVALID"
-  | "CREDENTIAL_REPLAY_REJECTED";
+  | "CREDENTIAL_REPLAY_REJECTED"
+  | "OFFLINE_DISABLED";
 
 export type CloudErrorCategory = "protocol" | "cloud";
 
@@ -61,6 +62,7 @@ const statusByCode: Partial<Record<CloudErrorCode, number>> = {
   EMAIL_NOT_VERIFIED: 403,
   VERIFICATION_INVALID: 400,
   CREDENTIAL_REPLAY_REJECTED: 409,
+  OFFLINE_DISABLED: 410,
 };
 
 const retryableByCode: Partial<Record<CloudErrorCode, boolean>> = {

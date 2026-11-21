@@ -34,7 +34,8 @@ $payloadFiles = @(
     'DesignStudio.Cdr2024.dll',
     'Microsoft.Web.WebView2.Core.dll',
     'Microsoft.Web.WebView2.WinForms.dll',
-    'Microsoft.Web.WebView2.Wpf.dll'
+    'Microsoft.Web.WebView2.Wpf.dll',
+    'license-keys.json'
 )
 foreach ($fileName in $payloadFiles) {
     $payloadPath = Join-Path $source $fileName

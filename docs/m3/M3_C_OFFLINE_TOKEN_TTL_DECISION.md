@@ -1,5 +1,8 @@
 # DESIGN STUDIO · M3-C C1-8 在线 LicenseToken / 离线 OfflineGrant 双凭证决策
 
+> **2026-11-21 更新：离线授权已退役。** 所有 CDR 业务命令必须联网并完成在线 License 校验。本文涉及 OfflineGrant、离线宽限或离线 allowlist 的内容为历史设计记录；当前口径见 `docs/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md`。
+
+
 > 版本：2.1（已批准 + 实施回写 + 最终复验）
 > 日期：2026-11-20
 > 状态：**APPROVED（C1-8 双凭证技术方案）**；服务端、契约与 CDR 离线验证库已实现并通过本地测试；CEP v1 明确不启用 OfflineGrant

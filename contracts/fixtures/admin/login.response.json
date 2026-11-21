@@ -16,7 +16,6 @@
       "admin.principal.manage",
       "audit.read",
       "device.read",
-      "key.offline.rotate.approve",
       "key.online.rotate.approve",
       "license.read",
       "product.read",

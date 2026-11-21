@@ -2,7 +2,8 @@ import { Injectable } from "@nestjs/common";
 import argon2 from "argon2";
 import { AppError } from "./errors";
 
-const MIN_PASSWORD_LENGTH = 15;
+// 产品决策（2026-11-21）：本地/早期阶段放宽密码门槛，最短 8 位即可，降低使用成本
+const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 // P0 local deny list. Production should replace this with a breached-password service/feed.

@@ -1,0 +1,9 @@
+host=Photoshop version=27.9.1
+rulerUnits(mm)=Units.MM
+doc.width=200.025 mm doc.height=99.8361111111111 mm
+bounds.mm=[7.05555555555556 mm, 10.5833333333333 mm, 21.1666666666667 mm, 17.6388888888889 mm]
+bounds.mm.number=[7.05555555555556, 10.5833333333333, 21.1666666666667, 17.6388888888889]
+expected.mm=[20, 30, 60, 50] (left, top, right, bottom; y down)
+rulerUnits(px)=Units.PIXELS
+bounds.px=[20 px, 30 px, 60 px, 50 px]
+expected.px≈[56.69, 85.04, 170.08, 141.73] (72ppi: mm*72/25.4)

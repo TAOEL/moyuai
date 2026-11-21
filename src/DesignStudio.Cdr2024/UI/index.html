@@ -13,12 +13,34 @@
       <div>
         <p class="eyebrow">DESIGN STUDIO / 0.1.0</p>
         <h1>CorelDRAW 2024</h1>
-        <p class="subtitle">技术预览 · 本地受控 Bridge</p>
+        <p class="subtitle">技术预览 · 在线授权 + 受控 Bridge</p>
       </div>
       <span id="connection" class="pill offline">未连接</span>
     </header>
 
     <p id="capabilityNotice" class="hint" hidden></p>
+
+    <section class="card" aria-labelledby="cloud-title">
+      <div class="section-heading">
+        <h2 id="cloud-title">在线授权</h2>
+        <span id="cloudState" class="pill offline">未登录</span>
+      </div>
+      <p id="cloudHint" class="hint">本产品仅支持联网使用；断网或授权校验失败时，所有业务命令都会被拒绝。</p>
+      <div class="field-grid">
+        <label>邮箱<input id="cloudEmail" type="email" autocomplete="username" placeholder="name@example.com"></label>
+        <label>密码<input id="cloudPassword" type="password" autocomplete="current-password"></label>
+      </div>
+      <div class="button-row">
+        <button id="cloudLogin" class="button secondary" type="button">登录</button>
+        <button id="cloudLogout" class="button ghost" type="button">退出登录</button>
+      </div>
+      <div class="field-grid">
+        <label>激活码<input id="cloudActivationCode" type="text" autocomplete="off" placeholder="ACT-…"></label>
+      </div>
+      <div class="button-row">
+        <button id="cloudActivate" class="button primary" type="button">激活当前设备</button>
+      </div>
+    </section>
 
     <section class="card" aria-labelledby="host-title">
       <div class="section-heading">
@@ -142,8 +164,8 @@
       <pre id="log" aria-live="polite">等待 Bridge hello…</pre>
     </section>
 
-    <footer>LOCAL UI · NO CLOUD · CONTROLLED BRIDGE</footer>
+    <footer>ONLINE LICENSE REQUIRED · CONTROLLED BRIDGE</footer>
   </main>
-  <script src="app.js?v=20261120a"></script>
+  <script src="app.js?v=20261121a"></script>
 </body>
 </html>

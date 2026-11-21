@@ -22,13 +22,6 @@ export const PRODUCT_LICENSE_ENTITLEMENTS = [
   "max.objects",
 ] as const;
 
-export const OFFLINE_ALLOWED_ENTITLEMENTS = [
-  "core.app",
-  "host.bridge",
-  "host.cdr",
-  "max.objects",
-] as const;
-
 export const HIGH_RISK_ONLINE_ENTITLEMENTS = [
   "admin",
   "ai.generate",
@@ -55,10 +48,6 @@ export function isEntitlementKey(value: string): value is EntitlementKey {
 
 export function isProductLicenseEntitlement(value: string): boolean {
   return (PRODUCT_LICENSE_ENTITLEMENTS as readonly string[]).includes(value);
-}
-
-export function isOfflineAllowedEntitlement(value: string): boolean {
-  return (OFFLINE_ALLOWED_ENTITLEMENTS as readonly string[]).includes(value);
 }
 
 export function isHighRiskOnlineEntitlement(value: string): boolean {

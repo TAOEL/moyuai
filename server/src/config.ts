@@ -31,15 +31,8 @@ export const config = {
   passwordResetTokenTtlSeconds: Number(process.env.PASSWORD_RESET_TOKEN_TTL_SECONDS ?? 3600),
   licenseTokenTtlSeconds: Number(process.env.LICENSE_TOKEN_TTL_SECONDS ?? 86400),
   licenseValidDays: Number(process.env.LICENSE_VALID_DAYS ?? 365),
-  offlineGraceSeconds: Number(process.env.OFFLINE_GRACE_SECONDS ?? 604800),
-  offlineGrantMaxSeconds: Number(process.env.OFFLINE_GRANT_MAX_SECONDS ?? 604800),
   maxActiveDevicesPerProduct: Number(process.env.MAX_ACTIVE_DEVICES_PER_PRODUCT ?? 3),
   licenseKeyId: process.env.LICENSE_KEY_ID ?? "license-2026-11",
-  offlineGrantKeyId: process.env.OFFLINE_GRANT_KEY_ID ?? "offline-2026-11",
-  offlineGrantDistributedKeyIds: (process.env.OFFLINE_GRANT_DISTRIBUTED_KEY_IDS ?? "")
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean),
   defaultProductId: process.env.DEFAULT_PRODUCT_ID ?? "prod_designstudio",
   defaultProductCode: process.env.DEFAULT_PRODUCT_CODE ?? "designstudio",
   adminAccessTokenTtlSeconds: Number(process.env.ADMIN_ACCESS_TOKEN_TTL_SECONDS ?? 900),

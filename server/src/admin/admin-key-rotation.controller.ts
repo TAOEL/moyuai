@@ -39,25 +39,6 @@ export class AdminKeyRotationController {
     });
   }
 
-  @Post("offline")
-  @HttpCode(201)
-  @RequireAdminPermission("key.offline.rotate.request", true)
-  requestOffline(
-    @Body() body: AdminKeyRotationRequestDto,
-    @CurrentAdmin() admin: AuthenticatedAdmin,
-    @Req() request: AdminRequest,
-  ) {
-    return this.rotations.request({
-      keyType: "offline",
-      kid: body.kid,
-      publicKeyPem: body.publicKeyPem,
-      reason: body.reason,
-      principalId: admin.principalId,
-      actorUserId: admin.userId,
-      correlationId: correlationOf(request),
-    });
-  }
-
   @Post("online/:approvalId/approve")
   @HttpCode(200)
   @RequireAdminPermission("key.online.rotate.approve", true)
@@ -75,20 +56,5 @@ export class AdminKeyRotationController {
     });
   }
 
-  @Post("offline/:approvalId/approve")
-  @HttpCode(200)
-  @RequireAdminPermission("key.offline.rotate.approve", true)
-  approveOffline(
-    @Param("approvalId") approvalId: string,
-    @CurrentAdmin() admin: AuthenticatedAdmin,
-    @Req() request: AdminRequest,
-  ) {
-    return this.rotations.approve({
-      approvalId,
-      keyType: "offline",
-      principalId: admin.principalId,
-      actorUserId: admin.userId,
-      correlationId: correlationOf(request),
-    });
-  }
+
 }

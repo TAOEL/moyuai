@@ -7,21 +7,23 @@ using DesignStudio.Cdr2024.Licensing;
 
 namespace DesignStudio.Cdr2024.Cloud
 {
-    // Owns the local Cloud session and the device/license lifecycle. It keeps
-    // tokens out of the WebView and is safe to call from a background worker.
-    public sealed class CloudLicenseService
+    // Owns the local Cloud session and the device/license lifecycle. The
+    // service is online-only: it never issues, stores or evaluates an
+    // OfflineGrant, and every entitlement decision requires a fresh status
+    // response from the Cloud API.
+    public sealed class CloudLicenseService : ICloudAccessGate
     {
         public const string DefaultProductId = "prod_designstudio";
 
         private readonly CloudApiClient _api;
         private readonly CloudSessionStore _sessionStore;
         private readonly DeviceKeyStore _deviceKeys;
-        private readonly OfflineGrantVerifier _offlineVerifier;
-        private readonly OfflineLicenseStore _offlineStore;
+        private readonly LicenseTokenVerifier _tokenVerifier;
         private readonly string _productId;
         private readonly string _appVersion;
         private readonly string _deviceName;
         private CloudSessionState _state;
+        private DateTime? _onlineVerifiedAt;
 
         public CloudLicenseService(
             string baseUrl,
@@ -29,9 +31,8 @@ namespace DesignStudio.Cdr2024.Cloud
             string appVersion,
             DeviceKeyStore deviceKeys = null,
             CloudSessionStore sessionStore = null,
-            OfflineGrantVerifier offlineVerifier = null,
-            OfflineLicenseStore offlineStore = null,
-            string deviceName = null)
+            string deviceName = null,
+            LicenseTokenVerifier tokenVerifier = null)
         {
             if (string.IsNullOrEmpty(productId)) throw new ArgumentException("productId is required", "productId");
             _api = new CloudApiClient(baseUrl);
@@ -42,9 +43,11 @@ namespace DesignStudio.Cdr2024.Cloud
                 : deviceName;
             _deviceKeys = deviceKeys ?? new DeviceKeyStore();
             _sessionStore = sessionStore ?? new CloudSessionStore();
-            _offlineVerifier = offlineVerifier;
-            _offlineStore = offlineStore ?? new OfflineLicenseStore();
+            // Trust keys come only from the read-only file deployed with the
+            // assembly (or an explicit injection for probes); never from UI.
+            _tokenVerifier = tokenVerifier ?? LicenseTokenVerifier.TryLoadDefault();
             _state = _sessionStore.Load();
+            ClearLegacyOfflineData();
         }
 
         public string BaseUrl
@@ -90,6 +93,7 @@ namespace DesignStudio.Cdr2024.Cloud
                 Entitlements = new List<CloudEntitlement>(),
                 UpdatedAt = DateTime.UtcNow
             };
+            _onlineVerifiedAt = null;
             _sessionStore.Save(_state);
             return auth;
         }
@@ -175,35 +179,6 @@ namespace DesignStudio.Cdr2024.Cloud
             return license;
         }
 
-        public CloudOfflineGrantInfo IssueOfflineGrant()
-        {
-            RequireLicense();
-            if (_offlineVerifier == null)
-            {
-                throw new CloudApiException(
-                    "OFFLINE_KEY_UNTRUSTED",
-                    "No trusted offline public key is configured",
-                    0,
-                    null);
-            }
-            EnsureFreshAccessToken();
-            var grant = _api.IssueOfflineGrant(_state.AccessToken, _productId, _state.DeviceId);
-            var manager = CreateOfflineManager();
-            var verification = manager.InstallGrant(grant.OfflineGrant, DateTime.UtcNow);
-            if (!verification.IsValid)
-            {
-                throw new CloudApiException(
-                    verification.Code,
-                    verification.Message,
-                    0,
-                    grant.CorrelationId);
-            }
-            _state.LastError = null;
-            _state.LastSyncAt = DateTime.UtcNow;
-            _sessionStore.Save(_state);
-            return grant;
-        }
-
         public CloudLicenseStatus SyncStatus()
         {
             RequireSession();
@@ -217,54 +192,83 @@ namespace DesignStudio.Cdr2024.Cloud
             {
                 _state.LicenseId = status.LicenseId;
                 _state.RevocationEpoch = status.RevocationEpoch;
-                _state.OfflineGraceSeconds = status.OfflineGraceSeconds;
                 _state.Entitlements = status.Entitlements ?? new List<CloudEntitlement>();
                 _state.LastSyncAt = DateTime.UtcNow;
                 _state.LastError = null;
+                _onlineVerifiedAt = DateTime.UtcNow;
                 if (!string.Equals(status.Status, "active", StringComparison.Ordinal))
                 {
                     _state.Entitlements = new List<CloudEntitlement>();
-                    ClearOfflineGrant();
-                }
-                else if (_state.HasLicense && _offlineVerifier != null)
-                {
-                    var manager = CreateOfflineManager();
-                    manager.ApplyOnlineSnapshot(new OnlineLicenseSnapshot
-                    {
-                        LicenseId = status.LicenseId,
-                        ProductId = _productId,
-                        RevocationEpoch = status.RevocationEpoch,
-                        LicenseActive = true
-                    }, DateTime.UtcNow);
+                    ClearLegacyOfflineData();
                 }
                 _sessionStore.Save(_state);
             }
             return status;
         }
 
-        public OfflineLicenseEvaluation EvaluateOffline(string entitlementKey)
+        // Every privileged command must pass through this method. A missing
+        // network, expired session, revoked license or absent entitlement is
+        // a hard denial; cached entitlement state is never a fallback.
+        public CloudLicenseStatus EnsureOnlineAccess(string entitlementKey)
         {
-            if (!_state.HasDevice) return OfflineLicenseEvaluation.Deny(OfflineLicenseStatus.NoGrant, "NO_DEVICE");
-            var manager = CreateOfflineManager();
-            return manager.Evaluate(entitlementKey, DateTime.UtcNow);
+            RequireLicense();
+            CloudLicenseStatus status;
+            try
+            {
+                status = SyncStatus();
+            }
+            catch (CloudApiException error)
+            {
+                _state.Entitlements = new List<CloudEntitlement>();
+                _onlineVerifiedAt = null;
+                _state.LastError = string.IsNullOrEmpty(error.Code) ? "CLOUD_UNAVAILABLE" : error.Code;
+                _sessionStore.Save(_state);
+                throw new CloudApiException(
+                    "CLOUD_UNAVAILABLE",
+                    "Online license verification failed; offline use is disabled",
+                    error.StatusCode,
+                    error.CorrelationId);
+            }
+            if (status == null || !string.Equals(status.Status, "active", StringComparison.Ordinal))
+            {
+                _state.Entitlements = new List<CloudEntitlement>();
+                _sessionStore.Save(_state);
+                throw new CloudApiException(
+                    "LICENSE_INACTIVE",
+                    "License is not active; online activation is required",
+                    0,
+                    status == null ? null : status.CorrelationId);
+            }
+            VerifyLicenseToken(status.RevocationEpoch);
+            if (!string.IsNullOrEmpty(entitlementKey) && !HasEntitlement(status, entitlementKey))
+            {
+                throw new CloudApiException(
+                    "ENTITLEMENT_REQUIRED",
+                    "Entitlement is not granted: " + entitlementKey,
+                    0,
+                    status.CorrelationId);
+            }
+            return status;
         }
 
         public CloudStatusView GetStatus()
         {
+            var active = _state != null && _state.HasLicense && _state.Entitlements != null &&
+                         _state.Entitlements.Count > 0 && _onlineVerifiedAt.HasValue;
             return new CloudStatusView
             {
                 LoggedIn = _state != null && _state.HasAccessToken,
                 DeviceRegistered = _state != null && _state.HasDevice,
-                LicenseActive = _state != null && _state.HasLicense && _state.Entitlements != null &&
-                                _state.Entitlements.Count > 0,
+                LicenseActive = active,
                 Email = _state == null ? null : _state.Email,
                 DeviceId = _state == null ? null : _state.DeviceId,
                 LicenseId = _state == null ? null : _state.LicenseId,
                 LicenseExpiresAt = _state == null ? null : _state.LicenseExpiresAt,
                 RevocationEpoch = _state == null ? 0 : _state.RevocationEpoch,
-                Entitlements = _state == null ? new List<CloudEntitlement>() : _state.Entitlements,
+                Entitlements = active ? _state.Entitlements : new List<CloudEntitlement>(),
                 LastError = _state == null ? null : _state.LastError,
-                LastSyncAt = _state == null ? null : _state.LastSyncAt
+                LastSyncAt = _onlineVerifiedAt,
+                OnlineVerifiedAt = _onlineVerifiedAt
             };
         }
 
@@ -282,15 +286,30 @@ namespace DesignStudio.Cdr2024.Cloud
                 }
             }
             _state = null;
+            _onlineVerifiedAt = null;
             _sessionStore.Clear();
-            ClearOfflineGrant();
+            ClearLegacyOfflineData();
         }
 
         public void ClearLocalSession()
         {
             _state = null;
+            _onlineVerifiedAt = null;
             _sessionStore.Clear();
-            ClearOfflineGrant();
+            ClearLegacyOfflineData();
+        }
+
+        private static bool HasEntitlement(CloudLicenseStatus status, string entitlementKey)
+        {
+            if (status.Entitlements == null) return false;
+            foreach (var entitlement in status.Entitlements)
+            {
+                if (string.Equals(entitlement.Key, entitlementKey, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void RequireSession()
@@ -345,28 +364,63 @@ namespace DesignStudio.Cdr2024.Cloud
             _state.LicenseToken = license.LicenseToken;
             _state.LicenseExpiresAt = null;
             _state.RevocationEpoch = license.RevocationEpoch;
-            _state.OfflineGraceSeconds = license.OfflineGraceSeconds;
             _state.Entitlements = license.Entitlements ?? new List<CloudEntitlement>();
+            VerifyLicenseToken(license.RevocationEpoch);
             _state.LastError = null;
             _state.LastSyncAt = DateTime.UtcNow;
+            _onlineVerifiedAt = DateTime.UtcNow;
             _sessionStore.Save(_state);
         }
 
-        private OfflineLicenseManager CreateOfflineManager()
+        // C3-B: the stored LicenseToken must verify against the read-only
+        // deployed public keys and match the current online revocation epoch.
+        // Any failure clears cached entitlements and propagates the error.
+        private void VerifyLicenseToken(int revocationEpoch)
         {
-            return new OfflineLicenseManager(
-                _offlineVerifier,
-                _offlineStore,
-                _deviceKeys,
-                _productId,
-                _state.DeviceId,
-                60,
-                () => DateTime.UtcNow);
+            try
+            {
+                if (_tokenVerifier == null)
+                {
+                    throw new CloudApiException(
+                        "LICENSE_TRUST_MISSING",
+                        "No read-only license public keys are deployed with this build",
+                        0,
+                        null);
+                }
+                _tokenVerifier.Verify(_state.LicenseToken, _productId, _state.DeviceId, revocationEpoch);
+            }
+            catch (CloudApiException error)
+            {
+                _state.Entitlements = new List<CloudEntitlement>();
+                _onlineVerifiedAt = null;
+                _state.LastError = error.Code;
+                _sessionStore.Save(_state);
+                throw;
+            }
         }
 
-        private void ClearOfflineGrant()
+        private static void ClearLegacyOfflineData()
         {
-            _offlineStore.Clear();
+            var path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "DesignStudio",
+                "Licensing",
+                "offline-grant.dat");
+            if (File.Exists(path))
+            {
+                try
+                {
+                    File.Delete(path);
+                }
+                catch (IOException)
+                {
+                    // Best effort: legacy data is never read as authorization.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Best effort: legacy data is never read as authorization.
+                }
+            }
         }
 
         private string BuildInstallId()
@@ -392,7 +446,7 @@ namespace DesignStudio.Cdr2024.Cloud
             if (parts.Length != 3) return null;
             try
             {
-                var payload = Base64Url.Decode(parts[1]);
+                var payload = DecodeBase64Url(parts[1]);
                 var document = CloudJson.ParseObject(Encoding.UTF8.GetString(payload));
                 return CloudJson.GetString(document, "jti");
             }
@@ -400,6 +454,21 @@ namespace DesignStudio.Cdr2024.Cloud
             {
                 return null;
             }
+        }
+
+        private static byte[] DecodeBase64Url(string value)
+        {
+            var text = value.Replace('-', '+').Replace('_', '/');
+            switch (text.Length % 4)
+            {
+                case 2:
+                    text += "==";
+                    break;
+                case 3:
+                    text += "=";
+                    break;
+            }
+            return Convert.FromBase64String(text);
         }
     }
 }

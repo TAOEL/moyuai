@@ -8,7 +8,6 @@ import {
   MAX_OBJECTS_POLICY_CAP,
   PRODUCT_LICENSE_ENTITLEMENTS,
   isHighRiskOnlineEntitlement,
-  isOfflineAllowedEntitlement,
   isProductLicenseEntitlement,
 } from "./admin-entitlement-policy";
 
@@ -28,8 +27,6 @@ export class AdminProductService {
       name: product.name,
       status: product.status,
       defaultEntitlements: product.defaultEntitlements ?? [],
-      offlineGraceSeconds: product.offlineGraceSeconds,
-      offlineAllowedEntitlements: product.offlineAllowedEntitlements ?? [],
     };
   }
 
@@ -37,8 +34,6 @@ export class AdminProductService {
     productId: string,
     input: {
       defaultEntitlements: Array<{ key: string; value: boolean | string | number }>;
-      offlineGraceSeconds: number;
-      offlineAllowedEntitlements: string[];
       reason: string;
     },
     actorUserId: string,
@@ -53,8 +48,6 @@ export class AdminProductService {
         where: { id: productId },
         data: {
           defaultEntitlements: input.defaultEntitlements as unknown as Prisma.InputJsonValue,
-          offlineGraceSeconds: input.offlineGraceSeconds,
-          offlineAllowedEntitlements: input.offlineAllowedEntitlements as unknown as Prisma.InputJsonValue,
         },
       });
       await this.audit.recordAdminSensitive(
@@ -66,9 +59,7 @@ export class AdminProductService {
           correlationId,
           metadata: {
             entitlementCount: input.defaultEntitlements.length,
-            offlineAllowedCount: input.offlineAllowedEntitlements.length,
-            offlineGraceSeconds: input.offlineGraceSeconds,
-            reason: input.reason,
+              reason: input.reason,
           },
         },
         tx,
@@ -79,12 +70,7 @@ export class AdminProductService {
 
   private validate(input: {
     defaultEntitlements: Array<{ key: string; value: boolean | string | number }>;
-    offlineGraceSeconds: number;
-    offlineAllowedEntitlements: string[];
   }): void {
-    if (!Number.isInteger(input.offlineGraceSeconds) || input.offlineGraceSeconds < 0 || input.offlineGraceSeconds > 604800) {
-      throw new AppError("INVALID_ARGUMENT", "offlineGraceSeconds must be 0..604800");
-    }
     const keys = new Set<string>();
     for (const entry of input.defaultEntitlements) {
       if (!entry || typeof entry.key !== "string") {
@@ -113,21 +99,6 @@ export class AdminProductService {
     }
     if (!keys.has("core.app") || !keys.has("host.bridge")) {
       throw new AppError("INVALID_ARGUMENT", "core.app and host.bridge are required product entitlements");
-    }
-
-    const offline = new Set<string>();
-    for (const key of input.offlineAllowedEntitlements) {
-      if (offline.has(key)) throw new AppError("INVALID_ARGUMENT", `Duplicate offline entitlement ${key}`);
-      offline.add(key);
-      if (isHighRiskOnlineEntitlement(key) || key === "admin") {
-        throw new AppError("INVALID_ARGUMENT", `High-risk entitlement ${key} cannot be offline-allowed`);
-      }
-      if (!isOfflineAllowedEntitlement(key)) {
-        throw new AppError("INVALID_ARGUMENT", `Entitlement ${key} is not approved for offline access`);
-      }
-      if (!keys.has(key)) {
-        throw new AppError("INVALID_ARGUMENT", `Offline entitlement ${key} is not present in defaultEntitlements`);
-      }
     }
   }
 }

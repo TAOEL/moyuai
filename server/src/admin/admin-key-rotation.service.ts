@@ -9,7 +9,7 @@ import { KeyRotationService } from "../licenses/key-rotation.service";
 import { publicKeyFingerprint } from "../licenses/key-provider.types";
 import { PrismaService } from "../prisma/prisma.service";
 
-export type AdminKeyType = "online" | "offline";
+export type AdminKeyType = "online";
 
 @Injectable()
 export class AdminKeyRotationService {
@@ -32,11 +32,8 @@ export class AdminKeyRotationService {
     },
   ) {
     this.validateKid(input.keyType, input.kid);
-    if (input.keyType === "offline" && !config.offlineGrantDistributedKeyIds.includes(input.kid)) {
-      throw new AppError(
-        "INVALID_ARGUMENT",
-        "Offline rotation requires the kid to be distributed before approval",
-      );
+    if (input.keyType !== "online") {
+      throw new AppError("INVALID_ARGUMENT", "Only online key rotation is supported");
     }
     const pem = input.publicKeyPem.trim();
     if (!pem.includes("BEGIN PUBLIC KEY")) {
@@ -162,19 +159,13 @@ export class AdminKeyRotationService {
       publicKeyFingerprint?: string;
     };
     const keyType = payload.keyType;
-    if (keyType !== "online" && keyType !== "offline") {
+    if (keyType !== "online") {
       throw new AppError("INVALID_ARGUMENT", "Admin approval has an invalid key type");
     }
     if (typeof payload.kid !== "string" || typeof payload.publicKeyPem !== "string") {
       throw new AppError("INVALID_ARGUMENT", "Admin approval key payload is malformed");
     }
     this.validateKid(keyType, payload.kid);
-    if (keyType === "offline" && !config.offlineGrantDistributedKeyIds.includes(payload.kid)) {
-      throw new AppError(
-        "INVALID_ARGUMENT",
-        "Offline rotation requires the kid to be distributed before execution",
-      );
-    }
     const fingerprint = publicKeyFingerprint(payload.publicKeyPem);
     if (fingerprint !== payload.publicKeyFingerprint) {
       throw new AppError("INVALID_ARGUMENT", "Admin approval public key fingerprint changed");
@@ -213,24 +204,14 @@ export class AdminKeyRotationService {
     };
 
     try {
-      const result =
-        keyType === "online"
-          ? await this.keyRotation.rotateOnline({
-              kid: payload.kid,
-              privateKeyPem: input.privateKeyPem,
-              publicKeyPem: payload.publicKeyPem,
-              actorId: approver.userId,
-              correlationId: input.correlationId,
-              onPersisted,
-            })
-          : await this.keyRotation.rotateOffline({
-              kid: payload.kid,
-              privateKeyPem: input.privateKeyPem,
-              publicKeyPem: payload.publicKeyPem,
-              actorId: approver.userId,
-              correlationId: input.correlationId,
-              onPersisted,
-            });
+      const result = await this.keyRotation.rotateOnline({
+        kid: payload.kid,
+        privateKeyPem: input.privateKeyPem,
+        publicKeyPem: payload.publicKeyPem,
+        actorId: approver.userId,
+        correlationId: input.correlationId,
+        onPersisted,
+      });
       return { approvalId: approval.id, status: "executed", keyType, kid: result.activeKid, previousKid: result.previousKid };
     } catch (error) {
       await this.audit.recordAdminSensitive({
@@ -272,8 +253,7 @@ export class AdminKeyRotationService {
   }
 
   private validateKid(keyType: AdminKeyType, kid: string): void {
-    const pattern = keyType === "online" ? /^license-\d{4}-\d{2}$/ : /^offline-\d{4}-\d{2}$/;
-    if (!pattern.test(kid)) {
+    if (!/^license-\d{4}-\d{2}$/.test(kid)) {
       throw new AppError("INVALID_ARGUMENT", `kid does not match ${keyType} key namespace`);
     }
   }

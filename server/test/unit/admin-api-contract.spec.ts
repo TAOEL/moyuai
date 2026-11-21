@@ -65,7 +65,7 @@ describe("Admin OpenAPI contract covers registered routes", () => {
       }
     }
 
-    expect(registered).toHaveLength(26);
+    expect(registered).toHaveLength(24);
     for (const route of registered) {
       const operation = contract.paths[route.path]?.[route.method];
       expect(operation).toBeDefined();

@@ -457,7 +457,9 @@ namespace DesignStudio.Cdr2024.Host
                     try
                     {
                         layer = document.ActiveLayer;
-                        shape = layer.CreateRectangle2(x, y, width, height);
+                        // CDR 的 CreateRectangle2 以左下角 + 宽高定位；契约 x/y 是中心点，
+                        // 所以先减半宽半高换算。y 向上两家一致，无需翻转。
+                        shape = layer.CreateRectangle2(x - width / 2.0, y - height / 2.0, width, height);
                         shape.Name = "DESIGN_STUDIO_" + DateTime.Now.ToString("HHmmss");
                         shape.CreateSelection();
                         return ShapeSnapshot.FromShape(shape);
@@ -498,8 +500,19 @@ namespace DesignStudio.Cdr2024.Host
                         }
 
                         shape = selection.FirstShape;
-                        if (width.HasValue) shape.SizeWidth = width.Value;
-                        if (height.HasValue) shape.SizeHeight = height.Value;
+                        // C4-14 方案 A：width/height 是中心锚定的绝对尺寸。
+                        // CDR 改尺寸锚定左缘/顶缘（探测证实），所以先记中心、赋值后写回，
+                        // 只改尺寸时对象中心保持不动。delta 平移用 PositionX/Y 累加，
+                        // 尺寸不变时左上角平移与中心平移等价，故不受影响。
+                        if (width.HasValue || height.HasValue)
+                        {
+                            var centerX = shape.CenterX;
+                            var centerY = shape.CenterY;
+                            if (width.HasValue) shape.SizeWidth = width.Value;
+                            if (height.HasValue) shape.SizeHeight = height.Value;
+                            shape.CenterX = centerX;
+                            shape.CenterY = centerY;
+                        }
                         if (deltaX.HasValue) shape.PositionX += deltaX.Value;
                         if (deltaY.HasValue) shape.PositionY += deltaY.Value;
                         return ShapeSnapshot.FromShape(shape);

@@ -1,5 +1,8 @@
 # 08｜AI 编码规则与架构决策（AI_AGENT_RULES / DECISION_LOG）
 
+> **2026-11-21 更新：离线授权已退役。** 所有 CDR 业务命令必须联网并完成在线 License 校验。本文涉及 OfflineGrant、离线宽限或离线 allowlist 的内容为历史设计记录；当前口径见 `docs/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md`。
+
+
 ## 决策状态
 
 | 状态 | 含义 | AI 编码代理可做什么 |

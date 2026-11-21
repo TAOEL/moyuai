@@ -7,7 +7,6 @@ export const ADMIN_ROLES = {
     "product.read",
     "product.write",
     "key.online.rotate.approve",
-    "key.offline.rotate.approve",
   ],
   ops: [
     "license.read",
@@ -20,7 +19,6 @@ export const ADMIN_ROLES = {
   ],
   secops: [
     "key.online.rotate.request",
-    "key.offline.rotate.request",
     "audit.read",
     "audit.export",
     "product.read",
@@ -43,8 +41,6 @@ export const ADMIN_PERMISSIONS = [
   "product.write",
   "key.online.rotate.request",
   "key.online.rotate.approve",
-  "key.offline.rotate.request",
-  "key.offline.rotate.approve",
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
@@ -57,13 +53,11 @@ export const SENSITIVE_OPERATIONS = [
   "product.write",
   "audit.export",
   "key.online.rotate",
-  "key.offline.rotate",
 ] as const;
 
 export const ADMIN_STEP_UP_OPERATIONS = new Set<string>([
   ...SENSITIVE_OPERATIONS,
   "key.online.rotate.request",
-  "key.offline.rotate.request",
 ]);
 
 export function isAdminPermission(value: string): value is AdminPermission {

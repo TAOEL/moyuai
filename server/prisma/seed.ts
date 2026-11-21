@@ -25,9 +25,7 @@ async function main(): Promise<void> {
         { key: "host.illustrator", value: true },
         { key: "max.objects", value: 1000 },
       ],
-      offlineGraceSeconds: 604800,
-      offlineAllowedEntitlements: ["core.app", "host.bridge", "host.cdr", "max.objects"],
-    },
+      },
     create: {
       id: productId,
       code: productCode,
@@ -41,9 +39,7 @@ async function main(): Promise<void> {
         { key: "host.illustrator", value: true },
         { key: "max.objects", value: 1000 },
       ],
-      offlineGraceSeconds: 604800,
-      offlineAllowedEntitlements: ["core.app", "host.bridge", "host.cdr", "max.objects"],
-    },
+      },
   });
 
   const codeHash = createHash("sha256").update(activationCode, "utf8").digest("hex");

@@ -38,8 +38,11 @@ namespace DesignStudio.Cdr2024.Host
                 StaticId = shape.StaticID,
                 Name = shape.Name,
                 Type = shape.Type.ToString(),
-                PositionX = shape.PositionX,
-                PositionY = shape.PositionY,
+                // C4-14 方案 A：快照对外报“中心点、y 向上、文档单位”。
+                // CDR 的 PositionX/Y 是左上角（探测证实），中心必须取 CenterX/CenterY，
+                // 否则面板显示与跨宿主语义对不上。
+                PositionX = shape.CenterX,
+                PositionY = shape.CenterY,
                 Width = shape.SizeWidth,
                 Height = shape.SizeHeight
             };

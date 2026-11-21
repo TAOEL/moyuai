@@ -46,7 +46,8 @@ npm run dev:local-setup
 - 拒绝非 localhost/127.0.0.1 的 `DATABASE_URL`
 - 缺失时补 `DATABASE_URL` 为本地 `designstudio_local`
 - 生成 `ADMIN_MFA_ENCRYPTION_KEY`
-- 生成 online / offline 两对 RSA 签名密钥并写入 `.env`；若一对里只有私钥或只有公钥，直接报错而不是覆盖
+- 生成 online RSA 签名密钥并写入 `.env`；若只有私钥或只有公钥，直接报错而不是覆盖
+- 不再生成任何离线授权密钥
 - 设置 `NODE_ENV=development`、`HOST=127.0.0.1`、`ADMIN_BFF_ORIGIN=http://127.0.0.1:3000`
 - 修改前把旧 `.env` 备份为 `.env.bak-<时间>`
 
@@ -62,6 +63,7 @@ npm run prisma:seed
 ### 3.4 构建并启动
 
 ```powershell
+npx prisma generate
 npm run build
 npm run start
 ```
@@ -138,7 +140,7 @@ psql postgresql://designstudio:designstudio@127.0.0.1:5432/designstudio_local -c
 ## 7. 以后搬到 VPS
 
 1. 备份 `designstudio_local`。
-2. 把 `LICENSE_JWT_PRIVATE_KEY`、`OFFLINE_GRANT_PRIVATE_KEY`、`ADMIN_MFA_ENCRYPTION_KEY` 原样带到 VPS 的受管文件目录；**不要重新生成**，否则已签发 Token 与 MFA secret 会失效。
+2. 把 `LICENSE_JWT_PRIVATE_KEY`、`ADMIN_MFA_ENCRYPTION_KEY` 原样带到 VPS 的受管文件目录；**不要重新生成**，否则已签发 Token 与 MFA secret 会失效。
 3. 在 VPS 建库、导入 dump、跑 `prisma migrate deploy`。
 4. 设置 `HOST=127.0.0.1`，用 Nginx 反代并上 HTTPS。
 5. 按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 设目录 700、文件 600、离线备份和面板加固。

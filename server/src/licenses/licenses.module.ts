@@ -7,7 +7,6 @@ import { KeyRotationService } from "./key-rotation.service";
 import { LicenseKeyService } from "./license-key.service";
 import { LicensesController } from "./licenses.controller";
 import { LicensesService } from "./licenses.service";
-import { OfflineGrantKeyService } from "./offline-grant-key.service";
 
 @Module({
   imports: [DevicesModule],
@@ -15,12 +14,11 @@ import { OfflineGrantKeyService } from "./offline-grant-key.service";
   providers: [
     LicensesService,
     LicenseKeyService,
-    OfflineGrantKeyService,
     KeyIdRegistryService,
     KeyRotationService,
     AccessTokenGuard,
     DeviceSessionGuard,
   ],
-  exports: [LicensesService, LicenseKeyService, OfflineGrantKeyService, KeyRotationService],
+  exports: [LicensesService, LicenseKeyService, KeyRotationService],
 })
 export class LicensesModule {}

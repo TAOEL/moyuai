@@ -1,0 +1,3 @@
+CenterX=2 CenterY=1.5
+PositionX=1 PositionY=2
+LeftX=1 TopY=2 RightX=3 BottomY=1

@@ -13,7 +13,8 @@ export class RegisterDto {
   email!: string;
 
   @IsString()
-  @Length(15, 128)
+  // 密码最短 8 位（与 PasswordService 的策略保持一致）
+  @Length(8, 128)
   password!: string;
 
   @IsString()
@@ -67,6 +68,7 @@ export class PasswordResetConfirmDto {
   token!: string;
 
   @IsString()
-  @Length(15, 128)
+  // 重置密码同样放宽到最短 8 位
+  @Length(8, 128)
   newPassword!: string;
 }

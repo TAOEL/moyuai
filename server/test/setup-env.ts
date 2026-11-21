@@ -13,10 +13,6 @@ process.env.PASSWORD_RESET_TOKEN_TTL_SECONDS = "3600";
 process.env.LICENSE_KEY_ID = "license-2026-11";
 process.env.LICENSE_TOKEN_TTL_SECONDS = "86400";
 process.env.LICENSE_VALID_DAYS = "365";
-process.env.OFFLINE_GRACE_SECONDS = "604800";
-process.env.OFFLINE_GRANT_MAX_SECONDS = "604800";
-process.env.OFFLINE_GRANT_KEY_ID = "offline-2026-11";
-process.env.OFFLINE_GRANT_DISTRIBUTED_KEY_IDS = "offline-2026-11,offline-2026-12";
 process.env.MAX_ACTIVE_DEVICES_PER_PRODUCT = "3";
 process.env.DEFAULT_PRODUCT_ID = "prod_designstudio";
 process.env.DEFAULT_PRODUCT_CODE = "designstudio";
@@ -37,18 +33,13 @@ const keyFile = path.join(keyDir, "test-signing-keys.json");
 interface TestKeys {
   onlinePrivate: string;
   onlinePublic: string;
-  offlinePrivate: string;
-  offlinePublic: string;
 }
 
 function createKeys(): TestKeys {
   const online = generateKeyPairSync("rsa", { modulusLength: 2048 });
-  const offline = generateKeyPairSync("rsa", { modulusLength: 2048 });
   return {
     onlinePrivate: online.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
     onlinePublic: online.publicKey.export({ format: "pem", type: "spki" }).toString(),
-    offlinePrivate: offline.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
-    offlinePublic: offline.publicKey.export({ format: "pem", type: "spki" }).toString(),
   };
 }
 
@@ -67,5 +58,3 @@ function loadKeys(): TestKeys {
 const keys = loadKeys();
 process.env.LICENSE_JWT_PRIVATE_KEY = keys.onlinePrivate;
 process.env.LICENSE_JWT_PUBLIC_KEY = keys.onlinePublic;
-process.env.OFFLINE_GRANT_PRIVATE_KEY = keys.offlinePrivate;
-process.env.OFFLINE_GRANT_PUBLIC_KEY = keys.offlinePublic;

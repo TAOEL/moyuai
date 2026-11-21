@@ -6,14 +6,11 @@ import {
   IsBoolean,
   IsEmail,
   IsIn,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   Length,
   Matches,
-  Max,
-  Min,
   ValidateNested,
 } from "class-validator";
 
@@ -92,24 +89,14 @@ export class AdminProductPolicyDto extends AdminReasonDto {
   @ValidateNested({ each: true })
   @Type(() => AdminEntitlementDto)
   defaultEntitlements: AdminEntitlementDto[];
-
-  @IsInt()
-  @Min(0)
-  @Max(604800)
-  offlineGraceSeconds: number;
-
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsString({ each: true })
-  offlineAllowedEntitlements: string[];
 }
 
 export class AdminKeyRotationRequestDto extends AdminReasonDto {
-  @IsIn(["online", "offline"])
-  keyType: "online" | "offline";
+  @IsIn(["online"])
+  keyType: "online";
 
   @IsString()
-  @Matches(/^(license|offline)-\d{4}-\d{2}$/)
+  @Matches(/^license-\d{4}-\d{2}$/)
   kid: string;
 
   @IsString()

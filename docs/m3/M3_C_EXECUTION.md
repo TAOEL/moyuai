@@ -1,5 +1,8 @@
 # DESIGN STUDIO · M3-C C1 第二批执行记录
 
+> **2026-11-21 更新：离线授权已退役。** 所有 CDR 业务命令必须联网并完成在线 License 校验。本文涉及 OfflineGrant、离线宽限或离线 allowlist 的内容为历史设计记录；当前口径见 `docs/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md`。
+
+
 > 版本：1.4
 > 日期：2026-11-20
 > 范围：C1-3、C1-4、C1-6、C1-8（服务端、契约、CDR 离线验证库）

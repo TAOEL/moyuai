@@ -135,6 +135,20 @@ var DesignStudioBridge = (function () {
     return String(app.name || "").indexOf("Photoshop") >= 0;
   }
 
+  // C4-14 方案 A：快照对外报“中心点 + 文档标尺单位”。
+  // AI 脚本坐标固定为点，需要乘回标尺单位；PS 的 bounds 与 doc.height
+  // 同为标尺单位，不需要换算。未知单位按点处理并向上层保持 ReadError 为空，
+  // 因为标尺单位通常可信，强行报错会让只读快照整块失效。
+  function rulerUnitFactor(doc) {
+    var unit = unitName(doc);
+    if (unit === "mm") return 72.0 / 25.4;
+    if (unit === "cm") return 72.0 / 2.54;
+    if (unit === "in") return 72.0;
+    if (unit === "pc") return 12.0;
+    if (unit === "pt" || unit === "px") return 1.0;
+    return 1.0;
+  }
+
   function readSelectedShape(doc) {
     try {
       if (isPhotoshop()) {
@@ -151,13 +165,16 @@ var DesignStudioBridge = (function () {
         var right = Number(bounds[2]);
         var bottom = Number(bounds[3]);
         if (right <= left || bottom <= top) return { shape: null, error: null };
+        // PS 原点在画布左上、y 向下；契约 y 向上，故用画布高反算中心 Y。
+        // doc.height 与 bounds 同为当前标尺单位，数值可直接混用。
+        var canvasHeight = Number(doc.height);
         return {
           shape: {
             StaticId: 0,
             Name: "Selection",
             Type: "selection",
-            PositionX: left,
-            PositionY: top,
+            PositionX: (left + right) / 2,
+            PositionY: canvasHeight - (top + bottom) / 2,
             Width: right - left,
             Height: bottom - top
           },
@@ -166,22 +183,26 @@ var DesignStudioBridge = (function () {
       }
       var selection = doc.selection;
       if (!selection || selection.length < 1) return { shape: null, error: null };
+      // AI 的 geometricBounds 顺序是 [left, top, right, bottom] 且 y 向上
+      // （2026-11-21 探测：矩形 [20,50,60,30]）。visibleBounds 含描边外扩，
+      // 快照必须用 geometricBounds 才能与尺寸一致。
       var aiBounds = selection[0].geometricBounds;
       if (!aiBounds || aiBounds.length < 4) return { shape: null, error: null };
-      var aiTop = Number(aiBounds[0]);
-      var aiLeft = Number(aiBounds[1]);
-      var aiBottom = Number(aiBounds[2]);
-      var aiRight = Number(aiBounds[3]);
-      if (aiRight <= aiLeft || aiBottom <= aiTop) return { shape: null, error: null };
+      var aiLeft = Number(aiBounds[0]);
+      var aiTop = Number(aiBounds[1]);
+      var aiRight = Number(aiBounds[2]);
+      var aiBottom = Number(aiBounds[3]);
+      if (aiRight <= aiLeft || aiTop <= aiBottom) return { shape: null, error: null };
+      var factor = rulerUnitFactor(doc);
       return {
         shape: {
           StaticId: 0,
           Name: "Selection",
           Type: "selection",
-          PositionX: aiLeft,
-          PositionY: aiTop,
-          Width: aiRight - aiLeft,
-          Height: aiBottom - aiTop
+          PositionX: ((aiLeft + aiRight) / 2) * factor,
+          PositionY: ((aiTop + aiBottom) / 2) * factor,
+          Width: (aiRight - aiLeft) * factor,
+          Height: (aiTop - aiBottom) * factor
         },
         error: null
       };

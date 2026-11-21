@@ -6,7 +6,7 @@ import { RateLimitService } from "../common/rate-limit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { KeyIdRegistryService } from "./key-id-registry.service";
 import { LicenseKeyService } from "./license-key.service";
-import { OfflineGrantKeyService } from "./offline-grant-key.service";
+import { KeyDescriptor } from "./key-provider.types";
 
 export interface KeyRotationInput {
   kid: string;
@@ -23,7 +23,6 @@ export class KeyRotationService {
     private readonly prisma: PrismaService,
     private readonly registry: KeyIdRegistryService,
     private readonly online: LicenseKeyService,
-    private readonly offline: OfflineGrantKeyService,
     private readonly audit: AuditService,
     private readonly rateLimit: RateLimitService,
   ) {}
@@ -41,26 +40,9 @@ export class KeyRotationService {
     return { activeKid: input.kid, previousKid };
   }
 
-  async rotateOffline(input: KeyRotationInput): Promise<{ activeKid: string; previousKid: string }> {
-    await this.rateLimit.assertAdminSensitive(input.actorId, "key.offline.rotate");
-    const descriptor = this.offline.validateKeyMaterial(
-      input.kid,
-      input.privateKeyPem,
-      input.publicKeyPem,
-    );
-    const previousKid = this.offline.getKeyId();
-    await this.persistRotation(descriptor, previousKid, input, AUDIT_ACTIONS.offlineKeyRotated);
-    this.offline.activateKey(input.kid, input.privateKeyPem, input.publicKeyPem);
-    return { activeKid: input.kid, previousKid };
-  }
 
   private async persistRotation(
-    descriptor: {
-      kid: string;
-      keyType: "online" | "offline";
-      publicKeyFingerprint: string;
-      publicKeyPem: string;
-    },
+    descriptor: KeyDescriptor,
     previousKid: string,
     input: KeyRotationInput,
     action: AuditAction,

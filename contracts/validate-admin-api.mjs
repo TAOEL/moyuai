@@ -32,7 +32,7 @@ assert(contract.info?.title === "DESIGN STUDIO Admin API", "unexpected title");
 assert(contract.paths && typeof contract.paths === "object", "paths must be an object");
 
 const paths = Object.keys(contract.paths);
-assert(paths.length === 24, `expected 24 paths, found ${paths.length}`);
+assert(paths.length === 22, `expected 22 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -85,8 +85,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 26, `expected 26 operations, found ${operationCount}`);
-assert(protectedCount === 22, `expected 22 protected operations, found ${protectedCount}`);
+assert(operationCount === 24, `expected 24 operations, found ${operationCount}`);
+assert(protectedCount === 20, `expected 20 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});

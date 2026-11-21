@@ -12,8 +12,6 @@ import { DeviceSignatureService } from "../devices/device-signature.service";
 import { DevicesService } from "../devices/devices.service";
 import { LicenseKeyService } from "./license-key.service";
 import { LicenseActivateDto, LicenseRefreshDto, OfflineGrantRequestDto } from "./license.dto";
-import { OfflineGrantKeyService } from "./offline-grant-key.service";
-import { OfflineGrantClaims, OfflineGrantEntitlement } from "./offline-grant.types";
 
 type EntitlementValue = { key: string; value: boolean | string | number };
 
@@ -23,14 +21,7 @@ const DEFAULT_ENTITLEMENTS: EntitlementValue[] = [
   { key: "max.objects", value: 1000 },
 ];
 
-const ONLINE_ONLY_ENTITLEMENTS = new Set([
-  "admin",
-  "ai.generate",
-  "ai.publish",
-  "cloud.ai",
-  "cloud.collaboration",
-  "cloud.sync",
-]);
+
 
 function parseEntitlements(json: Prisma.JsonValue | null): EntitlementValue[] {
   if (!Array.isArray(json)) return DEFAULT_ENTITLEMENTS;
@@ -48,14 +39,6 @@ function parseEntitlements(json: Prisma.JsonValue | null): EntitlementValue[] {
     .slice(0, 50);
 }
 
-function parseOfflineAllowlist(json: Prisma.JsonValue | null): string[] {
-  if (!Array.isArray(json)) return [];
-  return json
-    .filter((item): item is string => typeof item === "string")
-    .filter((item) => /^[a-z][a-z0-9_.-]{2,63}$/.test(item))
-    .slice(0, 50);
-}
-
 @Injectable()
 export class LicensesService {
   constructor(
@@ -63,7 +46,6 @@ export class LicensesService {
     private readonly signatures: DeviceSignatureService,
     private readonly devices: DevicesService,
     private readonly keys: LicenseKeyService,
-    private readonly offlineKeys: OfflineGrantKeyService,
     private readonly idempotency: IdempotencyService,
     private readonly tokens: TokenService,
     private readonly rateLimit: RateLimitService,
@@ -293,7 +275,6 @@ export class LicensesService {
                 status: "active" as const,
                 licenseToken: signed.token,
                 tokenExpiresAt: signed.expiresAt.toISOString(),
-                offlineGraceSeconds: config.offlineGraceSeconds,
                 revocationEpoch: activation.revocationEpoch,
                 entitlements,
               },
@@ -463,7 +444,6 @@ export class LicensesService {
                 status: "active" as const,
                 licenseToken: signed.token,
                 tokenExpiresAt: signed.expiresAt.toISOString(),
-                offlineGraceSeconds: config.offlineGraceSeconds,
                 revocationEpoch: activation.revocationEpoch,
                 entitlements,
               },
@@ -483,134 +463,17 @@ export class LicensesService {
     idempotencyKey: string | undefined,
     correlationId: string,
   ) {
-    await this.assertBoundDeviceSession(userId, sessionId, dto.deviceId);
-    await this.rateLimit.assert(`offline-grant:${userId}`, 10, 60);
-    return this.idempotency.run({
-      scope: `user:${userId}`,
-      endpoint: "licenses.offline-grant",
-      key: idempotencyKey,
-      body: dto,
-      credentialResponse: true,
-      handler: async () =>
-        this.serializableTransaction(async (tx) => {
-          const device = await tx.device.findUnique({ where: { id: dto.deviceId } });
-          if (!device || device.userId !== userId) {
-            throw new AppError("DEVICE_NOT_REGISTERED", "Device not registered");
-          }
-          if (device.status !== "active") throw new AppError("DEVICE_REVOKED", "Device revoked");
-          const product = await tx.product.findUnique({ where: { id: dto.productId } });
-          if (!product || product.status !== "active") {
-            throw new AppError("LICENSE_NOT_FOUND", "Product is not available");
-          }
-          const activation = await tx.licenseActivation.findFirst({
-            where: { deviceId: dto.deviceId, status: "active", license: { userId, productId: dto.productId } },
-            include: { license: { include: { entitlements: true } } },
-            orderBy: { activatedAt: "desc" },
-          });
-          if (!activation) throw new AppError("LICENSE_NOT_FOUND", "No active license for this device");
-          const license = activation.license;
-          if (license.status === "revoked") throw new AppError("LICENSE_REVOKED", "License revoked");
-          if (license.status !== "active") throw new AppError("LICENSE_INACTIVE", "License is not active");
-          const now = new Date();
-          if (license.validFrom > now || (license.validTo && license.validTo <= now)) {
-            throw new AppError("LICENSE_EXPIRED", "License is outside its validity window");
-          }
-
-          const configuredGrace = product.offlineGraceSeconds ?? config.offlineGraceSeconds;
-          const maxGrace = Math.min(config.offlineGrantMaxSeconds, 604800);
-          if (!Number.isInteger(configuredGrace) || configuredGrace < 0 || configuredGrace > maxGrace) {
-            throw new AppError("INTERNAL_ERROR", "Product offline grace is outside the approved policy");
-          }
-          if (configuredGrace <= 0) {
-            throw new AppError("LICENSE_INACTIVE", "Offline authorization is disabled for this product");
-          }
-
-          const allowlist = new Set(parseOfflineAllowlist(product.offlineAllowedEntitlements));
-          if (allowlist.size === 0) {
-            throw new AppError("ENTITLEMENT_REQUIRED", "No offline entitlement allowlist is configured", {
-              reason: "offline_allowlist_not_configured",
-            });
-          }
-          const entitlements: OfflineGrantEntitlement[] = license.entitlements
-            .filter((item) => allowlist.has(item.key) && !ONLINE_ONLY_ENTITLEMENTS.has(item.key))
-            .map((item) => ({
-              key: item.key,
-              value: item.valueJson as EntitlementValue["value"],
-            }));
-          if (entitlements.length === 0) {
-            throw new AppError("ENTITLEMENT_REQUIRED", "License has no entitlement approved for offline use");
-          }
-
-          const serverVerifiedAt = Math.floor(now.getTime() / 1000);
-          const licenseExpiresAt = license.validTo
-            ? Math.floor(license.validTo.getTime() / 1000)
-            : null;
-          const offlineUntil = Math.min(
-            serverVerifiedAt + configuredGrace,
-            licenseExpiresAt ?? Number.MAX_SAFE_INTEGER,
-          );
-          if (offlineUntil <= serverVerifiedAt) {
-            throw new AppError("LICENSE_EXPIRED", "License expires before the offline grant starts");
-          }
-
-          const jti = this.tokens.id("og");
-          const claims: OfflineGrantClaims = {
-            iss: "designstudio-cloud",
-            aud: "designstudio-offline-grant",
-            sub: userId,
-            jti,
-            tokenUse: "offline-grant",
-            grantVersion: "1",
-            productId: dto.productId,
-            licenseId: license.id,
-            deviceId: dto.deviceId,
-            deviceKeyFingerprint: device.keyFingerprint,
-            entitlements,
-            serverVerifiedAt,
-            iat: serverVerifiedAt,
-            nbf: serverVerifiedAt,
-            exp: offlineUntil,
-            offlineUntil,
-            licenseExpiresAt,
-            revocationEpoch: activation.revocationEpoch,
-            offlineGraceSeconds: configuredGrace,
-          };
-          const signed = this.offlineKeys.sign(claims);
-          await this.audit.record(
-            {
-              actorId: userId,
-              action: AUDIT_ACTIONS.licenseOfflineGrantIssued,
-              targetType: AUDIT_TARGET_TYPES.license,
-              targetId: license.id,
-              correlationId,
-              metadata: {
-                productId: dto.productId,
-                deviceId: dto.deviceId,
-                activationId: activation.id,
-                jti,
-                offlineKeyId: signed.keyId,
-                offlineUntil,
-                entitlementCount: entitlements.length,
-                revocationEpoch: activation.revocationEpoch,
-              },
-            },
-            tx,
-          );
-          return {
-            grant: {
-              grantId: jti,
-              offlineGrant: signed.token,
-              offlineKeyId: signed.keyId,
-              offlineUntil: new Date(offlineUntil * 1000).toISOString(),
-              licenseExpiresAt: licenseExpiresAt ? new Date(licenseExpiresAt * 1000).toISOString() : null,
-              offlineGraceSeconds: configuredGrace,
-              revocationEpoch: activation.revocationEpoch,
-              entitlements,
-            },
-            correlationId,
-          };
-        }),
-    });
+    void userId;
+    void sessionId;
+    void dto;
+    void idempotencyKey;
+    void correlationId;
+    throw new AppError(
+      "OFFLINE_DISABLED",
+      "Offline authorization has been removed; every command must be validated online",
+      { reason: "online_only_policy" },
+      410,
+    );
   }
 
   async status(
@@ -657,7 +520,6 @@ export class LicensesService {
         status,
         ...(latest ? { tokenExpiresAt: latest.expiresAt.toISOString() } : {}),
         ...(activation.lastRefreshAt ? { lastRefreshAt: activation.lastRefreshAt.toISOString() } : {}),
-        offlineGraceSeconds: config.offlineGraceSeconds,
         revocationEpoch: license.revocationEpoch,
         entitlements: license.entitlements.map((item) => ({
           key: item.key,
@@ -705,7 +567,6 @@ export class LicensesService {
         productId,
         flags: { maintenance: false, cloudAi: true, autoUpdate: true },
         minVersions: { cdr: "25.0.0", photoshop: "27.0.0", illustrator: "30.0.0" },
-        offlineGraceSeconds: config.offlineGraceSeconds,
         licenseKeyIds: this.keys.getKeyIds(),
         maxActiveDevicesPerProduct: config.maxActiveDevicesPerProduct,
       },
@@ -846,7 +707,6 @@ export class LicensesService {
       nbf: iat,
       exp,
       revocationEpoch: input.revocationEpoch,
-      offlineGraceSeconds: config.offlineGraceSeconds,
     });
     return signed;
   }

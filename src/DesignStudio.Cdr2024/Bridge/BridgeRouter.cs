@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using DesignStudio.Cdr2024.Cloud;
 using DesignStudio.Cdr2024.Host;
 using DesignStudio.Cdr2024.Logging;
 
@@ -13,13 +14,14 @@ namespace DesignStudio.Cdr2024.Bridge
         private readonly CapabilityTable _capabilities;
         private readonly Action<string> _postMessage;
         private readonly string _hostSessionId;
+        private readonly ICloudAccessGate _cloud;
         private readonly object _subscriptionLock = new object();
         private long _eventSequence;
         private string _activeSubscriptionId;
         private bool _disposed;
 
         internal BridgeRouter(CdrHostAdapter host, string hostSessionId, Action<string> postMessage)
-            : this(host, hostSessionId, postMessage, CapabilityTable.Cdr2024())
+            : this(host, hostSessionId, postMessage, CapabilityTable.Cdr2024(), null)
         {
         }
 
@@ -28,11 +30,22 @@ namespace DesignStudio.Cdr2024.Bridge
             string hostSessionId,
             Action<string> postMessage,
             CapabilityTable capabilities)
+            : this(host, hostSessionId, postMessage, capabilities, null)
+        {
+        }
+
+        internal BridgeRouter(
+            CdrHostAdapter host,
+            string hostSessionId,
+            Action<string> postMessage,
+            CapabilityTable capabilities,
+            ICloudAccessGate cloud)
         {
             _host = host;
             _hostSessionId = hostSessionId;
             _postMessage = postMessage;
             _capabilities = capabilities;
+            _cloud = cloud;
             _host.HostEvent += OnHostEvent;
             if (_capabilities.HasOverride)
             {
@@ -61,6 +74,7 @@ namespace DesignStudio.Cdr2024.Bridge
                 requestId = request.RequestId;
                 ValidateEnvelope(request);
                 RequireCapability(request.Command);
+                ApplyEntitlementGate(request);
 
                 object data;
                 switch (request.Command)
@@ -70,6 +84,20 @@ namespace DesignStudio.Cdr2024.Bridge
                         break;
                     case "host.ping":
                         data = new { timestamp = DateTimeOffset.Now.ToString("o") };
+                        break;
+                    case "cloud.status":
+                        data = CloudStatus();
+                        break;
+                    case "cloud.login":
+                        data = CloudLogin(
+                            BridgeJson.RequiredString(request, "email", 320),
+                            BridgeJson.RequiredString(request, "password", 256));
+                        break;
+                    case "cloud.activate":
+                        data = CloudActivate(BridgeJson.RequiredString(request, "activationCode", 256));
+                        break;
+                    case "cloud.logout":
+                        data = CloudLogout();
                         break;
                     case "host.getSnapshot":
                         data = _host.GetSnapshot();
@@ -175,6 +203,11 @@ namespace DesignStudio.Cdr2024.Bridge
                 PocLog.Error("bridge.request", exception.Code + ": " + exception.Message, exception);
                 return Failure(requestId, exception.Code, exception.Message);
             }
+            catch (CloudApiException exception)
+            {
+                PocLog.Error("bridge.cloud", exception.Code + ": " + exception.Message, exception);
+                return Failure(requestId, exception.Code, exception.Message);
+            }
             catch (Exception exception)
             {
                 PocLog.Error("bridge.request", "Unhandled bridge error.", exception);
@@ -228,6 +261,170 @@ namespace DesignStudio.Cdr2024.Bridge
             {
                 throw new HostException("SESSION_MISMATCH", "hostSessionId 与当前 Docker 会话不一致。");
             }
+        }
+
+        // C3-B dual gating: a business command runs only when the online
+        // license grants every policy-required entitlement AND the host
+        // capability is enabled. Auth/bootstrap commands stay exempt.
+        private void ApplyEntitlementGate(BridgeRequest request)
+        {
+            var command = request.Command;
+            if (string.Equals(command, "bridge.hello", StringComparison.Ordinal) ||
+                string.Equals(command, "host.ping", StringComparison.Ordinal) ||
+                string.Equals(command, "cloud.status", StringComparison.Ordinal) ||
+                string.Equals(command, "cloud.login", StringComparison.Ordinal) ||
+                string.Equals(command, "cloud.activate", StringComparison.Ordinal) ||
+                string.Equals(command, "cloud.logout", StringComparison.Ordinal))
+            {
+                return;
+            }
+            // Unknown commands fall through to the whitelist default branch
+            // (COMMAND_NOT_ALLOWED); the policy only gates known commands.
+            if (!EntitlementPolicy.IsKnownCommand(command))
+            {
+                return;
+            }
+            if (_cloud == null)
+            {
+                throw new HostException(
+                    "ONLINE_REQUIRED",
+                    "云授权未配置；离线使用已禁用。");
+            }
+            CloudLicenseStatus status;
+            try
+            {
+                status = _cloud.EnsureOnlineAccess(null);
+            }
+            catch (CloudApiException exception)
+            {
+                throw new HostException(
+                    string.Equals(exception.Code, "ENTITLEMENT_REQUIRED", StringComparison.Ordinal)
+                        ? "ENTITLEMENT_REQUIRED"
+                        : "ONLINE_REQUIRED",
+                    "在线授权校验失败（" + exception.Code + "）；离线使用已禁用。");
+            }
+            var missing = EntitlementPolicy.MissingEntitlements(status.Entitlements, command);
+            if (missing.Count > 0)
+            {
+                throw new HostException(
+                    "ENTITLEMENT_REQUIRED",
+                    "缺少权益：" + string.Join("、", missing));
+            }
+            if (EntitlementPolicy.IsObjectLimited(command))
+            {
+                ClampObjectLimit(request, EntitlementPolicy.EffectiveObjectLimit(status.Entitlements));
+            }
+        }
+
+        // Effective batch cap = min(max.objects entitlement, host hard cap).
+        // A missing/non-positive entitlement denies batch commands outright.
+        private static void ClampObjectLimit(BridgeRequest request, int limit)
+        {
+            if (limit <= 0)
+            {
+                throw new HostException(
+                    "ENTITLEMENT_REQUIRED",
+                    "缺少有效批量权益：" + EntitlementPolicy.MaxObjectsEntitlement);
+            }
+            // host.modifySelection always touches a single object; no batch
+            // parameter exists to clamp.
+            if (string.Equals(request.Command, "host.modifySelection", StringComparison.Ordinal))
+            {
+                return;
+            }
+            var requested = BridgeJson.OptionalInt(request, "maxItems") ?? DefaultMaxItems(request.Command);
+            if (request.Payload == null)
+            {
+                request.Payload = new Dictionary<string, object>();
+            }
+            request.Payload["maxItems"] = Math.Min(requested, limit);
+        }
+
+        private static int DefaultMaxItems(string command)
+        {
+            return string.Equals(command, "text.fitSize", StringComparison.Ordinal) ? 100 : 200;
+        }
+
+        private object CloudStatus()
+        {
+            if (_cloud == null)
+            {
+                throw new HostException("CLOUD_NOT_CONFIGURED", "云授权客户端未配置。");
+            }
+            if (_cloud.State != null && _cloud.State.HasLicense)
+            {
+                try
+                {
+                    _cloud.EnsureOnlineAccess(null);
+                }
+                catch (CloudApiException exception)
+                {
+                    PocLog.Info("bridge.cloud", "Status refresh failed: " + exception.Code);
+                }
+            }
+            return CloudStatusPayload(_cloud.GetStatus());
+        }
+
+        private object CloudLogin(string email, string password)
+        {
+            if (_cloud == null)
+            {
+                throw new HostException("CLOUD_NOT_CONFIGURED", "云授权客户端未配置。");
+            }
+            _cloud.Login(email, password);
+            _cloud.EnsureDevice();
+            return CloudStatus();
+        }
+
+        private object CloudActivate(string activationCode)
+        {
+            if (_cloud == null)
+            {
+                throw new HostException("CLOUD_NOT_CONFIGURED", "云授权客户端未配置。");
+            }
+            _cloud.ActivateWithCode(activationCode);
+            _cloud.EnsureOnlineAccess("core.app");
+            return CloudStatusPayload(_cloud.GetStatus());
+        }
+
+        private object CloudLogout()
+        {
+            if (_cloud == null)
+            {
+                throw new HostException("CLOUD_NOT_CONFIGURED", "云授权客户端未配置。");
+            }
+            _cloud.Logout();
+            return CloudStatusPayload(_cloud.GetStatus());
+        }
+
+        private static Dictionary<string, object> CloudStatusPayload(CloudStatusView view)
+        {
+            var entitlements = new List<object>();
+            if (view.Entitlements != null)
+            {
+                foreach (var entitlement in view.Entitlements)
+                {
+                    entitlements.Add(new Dictionary<string, object>
+                    {
+                        ["key"] = entitlement.Key,
+                        ["value"] = entitlement.Value
+                    });
+                }
+            }
+            return new Dictionary<string, object>
+            {
+                ["loggedIn"] = view.LoggedIn,
+                ["deviceRegistered"] = view.DeviceRegistered,
+                ["licenseActive"] = view.LicenseActive,
+                ["email"] = view.Email,
+                ["deviceId"] = view.DeviceId,
+                ["licenseId"] = view.LicenseId,
+                ["revocationEpoch"] = view.RevocationEpoch,
+                ["entitlements"] = entitlements,
+                ["lastError"] = view.LastError,
+                ["lastSyncAt"] = view.LastSyncAt.HasValue ? view.LastSyncAt.Value.ToString("o") : null,
+                ["onlineVerifiedAt"] = view.OnlineVerifiedAt.HasValue ? view.OnlineVerifiedAt.Value.ToString("o") : null
+            };
         }
 
         private static bool IsPageScope(BridgeRequest request)

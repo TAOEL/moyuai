@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 const root = path.dirname(fileURLToPath(import.meta.url));
 const cloudPath = path.join(root, "cloud.v1.json");
 const tokenPath = path.join(root, "license-token.v1.json");
-const offlineGrantPath = path.join(root, "offline-grant.v1.json");
 const fixtureDir = path.join(root, "fixtures", "cloud");
 
 const failures = [];
@@ -88,7 +87,8 @@ const expectedErrorCodes = [
   "INTERNAL_ERROR",
   "EMAIL_NOT_VERIFIED",
   "VERIFICATION_INVALID",
-  "CREDENTIAL_REPLAY_REJECTED"
+  "CREDENTIAL_REPLAY_REJECTED",
+  "OFFLINE_DISABLED"
 ];
 
 const expectedSchemas = [
@@ -112,8 +112,6 @@ const expectedSchemas = [
   "LicenseActivateRequest",
   "LicenseRefreshRequest",
   "OfflineGrantRequest",
-  "OfflineGrant",
-  "OfflineGrantResponse",
   "Entitlement",
   "LicenseTokenResult",
   "LicenseResultResponse",
@@ -145,7 +143,7 @@ const expectedSuccessStatus = {
   devicesChallenge: "200",
   licensesActivate: "201",
   licensesRefresh: "200",
-  licensesOfflineGrant: "201",
+  licensesOfflineGrant: "410",
   licensesStatus: "200",
   entitlementsList: "200",
   clientConfigGet: "200"
@@ -180,7 +178,6 @@ const credentialOperations = new Set([
 
 const cloud = readJson(cloudPath);
 const tokenSchema = readJson(tokenPath);
-const offlineGrantSchema = readJson(offlineGrantPath);
 
 assert(cloud.openapi === "3.1.0", "OpenAPI version must be 3.1.0");
 assert(cloud.info?.version === "1.0.0", "Cloud API contract version must be 1.0.0");
@@ -266,14 +263,14 @@ assert(
   JSON.stringify(schemaNames.slice().sort()) === JSON.stringify(expectedSchemas.slice().sort()),
   `Schema set mismatch: ${JSON.stringify(schemaNames)}`
 );
-assert(schemaNames.length === 34, `Expected 34 schemas, found ${schemaNames.length}`);
+assert(schemaNames.length === 32, `Expected 32 schemas, found ${schemaNames.length}`);
 
 const errorCodes = cloud.components.schemas.CloudError?.properties?.code?.enum ?? [];
 assert(
   JSON.stringify(errorCodes) === JSON.stringify(expectedErrorCodes),
   `Error code list mismatch: ${JSON.stringify(errorCodes)}`
 );
-assert(errorCodes.length === 28, `Expected 28 error codes, found ${errorCodes.length}`);
+assert(errorCodes.length === 29, `Expected 29 error codes, found ${errorCodes.length}`);
 assert(
   JSON.stringify(cloud.components.schemas.CloudError?.properties?.category?.enum) ===
     JSON.stringify(["protocol", "cloud"]),
@@ -347,39 +344,6 @@ assert(
   cloud.components.schemas.ClientConfig?.properties?.maxActiveDevicesPerProduct?.default === 3,
   "ClientConfig.maxActiveDevicesPerProduct default must be 3"
 );
-assert(
-  cloud.components.schemas.ClientConfig?.properties?.offlineGraceSeconds?.default === 604800,
-  "ClientConfig.offlineGraceSeconds default must be 604800"
-);
-assert(
-  cloud.components.schemas.LicenseTokenResult?.properties?.offlineGraceSeconds?.default === 604800,
-  "LicenseTokenResult.offlineGraceSeconds default must be 604800"
-);
-assert(
-  cloud.components.schemas.OfflineGrantRequest?.required?.includes("productId") &&
-    cloud.components.schemas.OfflineGrantRequest?.required?.includes("deviceId"),
-  "OfflineGrantRequest must require productId and deviceId"
-);
-assert(
-  cloud.components.schemas.OfflineGrant?.properties?.offlineKeyId?.pattern ===
-    "^offline-[0-9]{4}-[0-9]{2}$",
-  "OfflineGrant offlineKeyId namespace mismatch"
-);
-assert(
-  cloud.components.schemas.OfflineGrant?.properties?.offlineGraceSeconds?.maximum === 604800,
-  "OfflineGrant grace ceiling must be 604800"
-);
-assert(
-  cloud.components.schemas.OfflineGrant?.properties?.offlineGrant?.description?.includes(
-    "must not be sent as a Cloud API bearer token",
-  ),
-  "OfflineGrant bearer prohibition must be documented"
-);
-assert(
-  cloud.components.schemas.OfflineGrantResponse?.required?.includes("grant"),
-  "OfflineGrantResponse must require grant"
-);
-
 const challengeOperation = cloud.paths?.["/devices/{deviceId}/challenge"]?.post?.parameters?.find(
   (parameter) => parameter.name === "operation"
 );
@@ -474,8 +438,7 @@ const requiredClaims = [
   "iat",
   "nbf",
   "exp",
-  "revocationEpoch",
-  "offlineGraceSeconds"
+  "revocationEpoch"
 ];
 assert(
   JSON.stringify(tokenClaims) === JSON.stringify(requiredClaims),
@@ -491,20 +454,11 @@ assert(
   tokenSchema.properties?.claims?.properties?.aud?.const === "designstudio-plugin",
   "LicenseToken aud mismatch"
 );
-assert(
-  tokenSchema.properties?.claims?.properties?.offlineGraceSeconds?.maximum === 2592000,
-  "LicenseToken offlineGraceSeconds max must be 30 days"
-);
-assert(
-  tokenSchema.properties?.claims?.properties?.offlineGraceSeconds?.default === 604800,
-  "LicenseToken offlineGraceSeconds default must be 604800"
-);
-
 const fixtureFiles = fs
   .readdirSync(fixtureDir)
   .filter((name) => name.endsWith(".json"))
   .sort();
-assert(fixtureFiles.length === 19, `Expected 19 cloud fixtures, found ${fixtureFiles.length}`);
+assert(fixtureFiles.length === 17, `Expected 17 cloud fixtures, found ${fixtureFiles.length}`);
 
 const manifestPath = path.join(root, "cloud.fixtures.json");
 const manifest = readJson(manifestPath);
@@ -513,7 +467,7 @@ assert(
   manifest.fixtures?.length === fixtureFiles.length,
   `Fixture manifest count mismatch: ${manifest.fixtures?.length}`
 );
-const knownFixtureOperations = new Set([...expectedOperations, "shared", "licenseToken", "offlineGrantToken"]);
+const knownFixtureOperations = new Set([...expectedOperations, "shared", "licenseToken"]);
 for (const entry of manifest.fixtures ?? []) {
   assert(entry.kind === "request" || entry.kind === "response" || entry.kind === "error" || entry.kind === "token", `${entry.file}: invalid fixture kind`);
   assert(knownFixtureOperations.has(entry.operationId), `${entry.file}: unknown operationId ${entry.operationId}`);
@@ -625,9 +579,8 @@ assert(
   "license-refresh fixture must include licenseToken and signature"
 );
 assert(
-  fixtures["license-activate.response.json"]?.license?.licenseToken &&
-    fixtures["license-activate.response.json"]?.license?.offlineGraceSeconds,
-  "license-activate response fixture must include licenseToken and offlineGraceSeconds"
+  fixtures["license-activate.response.json"]?.license?.licenseToken,
+  "license-activate response fixture must include licenseToken"
 );
 assert(
   fixtures["license-status.response.json"]?.license?.status === "active",
@@ -639,9 +592,8 @@ assert(
   "client-config fixture must include flags and one license key id"
 );
 assert(
-  fixtures["client-config.response.json"]?.config?.offlineGraceSeconds === 604800 &&
-    fixtures["client-config.response.json"]?.config?.maxActiveDevicesPerProduct === 3,
-  "client-config fixture must include 7-day grace and 3-device default"
+  fixtures["client-config.response.json"]?.config?.maxActiveDevicesPerProduct === 3,
+  "client-config fixture must include the 3-device default"
 );
 assert(
   expectedErrorCodes.includes(fixtures["error-rate-limited.response.json"]?.error?.code),
@@ -662,66 +614,6 @@ assert(
 assert(
   tokenExample?.claims?.nbf <= tokenExample?.claims?.exp,
   "license-token example nbf must not exceed exp"
-);
-
-const offlineRequiredClaims = offlineGrantSchema.properties?.claims?.required ?? [];
-assert(
-  JSON.stringify(offlineRequiredClaims) ===
-    JSON.stringify([
-      "iss",
-      "aud",
-      "sub",
-      "jti",
-      "tokenUse",
-      "grantVersion",
-      "productId",
-      "licenseId",
-      "deviceId",
-      "deviceKeyFingerprint",
-      "entitlements",
-      "serverVerifiedAt",
-      "iat",
-      "nbf",
-      "exp",
-      "offlineUntil",
-      "licenseExpiresAt",
-      "revocationEpoch",
-      "offlineGraceSeconds",
-    ]),
-  `OfflineGrant claims mismatch: ${JSON.stringify(offlineRequiredClaims)}`,
-);
-assert(
-  offlineGrantSchema.properties?.header?.properties?.kid?.pattern ===
-    "^offline-[0-9]{4}-[0-9]{2}$",
-  "OfflineGrant kid pattern mismatch"
-);
-assert(
-  offlineGrantSchema.properties?.claims?.properties?.aud?.const ===
-    "designstudio-offline-grant",
-  "OfflineGrant audience mismatch",
-);
-assert(
-  offlineGrantSchema.properties?.claims?.properties?.offlineGraceSeconds?.maximum === 604800,
-  "OfflineGrant grace ceiling mismatch",
-);
-assert(
-  fixtures["licenses-offline-grant.request.json"]?.productId &&
-    fixtures["licenses-offline-grant.request.json"]?.deviceId,
-  "offline-grant request fixture missing productId/deviceId",
-);
-assert(
-  fixtures["licenses-offline-grant.response.json"]?.grant?.offlineGrant &&
-    fixtures["licenses-offline-grant.response.json"]?.grant?.offlineKeyId?.startsWith("offline-"),
-  "offline-grant response fixture must include an independent grant and offline key id",
-);
-assert(
-  fixtures["licenses-offline-grant.response.json"]?.grant?.offlineGraceSeconds <= 604800,
-  "offline-grant response fixture grace exceeds the approved ceiling",
-);
-assert(
-  fixtures["offline-grant.example.json"]?.claims?.tokenUse === "offline-grant" &&
-    fixtures["offline-grant.example.json"]?.claims?.aud === "designstudio-offline-grant",
-  "offline-grant token example audience/use mismatch",
 );
 
 assert(

@@ -46,7 +46,6 @@ function generatePair() {
 
 const keyPairs = [
   ["LICENSE_JWT_PRIVATE_KEY", "LICENSE_JWT_PUBLIC_KEY"],
-  ["OFFLINE_GRANT_PRIVATE_KEY", "OFFLINE_GRANT_PUBLIC_KEY"],
 ];
 
 let lines = readLines();
@@ -73,7 +72,6 @@ ensure("PORT", "3000");
 ensure("HOST", "127.0.0.1");
 ensure("ADMIN_BFF_ORIGIN", "http://127.0.0.1:3000");
 ensure("DEV_EXPOSE_EMAIL_TOKENS", "true");
-ensure("OFFLINE_GRANT_DISTRIBUTED_KEY_IDS", "offline-2026-11");
 ensure("ADMIN_MFA_ENCRYPTION_KEY", crypto.randomBytes(32).toString("base64"));
 
 for (const [privateKey, publicKey] of keyPairs) {

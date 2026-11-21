@@ -19,6 +19,20 @@ if (-not (Test-Path -LiteralPath (Join-Path $source 'DesignStudio.Cdr2024.dll') 
 if (-not (Test-Path -LiteralPath $templateRoot -PathType Container)) {
     throw "缺少便携包模板：$templateRoot"
 }
+
+# C3-B: refresh the read-only public trust set from the server configuration
+# before packaging. The trust file is a required payload; a package without it
+# would fail closed on every business command.
+$repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$exportScript = Join-Path $repoRoot 'server\scripts\export-license-keys.mjs'
+$serverEnv = Join-Path $repoRoot 'server\.env'
+if ((Test-Path -LiteralPath $exportScript -PathType Leaf) -and (Test-Path -LiteralPath $serverEnv -PathType Leaf)) {
+    & node $exportScript --out (Join-Path $source 'license-keys.json')
+    if ($LASTEXITCODE -ne 0) { throw "导出 LicenseToken 公钥信任集失败。" }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $source 'license-keys.json') -PathType Leaf)) {
+    throw "缺少 license-keys.json；请先运行 server/scripts/export-license-keys.mjs。"
+}
 if (Test-Path -LiteralPath $staging) {
     Remove-Item -LiteralPath $staging -Recurse -Force
 }
@@ -36,7 +50,8 @@ $rootPayload = @(
     'DesignStudio.Cdr2024.dll',
     'Microsoft.Web.WebView2.Core.dll',
     'Microsoft.Web.WebView2.WinForms.dll',
-    'Microsoft.Web.WebView2.Wpf.dll'
+    'Microsoft.Web.WebView2.Wpf.dll',
+    'license-keys.json'
 )
 foreach ($name in $rootPayload) {
     Copy-RequiredFile $name $payload

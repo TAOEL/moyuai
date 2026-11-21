@@ -180,8 +180,6 @@ beforeEach(async () => {
         { key: "host.bridge", value: true },
         { key: "max.objects", value: 1000 },
       ],
-      offlineGraceSeconds: 604800,
-      offlineAllowedEntitlements: ["core.app", "host.bridge", "max.objects"],
     },
   });
 });
@@ -410,24 +408,14 @@ describe("C2 explicit permissions, step-up and audited sensitive operations", ()
         permission: "key.online.rotate.request",
         body: {},
       },
-      {
-        method: "POST",
-        path: "/admin/key-rotations/offline",
-        permission: "key.offline.rotate.request",
-        body: {},
-      },
+
       {
         method: "POST",
         path: "/admin/key-rotations/online/missing/approve",
         permission: "key.online.rotate.approve",
         body: { reason: "matrix" },
       },
-      {
-        method: "POST",
-        path: "/admin/key-rotations/offline/missing/approve",
-        permission: "key.offline.rotate.approve",
-        body: { reason: "matrix" },
-      },
+
     ];
 
     for (const role of roles) {
@@ -607,9 +595,7 @@ describe("C2 product entitlement policy editing", () => {
           { key: "host.bridge", value: true },
           { key: "ai.generate", value: true },
         ],
-        offlineGraceSeconds: 3600,
         reason: "reject high-risk entitlement",
-        offlineAllowedEntitlements: ["core.app"],
       },
     });
     expect(rejected.status).toBe(400);
@@ -632,13 +618,11 @@ describe("C2 product entitlement policy editing", () => {
           { key: "host.cdr", value: false },
           { key: "max.objects", value: 750 },
         ],
-        offlineGraceSeconds: 86400,
         reason: "approve policy for support",
-        offlineAllowedEntitlements: ["core.app", "host.bridge", "max.objects"],
       },
     });
     expect(updated.status).toBe(200);
-    expect(updated.body.offlineGraceSeconds).toBe(86400);
+    expect(updated.body).not.toHaveProperty("offlineGraceSeconds");
 
     const product = await prisma.product.findUniqueOrThrow({ where: { id: PRODUCT_ID } });
     expect((product.defaultEntitlements as any[]).find((item) => item.key === "max.objects").value).toBe(750);
@@ -686,17 +670,6 @@ describe("C2 key rotation dual control", () => {
     });
     expect(requested.status).toBe(201);
 
-    const undisclosedOffline = await api("/admin/key-rotations/offline", {
-      method: "POST",
-      token: secopsLogin.body.tokens.accessToken,
-      body: {
-        keyType: "offline",
-        kid: "offline-2027-01",
-        publicKeyPem,
-        reason: "must be distributed first",
-      },
-    });
-    expect(undisclosedOffline.status).toBe(400);
 
     const selfApprove = await api(`/admin/key-rotations/online/${requested.body.approvalId}/approve`, {
       method: "POST",

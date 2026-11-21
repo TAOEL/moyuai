@@ -42,9 +42,7 @@ for (const entitlement of entitlements) {
   assert(typeof entitlement.key === "string" && entitlement.key.length > 0, "entitlement key required");
   assert(!entitlementByKey.has(entitlement.key), "duplicate entitlement " + entitlement.key);
   assert(["boolean", "number", "string"].includes(entitlement.kind), "invalid kind for " + entitlement.key);
-  assert(typeof entitlement.offlineAllowed === "boolean", "offlineAllowed must be boolean");
   assert(typeof entitlement.onlineOnly === "boolean", "onlineOnly must be boolean");
-  assert(!(entitlement.offlineAllowed && entitlement.onlineOnly), `${entitlement.key} cannot be both offline and online-only`);
   assert(!entitlement.key.includes("*"), "wildcard entitlement is forbidden");
   entitlementByKey.set(entitlement.key, entitlement);
 }
@@ -63,7 +61,6 @@ for (const key of highRisk) {
   const entitlement = entitlementByKey.get(key);
   assert(entitlement, "missing high-risk entitlement " + key);
   assert(entitlement.onlineOnly === true, `${key} must be online-only`);
-  assert(entitlement.offlineAllowed === false, `${key} must never be offline-allowed`);
 }
 
 const products = policy.productPolicies ?? {};
@@ -71,19 +68,11 @@ assert(Object.keys(products).length === 1, "one product policy is expected for t
 const product = products.prod_designstudio;
 assert(product, "prod_designstudio policy is required");
 assert(Array.isArray(product.licenseEntitlements), "product licenseEntitlements required");
-assert(Array.isArray(product.offlineAllowedEntitlements), "product offlineAllowedEntitlements required");
 
 const licenseSet = new Set(product.licenseEntitlements);
-const offlineSet = new Set(product.offlineAllowedEntitlements);
 for (const key of licenseSet) {
   assert(entitlementByKey.has(key), "product license contains unknown entitlement " + key);
   assert(entitlementByKey.get(key).inProductLicense === true, `${key} is not marked inProductLicense`);
-}
-for (const key of offlineSet) {
-  assert(licenseSet.has(key), "offline entitlement is not in the product license: " + key);
-  assert(entitlementByKey.has(key), "offline entitlement is unknown: " + key);
-  assert(entitlementByKey.get(key).offlineAllowed === true, `${key} is not policy-offline-allowed`);
-  assert(!highRisk.includes(key), "high-risk entitlement appears in offline allowlist: " + key);
 }
 assert(!licenseSet.has("admin"), "admin must never be issued in a client license");
 
@@ -99,9 +88,6 @@ for (const host of ["cdr", "photoshop", "illustrator"]) {
   assert(required.includes(`host.${host}`), `${host} must require host.${host}`);
   for (const key of required) assert(entitlementByKey.has(key), `${host} binding contains unknown entitlement ${key}`);
 }
-assert(hostBindings.cdr.every((key) => offlineSet.has(key)), "all CDR host entitlements must be offline-allowed");
-assert(!hostBindings.photoshop.every((key) => offlineSet.has(key)), "Adobe host entitlements must not be fully offline-allowed");
-assert(!hostBindings.illustrator.every((key) => offlineSet.has(key)), "Adobe host entitlements must not be fully offline-allowed");
 
 const maxObjectsKey = product.maxObjectsEntitlement;
 assert(maxObjectsKey === "max.objects", "maxObjectsEntitlement must be max.objects");
@@ -132,32 +118,15 @@ for (const host of ["cdr", "photoshop", "illustrator"]) {
   }
 }
 
-const offlinePolicy = policy.offlinePolicy ?? {};
-assert(offlinePolicy.grantMayContainOnlyOfflineAllowedEntitlements === true, "offline grant must be allowlist-only");
-assert(offlinePolicy.highRiskNeverOffline === true, "high-risk must never be offline");
-assert(offlinePolicy.adobeV1Offline === false, "Adobe v1 must be online-only");
-assert(offlinePolicy.unknownEntitlements === "ignore", "unknown entitlements must be ignored");
-assert(offlinePolicy.missingEntitlement === "deny", "missing entitlement must deny");
-
 const seed = fs.readFileSync(seedPath, "utf8");
-const defaultBlock = seed.match(/defaultEntitlements:\s*\[([\s\S]*?)\],\s*offlineGraceSeconds/);
-const offlineBlock = seed.match(/offlineAllowedEntitlements:\s*\[([\s\S]*?)\]/);
+const defaultBlock = seed.match(/defaultEntitlements:\s*\[([\s\S]*?)\],/);
 assert(defaultBlock, "cannot parse seed defaultEntitlements");
-assert(offlineBlock, "cannot parse seed offlineAllowedEntitlements");
 const seedLicense = keySetFromBlock(defaultBlock[1]);
-const seedOffline = stringSetFromBlock(offlineBlock[1]);
 assert(sameSet(seedLicense, licenseSet), "seed license entitlements drift from policy");
-assert(sameSet(seedOffline, offlineSet), "seed offline allowlist drift from policy");
 
-const licenseService = fs.readFileSync(licenseServicePath, "utf8");
-const highRiskBlock = licenseService.match(/ONLINE_ONLY_ENTITLEMENTS\s*=\s*new Set\(\[([\s\S]*?)\]\)/);
-assert(highRiskBlock, "cannot parse server online-only entitlement set");
-const serverHighRisk = stringSetFromBlock(highRiskBlock[1]);
-assert(sameSet(serverHighRisk, expectedHighRisk), "server high-risk set drift from policy");
-
-assert(Array.isArray(policy.rules) && policy.rules.length >= 7, "policy rules must be documented");
-assert(Array.isArray(policy.boundaries) && policy.boundaries.length >= 4, "policy boundaries must be documented");
+assert(Array.isArray(policy.rules) && policy.rules.length >= 5, "policy rules must be documented");
+assert(Array.isArray(policy.boundaries) && policy.boundaries.length >= 3, "policy boundaries must be documented");
 
 console.log(
-  `PASS EntitlementPolicy v1: ${entitlementByKey.size} entitlements, ${capabilityCount} host capabilities, ${offlineSet.size} offline entitlements`,
+  `PASS EntitlementPolicy v1: ${entitlementByKey.size} entitlements, ${capabilityCount} host capabilities`,
 );

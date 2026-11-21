@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DesignStudio.Cdr2024.Bridge;
+using DesignStudio.Cdr2024.Cloud;
 using DesignStudio.Cdr2024.Host;
 using DesignStudio.Cdr2024.Logging;
 using Microsoft.Web.WebView2.Core;
@@ -23,6 +24,7 @@ namespace DesignStudio.Cdr2024.UI
         private readonly Button _retryButton;
         private readonly Button _shutdownButton;
         private readonly string _hostSessionId = Guid.NewGuid().ToString("N");
+        private readonly CloudLicenseService _cloud;
         private WebView2 _webView;
         private BridgeRouter _router;
         private bool _initializing;
@@ -34,6 +36,24 @@ namespace DesignStudio.Cdr2024.UI
         internal PocControl(CdrHostAdapter host)
         {
             _host = host;
+            try
+            {
+                var cloudBaseUrl = Environment.GetEnvironmentVariable("DESIGNSTUDIO_CLOUD_BASE_URL");
+                if (string.IsNullOrWhiteSpace(cloudBaseUrl))
+                {
+                    cloudBaseUrl = "http://127.0.0.1:3000";
+                }
+                _cloud = new CloudLicenseService(
+                    cloudBaseUrl,
+                    CloudLicenseService.DefaultProductId,
+                    "0.1.0",
+                    deviceName: Environment.MachineName + " / CorelDRAW");
+            }
+            catch (Exception exception)
+            {
+                _cloud = null;
+                PocLog.Error("cloud.init", "Cloud client initialization failed; all business commands stay denied.", exception);
+            }
             _layout = new Grid { Background = new SolidColorBrush(Color.FromRgb(15, 23, 42)) };
             _status = new TextBlock
             {
@@ -134,7 +154,7 @@ namespace DesignStudio.Cdr2024.UI
                 _layout.Children.Add(_webView);
                 await _webView.EnsureCoreWebView2Async(environment);
                 ConfigureWebView();
-                _router = new BridgeRouter(_host, _hostSessionId, PostMessage);
+                _router = new BridgeRouter(_host, _hostSessionId, PostMessage, CapabilityTable.Cdr2024(), _cloud);
                 _webView.CoreWebView2.Navigate("https://" + VirtualHost + "/index.html");
                 PocLog.Info("webview.lifecycle", "WebView2 initialized and navigation started.");
             }

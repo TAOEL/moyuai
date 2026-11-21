@@ -44,7 +44,9 @@ $payloadFiles = @(
     'AppUI.xslt',
     'UserUI.xslt',
     'CorelDrw.addon',
-    'WebView2Loader.dll'
+    'WebView2Loader.dll',
+    # C3-B 修复：公钥信任集必须随包安装，否则客户端无法验签、激活会失败
+    'license-keys.json'
 )
 foreach ($fileName in $payloadFiles) {
     $sourceFile = Join-Path $payload $fileName

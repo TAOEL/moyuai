@@ -4,15 +4,31 @@
   "title": "DESIGN STUDIO LicenseToken v1",
   "description": "Decoded structure of the signed LicenseToken. The wire format is a compact JWS string; this schema describes the verified header and claims, not the serialized token.",
   "type": "object",
-  "required": ["header", "claims"],
+  "required": [
+    "header",
+    "claims"
+  ],
   "properties": {
     "header": {
       "type": "object",
-      "required": ["alg", "typ", "kid"],
+      "required": [
+        "alg",
+        "typ",
+        "kid"
+      ],
       "properties": {
-        "alg": { "type": "string", "const": "RS256" },
-        "typ": { "type": "string", "const": "JWT" },
-        "kid": { "type": "string", "pattern": "^license-[0-9]{4}-[0-9]{2}$" }
+        "alg": {
+          "type": "string",
+          "const": "RS256"
+        },
+        "typ": {
+          "type": "string",
+          "const": "JWT"
+        },
+        "kid": {
+          "type": "string",
+          "pattern": "^license-[0-9]{4}-[0-9]{2}$"
+        }
       },
       "additionalProperties": false
     },
@@ -30,35 +46,89 @@
         "iat",
         "nbf",
         "exp",
-        "revocationEpoch",
-        "offlineGraceSeconds"
+        "revocationEpoch"
       ],
       "properties": {
-        "iss": { "type": "string", "const": "designstudio-cloud" },
-        "aud": { "type": "string", "const": "designstudio-plugin" },
-        "sub": { "type": "string", "pattern": "^usr_[A-Za-z0-9_-]{8,64}$" },
-        "jti": { "type": "string", "pattern": "^lt_[A-Za-z0-9_-]{8,64}$" },
-        "productId": { "type": "string", "pattern": "^prod_[A-Za-z0-9_-]{3,64}$" },
-        "deviceId": { "type": "string", "pattern": "^dev_[A-Za-z0-9_-]{8,64}$" },
-        "licenseId": { "type": "string", "pattern": "^lic_[A-Za-z0-9_-]{8,64}$" },
+        "iss": {
+          "type": "string",
+          "const": "designstudio-cloud"
+        },
+        "aud": {
+          "type": "string",
+          "const": "designstudio-plugin"
+        },
+        "sub": {
+          "type": "string",
+          "pattern": "^usr_[A-Za-z0-9_-]{8,64}$"
+        },
+        "jti": {
+          "type": "string",
+          "pattern": "^lt_[A-Za-z0-9_-]{8,64}$"
+        },
+        "productId": {
+          "type": "string",
+          "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+        },
+        "deviceId": {
+          "type": "string",
+          "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+        },
+        "licenseId": {
+          "type": "string",
+          "pattern": "^lic_[A-Za-z0-9_-]{8,64}$"
+        },
         "entitlements": {
           "type": "array",
           "maxItems": 50,
           "items": {
             "type": "object",
-            "required": ["key", "value"],
+            "required": [
+              "key",
+              "value"
+            ],
             "properties": {
-              "key": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$" },
-              "value": { "oneOf": [{ "type": "boolean" }, { "type": "string", "maxLength": 200 }, { "type": "number" }] }
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{2,63}$"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
             },
             "additionalProperties": false
           }
         },
-        "iat": { "type": "integer", "minimum": 0, "description": "Issued-at Unix seconds." },
-        "nbf": { "type": "integer", "minimum": 0, "description": "Not-before Unix seconds; must not be greater than exp." },
-        "exp": { "type": "integer", "minimum": 1, "description": "Expiry Unix seconds." },
-        "revocationEpoch": { "type": "integer", "minimum": 0, "description": "Monotonic per-license revocation generation." },
-        "offlineGraceSeconds": { "type": "integer", "minimum": 0, "maximum": 2592000, "default": 604800, "description": "Server policy; default 7 days; never extends beyond exp or license expiry." }
+        "iat": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Issued-at Unix seconds."
+        },
+        "nbf": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Not-before Unix seconds; must not be greater than exp."
+        },
+        "exp": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Expiry Unix seconds."
+        },
+        "revocationEpoch": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Monotonic per-license revocation generation."
+        }
       },
       "additionalProperties": false
     }

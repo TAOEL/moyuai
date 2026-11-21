@@ -13,17 +13,16 @@
     <Reference Include="System.Net.Http" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\..\src\DesignStudio.Cdr2024\Licensing\LicensingModels.cs" Link="Licensing\LicensingModels.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Licensing\RsaPem.cs" Link="Licensing\RsaPem.cs" />
-    <Compile Include="..\..\src\DesignStudio.Cdr2024\Licensing\OfflineGrantVerifier.cs" Link="Licensing\OfflineGrantVerifier.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Licensing\DeviceKeyStore.cs" Link="Licensing\DeviceKeyStore.cs" />
-    <Compile Include="..\..\src\DesignStudio.Cdr2024\Licensing\OfflineLicenseStore.cs" Link="Licensing\OfflineLicenseStore.cs" />
-    <Compile Include="..\..\src\DesignStudio.Cdr2024\Licensing\OfflineLicenseManager.cs" Link="Licensing\OfflineLicenseManager.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Licensing\AtomicFile.cs" Link="Licensing\AtomicFile.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\CloudModels.cs" Link="Cloud\CloudModels.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\CloudJson.cs" Link="Cloud\CloudJson.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\CloudApiClient.cs" Link="Cloud\CloudApiClient.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\CloudSessionStore.cs" Link="Cloud\CloudSessionStore.cs" />
     <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\CloudLicenseService.cs" Link="Cloud\CloudLicenseService.cs" />
+    <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\ICloudAccessGate.cs" Link="Cloud\ICloudAccessGate.cs" />
+    <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\LicenseTokenVerifier.cs" Link="Cloud\LicenseTokenVerifier.cs" />
+    <Compile Include="..\..\src\DesignStudio.Cdr2024\Cloud\EntitlementPolicy.g.cs" Link="Cloud\EntitlementPolicy.g.cs" />
   </ItemGroup>
 </Project>

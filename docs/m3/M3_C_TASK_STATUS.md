@@ -1,10 +1,12 @@
 # DESIGN STUDIO · M3-C 任务状态
 
-> 版本：2.0
+> 版本：2.1
 > 日期：2026-11-21
 > 总状态：**PARTIAL / BLOCKED**
-> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B/C4 NotStarted**
-> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；C3-A 已完成 C# 客户端登录、设备注册、激活、刷新、OfflineGrant 与 DPAPI 落盘验证（见 `M3_C_C3_A_CLOUD_CLIENT.md`）；**Admin UI DEFERRED；CDR WebView 未接 Cloud、命令门禁未接；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
+> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B VERIFIED（双重门禁 + LicenseToken 验签 + 真实宿主在线/断网/撤销验收）；C4-14 方案 A 确认 + 三宿主实机探测 PASS；C4 实施中（步骤 0/1/2 完成、步骤 3 静态完成、步骤 4-6 待做）**
+> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；C3-A 已完成 C# 客户端在线登录、设备注册、激活、刷新与 DPAPI 会话验证（见 `M3_C_C3_A_CLOUD_CLIENT.md`）；**离线授权已整体移除，所有 CDR 业务命令必须先在线校验（见 `M3_C_ONLINE_ONLY_AUTHORIZATION.md`）；C3-B 已完成 entitlement+capability 双重门禁、LicenseToken RS256 客户端验签（公钥信任集随包只读）与真实 CDR 2024 宿主在线/断网/撤销三段验收（见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`），交付 0.1.2-c3b 便携包；Admin UI DEFERRED；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现离线授权
+
+> **2026-11-21 最新决策：离线授权已退役。** 本文下方涉及 OfflineGrant、离线宽限、离线 allowlist、离线密钥轮换的完成项与勾选记录均为历史记录，不再代表当前能力；当前口径以 `M3_C_ONLINE_ONLY_AUTHORIZATION.md` 为准。
 
 ## 1. 状态口径
 
@@ -26,24 +28,27 @@
 | C1-11 | 并发：刷新/解绑/重激活/第 3 解绑 vs 第 4 激活 | **Done** | 5 类并发 E2E；最终 active≤3、无会话复活 | 生产多实例未压测 |
 | C1-11 | 解绑 AuditEvent | **Done（C1-3 已扩展到全局）** | 同事务 1 条，重复解绑不新增；全局审计事件 11 条/10 类探针 | 审计导出/保留期/Admin 查询未定义 |
 | C1-3 | 全局 AuditEvent | **Done（基础设施）** | 跨 Auth/Session/Device/License/Entitlement/Refresh 重放/Admin 预留；同事务回滚探针；metadata 清洗 | 保留期、导出、Admin 权限未定义 |
-| C1-4 | Online/Offline KeyProvider | **Done（env 持久化）** | 独立密钥/kid/信任集；生产无密钥安全失败；轮换+审计；重启旧 Token 验签；启动时配置与持久 active 不一致拒绝启动 | KMS/HSM/文件保险库 DEFERRED；按受管文件基线；无 Admin 轮换入口 |
+| C1-4 | Online KeyProvider（Offline 已移除） | **Done（env 持久化）** | 仅在线密钥/kid/信任集；生产无密钥安全失败；在线轮换+审计；重启旧 Token 验签；启动时配置与持久 active 不一致拒绝启动 | KMS/HSM/文件保险库 DEFERRED；按受管文件基线；无 Admin 轮换入口 |
 | C1-6 | 跨进程共享限流 | **Done（PostgreSQL）** | 双实例 5×401→429，第二实例立即 429，同一 bucket | 生产连接池/超时/清理与 Redis/网关未评估 |
-| C1-8 | 24h LicenseToken / 7d OfflineGrant 决策 | **APPROVED** | `M3_C_OFFLINE_TOKEN_TTL_DECISION.md` 十项决策 | 真实旧客户端未知字段 oracle 仍 UNKNOWN |
+| C1-8 | 24h LicenseToken / 离线授权 | **RETIRED** | 离线授权整体移除；`M3_C_ONLINE_ONLY_AUTHORIZATION.md`；旧端点固定 410 `OFFLINE_DISABLED` | 历史 TTL 决策保留为历史记录；旧客户端兼容仅靠 410 墓碑 |
 | C1-8 | 在线 refresh 严格 exp / 旧 Token revoked/epoch | **Done** | `ignoreExpiration` 移除；过期 401 `TOKEN_EXPIRED`；恢复 201 | 无专项长时运行监测 |
-| C1-8 | OfflineGrant 契约与独立 Validator | **Done** | 20 ops / 19 paths / 34 schemas / 19 fixtures；两个 validator PASS | M3-A 契约文档未同步（C3） |
-| C1-8 | OfflineGrant 服务端签发 | **Done** | 独立 201 端点；设备绑定；产品宽限 3600；allowlist 过滤；credential replay 409；审计 | KMS/HSM DEFERRED；按受管文件基线 |
-| C1-8 | CDR 离线验证与 DPAPI | **Done（离线库）** | C# 探针 21 项；Node→C# 互操作 PASS | 面板真实联网同步属 C3；未做真实宿主 UI 验证 |
+| C1-8 | 云端契约与 Validator | **Done（在线）** | 20 ops / 19 paths / 32 schemas / 29 codes / 17 fixtures；离线契约与独立 Validator 已删除 | 历史契约文档保留为历史记录 |
+| C1-8 | OfflineGrant 服务端签发 | **REMOVED** | 不签发、不落库、不审计；墓碑端点固定 410 `OFFLINE_DISABLED` | 仅保留旧客户端明确错误语义 |
+| C1-8 | CDR 离线验证与 DPAPI | **REMOVED** | 离线验签/存储/管理器已删除；旧离线文件启动即删除；CloudProbe 16 项 PASS | 真实 CDR 宿主 UI 尚未人工复测 |
 | C1-9 | Admin 认证与权限模型 | **Decided / Approved for C2** | `M3_C_C1_9_ADMIN_AUTH_MODEL.md`；`contracts/admin-policy.v1.json`；validator PASS | Admin 代码、MFA、Guard、迁移属 C2；Admin 前端 DEFERRED，不纳入 C2 |
-| C1-10 | Host Entitlement 判定 | **Decided / Approved for C2-C4** | `M3_C_C1_10_HOST_ENTITLEMENT.md`；`contracts/entitlement-policy.v1.json`；validator PASS | C2 产品策略编辑、C3/C4 运行时双重校验未做 |
-| C1 | 契约/Prisma/客户端包/宿主接线 | **Partial** | C1-3/4/6/8 实现与证据冻结；C1-9/C1-10 决策完成；C1-8 契约与服务端完成；Admin 服务端控制面 C2 CONDITIONAL PASS | Admin UI DEFERRED；CDR/Adobe 运行时接线未完成 |
-| C2-12 | Admin 权限目录 | **Done（policy v1 已代码化）** | 4 角色、14 权限、8 敏感操作、密钥双人控制；`admin-policy.ts` 与合同一致性测试 PASS；E2E 覆盖 4 角色×18 操作 403 矩阵 | 无 |
-| C2 | Admin/Audit 实现 | **Server Scope Conditional Pass / Admin UI Deferred** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 17/17；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Admin API 契约、Step-up、审计、产品策略、MFA 密钥环/rekey、轮换 request/approve/execute、限流探针已接通；密钥部署按 `M3_C_DEPLOY_SECRETS_BASELINE.md` | Admin UI、KMS/HSM/多实例 |
-| C2-local | Windows 单机本地部署 | **Local Dev Deployed / Verified** | 独立库 `designstudio_local`；7 迁移；`dev:local-setup`；`dev:totp`；Admin 登录、BFF Cookie、`/admin/me` 8 权限、产品策略读取均实测；见 `M3_C_LOCAL_DEPLOY.md` | 不是生产部署；CDR 客户端接线属 C3；无 HTTPS/服务化/备份 |
+| C1-10 | Host Entitlement 判定 | **Decided / Approved for C2-C4** | `M3_C_C1_10_HOST_ENTITLEMENT.md`；`contracts/entitlement-policy.v1.json`；validator PASS | C4 运行时双重校验未做（C3 已由 C3-B 完成） |
+| C1 | 契约/Prisma/客户端包/宿主接线 | **Partial** | C1-3/4/6/8 实现与证据冻结；C1-9/C1-10 决策完成；C1-8 契约与服务端完成；Admin 服务端控制面 C2 CONDITIONAL PASS；CDR 运行时接线 C3-B 完成 | Admin UI DEFERRED；Adobe 运行时接线未完成 |
+| C2-12 | Admin 权限目录 | **Done（policy v1 已代码化）** | 4 角色、12 权限、7 敏感操作、仅在线密钥双人控制；`admin-policy.ts` 与合同一致性测试 PASS；E2E 覆盖角色×操作 403 矩阵 | 无 |
+| C2 | Admin/Audit 实现 | **Server Scope Conditional Pass / Admin UI Deferred** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 16/16；e2e 37/37；Admin 路由、BFF Cookie/CSRF、Admin API 契约、Step-up、审计、产品策略、MFA 密钥环/rekey、仅在线轮换 request/approve/execute、限流探针已接通；密钥部署按 `M3_C_DEPLOY_SECRETS_BASELINE.md` | Admin UI、KMS/HSM/多实例 |
+| C2-local | Windows 单机本地部署 | **Local Dev Deployed / Verified** | 独立库 `designstudio_local`；8 迁移；`dev:local-setup`；`dev:totp`；Admin 登录、BFF Cookie、`/admin/me` 8 权限、产品策略读取均实测；见 `M3_C_LOCAL_DEPLOY.md` | 不是生产部署；CDR 客户端接线属 C3；无 HTTPS/服务化/备份 |
 | C3-13 | 内容安全与限流默认值 | **Done（限流部分）** | 跨进程限流已落；邮件 Provider 未接 | 邮件/内容安全 Provider 未接 |
-| C3-A | CDR Cloud 客户端与本地授权链路 | **Partial Pass / Local Client Probe** | `M3_C_C3_A_CLOUD_CLIENT.md`；C# API 客户端、DPAPI 会话、设备注册、激活、Token 刷新、OfflineGrant、状态同步；本地探针 15 项 PASS；原离线库 21 项 PASS | WebView UI、命令门禁、真实 CDR 宿主、撤销 UI 未做 |
+| C3-A | CDR Cloud 客户端与本地授权链路 | **Partial Pass / Online Only** | `M3_C_C3_A_CLOUD_CLIENT.md`；C# API 客户端、DPAPI 会话、设备注册、激活、Token 刷新、在线门禁；CloudProbe 16 项 PASS | 真实 CDR 宿主 UI 人工闭环未做（已由 C3-B 完成） |
+| C3-B | entitlement+capability 双重门禁 | **Done** | `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`；契约生成 `EntitlementPolicy.g.cs` + `--check` 无漂移；capability 先于 entitlement；max.objects 取 min(权益,200)；harness 21 PASS | 无 |
+| C3-B | LicenseToken RS256 客户端验签 | **Done** | `LicenseTokenVerifier`；信任集 `license-keys.json` 随包只读、仅公钥；激活与在线校验双收口；probe 30 PASS（含篡改/epoch/deviceId/trust-missing 负向） | 无 |
+| C3-B | 真实宿主在线/断网/撤销验收 | **Verified** | CDR 2024 25.0.0.230：在线激活+创建矩形；断网 `ONLINE_REQUIRED(CLOUD_UNAVAILABLE)`+pill 收敛；授权中撤销 `ONLINE_REQUIRED(LICENSE_INACTIVE)`+按钮禁用（像素证实）；7 张截图；0.1.2-c3b 已安装 Addons | 定时同步/撤销收敛状态机未纳入（失败后轻量收敛）；docker 标签版本外观未 bump |
 | C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
-| C4-14 | Adobe 坐标/单位/结果语义 | **Pending** | Bridge 已有命令但无跨宿主语义 | 用户确认与宿主探测 |
-| C4 | Adobe 受控写入与真实宿主证据 | **NotStarted / Blocked by C1/C4-14** | 当前只读 snapshot；M2 静态 PASS | 依赖 C1、C4-14 |
+| C4-14 | Adobe 坐标/单位/结果语义 | **方案 A 已确认 / 探测 PASS / CDR 实施并实机复测 PASS** | `M3_C_C4_14_ADOBE_SEMANTICS.md`：探测证实 CDR PositionX/Y=左上角（中心须取 CenterX/Y）、SizeWidth/Height 锚定左缘/顶缘且 CenterX/Y 可写（中心锚定=记中心→改尺寸→回写中心）、PS select 纯数字=像素、AI geometricBounds=[left,top,right,bottom] y 向上固定点且现有 JSX 读序写反导致选区快照恒为 null；CDR 2024 实机：创建 2/1.5in→中心 50.8/38.1mm、只改宽 3in→中心不变 76.2×25.4mm、ΔX 0.5in→63.5mm、一次撤销回退平移；probe 30 PASS（凭据同步 8 位+补发 `ACT-PROBE-20261121D`）；证据 `evidence/c4-cdr-host-verify-20261121.txt`、`c4-license-probe-20261121.txt`、4 张截图 | Adobe 面板侧（`DesignStudioBridge.jsx`）已改但未真机复测；门禁与写入属步骤 4-6 |
+| C4 | Adobe 受控写入与真实宿主证据 | **实施中（步骤 3 静态完成 / 4-6 待做）** | 修正稿：AI 读序、PS/AI 中心快照 + `rulerUnitFactor`；`node --check` PASS；contracts validate PASS | CEP 门禁三探针（WebCrypto/跨源 fetch/会话持久化）、cloud UI、写命令与真机证据未做 |
 
 ## 3. C0 完成项
 
@@ -84,7 +89,7 @@
 - [ ] 生产 RSA 密钥托管。
 - [ ] 生产多实例并发/限流压测。
 - [x] C3-A C# Cloud 客户端与本地授权链路探针（登录/设备/激活/刷新/OfflineGrant）。
-- [ ] CDR 面板真实联网同步（C3-B）。
+- [x] CDR 面板真实联网同步（C3-B）。
 
 ## 5. C1 第二批实现项（C1-3 / C1-4 / C1-6 / C1-8）
 
@@ -169,7 +174,8 @@
 - [x] 种子权益/离线 allowlist/服务端高风险集合与策略一致。
 - [x] `contracts/entitlement-policy.v1.json` + `validate-entitlement-policy.mjs` PASS。
 - [x] C2 产品策略编辑与审计。
-- [ ] C3/C4 客户端运行时双重校验。
+- [x] C3 CDR 客户端运行时双重校验（C3-B，含真实宿主验收）。
+- [ ] C4 Adobe 客户端运行时双重校验。
 
 ## 6. 阻塞项与下一步顺序
 
@@ -177,8 +183,8 @@
 2. **C1-9/C1-10 已决定**：Admin 模型与 Host Entitlement 策略已落盘并通过 validator。
 3. **C2 服务端范围 CONDITIONAL PASS**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin UI 为 `DEFERRED`，不进 C2 验收；生产密钥按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线执行，KMS/HSM `DEFERRED`。
 4. **M3-C 整体仍不通过**：C3/C4 未完成，R-02/R-03 仍 OPEN；R-01 降级为受管文件基线下的已接受风险，不等于生产级托管完成。
-5. 下一步顺序：C3-B 将 Cloud 客户端接入 Bridge/UI 并执行 entitlement + capability 双重门禁 → 真实 CDR 在线/离线/撤销验收 → C4 Adobe 受控写入；Admin UI 另立任务。
-6. CDR 面板到 Cloud 的真实请求/同步属于 C3；C3-A 的 C# 客户端与本地 API 已跑通，但 WebView/面板接线、命令门禁与真实宿主验收仍未完成，不能写成 C3 完成。
+5. 下一步顺序：**C3-B 已完成**（双重门禁 + LicenseToken 验签 + 真实 CDR 在线/断网/撤销验收，见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`）→ C4 Adobe 受控写入与运行时双重校验；Admin UI 另立任务。
+6. CDR 面板到 Cloud 的真实请求/同步与命令门禁已在 C3-B 完成并真实宿主验收；C3 的 Release/Announcement/Feedback 模块仍 NotStarted，不能写成 C3 完成。
 7. CEP OfflineGrant 已决定不做；若变更范围需另立任务。
 8. KMS/HSM/文件保险库与生产多实例压测未完成；当前不阻塞单机早期部署。
 
@@ -211,6 +217,11 @@
 | C2 Admin 验证证据 | `docs/m3/evidence/c2-admin-verification-20261120.txt` |
 | C3-A Cloud 客户端说明 | `docs/m3/M3_C_C3_A_CLOUD_CLIENT.md` |
 | C3-A 本地链路证据 | `docs/m3/evidence/c3-a-cloud-client-20261121.txt` |
+| C3-B 门禁与验签说明 | `docs/m3/M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md` |
+| C3-B 验证与宿主验收证据 | `docs/m3/evidence/c3b-gate-verify-20261121.txt` |
+| C3-B 宿主验收截图 | `docs/m3/evidence/host-c3b-*-20261121.png`（7 张） |
+| 仅在线授权改造 | `docs/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md` |
+| 仅在线授权证据 | `docs/m3/evidence/online-only-authorization-20261121.txt` |
 | C1-10 Host Entitlement | `docs/m3/M3_C_C1_10_HOST_ENTITLEMENT.md` |
 | C1-10 机器可读策略 | `contracts/entitlement-policy.v1.json` |
 | 策略校验日志 | `docs/m3/evidence/c1-9-c1-10-policy-validation-20261120.txt` |
@@ -240,3 +251,5 @@
 - [ ] 生产多实例压测完成。
 - [ ] M3-C 全部通过。
 - [x] C1-11 设备解绑在线会话安全完成。
+- [x] C3-B entitlement+capability 双重门禁与 LicenseToken 客户端验签完成（含真实宿主在线/断网/撤销验收）。
+- [ ] C3-B 定时同步/撤销收敛状态机（当前为失败后轻量收敛，另立任务评估）。

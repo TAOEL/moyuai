@@ -64,7 +64,7 @@ for (const role of roles) {
   rolePermissions.set(role.key, set);
 }
 
-for (const keyType of ["online", "offline"]) {
+for (const keyType of ["online"]) {
   const request = `key.${keyType}.rotate.request`;
   const approve = `key.${keyType}.rotate.approve`;
   assert(permissionKeys.has(request), "missing " + request);
@@ -88,12 +88,6 @@ for (const operation of operations) {
     assert(permissionKeys.has(operation.approvePermission), "unknown approve permission for " + operation.operation);
     assert(operation.separatePrincipal === true, "dual control must require separate principals");
     assert(operation.stepUp === "required", "dual-control operation must require step-up");
-    if (operation.operation.includes("offline")) {
-      assert(
-        operation.offlinePublicKeyDistributionRequired === true,
-        "offline rotation must require prior public-key distribution",
-      );
-    }
   } else {
     assert(permissionKeys.has(operation.permission), "unknown permission for " + operation.operation);
   }

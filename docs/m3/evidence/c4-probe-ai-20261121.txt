@@ -1,0 +1,10 @@
+host=Illustrator version=30.0.0
+artboardRect=[0, 792, 612, 0]
+rulerUnits(mm)=RulerUnits.Millimeters
+geometricBounds=[20, 50, 60, 30]
+expected=[20, 50, 60, 30] 若顺序为 [left, top, right, bottom] 且 y 向上
+item.position=[20, 50] (应为 [left, top]=[20, 50])
+item.width=40 item.height=20 (应为 40 / 20)
+visibleBounds=[19.5, 50.5, 60.5, 29.5]
+rulerUnits(pt)=RulerUnits.Points
+geometricBounds.again=[20, 50, 60, 30] (与上面相同则固定为点)

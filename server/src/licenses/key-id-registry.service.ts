@@ -3,7 +3,6 @@ import { Prisma } from "@prisma/client";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
 import { LicenseKeyService } from "./license-key.service";
-import { OfflineGrantKeyService } from "./offline-grant-key.service";
 import { KeyDescriptor } from "./key-provider.types";
 
 @Injectable()
@@ -11,7 +10,6 @@ export class KeyIdRegistryService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly online: LicenseKeyService,
-    private readonly offline: OfflineGrantKeyService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -22,10 +20,6 @@ export class KeyIdRegistryService implements OnModuleInit {
     await this.ensureActive(this.online.getActiveDescriptor(), tx);
     for (const descriptor of this.online.getTrustedDescriptors()) {
       if (descriptor.kid !== this.online.getKeyId()) await this.ensureTrusted(descriptor, tx);
-    }
-    await this.ensureActive(this.offline.getActiveDescriptor(), tx);
-    for (const descriptor of this.offline.getTrustedDescriptors()) {
-      if (descriptor.kid !== this.offline.getKeyId()) await this.ensureTrusted(descriptor, tx);
     }
   }
 

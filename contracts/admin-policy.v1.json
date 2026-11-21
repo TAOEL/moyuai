@@ -72,13 +72,13 @@
       "key": "product.read",
       "category": "product",
       "risk": "low",
-      "description": "Read product entitlement and offline policy"
+      "description": "Read product entitlement policy"
     },
     {
       "key": "product.write",
       "category": "product",
       "risk": "medium",
-      "description": "Change product entitlement or offline policy"
+      "description": "Change product entitlement policy"
     },
     {
       "key": "key.online.rotate.request",
@@ -91,18 +91,6 @@
       "category": "key",
       "risk": "critical",
       "description": "Approve an online LicenseToken signing-key rotation"
-    },
-    {
-      "key": "key.offline.rotate.request",
-      "category": "key",
-      "risk": "critical",
-      "description": "Request an OfflineGrant signing-key rotation"
-    },
-    {
-      "key": "key.offline.rotate.approve",
-      "category": "key",
-      "risk": "critical",
-      "description": "Approve an OfflineGrant signing-key rotation"
     }
   ],
   "roles": [
@@ -116,8 +104,7 @@
         "device.read",
         "product.read",
         "product.write",
-        "key.online.rotate.approve",
-        "key.offline.rotate.approve"
+        "key.online.rotate.approve"
       ]
     },
     {
@@ -138,7 +125,6 @@
       "description": "Security operator; initiates key rotation and exports audit evidence",
       "permissions": [
         "key.online.rotate.request",
-        "key.offline.rotate.request",
         "audit.read",
         "audit.export",
         "product.read"
@@ -206,17 +192,6 @@
       "stepUp": "required",
       "dualControl": true,
       "separatePrincipal": true,
-      "offlinePublicKeyDistributionRequired": false,
-      "reasonRequired": true
-    },
-    {
-      "operation": "key.offline.rotate",
-      "requestPermission": "key.offline.rotate.request",
-      "approvePermission": "key.offline.rotate.approve",
-      "stepUp": "required",
-      "dualControl": true,
-      "separatePrincipal": true,
-      "offlinePublicKeyDistributionRequired": true,
       "reasonRequired": true
     }
   ],

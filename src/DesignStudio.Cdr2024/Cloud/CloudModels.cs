@@ -61,20 +61,6 @@ namespace DesignStudio.Cdr2024.Cloud
         public string Status { get; set; }
         public string LicenseToken { get; set; }
         public DateTime? TokenExpiresAt { get; set; }
-        public int OfflineGraceSeconds { get; set; }
-        public int RevocationEpoch { get; set; }
-        public IList<CloudEntitlement> Entitlements { get; set; }
-        public string CorrelationId { get; set; }
-    }
-
-    public sealed class CloudOfflineGrantInfo
-    {
-        public string GrantId { get; set; }
-        public string OfflineGrant { get; set; }
-        public string OfflineKeyId { get; set; }
-        public DateTime? OfflineUntil { get; set; }
-        public DateTime? LicenseExpiresAt { get; set; }
-        public int OfflineGraceSeconds { get; set; }
         public int RevocationEpoch { get; set; }
         public IList<CloudEntitlement> Entitlements { get; set; }
         public string CorrelationId { get; set; }
@@ -88,7 +74,6 @@ namespace DesignStudio.Cdr2024.Cloud
         public string Status { get; set; }
         public DateTime? TokenExpiresAt { get; set; }
         public DateTime? LastRefreshAt { get; set; }
-        public int OfflineGraceSeconds { get; set; }
         public int RevocationEpoch { get; set; }
         public IList<CloudEntitlement> Entitlements { get; set; }
         public string CorrelationId { get; set; }
@@ -110,7 +95,6 @@ namespace DesignStudio.Cdr2024.Cloud
         public string LicenseToken { get; set; }
         public DateTime? LicenseExpiresAt { get; set; }
         public int RevocationEpoch { get; set; }
-        public int OfflineGraceSeconds { get; set; }
         public IList<CloudEntitlement> Entitlements { get; set; }
         public string LastError { get; set; }
         public DateTime? LastSyncAt { get; set; }
@@ -145,5 +129,6 @@ namespace DesignStudio.Cdr2024.Cloud
         public IList<CloudEntitlement> Entitlements { get; set; }
         public string LastError { get; set; }
         public DateTime? LastSyncAt { get; set; }
+        public DateTime? OnlineVerifiedAt { get; set; }
     }
 }

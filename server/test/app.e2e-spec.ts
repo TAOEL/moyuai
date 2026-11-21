@@ -11,7 +11,6 @@ import { PrismaService } from "../src/prisma/prisma.service";
 import { KeyIdRegistryService } from "../src/licenses/key-id-registry.service";
 import { KeyRotationService } from "../src/licenses/key-rotation.service";
 import { LicenseKeyService } from "../src/licenses/license-key.service";
-import { OfflineGrantKeyService } from "../src/licenses/offline-grant-key.service";
 
 const PRODUCT_ID = "prod_designstudio";
 const PRODUCT_CODE = "designstudio";
@@ -45,7 +44,6 @@ let audit: AuditService;
 let keyRegistry: KeyIdRegistryService;
 let keyRotation: KeyRotationService;
 let onlineKeys: LicenseKeyService;
-let offlineKeys: OfflineGrantKeyService;
 let sequence = 0;
 
 async function api(
@@ -311,10 +309,6 @@ async function issueOfflineGrant(
   });
 }
 
-function offlineDeviceFingerprint(publicKeyBase64: string): string {
-  return createHash("sha256").update(publicKeyBase64, "utf8").digest("hex");
-}
-
 function decodeJwt(token: string): { header: any; claims: any } {
   const [header, claims] = token.split(".");
   return {
@@ -338,7 +332,6 @@ beforeAll(async () => {
   keyRegistry = app.get(KeyIdRegistryService);
   keyRotation = app.get(KeyRotationService);
   onlineKeys = app.get(LicenseKeyService);
-  offlineKeys = app.get(OfflineGrantKeyService);
 
   // eslint-disable-next-line no-console
   console.log(`e2e base url ${baseUrl}`);
@@ -360,8 +353,6 @@ beforeEach(async () => {
         { key: "host.bridge", value: true },
         { key: "max.objects", value: 1000 },
       ],
-      offlineGraceSeconds: 604800,
-      offlineAllowedEntitlements: ["core.app", "host.bridge", "max.objects"],
     },
   });
   for (const code of [
@@ -392,17 +383,30 @@ afterAll(async () => {
 
 describe("M3-B cloud decisions", () => {
   it("D1/D6: issues opaque tokens, enforces password policy, rotates refresh and rejects replay/then reuse", async () => {
+    // 密码门槛已放宽到 8 位：7 位仍应被拒绝
     const shortPassword = await api("/auth/register", {
       method: "POST",
       headers: { "Idempotency-Key": next("short-password") },
       body: {
         email: `short-${next("m3b")}@example.test`,
-        password: "short-password",
+        password: "abc1234",
         displayName: "Short",
       },
     });
     expect(shortPassword.status).toBe(400);
     expect(shortPassword.body.error.code).toBe("INVALID_ARGUMENT");
+
+    // 8 位密码应能注册成功（新的最短门槛）
+    const minPassword = await api("/auth/register", {
+      method: "POST",
+      headers: { "Idempotency-Key": next("min-password") },
+      body: {
+        email: `min-${next("m3b")}@example.test`,
+        password: "demo1234",
+        displayName: "MinLen",
+      },
+    });
+    expect(minPassword.status).toBe(201);
 
     const email = `refresh-${next("m3b")}@example.test`;
     const register = await api("/auth/register", {
@@ -597,7 +601,7 @@ describe("M3-B cloud decisions", () => {
     expect(unverified.body.error.code).toBe("EMAIL_NOT_VERIFIED");
   });
 
-  it("D2/D3: signs RS256 LicenseToken, refreshes it, and exposes 7-day/3-device client config", async () => {
+  it("D2/D3: signs RS256 LicenseToken, refreshes it, and exposes 3-device client config", async () => {
     const user = await createVerifiedUser();
     const device = await registerDevice(user.accessToken, "install-refresh-01");
     const activation = await activateWithCode(user.accessToken, device, REFRESH_CODE, "refresh-code-key-01");
@@ -605,7 +609,7 @@ describe("M3-B cloud decisions", () => {
     const firstToken = activation.body.license.licenseToken as string;
     const decoded = decodeJwt(firstToken);
     expect(decoded.header).toMatchObject({ alg: "RS256", typ: "JWT", kid: "license-2026-11" });
-    expect(decoded.claims.offlineGraceSeconds).toBe(604800);
+    expect(decoded.claims).not.toHaveProperty("offlineGraceSeconds");
     expect(decoded.claims.productId).toBe(PRODUCT_ID);
     expect(decoded.claims.deviceId).toBe(device.deviceId);
 
@@ -613,7 +617,7 @@ describe("M3-B cloud decisions", () => {
     expect(refreshed.status).toBe(200);
     expect(refreshed.body.license.licenseToken).not.toBe(firstToken);
     const refreshedClaims = decodeJwt(refreshed.body.license.licenseToken).claims;
-    expect(refreshedClaims.offlineGraceSeconds).toBe(604800);
+    expect(refreshedClaims).not.toHaveProperty("offlineGraceSeconds");
     expect(refreshedClaims.licenseId).toBe(decoded.claims.licenseId);
 
     const badSignatureChallenge = await challengeFor(user.accessToken, device.deviceId, "license.refresh");
@@ -634,7 +638,7 @@ describe("M3-B cloud decisions", () => {
 
     const config = await api(`/client-config?productId=${PRODUCT_ID}`, { token: user.accessToken });
     expect(config.status).toBe(200);
-    expect(config.body.config.offlineGraceSeconds).toBe(604800);
+    expect(config.body.config).not.toHaveProperty("offlineGraceSeconds");
     expect(config.body.config.maxActiveDevicesPerProduct).toBe(3);
 
     const status = await api(`/licenses/status?productId=${PRODUCT_ID}&deviceId=${device.deviceId}`, {
@@ -642,7 +646,7 @@ describe("M3-B cloud decisions", () => {
     });
     expect(status.status).toBe(200);
     expect(status.body.license.status).toBe("active");
-    expect(status.body.license.offlineGraceSeconds).toBe(604800);
+    expect(status.body.license).not.toHaveProperty("offlineGraceSeconds");
 
     const entitlements = await api(`/entitlements?productId=${PRODUCT_ID}`, { token: user.accessToken });
     expect(entitlements.status).toBe(200);
@@ -1204,124 +1208,36 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     );
   });
 
-  it("C1-8: issues an independent OfflineGrant, binds the device key and refuses cross-credential use", async () => {
+  it("C1-8: offline authorization is retired and always returns 410", async () => {
     const user = await createVerifiedUser();
     const device = await registerDevice(user.accessToken, "install-c1-offline-01");
     const activation = await activateWithCode(user.accessToken, device, C1_DEVICE_CODE, "c1-offline-activation");
     expect(activation.status).toBe(201);
 
     const issued = await issueOfflineGrant(user.accessToken, device);
-    expect(issued.status).toBe(201);
-    const grant = issued.body.grant;
-    const decoded = decodeJwt(grant.offlineGrant);
-    expect(decoded.header.alg).toBe("RS256");
-    expect(decoded.header.kid).toMatch(/^offline-\d{4}-\d{2}$/);
-    expect(grant.offlineKeyId).toBe(decoded.header.kid);
-    expect(decoded.claims.aud).toBe("designstudio-offline-grant");
-    expect(decoded.claims.tokenUse).toBe("offline-grant");
-    expect(decoded.claims.grantVersion).toBe("1");
-    expect(decoded.claims.exp).toBe(decoded.claims.offlineUntil);
-    expect(decoded.claims.licenseExpiresAt === null || decoded.claims.exp <= decoded.claims.licenseExpiresAt).toBe(true);
-    expect(decoded.claims.deviceKeyFingerprint).toBe(offlineDeviceFingerprint(device.publicKey));
-    expect(decoded.claims.offlineGraceSeconds).toBeLessThanOrEqual(604800);
-    expect(decoded.claims.offlineUntil).toBeLessThanOrEqual(
-      decoded.claims.serverVerifiedAt + decoded.claims.offlineGraceSeconds,
-    );
-    const verified = jwt.verify(grant.offlineGrant, offlineKeys.getPublicKeyPem(), {
-      algorithms: ["RS256"],
-      audience: "designstudio-offline-grant",
-      issuer: "designstudio-cloud",
-    }) as jwt.JwtPayload;
-    expect(verified.jti).toBe(grant.grantId);
-
-    const asBearer = await api("/me", { token: grant.offlineGrant });
-    expect([401, 403]).toContain(asBearer.status);
-    const asGrantBearer = await api("/licenses/offline-grant", {
-      method: "POST",
-      token: grant.offlineGrant,
-      headers: { "Idempotency-Key": "c1-offline-bearer-reject" },
-      body: { productId: PRODUCT_ID, deviceId: device.deviceId },
-    });
-    expect([401, 403]).toContain(asGrantBearer.status);
-    const asRefresh = await refreshLicense(user.accessToken, device, grant.offlineGrant);
-    expect(asRefresh.status).toBe(400);
-    expect(asRefresh.body.error.code).toBe("SIGNATURE_INVALID");
-    const asAuthRefresh = await api("/auth/refresh", {
-      method: "POST",
-      headers: { "Idempotency-Key": "c1-offline-auth-refresh-reject" },
-      body: { refreshToken: grant.offlineGrant },
-    });
-    expect(asAuthRefresh.status).toBe(400);
-    expect(asAuthRefresh.body.error.code).toBe("INVALID_ARGUMENT");
+    expect(issued.status).toBe(410);
+    expect(issued.body.error.code).toBe("OFFLINE_DISABLED");
+    expect(issued.body.grant).toBeUndefined();
 
     const credentialReplay = await issueOfflineGrant(user.accessToken, device, "c1-offline-credential-replay");
-    expect(credentialReplay.status).toBe(201);
+    expect(credentialReplay.status).toBe(410);
+    expect(credentialReplay.body.error.code).toBe("OFFLINE_DISABLED");
     const replayed = await issueOfflineGrant(user.accessToken, device, "c1-offline-credential-replay");
-    expect(replayed.status).toBe(409);
-    expect(replayed.body.error.code).toBe("CREDENTIAL_REPLAY_REJECTED");
+    expect(replayed.status).toBe(410);
+    expect(replayed.body.error.code).toBe("OFFLINE_DISABLED");
 
     const auditRow = await prisma.auditEvent.findFirst({
       where: { action: "license.offline_grant_issued", actorId: user.userId },
     });
-    expect(auditRow).toBeTruthy();
-    expect(JSON.stringify(auditRow)).not.toContain(grant.offlineGrant);
+    expect(auditRow).toBeNull();
     // eslint-disable-next-line no-console
     console.log(
       JSON.stringify({
-        probe: "c1-8-offline-grant",
+        probe: "c1-8-offline-retired",
         status: issued.status,
-        kid: decoded.header.kid,
-        grace: decoded.claims.offlineGraceSeconds,
-        offsetSeconds: decoded.claims.offlineUntil - decoded.claims.serverVerifiedAt,
-        bearer: asBearer.status,
-        refreshUse: `${asRefresh.status}:${asRefresh.body.error.code}`,
-        entitlements: decoded.claims.entitlements.length,
-      }),
-    );
-  });
-
-  it("C1-8: applies the product grace ceiling and excludes online-only entitlements from the grant", async () => {
-    const user = await createVerifiedUser();
-    const device = await registerDevice(user.accessToken, "install-c1-offline-policy");
-    expect(
-      (await activateWithCode(user.accessToken, device, C1_DEVICE_CODE, "c1-offline-policy-activation")).status,
-    ).toBe(201);
-    const activation = await prisma.licenseActivation.findFirstOrThrow({ where: { deviceId: device.deviceId } });
-    await prisma.entitlement.create({
-      data: { id: "ent_cloud_ai_c1", licenseId: activation.licenseId, key: "cloud.ai", valueJson: true },
-    });
-    await prisma.product.update({
-      where: { id: PRODUCT_ID },
-      data: { offlineGraceSeconds: 3600, offlineAllowedEntitlements: ["core.app", "cloud.ai"] },
-    });
-
-    const issued = await issueOfflineGrant(user.accessToken, device, "c1-offline-policy-grant");
-    expect(issued.status).toBe(201);
-    const claims = decodeJwt(issued.body.grant.offlineGrant).claims;
-    expect(claims.offlineGraceSeconds).toBe(3600);
-    expect(claims.entitlements.map((item: { key: string }) => item.key)).toEqual(["core.app"]);
-    expect(JSON.stringify(claims.entitlements)).not.toContain("cloud.ai");
-
-    await prisma.product.update({
-      where: { id: PRODUCT_ID },
-      data: { offlineAllowedEntitlements: [] },
-    });
-    const denied = await issueOfflineGrant(user.accessToken, device, "c1-offline-policy-empty");
-    expect(denied.status).toBe(403);
-    expect(denied.body.error.code).toBe("ENTITLEMENT_REQUIRED");
-
-    await prisma.product.update({
-      where: { id: PRODUCT_ID },
-      data: { offlineGraceSeconds: 604800, offlineAllowedEntitlements: ["core.app", "host.bridge", "max.objects"] },
-    });
-    // eslint-disable-next-line no-console
-    console.log(
-      JSON.stringify({
-        probe: "c1-8-offline-policy",
-        status: issued.status,
-        grace: claims.offlineGraceSeconds,
-        offlineKeys: claims.entitlements.map((item: { key: string }) => item.key),
-        emptyAllowlist: `${denied.status}:${denied.body.error.code}`,
+        code: issued.body.error.code,
+        replay: `${replayed.status}:${replayed.body.error.code}`,
+        issuedAudit: auditRow === null ? "absent" : "present",
       }),
     );
   });
@@ -1348,7 +1264,6 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
       nbf: nowSec - 120,
       exp: nowSec - 1,
       revocationEpoch: activation.revocationEpoch,
-      offlineGraceSeconds: 604800,
     });
     await prisma.licenseTokenRecord.create({
       data: {
@@ -1379,7 +1294,7 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     );
   });
 
-  it("C1-4: rotates online and offline keys, keeps old tokens verifiable and refuses kid reuse", async () => {
+  it("C1-4: rotates the online key, keeps old tokens verifiable and refuses kid reuse", async () => {
     const user = await createVerifiedUser();
     const device = await registerDevice(user.accessToken, "install-c1-key-rotation");
     const activation = await activateWithCode(user.accessToken, device, C1_DEVICE_CODE, "c1-key-rotation-activation");
@@ -1387,11 +1302,11 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     const oldLicenseToken = activation.body.license.licenseToken;
     expect(onlineKeys.verify(oldLicenseToken).jti).toBe(decodeJwt(oldLicenseToken).claims.jti);
     const oldOnlineKid = onlineKeys.getKeyId();
-    const oldGrant = await issueOfflineGrant(user.accessToken, device, "c1-key-rotation-grant-old");
-    expect(oldGrant.status).toBe(201);
+    const retiredGrant = await issueOfflineGrant(user.accessToken, device, "c1-key-rotation-grant-old");
+    expect(retiredGrant.status).toBe(410);
+    expect(retiredGrant.body.error.code).toBe("OFFLINE_DISABLED");
 
     const onlinePair = generateKeyPairSync("rsa", { modulusLength: 2048 });
-    const offlinePair = generateKeyPairSync("rsa", { modulusLength: 2048 });
     const onlineRotation = await keyRotation.rotateOnline({
       kid: "license-2026-12",
       privateKeyPem: onlinePair.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
@@ -1399,33 +1314,20 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
       actorId: user.userId,
       correlationId: "corr-c1-rotate-online",
     });
-    const offlineRotation = await keyRotation.rotateOffline({
-      kid: "offline-2026-12",
-      privateKeyPem: offlinePair.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
-      publicKeyPem: offlinePair.publicKey.export({ format: "pem", type: "spki" }).toString(),
-      actorId: user.userId,
-      correlationId: "corr-c1-rotate-offline",
-    });
     expect(onlineRotation.previousKid).toBe(oldOnlineKid);
-    expect(offlineRotation.activeKid).toBe("offline-2026-12");
     const activeKeyRecords = await prisma.keyIdRecord.groupBy({
       by: ["keyType"],
       where: { status: "active" },
       _count: { _all: true },
     });
     expect(activeKeyRecords.every((row) => row._count._all === 1)).toBe(true);
-    expect(activeKeyRecords).toHaveLength(2);
+    expect(activeKeyRecords).toHaveLength(1);
+    expect(activeKeyRecords[0].keyType).toBe("online");
 
     expect(onlineKeys.verify(oldLicenseToken).jti).toBe(decodeJwt(oldLicenseToken).claims.jti);
-    expect(offlineKeys.verify(oldGrant.body.grant.offlineGrant).jti).toBe(oldGrant.body.grant.grantId);
     const refreshed = await refreshLicense(user.accessToken, device, oldLicenseToken);
     expect(refreshed.status).toBe(200);
     expect(decodeJwt(refreshed.body.license.licenseToken).header.kid).toBe("license-2026-12");
-    const newGrant = await issueOfflineGrant(user.accessToken, device, "c1-key-rotation-grant-new");
-    expect(newGrant.status).toBe(201);
-    expect(newGrant.body.grant.offlineKeyId).toBe("offline-2026-12");
-    expect(decodeJwt(newGrant.body.grant.offlineGrant).header.kid).toBe("offline-2026-12");
-    expect(offlineKeys.verify(newGrant.body.grant.offlineGrant).jti).toBe(newGrant.body.grant.grantId);
 
     await expect(
       keyRotation.rotateOnline({
@@ -1438,9 +1340,9 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     ).rejects.toThrow(/already been used/);
 
     const rotations = await prisma.auditEvent.findMany({
-      where: { action: { in: ["key.online.rotated", "key.offline.rotated"] }, actorId: user.userId },
+      where: { action: "key.online.rotated", actorId: user.userId },
     });
-    expect(rotations).toHaveLength(2);
+    expect(rotations).toHaveLength(1);
     expect(JSON.stringify(rotations)).not.toContain(onlinePair.privateKey.export({ format: "pem", type: "pkcs8" }).toString());
 
     const originalEnvironment = process.env.NODE_ENV;
@@ -1450,7 +1352,7 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
       privateKey: process.env.LICENSE_JWT_PRIVATE_KEY,
       publicKey: process.env.LICENSE_JWT_PUBLIC_KEY,
     });
-    const staleRegistry = new KeyIdRegistryService(prisma, staleOnlineProvider, offlineKeys);
+    const staleRegistry = new KeyIdRegistryService(prisma, staleOnlineProvider);
     process.env.NODE_ENV = "production";
     try {
       await expect(staleRegistry.synchronize()).rejects.toThrow(/differs from persisted active key/);
@@ -1462,11 +1364,9 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
       JSON.stringify({
         probe: "c1-4-key-rotation",
         online: `${oldOnlineKid}->${onlineRotation.activeKid}`,
-        offline: `offline-2026-11->${offlineRotation.activeKid}`,
         oldTokenStillVerifies: true,
-        oldGrantStillVerifies: true,
+        offlineGrant: `${retiredGrant.status}:${retiredGrant.body.error.code}`,
         newTokenKid: decodeJwt(refreshed.body.license.licenseToken).header.kid,
-        newGrantKid: newGrant.body.grant.offlineKeyId,
         rotationAudits: rotations.length,
         startupGuard: "stale-active-kid-refused",
       }),

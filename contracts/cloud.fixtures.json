@@ -88,18 +88,6 @@
       "schema": "OfflineGrantRequest"
     },
     {
-      "file": "cloud/licenses-offline-grant.response.json",
-      "operationId": "licensesOfflineGrant",
-      "kind": "response",
-      "schema": "OfflineGrantResponse"
-    },
-    {
-      "file": "cloud/offline-grant.example.json",
-      "operationId": "offlineGrantToken",
-      "kind": "token",
-      "schema": "offline-grant.v1.json"
-    },
-    {
       "file": "cloud/client-config.response.json",
       "operationId": "clientConfigGet",
       "kind": "response",

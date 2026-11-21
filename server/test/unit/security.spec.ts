@@ -4,7 +4,6 @@ import { PasswordService } from "../../src/common/password.service";
 import { AuditService } from "../../src/common/audit.service";
 import { AppError } from "../../src/common/errors";
 import { LicenseKeyService, LicenseTokenClaims } from "../../src/licenses/license-key.service";
-import { OfflineGrantKeyService } from "../../src/licenses/offline-grant-key.service";
 
 function rateLimitFixture() {
   const buckets = new Map<string, number>();
@@ -38,10 +37,13 @@ describe("security primitives", () => {
     await expect(service.assert("login:b", 3, 900)).resolves.toBeUndefined();
   });
 
-  it("enforces the 15-128 password policy without composition rules", () => {
+  it("enforces the 8-128 password policy without composition rules", () => {
     const service = new PasswordService();
     expect(() => service.validatePolicy("lowercaseonlypassword")).not.toThrow();
-    expect(() => service.validatePolicy("short-password")).toThrow(AppError);
+    // 8 位是新的最短门槛，应通过
+    expect(() => service.validatePolicy("demo1234")).not.toThrow();
+    // 7 位仍应被拒绝
+    expect(() => service.validatePolicy("abc1234")).toThrow(AppError);
     expect(() => service.validatePolicy("A".repeat(129))).toThrow(AppError);
     expect(() => service.validatePolicy("passwordpassword")).toThrow(AppError);
   });
@@ -64,47 +66,15 @@ describe("security primitives", () => {
     expect(
       () => new LicenseKeyService({ environment: "production", privateKey: "", publicKey: "" }),
     ).toThrow(/production refuses to generate an ephemeral key/);
-    expect(
-      () =>
-        new OfflineGrantKeyService({
-          environment: "production",
-          privateKey: "",
-          publicKey: "",
-          distributedKeyIds: [],
-        }),
-    ).toThrow(/production refuses to generate an ephemeral key/);
   });
 
-  it("requires the offline public key to be distributed before offline signing is allowed", () => {
-    const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
-    const privateKey = pair.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
-    const publicKey = pair.publicKey.export({ format: "pem", type: "spki" }).toString();
-    expect(
-      () =>
-        new OfflineGrantKeyService({
-          environment: "production",
-          keyId: "offline-2026-11",
-          privateKey,
-          publicKey,
-          distributedKeyIds: [],
-        }),
-    ).toThrow(/public key must be distributed/);
-  });
-
-  it("keeps online and offline trust domains separate and maps expiry precisely", () => {
+  it("maps license token expiry precisely", () => {
     const onlinePair = generateKeyPairSync("rsa", { modulusLength: 2048 });
     const online = new LicenseKeyService({
       environment: "test",
       keyId: "license-2026-11",
       privateKey: onlinePair.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
       publicKey: onlinePair.publicKey.export({ format: "pem", type: "spki" }).toString(),
-    });
-    const offlinePair = generateKeyPairSync("rsa", { modulusLength: 2048 });
-    const offline = new OfflineGrantKeyService({
-      environment: "test",
-      keyId: "offline-2026-11",
-      privateKey: offlinePair.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
-      publicKey: offlinePair.publicKey.export({ format: "pem", type: "spki" }).toString(),
     });
 
     const now = Math.floor(Date.now() / 1000);
@@ -121,23 +91,14 @@ describe("security primitives", () => {
       nbf: now - 120,
       exp: now - 1,
       revocationEpoch: 0,
-      offlineGraceSeconds: 604800,
     };
-    const expired = online.sign(expiredClaims).token;
     let expiryError: unknown;
     try {
-      online.verify(expired);
+      online.verify(online.sign(expiredClaims).token);
     } catch (error) {
       expiryError = error;
     }
     expect((expiryError as AppError).code).toBe("TOKEN_EXPIRED");
-    let crossDomainError: unknown;
-    try {
-      offline.verify(expired);
-    } catch (error) {
-      crossDomainError = error;
-    }
-    expect((crossDomainError as AppError).code).toBe("SIGNATURE_INVALID");
   });
 
   it("keeps historical tokens verifiable after a restart when the old public key is trusted", () => {
@@ -162,7 +123,6 @@ describe("security primitives", () => {
       nbf: now,
       exp: now + 3600,
       revocationEpoch: 0,
-      offlineGraceSeconds: 604800,
     }).token;
 
     const newPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -181,49 +141,6 @@ describe("security primitives", () => {
     expect(restarted.verify(token).jti).toBe("lt_restart_test_01");
     expect(restarted.getKeyIds()).toEqual(["license-2026-12", "license-2026-11"]);
 
-    const oldOfflinePair = generateKeyPairSync("rsa", { modulusLength: 2048 });
-    const oldOffline = new OfflineGrantKeyService({
-      environment: "test",
-      keyId: "offline-2026-11",
-      privateKey: oldOfflinePair.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
-      publicKey: oldOfflinePair.publicKey.export({ format: "pem", type: "spki" }).toString(),
-    });
-    const oldGrant = oldOffline.sign({
-      iss: "designstudio-cloud",
-      aud: "designstudio-offline-grant",
-      sub: "usr_restart_test",
-      jti: "og_restart_test_01",
-      tokenUse: "offline-grant",
-      grantVersion: "1",
-      productId: "prod_designstudio",
-      licenseId: "lic_restart_test",
-      deviceId: "dev_restart_test",
-      deviceKeyFingerprint: "0".repeat(64),
-      entitlements: [{ key: "core.app", value: true }],
-      serverVerifiedAt: now,
-      iat: now,
-      nbf: now,
-      exp: now + 604800,
-      offlineUntil: now + 604800,
-      licenseExpiresAt: null,
-      revocationEpoch: 0,
-      offlineGraceSeconds: 604800,
-    }).token;
-    const newOfflinePair = generateKeyPairSync("rsa", { modulusLength: 2048 });
-    const restartedOffline = new OfflineGrantKeyService({
-      environment: "test",
-      keyId: "offline-2026-12",
-      privateKey: newOfflinePair.privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
-      publicKey: newOfflinePair.publicKey.export({ format: "pem", type: "spki" }).toString(),
-      distributedKeyIds: ["offline-2026-11", "offline-2026-12"],
-      trustedKeysJson: JSON.stringify([
-        {
-          kid: "offline-2026-11",
-          publicKey: oldOfflinePair.publicKey.export({ format: "pem", type: "spki" }).toString(),
-        },
-      ]),
-    });
-    expect(restartedOffline.verify(oldGrant).jti).toBe("og_restart_test_01");
   });
 
   it("redacts credential-bearing audit metadata and reserves the admin action name", async () => {
@@ -248,7 +165,6 @@ describe("security primitives", () => {
         accessToken: "at_secret",
         refreshToken: "rt_secret",
         password: "Example-Password-123",
-        offlineGrant: "grant_secret",
       },
     });
     await service.recordAdminSensitive({

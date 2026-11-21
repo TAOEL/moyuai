@@ -28,7 +28,6 @@ export interface LicenseTokenClaims {
   nbf: number;
   exp: number;
   revocationEpoch: number;
-  offlineGraceSeconds: number;
 }
 
 export interface SignedLicenseToken {

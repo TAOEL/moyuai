@@ -27,6 +27,8 @@
   let lastTextItems = [];
   let capabilities = new Set();
   let capabilitiesLoaded = false;
+  let licenseActive = false;
+  const businessIds = new Set(Object.keys(CAPABILITY_BINDINGS));
 
   const $ = (id) => document.getElementById(id);
   const logElement = $("log");
@@ -55,7 +57,7 @@
       if (!control) continue;
       const supported = capabilities.has(capability);
       control.dataset.unsupported = supported ? "false" : "true";
-      control.disabled = !supported;
+      control.disabled = !supported || !licenseActive || Boolean(busySince);
       control.title = supported ? "" : `当前宿主不支持 ${capability}`;
       if (!supported && !missing.includes(capability)) missing.push(capability);
     }
@@ -77,7 +79,7 @@
 
   function requireCapability(command) {
     if (!capabilitiesLoaded) return;
-    if (command === "bridge.hello" || command === "host.ping") return;
+    if (command === "bridge.hello" || command === "host.ping" || command.startsWith("cloud.")) return;
     if (!capabilities.has(command)) {
       const error = new Error(`UNSUPPORTED_CAPABILITY: ${command}`);
       error.code = "UNSUPPORTED_CAPABILITY";
@@ -89,7 +91,8 @@
     busySince = value ? Date.now() : 0;
     document.querySelectorAll("button").forEach((button) => {
       if (button.id === "unlock" || button.id === "clearLog") return;
-      button.disabled = value || button.dataset.unsupported === "true";
+      const unlicensed = businessIds.has(button.id) && !licenseActive;
+      button.disabled = value || button.dataset.unsupported === "true" || unlicensed;
     });
   }
 
@@ -165,6 +168,77 @@
 
   async function ensureReady() {
     if (!hostSessionId) await hello();
+  }
+
+  function applyCloudStatus(status) {
+    const state = $("cloudState");
+    if (!state) return;
+    if (status && status.licenseActive) {
+      state.className = "pill online";
+      state.textContent = "在线已授权";
+    } else if (status && status.loggedIn) {
+      state.className = "pill offline";
+      state.textContent = status.deviceRegistered ? "待激活" : "已登录 · 未注册设备";
+    } else {
+      state.className = "pill offline";
+      state.textContent = "未登录";
+    }
+    const hint = $("cloudHint");
+    if (hint) {
+      const rows = [];
+      if (status && status.email) rows.push(`账号：${status.email}`);
+      if (status && status.licenseId) rows.push(`License：${status.licenseId}`);
+      if (status && status.lastError) rows.push(`最近错误：${status.lastError}`);
+      rows.push("必须联网校验；断网、吊销或未授权时业务命令全部拒绝。");
+      hint.textContent = rows.join(" · ");
+    }
+    $("cloudActivate").disabled = !(status && status.loggedIn && !status.licenseActive);
+    licenseActive = Boolean(status && status.licenseActive);
+    for (const id of businessIds) {
+      const control = $(id);
+      if (!control) continue;
+      const unsupported = control.dataset.unsupported === "true";
+      control.disabled = Boolean(busySince) || unsupported || !licenseActive;
+      if (!unsupported) {
+        control.title = licenseActive ? "" : "需要在线授权：请先登录并激活。";
+      }
+    }
+  }
+
+  async function loadCloudStatus() {
+    const data = await request("cloud.status");
+    applyCloudStatus(data);
+    return data;
+  }
+
+  async function cloudLogin() {
+    await ensureReady();
+    const email = $("cloudEmail").value.trim();
+    const password = $("cloudPassword").value;
+    if (!email || !password) throw new Error("请填写邮箱和密码。");
+    const data = await request("cloud.login", { email, password });
+    $("cloudPassword").value = "";
+    applyCloudStatus(data);
+    appendLog("cloud.login", { loggedIn: data.loggedIn, deviceRegistered: data.deviceRegistered });
+  }
+
+  async function cloudActivate() {
+    await ensureReady();
+    const activationCode = $("cloudActivationCode").value.trim();
+    if (!activationCode) throw new Error("请填写激活码。");
+    const data = await request("cloud.activate", { activationCode });
+    applyCloudStatus(data);
+    appendLog("cloud.activate", {
+      licenseId: data.licenseId,
+      entitlements: (data.entitlements || []).map((item) => item.key)
+    });
+  }
+
+  async function cloudLogout() {
+    await ensureReady();
+    const data = await request("cloud.logout");
+    applyCloudStatus(data);
+    appendLog("cloud.logout", { loggedIn: data.loggedIn });
   }
 
   function updateSnapshot(snapshot) {
@@ -420,6 +494,11 @@
       await action();
     } catch (error) {
       appendLog("请求失败", error.message, true);
+      const code = String(error.message || "").split(":")[0];
+      if (code === "ONLINE_REQUIRED" || code === "ENTITLEMENT_REQUIRED") {
+        // Gate denial: converge the license pill and button state with the server.
+        loadCloudStatus().catch(() => {});
+      }
     } finally {
       setBusy(false);
     }
@@ -451,6 +530,9 @@
   });
 
   $("refresh").addEventListener("click", () => run(refreshSnapshot));
+  $("cloudLogin").addEventListener("click", () => run(cloudLogin));
+  $("cloudActivate").addEventListener("click", () => run(cloudActivate));
+  $("cloudLogout").addEventListener("click", () => run(cloudLogout));
   $("create").addEventListener("click", () => run(async () => {
     await ensureReady();
     const payload = numberPayload({ x: "createX", y: "createY", width: "createWidth", height: "createHeight" });
@@ -498,7 +580,7 @@
     appendLog("初始化失败", "当前页面未运行在 WebView2 中。", true);
   } else {
     setBusy(false);
-    hello().catch((error) => {
+    hello().then(() => loadCloudStatus()).catch((error) => {
       setConnection(false, "Bridge 连接失败");
       appendLog("初始化失败", error.message, true);
     });

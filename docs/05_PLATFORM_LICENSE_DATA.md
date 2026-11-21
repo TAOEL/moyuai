@@ -1,5 +1,8 @@
 # 05｜平台、授权与数据模型（API / LICENSE / DATABASE）
 
+> **2026-11-21 更新：离线授权已退役。** 所有 CDR 业务命令必须联网并完成在线 License 校验。本文涉及 OfflineGrant、离线宽限或离线 allowlist 的内容为历史设计记录；当前口径见 `docs/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md`。
+
+
 ## Cloud API 模块
 
 Auth、Users、Devices、Products、Plans、Subscriptions、Orders、Licenses、Entitlements、Credits、AI Tasks、Providers、Releases、Announcements、Feedback、Admin、Audit。

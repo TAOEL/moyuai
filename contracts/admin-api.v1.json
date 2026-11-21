@@ -57,7 +57,7 @@
     },
     {
       "name": "KeyRotation",
-      "description": "Online/offline key rotation request and approval."
+      "description": "Online key rotation request and approval."
     }
   ],
   "paths": {
@@ -1953,128 +1953,6 @@
         ]
       }
     },
-    "/admin/key-rotations/offline": {
-      "post": {
-        "tags": [
-          "KeyRotation"
-        ],
-        "summary": "Request offline key rotation",
-        "operationId": "adminKeyRotationOfflineRequest",
-        "security": [
-          {
-            "adminBearer": []
-          },
-          {
-            "adminCookie": []
-          }
-        ],
-        "x-admin-permission": "key.offline.rotate.request",
-        "x-admin-step-up": true,
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminKeyRotationRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Request offline key rotation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminObject"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error 400",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error 401",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error 404",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error 409",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error 429",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error 500",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "x-csrf-token",
-            "in": "header",
-            "required": false,
-            "description": "Required when the request authenticates with the Admin BFF cookie.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ]
-      }
-    },
     "/admin/key-rotations/online/{approvalId}/approve": {
       "post": {
         "tags": [
@@ -2114,126 +1992,6 @@
         "responses": {
           "200": {
             "description": "Approve online key rotation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminObject"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error 400",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error 401",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error 403",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error 404",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error 409",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error 429",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Error 500",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/admin/key-rotations/offline/{approvalId}/approve": {
-      "post": {
-        "tags": [
-          "KeyRotation"
-        ],
-        "summary": "Approve offline key rotation",
-        "operationId": "adminKeyRotationOfflineApprove",
-        "security": [
-          {
-            "adminBearer": []
-          },
-          {
-            "adminCookie": []
-          }
-        ],
-        "x-admin-permission": "key.offline.rotate.approve",
-        "x-admin-step-up": true,
-        "parameters": [
-          {
-            "name": "approvalId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-csrf-token",
-            "in": "header",
-            "required": false,
-            "description": "Required when the request authenticates with the Admin BFF cookie.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Approve offline key rotation",
             "content": {
               "application/json": {
                 "schema": {
@@ -3412,9 +3170,7 @@
                   "product.read",
                   "product.write",
                   "key.online.rotate.request",
-                  "key.online.rotate.approve",
-                  "key.offline.rotate.request",
-                  "key.offline.rotate.approve"
+                  "key.online.rotate.approve"
                 ]
               },
               "scopeType": {
@@ -3439,9 +3195,7 @@
           {
             "type": "object",
             "required": [
-              "defaultEntitlements",
-              "offlineGraceSeconds",
-              "offlineAllowedEntitlements"
+              "defaultEntitlements"
             ],
             "properties": {
               "defaultEntitlements": {
@@ -3467,18 +3221,6 @@
                     }
                   }
                 }
-              },
-              "offlineGraceSeconds": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 604800
-              },
-              "offlineAllowedEntitlements": {
-                "type": "array",
-                "maxItems": 20,
-                "items": {
-                  "type": "string"
-                }
               }
             }
           }
@@ -3500,13 +3242,12 @@
               "keyType": {
                 "type": "string",
                 "enum": [
-                  "online",
-                  "offline"
+                  "online"
                 ]
               },
               "kid": {
                 "type": "string",
-                "pattern": "^(license|offline)-\\d{4}-\\d{2}$"
+                "pattern": "^license-\\d{4}-\\d{2}$"
               },
               "publicKeyPem": {
                 "type": "string",

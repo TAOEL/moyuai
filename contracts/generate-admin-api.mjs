@@ -9,7 +9,7 @@ const policy = JSON.parse(
 const permissions = policy.permissions.map((item) => item.key ?? item);
 const roles = policy.roles.map((item) => item.key ?? item);
 
-if (roles.length !== 4 || permissions.length !== 14) {
+if (roles.length !== 4 || permissions.length !== 12) {
   throw new Error("admin-policy.v1.json shape changed; review the generator");
 }
 
@@ -184,9 +184,7 @@ const protectedRoutes = [
   ["put", "/admin/products/{productId}/policy", "adminProductPolicyPut", "Products", "Replace a product entitlement policy", "product.write", 200, "AdminObject", true, [params.ProductId], "AdminProductPolicyRequest"],
   ["get", "/admin/key-rotations", "adminKeyRotationList", "KeyRotation", "List key rotation approvals", "audit.read", 200, "AdminList", false, [params.StatusQuery, params.LimitQuery]],
   ["post", "/admin/key-rotations/online", "adminKeyRotationOnlineRequest", "KeyRotation", "Request online key rotation", "key.online.rotate.request", 201, "AdminObject", true, [], "AdminKeyRotationRequest"],
-  ["post", "/admin/key-rotations/offline", "adminKeyRotationOfflineRequest", "KeyRotation", "Request offline key rotation", "key.offline.rotate.request", 201, "AdminObject", true, [], "AdminKeyRotationRequest"],
   ["post", "/admin/key-rotations/online/{approvalId}/approve", "adminKeyRotationOnlineApprove", "KeyRotation", "Approve online key rotation", "key.online.rotate.approve", 200, "AdminObject", true, [params.ApprovalId]],
-  ["post", "/admin/key-rotations/offline/{approvalId}/approve", "adminKeyRotationOfflineApprove", "KeyRotation", "Approve offline key rotation", "key.offline.rotate.approve", 200, "AdminObject", true, [params.ApprovalId]],
   ["post", "/admin/auth/step-up", "adminStepUp", "Auth", "Refresh the Admin step-up window with TOTP", null, 200, "StepUpResponse", false, [], "AdminStepUpRequest"],
   ["post", "/admin/auth/logout", "adminLogout", "Auth", "Log out the current Admin session", null, 204, null, false, []],
   ["get", "/admin/me", "adminMe", "Auth", "Read the current Admin principal", null, 200, "AdminMeResponse", false, []],
@@ -282,7 +280,7 @@ const document = {
     { name: "Devices", description: "Device read and unbind." },
     { name: "Audit", description: "Audit read and export." },
     { name: "Products", description: "Product entitlement policy." },
-    { name: "KeyRotation", description: "Online/offline key rotation request and approval." },
+    { name: "KeyRotation", description: "Online key rotation request and approval." },
   ],
   paths,
   components: {
@@ -389,7 +387,7 @@ const document = {
           { $ref: "#/components/schemas/AdminReasonRequest" },
           {
             type: "object",
-            required: ["defaultEntitlements", "offlineGraceSeconds", "offlineAllowedEntitlements"],
+            required: ["defaultEntitlements"],
             properties: {
               defaultEntitlements: {
                 type: "array",
@@ -404,8 +402,6 @@ const document = {
                   },
                 },
               },
-              offlineGraceSeconds: { type: "integer", minimum: 0, maximum: 604800 },
-              offlineAllowedEntitlements: { type: "array", maxItems: 20, items: { type: "string" } },
             },
           },
         ],
@@ -417,8 +413,8 @@ const document = {
             type: "object",
             required: ["keyType", "kid", "publicKeyPem"],
             properties: {
-              keyType: { type: "string", enum: ["online", "offline"] },
-              kid: { type: "string", pattern: "^(license|offline)-\\d{4}-\\d{2}$" },
+              keyType: { type: "string", enum: ["online"] },
+              kid: { type: "string", pattern: "^license-\\d{4}-\\d{2}$" },
               publicKeyPem: { type: "string", minLength: 1 },
             },
           },

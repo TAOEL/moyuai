@@ -1,7 +1,7 @@
 {
   "protocolVersion": "1",
-  "status": "frozen-v1-current-behavior",
-  "notes": "v1 按 0.1.0 现状冻结；host 系列结果仍为 PascalCase，text/font 系列为 camelCase。统一大小写属于 v2，需兼容层。",
+  "status": "frozen-v1-current-behavior-with-c4-semantics",
+  "notes": "v1 按 0.1.0 现状冻结；host 系列结果仍为 PascalCase，text/font 系列为 camelCase。统一大小写属于 v2，需兼容层。C4-14 语义（2026-11-21 实机探测确认）：host.createRectangle 的 x/y 为矩形中心点、y 向上、单位=当前文档单位；host.modifySelection 的 width/height 为绝对尺寸且中心锚定，deltaX/deltaY 为整体平移（y 向上为正）；ShapeSnapshot.PositionX/PositionY 报中心点。text.* 的 TextBounds x/y 维持左上角口径，不受此语义变更影响。",
   "requestEnvelope": {
     "required": ["protocolVersion", "requestId", "command", "payload"],
     "properties": {
@@ -56,6 +56,31 @@
     "host.ping": {
       "payload": {},
       "result": "PingResult"
+    },
+    "cloud.status": {
+      "payload": {},
+      "result": "CloudStatusResult"
+    },
+    "cloud.login": {
+      "payload": {
+        "required": {
+          "email": { "type": "string", "maxLength": 320 },
+          "password": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "result": "CloudStatusResult"
+    },
+    "cloud.activate": {
+      "payload": {
+        "required": {
+          "activationCode": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "result": "CloudStatusResult"
+    },
+    "cloud.logout": {
+      "payload": {},
+      "result": "CloudStatusResult"
     },
     "host.getSnapshot": {
       "payload": {},
@@ -184,14 +209,45 @@
       "required": ["timestamp"],
       "properties": { "timestamp": { "type": "string", "format": "date-time" } }
     },
+    "CloudStatusResult": {
+      "required": [
+        "loggedIn",
+        "deviceRegistered",
+        "licenseActive",
+        "revocationEpoch",
+        "entitlements"
+      ],
+      "properties": {
+        "loggedIn": { "type": "boolean" },
+        "deviceRegistered": { "type": "boolean" },
+        "licenseActive": { "type": "boolean" },
+        "email": { "type": ["string", "null"] },
+        "deviceId": { "type": ["string", "null"] },
+        "licenseId": { "type": ["string", "null"] },
+        "revocationEpoch": { "type": "integer", "minimum": 0 },
+        "entitlements": {
+          "type": "array",
+          "items": {
+            "required": ["key", "value"],
+            "properties": {
+              "key": { "type": "string" },
+              "value": { "type": ["number", "string", "boolean"] }
+            }
+          }
+        },
+        "lastError": { "type": ["string", "null"] },
+        "lastSyncAt": { "type": ["string", "null"] },
+        "onlineVerifiedAt": { "type": ["string", "null"] }
+      }
+    },
     "ShapeSnapshot": {
       "required": ["StaticId", "Name", "Type", "PositionX", "PositionY", "Width", "Height"],
       "properties": {
         "StaticId": { "type": "integer" },
         "Name": { "type": "string" },
         "Type": { "type": "string" },
-        "PositionX": { "type": "number" },
-        "PositionY": { "type": "number" },
+        "PositionX": { "type": "number", "description": "矩形中心 X（文档单位）" },
+        "PositionY": { "type": "number", "description": "矩形中心 Y（文档单位，y 向上）" },
         "Width": { "type": "number" },
         "Height": { "type": "number" }
       },
@@ -332,6 +388,9 @@
     "PROTOCOL_MISMATCH",
     "SESSION_MISMATCH",
     "COMMAND_NOT_ALLOWED",
+    "ONLINE_REQUIRED",
+    "ENTITLEMENT_REQUIRED",
+    "CLOUD_NOT_CONFIGURED",
     "INVALID_ARGUMENT",
     "INVALID_COLOR",
     "NO_DOCUMENT",

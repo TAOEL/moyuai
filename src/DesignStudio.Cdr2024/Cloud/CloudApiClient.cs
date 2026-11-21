@@ -199,35 +199,8 @@ namespace DesignStudio.Cdr2024.Cloud
                 Status = CloudJson.GetString(license, "status"),
                 TokenExpiresAt = ParseDate(CloudJson.GetString(license, "tokenExpiresAt")),
                 LastRefreshAt = ParseDate(CloudJson.GetString(license, "lastRefreshAt")),
-                OfflineGraceSeconds = CloudJson.GetInt(license, "offlineGraceSeconds"),
                 RevocationEpoch = CloudJson.GetInt(license, "revocationEpoch"),
                 Entitlements = ReadEntitlements(license),
-                CorrelationId = CloudJson.GetString(document, "correlationId")
-            };
-        }
-
-        public CloudOfflineGrantInfo IssueOfflineGrant(
-            string accessToken,
-            string productId,
-            string deviceId)
-        {
-            var document = Post("/licenses/offline-grant", new Dictionary<string, object>
-            {
-                { "productId", productId },
-                { "deviceId", deviceId }
-            }, accessToken, NewIdempotencyKey());
-            var grant = CloudJson.GetObject(document, "grant");
-            if (grant == null) throw InvalidResponse("OfflineGrant response is missing grant");
-            return new CloudOfflineGrantInfo
-            {
-                GrantId = CloudJson.GetString(grant, "grantId"),
-                OfflineGrant = CloudJson.GetString(grant, "offlineGrant"),
-                OfflineKeyId = CloudJson.GetString(grant, "offlineKeyId"),
-                OfflineUntil = ParseDate(CloudJson.GetString(grant, "offlineUntil")),
-                LicenseExpiresAt = ParseDate(CloudJson.GetString(grant, "licenseExpiresAt")),
-                OfflineGraceSeconds = CloudJson.GetInt(grant, "offlineGraceSeconds"),
-                RevocationEpoch = CloudJson.GetInt(grant, "revocationEpoch"),
-                Entitlements = ReadEntitlements(grant),
                 CorrelationId = CloudJson.GetString(document, "correlationId")
             };
         }
@@ -248,7 +221,6 @@ namespace DesignStudio.Cdr2024.Cloud
                 Status = CloudJson.GetString(license, "status"),
                 LicenseToken = CloudJson.GetString(license, "licenseToken"),
                 TokenExpiresAt = ParseDate(CloudJson.GetString(license, "tokenExpiresAt")),
-                OfflineGraceSeconds = CloudJson.GetInt(license, "offlineGraceSeconds"),
                 RevocationEpoch = CloudJson.GetInt(license, "revocationEpoch"),
                 Entitlements = ReadEntitlements(license),
                 CorrelationId = CloudJson.GetString(document, "correlationId")
