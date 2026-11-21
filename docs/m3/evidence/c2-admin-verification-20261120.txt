@@ -19,9 +19,10 @@ exit code 0
 3) Unit tests
 $ npm test -- --runInBand
 PASS test/unit/admin-policy.spec.ts
+PASS test/unit/admin-api-contract.spec.ts
 PASS test/unit/security.spec.ts
-Test Suites: 2 passed, 2 total
-Tests: 11 passed, 11 total
+Test Suites: 3 passed, 3 total
+Tests: 12 passed, 12 total
 
 4) End-to-end tests
 $ npm run test:e2e -- --runInBand
@@ -69,6 +70,9 @@ PASS 20 operations, 19 paths, 34 schemas, 28 error codes, 19 fixtures
 $ node ..\contracts\validate-offline-grant.mjs
 PASS OfflineGrant v1: 19 claims, 3 offline entitlements
 
+$ node ..\contracts\validate-admin-api.mjs
+PASS AdminApi v1: 24 paths, 26 operations, 22 protected, 13 error codes, 3 fixtures
+
 6) Database migrations
 Applied migrations: 7 in both designstudio and designstudio_test
 - 20261120084505_init
@@ -103,7 +107,6 @@ exit code 0, returned one-time token and expiresAt (token value omitted from evi
 
 KNOWN GAPS / NOT PROVEN IN THIS ROUND
 - Key rotation execution is implemented only through the deployment-side CLI (`admin-key-rotate`); no HTTP execute endpoint. Production private-key custody/delivery remains OPEN.
-- Admin OpenAPI, fixtures and error-code review not created in this round.
 - No Admin web UI (login page, MFA enrollment, audit export UI).
 - MFA encryption key is test-only in test env; production managed-key custody/rotation is OPEN.
 - `M3_C_TASK_STATUS` and execution docs must not be read as C2 complete until open gaps are reflected.

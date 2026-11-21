@@ -8,11 +8,10 @@
 
 ## 1. 结论先行
 
-C2 的 Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换执行以及 BFF Cookie + CSRF 已经接通并通过构建、单元测试与 E2E。**但 C2 不能判定为完成**，原因有三：
+C2 的 Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换执行、BFF Cookie + CSRF、角色×操作 403 矩阵、限流探针与 Admin API 契约已经接通并通过构建与测试。**但 C2 不能判定为完成**，原因有二：
 
 1. 密钥轮换 execute 仅 CLI，生产私有密钥托管与交付流程仍 OPEN。
-2. Admin OpenAPI/fixtures/错误码审查没有专项证据；角色×操作矩阵与限流探针已补齐。
-3. 没有 Admin 前端，也没有生产 MFA 加密密钥托管方案。
+2. 没有 Admin 前端，也没有生产 MFA 加密密钥托管方案。
 
 因此当前状态是“服务端控制面已可用，验收未闭合”。
 
@@ -172,6 +171,19 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - 私钥文件由部署侧提供，脚本不打印私钥。
 - 事务成功后才激活新 KeyProvider；失败保留旧 active key。
 
+### 2.8 Admin API 契约
+
+新增 `contracts/admin-api.v1.json`，覆盖 24 个路径、26 个操作：
+
+- 22 个受保护操作全部声明 `x-admin-permission`、`x-admin-step-up` 和 Bearer/Cookie 双认证方案。
+- 4 个公开操作：`/admin/auth/login`、`/admin/auth/refresh`、`/admin/bff/login`、`/admin/bff/refresh`。
+- Cookie 写操作声明 `x-csrf-token`；认证失败统一返回 `AdminError`。
+- 错误码清单与 `server/src/common/errors.ts` 对齐，当前 13 个 Admin 相关错误码。
+- 提供 `contracts/fixtures/admin/login.response.json`、`me.response.json`、`error.response.json`。
+- `node contracts/validate-admin-api.mjs` 校验路径、操作、权限、错误码与 fixture。
+- `server/test/unit/admin-api-contract.spec.ts` 反射读取 Nest 控制器元数据，逐条比对 OpenAPI 路径、权限和 Step-up，防止契约与代码漂移。
+- 生成脚本为 `contracts/generate-admin-api.mjs`，修改路由后重新生成并运行上述两项校验。
+
 ## 3. 修改文件
 
 新增：
@@ -185,6 +197,13 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - `server/test/admin.e2e-spec.ts`
 - `server/test/admin-rate-limit.e2e-spec.ts`
 - `server/test/unit/admin-policy.spec.ts`
+- `server/test/unit/admin-api-contract.spec.ts`
+- `contracts/admin-api.v1.json`
+- `contracts/generate-admin-api.mjs`
+- `contracts/validate-admin-api.mjs`
+- `contracts/fixtures/admin/login.response.json`
+- `contracts/fixtures/admin/me.response.json`
+- `contracts/fixtures/admin/error.response.json`
 
 修改：
 
@@ -204,9 +223,10 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 事实结果见 `docs/m3/evidence/c2-admin-verification-20261120.txt`：
 
 - `npm run build`：PASS。
-- `npm test -- --runInBand`：11/11 PASS。
+- `npm test -- --runInBand`：12/12 PASS。
 - `npm run test:e2e -- --runInBand`：38/38 PASS（C1 20 + C2 Admin 15 + Admin 限流 3）。
-- 四个 validator：全部 PASS。
+- `node contracts/validate-admin-api.mjs`：PASS（24 paths、26 operations、22 protected、13 error codes、3 fixtures）。
+- 四个既有 contract validator：全部 PASS（Admin 策略、Entitlement 策略、Cloud、OfflineGrant）。
 - Admin bootstrap token CLI：exit 0。
 - Key rotation execute：E2E 已验证 `approved → executed`、`executedAt` 写入、`stage=executed` 审计、active kid 切换。
 
@@ -237,7 +257,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - [x] Step-up 限流生效：第 5 次在实例 A、第 6 次在实例 B 返回 429，step-up bucket count=6。
 - [x] bootstrap 无默认管理员，token 单次使用：E2E 已测。
 - [x] `validate-admin-policy.mjs` PASS。
-- [ ] Admin OpenAPI、fixtures、错误码审查：未做。
+- [x] Admin OpenAPI、fixtures、错误码审查：`contracts/admin-api.v1.json` 与 validator PASS；Nest 控制器元数据逐条比对 PASS。
 
 ## 6. 未完成与风险
 
@@ -248,7 +268,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 | Offline rotation 分发校验 | DONE | request 与 execute 均校验 `OFFLINE_GRANT_DISTRIBUTED_KEY_IDS` |
 | 审计失败回滚探针 | DONE | E2E 注入 AuditService 失败，业务事务回滚 |
 | Admin 限流探针 | DONE | 登录、MFA、Step-up 均有 6 次探针；登录与 Step-up 已跨两个应用实例共享 DB bucket |
-| Admin OpenAPI / fixtures | OPEN | 未生成、未审查 |
+| Admin OpenAPI / fixtures | DONE | `contracts/admin-api.v1.json`：24 paths、26 operations、22 protected；validator 与控制器元数据比对 PASS |
 | 生产 MFA 密钥托管 | OPEN | 测试使用固定测试密钥；生产托管/轮换/恢复未定义 |
 | Admin 前端 | OPEN | 无登录页、MFA 绑定页、审计导出 UI |
 | Entitlement 运行时消费 | PARTIAL | 产品策略可写，运行时仍未统一消费该策略 |
@@ -256,7 +276,6 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 
 ## 7. 下一步建议
 
-1. 决定 Admin Web 是否纳入 C2；服务端 BFF Cookie/CSRF 已就绪，前端仍需登录页、MFA 绑定页与审计导出 UI。
+1. 决定 Admin Web 是否纳入 C2；服务端 BFF Cookie/CSRF 与 OpenAPI 已就绪，前端仍需登录页、MFA 绑定页与审计导出 UI。
 2. 补生产私有密钥交付：明确 KMS/HSM/文件保险库的密钥落盘、权限、轮换与销毁流程；CLI 执行链路已就绪。
-3. 生成 Admin OpenAPI 与 fixtures，单独审查错误码。
-4. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。
+3. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。

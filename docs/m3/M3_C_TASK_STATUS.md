@@ -4,7 +4,7 @@
 > 日期：2026-11-21
 > 总状态：**PARTIAL / BLOCKED**
 > 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 IMPLEMENTED PARTIAL / NOT ACCEPTED；C3/C4 NotStarted**
-> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、密钥轮换 request/approve/execute 仅 CLI）；**Admin OpenAPI/UI、生产 MFA/私钥托管未完成**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
+> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、密钥轮换 request/approve/execute 仅 CLI）；**Admin UI、生产 MFA/私钥托管未完成**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
 
 ## 1. 状态口径
 
@@ -37,7 +37,7 @@
 | C1-10 | Host Entitlement 判定 | **Decided / Approved for C2-C4** | `M3_C_C1_10_HOST_ENTITLEMENT.md`；`contracts/entitlement-policy.v1.json`；validator PASS | C2 产品策略编辑、C3/C4 运行时双重校验未做 |
 | C1 | 契约/Prisma/客户端包/宿主接线 | **Partial** | C1-3/4/6/8 实现与证据冻结；C1-9/C1-10 决策完成；C1-8 契约与服务端完成 | Admin 实现与 CDR/Adobe 运行时接线未完成 |
 | C2-12 | Admin 权限目录 | **Done（policy v1 已代码化）** | 4 角色、14 权限、8 敏感操作、密钥双人控制；`admin-policy.ts` 与合同一致性测试 PASS；E2E 覆盖 4 角色×18 操作 403 矩阵 | 无 |
-| C2 | Admin/Audit 实现 | **Implemented Partial / Not Accepted** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 11/11；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Step-up、审计、产品策略、轮换 request/approve/execute、限流探针已接通 | Admin OpenAPI、Admin UI、生产 MFA/私钥托管 |
+| C2 | Admin/Audit 实现 | **Implemented Partial / Not Accepted** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 12/12；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Admin API 契约、Step-up、审计、产品策略、轮换 request/approve/execute、限流探针已接通 | Admin UI、生产 MFA/私钥托管 |
 | C3-13 | 内容安全与限流默认值 | **Done（限流部分）** | 跨进程限流已落；邮件 Provider 未接 | 邮件/内容安全 Provider 未接 |
 | C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
 | C4-14 | Adobe 坐标/单位/结果语义 | **Pending** | Bridge 已有命令但无跨宿主语义 | 用户确认与宿主探测 |
@@ -150,7 +150,7 @@
 - [x] `contracts/admin-policy.v1.json` + `validate-admin-policy.mjs` PASS。
 - [x] Admin 代码、MFA、Guard、数据库模型（C2 服务端）。
 - [x] 审计查询/导出；保留期仍 OPEN。
-- [ ] Admin OpenAPI、Admin UI（C2 OPEN）；BFF Cookie/CSRF 已实现。
+- [ ] Admin UI（C2 OPEN）；BFF Cookie/CSRF 与 Admin API 契约已实现。
 - [ ] Key rotation 生产私钥托管/交付（CLI execution 已实现）。
 
 ### 5.6 C1-10 Host Entitlement
@@ -171,7 +171,7 @@
 
 1. **C1 第二批已冻结**：C1-3/C1-4/C1-6/C1-8 为“有条件通过”，排除项见 `M3_C_C1_SECOND_BATCH_ACCEPTANCE.md`。
 2. **C1-9/C1-10 已决定**：Admin 模型与 Host Entitlement 策略已落盘并通过 validator。
-3. **C2 已实现服务端控制面但未验收**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin OpenAPI/Admin UI、生产 MFA/私钥托管仍 OPEN。
+3. **C2 已实现服务端控制面但未验收**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin UI、生产 MFA/私钥托管仍 OPEN。
 4. **M3-C 整体仍不通过**：C2 未验收，C3/C4 未完成，R-01/R-02/R-03 仍 OPEN。
 5. 下一步顺序：关闭 C2 OPEN 项 → C3 CDR 云同步与生产基础设施 → C4 Adobe 受控写入。
 6. CDR 面板到 Cloud 的真实请求/同步属于 C3，不在本轮伪装为已完成。
@@ -217,7 +217,7 @@
 ## 8. 不得提前勾选
 
 - [ ] C1 完成（C1-10 运行时接线未完成；C1-9 Admin 服务端已部分实现）。
-- [ ] C2 完成（服务端控制面与 BFF/CSRF 已实现，key execution 仅 CLI、OpenAPI/UI 等 OPEN）。
+- [ ] C2 完成（服务端控制面、BFF/CSRF 与 OpenAPI 已实现，key execution 仅 CLI、Admin UI 等 OPEN）。
 - [x] C2 Admin 服务端控制面已实现（未验收）。
 - [ ] C3 完成。
 - [ ] C4 完成。
