@@ -1,5 +1,5 @@
 C2 ADMIN VERIFICATION EVIDENCE
-Date: 2026-11-21 10:24 Asia/Shanghai
+Date: 2026-11-21 10:55 Asia/Shanghai
 Environment: local Windows, PostgreSQL 18.3 at 127.0.0.1:5432
 Project: C:\Users\Administrator\Desktop\DEo\doubao\刀
 Working directory for commands: server
@@ -18,11 +18,12 @@ exit code 0
 
 3) Unit tests
 $ npm test -- --runInBand
+PASS test/unit/admin-secret.spec.ts
 PASS test/unit/admin-policy.spec.ts
 PASS test/unit/admin-api-contract.spec.ts
 PASS test/unit/security.spec.ts
-Test Suites: 3 passed, 3 total
-Tests: 12 passed, 12 total
+Test Suites: 4 passed, 4 total
+Tests: 17 passed, 17 total
 
 4) End-to-end tests
 $ npm run test:e2e -- --runInBand
@@ -105,8 +106,17 @@ csrfHash | text | YES
 $ npm run admin:bootstrap -- token
 exit code 0, returned one-time token and expiresAt (token value omitted from evidence).
 
+8) MFA key ring rekey probe
+Setup: planted one legacy `v1.<iv>.<tag>.<ciphertext>` MFA secret for adm_3c1e84c43bbbac36a36acbfa in designstudio_test; other 3 rows already `v2.legacy`.
+$ npx ts-node -r ./test/setup-env.ts scripts/admin-mfa-rekey.ts
+{"activeKeyId":"legacy","rotated":1,"skipped":3,"total":4}
+$ npx ts-node -r ./test/setup-env.ts scripts/admin-mfa-rekey.ts
+{"activeKeyId":"legacy","rotated":0,"skipped":4,"total":4}
+SQL after run: 4 rows, all prefix `v2.legacy`.
+Conclusion: rekey is idempotent and converts legacy ciphertext; no secret printed.
+
 KNOWN GAPS / NOT PROVEN IN THIS ROUND
 - Key rotation execution is implemented only through the deployment-side CLI (`admin-key-rotate`); no HTTP execute endpoint. Production private-key custody/delivery remains OPEN.
 - No Admin web UI (login page, MFA enrollment, audit export UI).
-- MFA encryption key is test-only in test env; production managed-key custody/rotation is OPEN.
+- MFA key ring, startup fail-fast and `admin:mfa-rekey` are implemented and proven in the test DB; production managed-key custody (KMS/HSM/secret manager), access audit, recovery and destruction remain OPEN.
 - `M3_C_TASK_STATUS` and execution docs must not be read as C2 complete until open gaps are reflected.

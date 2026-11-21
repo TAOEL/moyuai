@@ -48,6 +48,8 @@ export const config = {
   adminStepUpWindowSeconds: Number(process.env.ADMIN_STEP_UP_WINDOW_SECONDS ?? 300),
   adminBootstrapTokenTtlSeconds: Number(process.env.ADMIN_BOOTSTRAP_TOKEN_TTL_SECONDS ?? 3600),
   adminMfaEncryptionKey: process.env.ADMIN_MFA_ENCRYPTION_KEY ?? "",
+  adminMfaEncryptionKeys: process.env.ADMIN_MFA_ENCRYPTION_KEYS ?? "",
+  adminMfaEncryptionActiveKeyId: process.env.ADMIN_MFA_ENCRYPTION_ACTIVE_KEY_ID ?? "",
   adminBffOrigin: process.env.ADMIN_BFF_ORIGIN ?? "",
   devExposeEmailTokens: process.env.DEV_EXPOSE_EMAIL_TOKENS === "true",
   rateLimitDisabled: process.env.RATE_LIMIT_DISABLED === "true",

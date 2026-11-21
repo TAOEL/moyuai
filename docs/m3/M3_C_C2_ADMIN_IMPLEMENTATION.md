@@ -1,6 +1,6 @@
 # M3-C C2 Admin 实现与验证
 
-> 版本：1.1
+> 版本：1.2
 > 日期：2026-11-21
 > 状态：**IMPLEMENTED PARTIAL / NOT ACCEPTED**
 > 依据：`M3_C_C1_9_ADMIN_AUTH_MODEL.md`、`M3_C_C1_10_HOST_ENTITLEMENT.md`
@@ -8,10 +8,11 @@
 
 ## 1. 结论先行
 
-C2 的 Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换执行、BFF Cookie + CSRF、角色×操作 403 矩阵、限流探针与 Admin API 契约已经接通并通过构建与测试。**但 C2 不能判定为完成**，原因有二：
+C2 的 Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换执行、BFF Cookie + CSRF、角色×操作 403 矩阵、限流探针、Admin API 契约与 MFA 密钥环/轮换机制已经接通并通过构建与测试。**但 C2 不能判定为完成**，原因有三：
 
 1. 密钥轮换 execute 仅 CLI，生产私有密钥托管与交付流程仍 OPEN。
-2. 没有 Admin 前端，也没有生产 MFA 加密密钥托管方案。
+2. 没有 Admin 前端（登录页、MFA 绑定页、审计导出 UI）。
+3. MFA 密钥环与 `admin:mfa-rekey` 已实现，但生产密钥托管载体（KMS/HSM/secret manager）、恢复与销毁流程仍 OPEN。
 
 因此当前状态是“服务端控制面已可用，验收未闭合”。
 
@@ -184,6 +185,25 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - `server/test/unit/admin-api-contract.spec.ts` 反射读取 Nest 控制器元数据，逐条比对 OpenAPI 路径、权限和 Step-up，防止契约与代码漂移。
 - 生成脚本为 `contracts/generate-admin-api.mjs`，修改路由后重新生成并运行上述两项校验。
 
+### 2.9 MFA 密钥环与轮换
+
+`AdminSecretService` 改为版本化密钥环：
+
+- 密文格式为 `v2.<keyId>.<iv>.<tag>.<ciphertext>`，AES-256-GCM，AAD 绑定 `v2.<keyId>`。
+- 支持 `ADMIN_MFA_ENCRYPTION_KEYS=k1:<base64>,k2:<base64>` 多把密钥，`ADMIN_MFA_ENCRYPTION_ACTIVE_KEY_ID` 指定新加密使用的 key id。
+- 保留 `ADMIN_MFA_ENCRYPTION_KEY` 单密钥模式，key id 为 `legacy`；旧 `v1.<iv>.<tag>.<ciphertext>` 密文可用该密钥继续解密。
+- 启动时校验配置：缺少密钥、base64 非法、长度不是 32 字节、key id 重复或 active id 不存在时直接失败，不再等到首次登录才报错。
+- 新增 `npm run admin:mfa-rekey`：在事务内把所有非 active key 加密的 MFA secret 重新加密；任一 principal 解密失败则整批回滚，不输出 secret。
+
+轮换步骤：
+
+1. 在 `ADMIN_MFA_ENCRYPTION_KEYS` 加入新 key，设置 `ADMIN_MFA_ENCRYPTION_ACTIVE_KEY_ID` 为新 id。
+2. 运行 `npm run admin:mfa-rekey`，确认 `rotated` 数量与预期一致。
+3. 再次运行应得到 `rotated=0`，证明幂等。
+4. 确认无 `v1`/旧 key id 密文后再从环境移除旧 key。
+
+边界：该机制解决应用层密钥轮换与恢复路径，**不等于生产托管**；密钥仍由环境变量提供，KMS/HSM/secret manager 接入、访问审计、销毁与灾难恢复未实现。
+
 ## 3. 修改文件
 
 新增：
@@ -194,10 +214,12 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - `server/src/admin/*`（policy、entitlement policy、TOTP、secret、access、guard、auth、BFF、dto、principal、bootstrap、audit、license、device、product、key rotation、controllers、module、decorator）
 - `server/scripts/admin-bootstrap.ts`
 - `server/scripts/admin-key-rotate.ts`
+- `server/scripts/admin-mfa-rekey.ts`
 - `server/test/admin.e2e-spec.ts`
 - `server/test/admin-rate-limit.e2e-spec.ts`
 - `server/test/unit/admin-policy.spec.ts`
 - `server/test/unit/admin-api-contract.spec.ts`
+- `server/test/unit/admin-secret.spec.ts`
 - `contracts/admin-api.v1.json`
 - `contracts/generate-admin-api.mjs`
 - `contracts/validate-admin-api.mjs`
@@ -216,19 +238,20 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - `server/test/setup-env.ts`：Admin 测试密钥与 TTL
 - `server/test/app.e2e-spec.ts`：TRUNCATE 增加 Admin 表
 - `server/.env.example`：Admin 配置
-- `server/package.json`：`admin:bootstrap` script
+- `server/package.json`：`admin:bootstrap`、`admin:key-rotate`、`admin:mfa-rekey` script
 
 ## 4. 验证结果
 
 事实结果见 `docs/m3/evidence/c2-admin-verification-20261120.txt`：
 
 - `npm run build`：PASS。
-- `npm test -- --runInBand`：12/12 PASS。
+- `npm test -- --runInBand`：17/17 PASS（新增 `admin-secret.spec.ts` 5 项：密钥环加解密、轮换后旧密文解密、v1 兼容、未知 key id 拒绝、缺配置 fail-fast）。
 - `npm run test:e2e -- --runInBand`：38/38 PASS（C1 20 + C2 Admin 15 + Admin 限流 3）。
 - `node contracts/validate-admin-api.mjs`：PASS（24 paths、26 operations、22 protected、13 error codes、3 fixtures）。
-- 四个既有 contract validator：全部 PASS（Admin 策略、Entitlement 策略、Cloud、OfflineGrant）。
+- 五个 contract validator：全部 PASS（Admin 策略、Entitlement 策略、Cloud、OfflineGrant、Admin API）。
 - Admin bootstrap token CLI：exit 0。
 - Key rotation execute：E2E 已验证 `approved → executed`、`executedAt` 写入、`stage=executed` 审计、active kid 切换。
+- `npm run admin:mfa-rekey`：测试库植入 1 条 `v1` 密文后运行，输出 `rotated=1, skipped=3, total=4`；第二次输出 `rotated=0, skipped=4`；4 条密文均转为 `v2.legacy`。
 
 ## 5. C1-9 验收清单核对
 
@@ -258,6 +281,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - [x] bootstrap 无默认管理员，token 单次使用：E2E 已测。
 - [x] `validate-admin-policy.mjs` PASS。
 - [x] Admin OpenAPI、fixtures、错误码审查：`contracts/admin-api.v1.json` 与 validator PASS；Nest 控制器元数据逐条比对 PASS。
+- [x] MFA 密钥环与轮换：`admin-secret.spec.ts` 5 项 PASS；`admin:mfa-rekey` 在测试库完成 v1→v2 重加密且二次运行幂等；生产托管载体仍 OPEN。
 
 ## 6. 未完成与风险
 
@@ -269,13 +293,15 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 | 审计失败回滚探针 | DONE | E2E 注入 AuditService 失败，业务事务回滚 |
 | Admin 限流探针 | DONE | 登录、MFA、Step-up 均有 6 次探针；登录与 Step-up 已跨两个应用实例共享 DB bucket |
 | Admin OpenAPI / fixtures | DONE | `contracts/admin-api.v1.json`：24 paths、26 operations、22 protected；validator 与控制器元数据比对 PASS |
-| 生产 MFA 密钥托管 | OPEN | 测试使用固定测试密钥；生产托管/轮换/恢复未定义 |
+| MFA 密钥环 / 轮换 | DONE（应用层） | 多 key、active id、`v1` 兼容、启动 fail-fast、`admin:mfa-rekey` 事务重加密与幂等；托管载体仍 OPEN |
+| 生产 MFA 密钥托管 | OPEN | 密钥仍来自环境变量；KMS/HSM/secret manager、访问审计、恢复与销毁未定义 |
 | Admin 前端 | OPEN | 无登录页、MFA 绑定页、审计导出 UI |
 | Entitlement 运行时消费 | PARTIAL | 产品策略可写，运行时仍未统一消费该策略 |
 | C1 R-01/R-02/R-03 | OPEN | 生产密钥托管、CDR 全链路、生产压测仍未完成 |
 
 ## 7. 下一步建议
 
-1. 决定 Admin Web 是否纳入 C2；服务端 BFF Cookie/CSRF 与 OpenAPI 已就绪，前端仍需登录页、MFA 绑定页与审计导出 UI。
-2. 补生产私有密钥交付：明确 KMS/HSM/文件保险库的密钥落盘、权限、轮换与销毁流程；CLI 执行链路已就绪。
-3. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。
+1. 决定生产 MFA 密钥托管载体：KMS/HSM/secret manager 的注入方式、访问审计、轮换授权、恢复与销毁；应用层 key ring 与 rekey 命令已就绪。
+2. 决定 Admin Web 是否纳入 C2；服务端 BFF Cookie/CSRF 与 OpenAPI 已就绪，前端仍需登录页、MFA 绑定页与审计导出 UI。
+3. 补生产私有密钥交付：明确 KMS/HSM/文件保险库的密钥落盘、权限、轮换与销毁流程；CLI 执行链路已就绪。
+4. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。
