@@ -36,8 +36,8 @@
 | C1-9 | Admin 认证与权限模型 | **Decided / Approved for C2** | `M3_C_C1_9_ADMIN_AUTH_MODEL.md`；`contracts/admin-policy.v1.json`；validator PASS | Admin 代码、MFA、Guard、Admin 前端、迁移属 C2 |
 | C1-10 | Host Entitlement 判定 | **Decided / Approved for C2-C4** | `M3_C_C1_10_HOST_ENTITLEMENT.md`；`contracts/entitlement-policy.v1.json`；validator PASS | C2 产品策略编辑、C3/C4 运行时双重校验未做 |
 | C1 | 契约/Prisma/客户端包/宿主接线 | **Partial** | C1-3/4/6/8 实现与证据冻结；C1-9/C1-10 决策完成；C1-8 契约与服务端完成 | Admin 实现与 CDR/Adobe 运行时接线未完成 |
-| C2-12 | Admin 权限目录 | **Done（policy v1 已代码化）** | 4 角色、14 权限、8 敏感操作、密钥双人控制；`admin-policy.ts` 与合同一致性测试 PASS | 完整角色×操作 403 矩阵未覆盖 |
-| C2 | Admin/Audit 实现 | **Implemented Partial / Not Accepted** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 11/11；e2e 35/35；Admin 路由、BFF Cookie/CSRF、Step-up、审计、产品策略、轮换 request/approve/execute 已接通 | Admin OpenAPI、Admin UI、生产 MFA/私钥托管 |
+| C2-12 | Admin 权限目录 | **Done（policy v1 已代码化）** | 4 角色、14 权限、8 敏感操作、密钥双人控制；`admin-policy.ts` 与合同一致性测试 PASS；E2E 覆盖 4 角色×18 操作 403 矩阵 | 无 |
+| C2 | Admin/Audit 实现 | **Implemented Partial / Not Accepted** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 11/11；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Step-up、审计、产品策略、轮换 request/approve/execute、限流探针已接通 | Admin OpenAPI、Admin UI、生产 MFA/私钥托管 |
 | C3-13 | 内容安全与限流默认值 | **Done（限流部分）** | 跨进程限流已落；邮件 Provider 未接 | 邮件/内容安全 Provider 未接 |
 | C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
 | C4-14 | Adobe 坐标/单位/结果语义 | **Pending** | Bridge 已有命令但无跨宿主语义 | 用户确认与宿主探测 |

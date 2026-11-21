@@ -51,7 +51,7 @@
 | D35 | C1 第二批（C1-3/C1-4/C1-6/C1-8）冻结为“实现与测试证据通过”，但排除生产密钥托管、生产负载、完整 CDR 客户端集成 | Accepted | 2026-11-20 用户给出有条件通过；C1-3 通过，C1-4 排除密钥托管，C1-6 排除生产压测，C1-8 仅 CDR 离线库；冻结记录见 `m3/M3_C_C1_SECOND_BATCH_ACCEPTANCE.md`；R-01/R-02/R-03 保持 OPEN |
 | D36 | C1-9 Admin 采用独立 Admin 会话 + 显式 `AdminGrant(permission, scope)` + deny-by-default + TOTP/Step-up + 敏感操作同事务审计 + 密钥轮换双人控制；不使用 `User.role=admin` | Accepted | 2026-11-20 决策文件 `m3/M3_C_C1_9_ADMIN_AUTH_MODEL.md`；4 角色、14 权限、8 敏感操作；`contracts/admin-policy.v1.json` 与 validator PASS；Admin 实现属 C2 |
 | D37 | C1-10 产品权益与宿主能力分离；License 权益不启用宿主命令，capability 不授予商业权利；高风险在线项永不离线；C2/C3/C4 不得新增规则 | Accepted | 2026-11-20 决策文件 `m3/M3_C_C1_10_HOST_ENTITLEMENT.md`；12 权益 / 16 宿主能力 / 4 离线权益；CDR 10 命令映射；PS/AI 写命令 `planned-c4`；`contracts/entitlement-policy.v1.json` 与 validator PASS |
-| D38 | C2 Admin 服务端控制面可标“已实现”，但不得标“已验收”；key rotation execution（仅 CLI）、Admin OpenAPI/UI、生产 MFA/私钥托管、完整角色矩阵与多实例限流探针为 OPEN | Accepted（状态口径） | 2026-11-21 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 11/11、e2e 35/35、4 validator PASS；BFF Cookie/CSRF 已实现；C2 状态保持 IMPLEMENTED PARTIAL / NOT ACCEPTED，M3-C 仍 PARTIAL/BLOCKED |
+| D38 | C2 Admin 服务端控制面可标“已实现”，但不得标“已验收”；key rotation execution（仅 CLI）、Admin OpenAPI/UI、生产 MFA/私钥托管为 OPEN | Accepted（状态口径） | 2026-11-21 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 11/11、e2e 38/38、4 validator PASS；BFF Cookie/CSRF 与角色矩阵/限流探针已实现；C2 状态保持 IMPLEMENTED PARTIAL / NOT ACCEPTED，M3-C 仍 PARTIAL/BLOCKED |
 
 ## 已废止决策（Superseded）
 

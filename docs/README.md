@@ -74,7 +74,7 @@ M3-A 云端契约文件位于 `contracts/`：`cloud.v1.json`（OpenAPI 3.1.0，C
 
 C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`entitlement-policy.v1.json`，校验命令 `node contracts/validate-admin-policy.mjs`、`node contracts/validate-entitlement-policy.mjs`。C2 已按这两个文件实现 Admin 服务端控制面、BFF HttpOnly Cookie + 双提交 CSRF、产品策略编辑与密钥轮换 request/approve/execute（execute 仅 CLI）；C3/C4 运行时仍未接线。Admin OpenAPI/UI、生产私钥/MFA 托管仍 OPEN，见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。
 
-M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 11/11、e2e 35/35（C1 20 + C2 Admin 14 + Admin 限流 1），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；Admin 服务端已实现但未验收；key execution 仅 CLI、Admin OpenAPI/UI、生产 MFA 密钥托管未完成；商业有效期/权益目录未定。
+M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 11/11、e2e 38/38（C1 20 + C2 Admin 15 + Admin 限流 3），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；Admin 服务端已实现但未验收；key execution 仅 CLI、Admin OpenAPI/UI、生产 MFA 密钥托管未完成；商业有效期/权益目录未定。
 
 ## 状态定义
 

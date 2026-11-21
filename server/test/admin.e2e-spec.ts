@@ -5,6 +5,7 @@ import { Test } from "@nestjs/testing";
 import { AppModule } from "../src/app.module";
 import { AdminBootstrapService } from "../src/admin/admin-bootstrap.service";
 import { AdminPrincipalService } from "../src/admin/admin-principal.service";
+import { ADMIN_ROLES, type AdminPermission } from "../src/admin/admin-policy";
 import { AdminTotpService } from "../src/admin/admin-totp.service";
 import { AdminKeyRotationService } from "../src/admin/admin-key-rotation.service";
 import { AuditService } from "../src/common/audit.service";
@@ -341,6 +342,122 @@ describe("C2 admin authentication and isolation", () => {
 });
 
 describe("C2 explicit permissions, step-up and audited sensitive operations", () => {
+  it("enforces deny-by-default across every role and protected operation", async () => {
+    const roles = ["owner", "ops", "secops", "auditor"] as const;
+    const operations: Array<{
+      method: "GET" | "POST" | "PUT" | "PATCH";
+      path: string;
+      permission: AdminPermission;
+      body?: Record<string, unknown>;
+    }> = [
+      { method: "GET", path: "/admin/principals", permission: "admin.principal.manage" },
+      {
+        method: "POST",
+        path: "/admin/principals",
+        permission: "admin.principal.manage",
+        body: { userId: "missing", role: "auditor", reason: "matrix" },
+      },
+      {
+        method: "PATCH",
+        path: "/admin/principals/missing/disable",
+        permission: "admin.principal.manage",
+        body: { reason: "matrix" },
+      },
+      {
+        method: "POST",
+        path: "/admin/principals/missing/grants",
+        permission: "admin.principal.manage",
+        body: { permission: "audit.read", reason: "matrix" },
+      },
+      { method: "GET", path: "/admin/licenses", permission: "license.read" },
+      {
+        method: "POST",
+        path: "/admin/licenses/missing/revoke",
+        permission: "license.revoke",
+        body: { reason: "matrix" },
+      },
+      {
+        method: "POST",
+        path: "/admin/licenses/missing/extend",
+        permission: "license.extend",
+        body: { reason: "matrix", extendDays: 30 },
+      },
+      { method: "GET", path: "/admin/devices", permission: "device.read" },
+      {
+        method: "POST",
+        path: "/admin/devices/missing/unbind",
+        permission: "device.unbind",
+        body: { reason: "matrix" },
+      },
+      { method: "GET", path: "/admin/audit", permission: "audit.read" },
+      {
+        method: "POST",
+        path: "/admin/audit/export",
+        permission: "audit.export",
+        body: { reason: "matrix" },
+      },
+      { method: "GET", path: "/admin/products/prod_designstudio/policy", permission: "product.read" },
+      {
+        method: "PUT",
+        path: "/admin/products/prod_designstudio/policy",
+        permission: "product.write",
+        body: { reason: "matrix" },
+      },
+      { method: "GET", path: "/admin/key-rotations", permission: "audit.read" },
+      {
+        method: "POST",
+        path: "/admin/key-rotations/online",
+        permission: "key.online.rotate.request",
+        body: {},
+      },
+      {
+        method: "POST",
+        path: "/admin/key-rotations/offline",
+        permission: "key.offline.rotate.request",
+        body: {},
+      },
+      {
+        method: "POST",
+        path: "/admin/key-rotations/online/missing/approve",
+        permission: "key.online.rotate.approve",
+        body: { reason: "matrix" },
+      },
+      {
+        method: "POST",
+        path: "/admin/key-rotations/offline/missing/approve",
+        permission: "key.offline.rotate.approve",
+        body: { reason: "matrix" },
+      },
+    ];
+
+    for (const role of roles) {
+      const admin = await createAdminUser(role);
+      const login = await adminLogin(admin);
+      expect(login.status).toBe(200);
+      const step = await stepUp(login.body.tokens.accessToken, admin.secret);
+      expect(step.status).toBe(200);
+      const token = login.body.tokens.accessToken;
+      const granted = ADMIN_ROLES[role] as readonly string[];
+
+      for (const operation of operations) {
+        const result = await api(operation.path, {
+          method: operation.method,
+          token,
+          body: operation.body,
+        });
+        if (granted.includes(operation.permission)) {
+          expect(
+            result.status === 403 &&
+              String(result.body?.error?.message ?? "").includes(operation.permission),
+          ).toBe(false);
+        } else {
+          expect(result.status).toBe(403);
+          expect(result.body.error.message).toContain(operation.permission);
+        }
+      }
+    }
+  });
+
   it("denies a permission the principal does not hold", async () => {
     const auditor = await createAdminUser("auditor");
     const login = await adminLogin(auditor);

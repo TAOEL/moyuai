@@ -26,12 +26,13 @@ Tests: 11 passed, 11 total
 4) End-to-end tests
 $ npm run test:e2e -- --runInBand
 PASS test/app.e2e-spec.ts (20 C1 tests)
-PASS test/admin.e2e-spec.ts (14 C2 admin tests)
-PASS test/admin-rate-limit.e2e-spec.ts (1 admin rate-limit probe)
+PASS test/admin.e2e-spec.ts (15 C2 admin tests)
+PASS test/admin-rate-limit.e2e-spec.ts (3 admin rate-limit probes)
 Test Suites: 3 passed, 3 total
-Tests: 35 passed, 35 total
+Tests: 38 passed, 38 total
 
 C2 admin tests observed:
+- full deny-by-default matrix: owner/ops/secops/auditor x 18 protected operations; every operation returns 403 with the missing permission for every role that does not hold it
 - bootstrap owner with one-time token, TOTP login, token single use
 - admin token on /me -> 403; plugin/no token on /admin/me -> 403/401
 - admin refresh token on /auth/refresh -> 403
@@ -47,6 +48,9 @@ C2 admin tests observed:
 - expired step-up -> 403, license remains active
 - audit write failure injected -> 500, license transaction rolled back, no sensitive audit
 - login attempts 5x401 -> 6th 429
+- multi-instance login: 5x401 on instance A, 6th request on instance B -> 429
+- multi-instance step-up: 5x403 on instance A, 6th request on instance B -> 429; step-up bucket count=6
+- MFA limiter: login buckets cleared before each attempt, 6th wrong TOTP -> 429; MFA bucket count=6
 - ops audit export -> 403; auditor audit export -> 200 with audit.export audit
 - ops license revoke without step-up -> 403; after step-up -> 200; audit metadata operation=license.revoke
 - product policy high-risk ai.generate -> 400; valid policy -> 200; audit metadata operation=product.write
@@ -99,9 +103,7 @@ exit code 0, returned one-time token and expiresAt (token value omitted from evi
 
 KNOWN GAPS / NOT PROVEN IN THIS ROUND
 - Key rotation execution is implemented only through the deployment-side CLI (`admin-key-rotate`); no HTTP execute endpoint. Production private-key custody/delivery remains OPEN.
-- Admin MFA/step-up rate limits and multi-instance limits are not separately probed; only account+IP login limit is probed.
 - Admin OpenAPI, fixtures and error-code review not created in this round.
 - No Admin web UI (login page, MFA enrollment, audit export UI).
 - MFA encryption key is test-only in test env; production managed-key custody/rotation is OPEN.
-- Full role x operation 403 matrix is not covered item by item.
 - `M3_C_TASK_STATUS` and execution docs must not be read as C2 complete until open gaps are reflected.

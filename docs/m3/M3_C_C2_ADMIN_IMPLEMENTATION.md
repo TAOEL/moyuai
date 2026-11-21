@@ -11,7 +11,7 @@
 C2 的 Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换执行以及 BFF Cookie + CSRF 已经接通并通过构建、单元测试与 E2E。**但 C2 不能判定为完成**，原因有三：
 
 1. 密钥轮换 execute 仅 CLI，生产私有密钥托管与交付流程仍 OPEN。
-2. Admin OpenAPI/fixtures/错误码审查没有专项证据；MFA/Step-up 限流与多实例限流没有独立探针。
+2. Admin OpenAPI/fixtures/错误码审查没有专项证据；角色×操作矩阵与限流探针已补齐。
 3. 没有 Admin 前端，也没有生产 MFA 加密密钥托管方案。
 
 因此当前状态是“服务端控制面已可用，验收未闭合”。
@@ -205,7 +205,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 
 - `npm run build`：PASS。
 - `npm test -- --runInBand`：11/11 PASS。
-- `npm run test:e2e -- --runInBand`：35/35 PASS（C1 20 + C2 Admin 14 + Admin 限流 1）。
+- `npm run test:e2e -- --runInBand`：38/38 PASS（C1 20 + C2 Admin 15 + Admin 限流 3）。
 - 四个 validator：全部 PASS。
 - Admin bootstrap token CLI：exit 0。
 - Key rotation execute：E2E 已验证 `approved → executed`、`executedAt` 写入、`stage=executed` 审计、active kid 切换。
@@ -217,7 +217,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - [x] Cookie 模式下缺少 Origin、错误 Origin、缺少 CSRF 均 403；正确 Origin + CSRF → logout 204，随后 Cookie 失效 401。
 - [x] Admin Session 调 Plugin/Cloud 客户端 API → 403。
 - [x] 无权限角色调用写操作 → 403，并产生 `admin.permission_denied`（已测 auditor revoke、ops export）。
-- [ ] 每个写操作 × 每个角色的完整 403 矩阵：未逐项覆盖。
+- [x] 每个写操作 × 每个角色的完整 403 矩阵：E2E 遍历 owner/ops/secops/auditor 与 18 个受保护操作，未授权组合全部 403 且错误包含权限名。
 - [x] `ops` 不能导出 audit：E2E 已测。
 - [x] `auditor` 不能执行写操作：已测 license revoke。
 - [x] 只有 `owner` 拥有 `product.write`：策略常量与合同测试已证明。
@@ -232,7 +232,9 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 - [x] 审计写入失败 → 事务回滚：E2E 已注入失败，license 保持 active 且无敏感审计。
 - [x] 审计 metadata 不含私钥：密钥轮换 payload 断言无 `PRIVATE KEY`。
 - [x] 登录/MFA/Step-up/权限拒绝审计：登录、失败、Step-up、权限拒绝、导出、敏感操作均有写入路径。
-- [x] 登录限流生效：独立 E2E 探针 5×401 → 第 6 次 429。
+- [x] 登录限流生效：独立 E2E 探针 5×401 → 第 6 次 429；第 5 次在实例 A、第 6 次在实例 B 仍返回 429。
+- [x] MFA 限流生效：清零 login bucket 后，同一 principal 第 6 次错误 TOTP 返回 429，MFA bucket count=6。
+- [x] Step-up 限流生效：第 5 次在实例 A、第 6 次在实例 B 返回 429，step-up bucket count=6。
 - [x] bootstrap 无默认管理员，token 单次使用：E2E 已测。
 - [x] `validate-admin-policy.mjs` PASS。
 - [ ] Admin OpenAPI、fixtures、错误码审查：未做。
@@ -245,7 +247,7 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 | Key rotation execution | DONE（CLI） | request / approve / execute 已接通；生产私有密钥托管与交付自动化仍 OPEN |
 | Offline rotation 分发校验 | DONE | request 与 execute 均校验 `OFFLINE_GRANT_DISTRIBUTED_KEY_IDS` |
 | 审计失败回滚探针 | DONE | E2E 注入 AuditService 失败，业务事务回滚 |
-| Admin 限流探针 | DONE（登录） | 5×401 → 第 6 次 429；MFA/Step-up 限流未单独压测 |
+| Admin 限流探针 | DONE | 登录、MFA、Step-up 均有 6 次探针；登录与 Step-up 已跨两个应用实例共享 DB bucket |
 | Admin OpenAPI / fixtures | OPEN | 未生成、未审查 |
 | 生产 MFA 密钥托管 | OPEN | 测试使用固定测试密钥；生产托管/轮换/恢复未定义 |
 | Admin 前端 | OPEN | 无登录页、MFA 绑定页、审计导出 UI |
@@ -256,6 +258,5 @@ npm run admin:key-rotate -- <approvalId> <privateKeyFile>
 
 1. 决定 Admin Web 是否纳入 C2；服务端 BFF Cookie/CSRF 已就绪，前端仍需登录页、MFA 绑定页与审计导出 UI。
 2. 补生产私有密钥交付：明确 KMS/HSM/文件保险库的密钥落盘、权限、轮换与销毁流程；CLI 执行链路已就绪。
-3. 补完整角色 × 操作 403 矩阵、MFA/Step-up 限流与多实例限流探针。
-4. 生成 Admin OpenAPI 与 fixtures，单独审查错误码。
-5. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。
+3. 生成 Admin OpenAPI 与 fixtures，单独审查错误码。
+4. 在 C2 完成前，`M3_C_TASK_STATUS.md` 应保持 C2 `IN PROGRESS / PARTIAL`，不能写 ACCEPTED。
