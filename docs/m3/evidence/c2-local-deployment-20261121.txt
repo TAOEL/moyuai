@@ -1,0 +1,78 @@
+DESIGN STUDIO · C2 Local Deployment Evidence
+Date: 2026-11-21 (Asia/Shanghai)
+Host: Windows, PowerShell 7.6.4
+Server: 127.0.0.1:3000 (loopback only)
+Database: PostgreSQL 18.3 / designstudio_local
+
+1. Database
+- Created independent database designstudio_local to avoid touching existing designstudio.
+- DATABASE_URL: postgresql://designstudio:***@127.0.0.1:5432/designstudio_local?schema=public
+- npx prisma migrate deploy: 7 migrations applied, no failures.
+
+2. Local environment
+- npm run dev:local-setup created/filled NODE_ENV=development, HOST=127.0.0.1,
+  PORT=3000, ADMIN_BFF_ORIGIN=http://127.0.0.1:3000,
+  OFFLINE_GRANT_DISTRIBUTED_KEY_IDS=offline-2026-11,
+  ADMIN_MFA_ENCRYPTION_KEY (random 32 bytes), online/offline RSA key pairs.
+- Existing .env backed up before modification.
+- Second run of dev:local-setup: changed=[] (idempotent).
+- Script refuses NODE_ENV=production and non-local DATABASE_URL.
+
+3. Seed
+- npm run prisma:seed succeeded.
+- Product prod_designstudio and activation code ACT-EXAMPLE-ONLY present.
+
+4. Server start
+- npm run build: PASS.
+- node dist/main.js: Nest application successfully started.
+- Log line: designstudio-cloud listening on 127.0.0.1:3000.
+- Get-NetTCPConnection -LocalPort 3000 -State Listen: only 127.0.0.1:3000.
+
+5. User and Admin bootstrap
+- POST /auth/register local-admin@example.test: 201.
+- DEV verification token read from server log after stripping ANSI codes; /auth/verify-email: 204.
+- admin-bootstrap token/consume: owner principal created with 8 recovery codes.
+- Bootstrap output (MFA secret + recovery codes) stored in server/.local/admin-bootstrap.json (gitignored).
+- Local password stored in server/.local/local-admin.txt (gitignored).
+
+6. Admin verification
+- POST /admin/auth/login with TOTP: 200.
+- GET /admin/me with Bearer: principal returned, permissions.Count=8.
+  permissions: admin.principal.manage, audit.read, device.read,
+  key.offline.rotate.approve, key.online.rotate.approve, license.read,
+  product.read, product.write.
+- POST /admin/bff/login: 200; 2 Set-Cookie; body contains csrfToken and no tokens.
+- GET /admin/me with BFF Cookie session: same principal, 8 permissions.
+- GET /admin/licenses: items.Count=0.
+- GET /admin/products/prod_designstudio/policy: 6 default entitlements, 4 offline allowlist entries.
+
+7. Restart durability
+- Server rebuilt and restarted.
+- POST /admin/auth/login after restart: 200.
+- GET /admin/me after restart: 8 permissions.
+- This confirms persisted RSA private keys match database public-key fingerprints.
+
+8. Local TOTP helper
+- npm run dev:totp reads server/.local/admin-bootstrap.json and prints current
+  { code, remainingSeconds } without printing the secret.
+- POST /admin/auth/login using helper-produced code: 200.
+
+9. Rate limit observation
+- Repeated Admin logins hit ADMIN login limit: 5 requests / 300 seconds,
+  RATE_LIMITED with retryAfterSeconds.
+- For local verification only, RateLimitBucket rows in designstudio_local were
+  deleted to reset the counter; production behavior remains enabled.
+
+10. Regression after local deployment changes
+- npm run build: PASS.
+- npm test: 4 suites, 17/17 tests PASS.
+- npm run test:e2e: 3 suites, 38/38 tests PASS.
+- Test setup now sets ADMIN_BFF_ORIGIN="" so e2e does not inherit the local .env
+  BFF origin (which points at port 3000 while e2e uses an ephemeral port).
+- Contract validators: AdminApi, AdminPolicy, Cloud, EntitlementPolicy,
+  OfflineGrant and Bridge all PASS.
+
+11. Known boundaries
+- CDR panel has not been wired to this local server; client-to-cloud sync is C3.
+- No HTTPS, no Windows service, no auto-start, no backup/monitoring.
+- Loopback-only; LAN access would require HOST=0.0.0.0 and explicit risk acceptance.

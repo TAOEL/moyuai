@@ -17,8 +17,8 @@ async function bootstrap(): Promise<void> {
   );
   app.useGlobalFilters(new CloudExceptionFilter());
   app.enableShutdownHooks();
-  await app.listen(config.port);
-  new Logger("Bootstrap").log(`designstudio-cloud listening on ${config.port}`);
+  await app.listen(config.port, config.host);
+  new Logger("Bootstrap").log(`designstudio-cloud listening on ${config.host}:${config.port}`);
 }
 
 void bootstrap();

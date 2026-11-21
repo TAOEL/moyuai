@@ -1,10 +1,10 @@
 # DESIGN STUDIO · M3-C 任务状态
 
-> 版本：1.8
+> 版本：1.9
 > 日期：2026-11-21
 > 总状态：**PARTIAL / BLOCKED**
-> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C3/C4 NotStarted**
-> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；**Admin UI DEFERRED；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
+> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C2-local 本地服务端部署 VERIFIED；C3/C4 NotStarted**
+> 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；**Admin UI DEFERRED；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现 OfflineGrant
 
 ## 1. 状态口径
 
@@ -38,6 +38,7 @@
 | C1 | 契约/Prisma/客户端包/宿主接线 | **Partial** | C1-3/4/6/8 实现与证据冻结；C1-9/C1-10 决策完成；C1-8 契约与服务端完成；Admin 服务端控制面 C2 CONDITIONAL PASS | Admin UI DEFERRED；CDR/Adobe 运行时接线未完成 |
 | C2-12 | Admin 权限目录 | **Done（policy v1 已代码化）** | 4 角色、14 权限、8 敏感操作、密钥双人控制；`admin-policy.ts` 与合同一致性测试 PASS；E2E 覆盖 4 角色×18 操作 403 矩阵 | 无 |
 | C2 | Admin/Audit 实现 | **Server Scope Conditional Pass / Admin UI Deferred** | `M3_C_C2_ADMIN_IMPLEMENTATION.md`；unit 17/17；e2e 38/38；Admin 路由、BFF Cookie/CSRF、Admin API 契约、Step-up、审计、产品策略、MFA 密钥环/rekey、轮换 request/approve/execute、限流探针已接通；密钥部署按 `M3_C_DEPLOY_SECRETS_BASELINE.md` | Admin UI、KMS/HSM/多实例 |
+| C2-local | Windows 单机本地部署 | **Local Dev Deployed / Verified** | 独立库 `designstudio_local`；7 迁移；`dev:local-setup`；`dev:totp`；Admin 登录、BFF Cookie、`/admin/me` 8 权限、产品策略读取均实测；见 `M3_C_LOCAL_DEPLOY.md` | 不是生产部署；CDR 客户端接线属 C3；无 HTTPS/服务化/备份 |
 | C3-13 | 内容安全与限流默认值 | **Done（限流部分）** | 跨进程限流已落；邮件 Provider 未接 | 邮件/内容安全 Provider 未接 |
 | C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
 | C4-14 | Adobe 坐标/单位/结果语义 | **Pending** | Bridge 已有命令但无跨宿主语义 | 用户确认与宿主探测 |

@@ -24,6 +24,7 @@ export function loadEnv(): void {
 export const config = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: Number(process.env.PORT ?? 3000),
+  host: process.env.HOST ?? "127.0.0.1",
   accessTokenTtlSeconds: Number(process.env.ACCESS_TOKEN_TTL_SECONDS ?? 900),
   refreshTokenTtlSeconds: Number(process.env.REFRESH_TOKEN_TTL_SECONDS ?? 2592000),
   emailTokenTtlSeconds: Number(process.env.EMAIL_TOKEN_TTL_SECONDS ?? 86400),

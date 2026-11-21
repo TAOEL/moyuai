@@ -1,6 +1,6 @@
 # DESIGN STUDIO｜基线文档包
 
-版本：1.6｜基线日期：2026-11-21
+版本：1.7｜基线日期：2026-11-21
 
 本包包含：
 
@@ -63,6 +63,7 @@
 | `m3/M3_C_C1_10_HOST_ENTITLEMENT.md` | 产品权益、宿主能力、离线允许项、高风险在线项映射 | DECIDED / RUNTIME IN C2–C4 |
 | `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md` | C2 Admin 服务端控制面、迁移、路由、验收核对与 DEFERRED 项 | SERVER SCOPE CONDITIONAL PASS / ADMIN UI DEFERRED |
 | `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` | 单机 VPS + 宝塔的受管文件密钥基线、备份、轮换、加固与验收清单 | ACCEPTED FOR EARLY DEPLOYMENT / KMS-HSM DEFERRED |
+| `m3/M3_C_LOCAL_DEPLOY.md` | Windows 单机本地部署步骤、凭据位置、常用命令与验证结果 | LOCAL DEV DEPLOYED / VERIFIED |
 | `m3/M3_C_TASK_STATUS.md` | M3-C 分阶段状态、阻塞项与证据索引 | PARTIAL / BLOCKED |
 
 M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外声明兼容或商业可用。

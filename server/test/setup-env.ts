@@ -21,6 +21,7 @@ process.env.MAX_ACTIVE_DEVICES_PER_PRODUCT = "3";
 process.env.DEFAULT_PRODUCT_ID = "prod_designstudio";
 process.env.DEFAULT_PRODUCT_CODE = "designstudio";
 process.env.RATE_LIMIT_DISABLED = "true";
+process.env.ADMIN_BFF_ORIGIN = "";
 process.env.DEV_EXPOSE_EMAIL_TOKENS = "false";
 // Test-only 32-byte AES key. Production must supply a managed key, never this value.
 process.env.ADMIN_MFA_ENCRYPTION_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";

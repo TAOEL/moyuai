@@ -1,15 +1,18 @@
 # M3-C C2 Admin 实现与验证
 
-> 版本：1.3
+> 版本：1.4
 > 日期：2026-11-21
 > 状态：**SERVER SCOPE CONDITIONAL PASS / ADMIN UI DEFERRED**
 > 依据：`M3_C_C1_9_ADMIN_AUTH_MODEL.md`、`M3_C_C1_10_HOST_ENTITLEMENT.md`
-> 证据：`docs/m3/evidence/c2-admin-verification-20261120.txt`
+> 证据：`docs/m3/evidence/c2-admin-verification-20261120.txt`、`docs/m3/evidence/c2-local-deployment-20261121.txt`
+> 本地部署：`docs/m3/M3_C_LOCAL_DEPLOY.md`
 > 密钥部署基线：`docs/m3/M3_C_DEPLOY_SECRETS_BASELINE.md`
 
 ## 1. 结论先行
 
 C2 的 Admin 服务端控制面已经接通：Admin 认证、显式权限、Step-up、敏感操作审计、产品策略受控编辑、密钥轮换 request/approve/execute（CLI）、BFF Cookie + CSRF、角色×操作 403 矩阵、限流探针、Admin API 契约、MFA 密钥环与 `admin:mfa-rekey`，构建、单测、e2e 与契约校验均通过。
+
+2026-11-21 已在 Windows 单机完成本地部署并实测：独立库 `designstudio_local`、7 个迁移、Admin 登录、BFF Cookie 会话、`/admin/me` 8 项 owner 权限、产品策略读取、重启后仍可登录，详见 `M3_C_LOCAL_DEPLOY.md`。该部署只监听 `127.0.0.1`，不是生产部署。
 
 2026-11-21 经用户确认，C2 范围收敛为**服务端控制面**，并按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 的受管文件基线部署：
 
