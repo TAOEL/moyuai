@@ -261,7 +261,9 @@ host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=画板 1 layer=图�
 
 **踩到的真缺陷（打包层级）**：`Compress-Archive -Path $bundleDir` 会把 `com.designstudio.cep` 当一层目录写进 zip；解压到 `%APPDATA%\Adobe\CEP\extensions\com.designstudio.cep` 后就变成 `com.designstudio.cep\com.designstudio.cep\CSXS\manifest.xml`，CEP 找不到 manifest，面板直接不加载，且菜单项仍会出现（极易误判为"运行时问题"）。修复：改用 `ZipFile.CreateFromDirectory(..., $false)` 不写基目录，并在打包后回读 zip 条目断言无 `com.designstudio.cep/` 前缀、必需文件在根级。
 
-**运行验收**：正式包装入扩展目录后，AI 2026 从 `窗口 > 扩展功能 > DESIGN STUDIO M2` 打开面板，显示宿主 `Adobe Illustrator 2026 / 30.0.0 / c4-cdr-modify-center-20261121.png / 画板 1 / 图层 1 / 0 个对象 / mm`、`已授权 lic_ea3e3a0f…`、权益 `core.app, host.bridge, host.cdr, host.photoshop, host.illustrator, max.objects`；面板上**没有**"环境探针"按钮；未自动执行 selftest；`panel-diag.log` 长度保持 2221 bytes（正式包不写诊断日志）。证据 `evidence/c5-cep-release-panel-20261122.png`。
+**运行验收（AI）**：正式包装入扩展目录后，AI 2026 从 `窗口 > 扩展功能 > DESIGN STUDIO M2` 打开面板，显示宿主 `Adobe Illustrator 2026 / 30.0.0 / c4-cdr-modify-center-20261121.png / 画板 1 / 图层 1 / 0 个对象 / mm`、`已授权 lic_ea3e3a0f…`、权益 `core.app, host.bridge, host.cdr, host.photoshop, host.illustrator, max.objects`；面板上**没有**"环境探针"按钮；未自动执行 selftest；`panel-diag.log` 长度保持 2221 bytes（正式包不写诊断日志）。证据 `evidence/c5-cep-release-panel-20261122.png`。
+
+**运行验收（PS，2026-11-22 追加）**：PS 2026 `27.9.1` 启动后正式包面板自动出现（PS 记住了上次的面板打开状态），显示宿主 `Adobe Photoshop 2026 / 27.9.1`；打开 `c4-cdr-modify-center-20261121.png` 后点"刷新快照"，文档名、页面/图层 `Canvas / 图层 1`、选区 `0 个对象`、单位 `px` 均正确；在线授权 `local-admin@example.test` / `已授权 lic_4434b5a2…`；同样没有"环境探针"按钮。证据 `evidence/c5-cep-ps-release-panel-20261122.png`。环境说明：这台机器的 PS 在同一位置还装了"星玛渲染工具箱"CEP 面板，会叠在上面遮住我们的面板，需从 `窗口 > 扩展（旧版）` 取消勾选它才能露出；与我们插件无关，不是缺陷。
 
 注意：面板重启后**不会自动弹出**，需从菜单手动打开——这是 CEP 记住"面板关闭"状态，不是缺陷；开发版此前"自动出现"是会话记忆，不是代码行为。
 
