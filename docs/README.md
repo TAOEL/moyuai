@@ -33,7 +33,7 @@
 
 | 宿主 | 当前状态 | 用途 | 对外支持声明 |
 |---|---|---|---|
-| CorelDRAW 2024 | 开发基线；真实宿主主链路 PASS，M1 P0 主链路 PASS（限制见 `m0/STATUS.md`、`m1/STATUS.md`） | 功能开发、调试、主 POC | 不对外声明 |
+| CorelDRAW 2024 | 开发基线；真实宿主主链路 PASS，M1 P0 主链路 PASS；2026-11-22 注入式自测 S1–S7 PASS（文本用例被宿主启动弹窗阻断，按决定以 2025 为准，见 `m1/evidence/version-smoke/cdr2024/`） | 功能开发、调试、主 POC | 不对外声明 |
 | CorelDRAW 2025 | 26.2.0.170 隔离冒烟通过：VS-01～VS-11 PASS，VS-12 并存条件回归 PASS（证据 `m1/evidence/version-smoke/cdr2025/`） | 核心回归，不得干扰 2024 | 不对外声明 |
 | CorelDRAW 2026 | 27.0.0.121，本机冒烟暂缓（用户实例占用 DLL，按决定后置） | 后续独立安装与核心回归 | 未测试，不声明 |
 | CorelDRAW 2020 | 远期目标 | 旧版兼容目标 | 未安装、未测试，不声明 |
@@ -53,7 +53,7 @@
 | `m1/RELEASE_HARDENING_CHECKLIST.md` | 发布前代码清理、真实输入、安装/卸载、长稳与安全清单 | ACCEPTED（0.1.0 内部技术预览；RH-09/10/38 风险接受，其余阻塞 PASS） |
 | `m1/RISK_ACCEPTANCE_0.1.0.md` | 0.1.0 风险接受记录、发布约束与撤回条件 | ACCEPTED（2026-11-20） |
 | `m1/MANUAL_MOUSE_ACCEPTANCE_0.1.0.md` | 0.1.0 真实鼠标人工验收步骤（RH-09/RH-10） | READY FOR MANUAL RUN |
-| `m1/CDR_VERSION_SMOKE_CHECKLIST.md` | CDR 2025 / 2026 隔离冒烟清单 | PLANNED / NOT EXECUTED |
+| `m1/CDR_VERSION_SMOKE_CHECKLIST.md` | CDR 2024 / 2025 / 2026 隔离冒烟清单 | PARTIAL / CLOSED WITH DECISION（2025 已 PASS；2024 按决定以 2025 为准；2026 暂缓） |
 | `m2/M2_PLAN.md` | M2 共享契约与 Adobe 最小面板计划 | CONDITIONAL PASS（M2-A～D 完成） |
 | `m2/M2_EXIT_GATE.md` | M2 退出门禁汇总、未关闭项与判定 | CONDITIONAL PASS |
 | `m2/BRIDGE_CONTRACT_V1.md` | Bridge v1 命令、payload、结果、错误、限制 | FROZEN-V1 / 28 fixtures validated |
