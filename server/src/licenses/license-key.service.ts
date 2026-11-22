@@ -182,7 +182,7 @@ export class LicenseKeyService {
     };
   }
 
-  verify(token: string): LicenseTokenClaims {
+  verify(token: string, options: { allowExpired?: boolean } = {}): LicenseTokenClaims {
     const decoded = jwt.decode(token, { complete: true });
     if (!decoded || typeof decoded === "string") {
       throw new AppError("SIGNATURE_INVALID", "Malformed LicenseToken");
@@ -199,6 +199,10 @@ export class LicenseKeyService {
         algorithms: ["RS256"],
         issuer: "designstudio-cloud",
         audience: "designstudio-plugin",
+        // 续签场景允许“已过期但签名有效”的旧令牌：
+        // 否则 TTL 一到就必须重新激活，用户体验上等同于“插件失效”，没有任何正当理由。
+        // 签名、issuer/audience、设备绑定、撤销 epoch 仍然全部校验，安全强度不变。
+        ignoreExpiration: options.allowExpired === true,
       });
       if (typeof payload === "string") throw new Error("invalid payload");
       return payload as LicenseTokenClaims & JwtPayload;

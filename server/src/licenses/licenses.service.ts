@@ -322,7 +322,7 @@ export class LicensesService {
         if (!this.signatures.verify(device.publicKey, canonical, dto.signature)) {
           throw new AppError("SIGNATURE_INVALID", "Device signature verification failed");
         }
-        const claims = this.keys.verify(dto.licenseToken);
+        const claims = this.keys.verify(dto.licenseToken, { allowExpired: true });
         if (
           claims.sub !== userId ||
           claims.productId !== dto.productId ||

@@ -4,6 +4,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using DesignStudio.Cdr2024.Licensing;
+using DesignStudio.Cdr2024.Logging;
 
 namespace DesignStudio.Cdr2024.Cloud
 {
@@ -239,7 +240,23 @@ namespace DesignStudio.Cdr2024.Cloud
                     0,
                     status == null ? null : status.CorrelationId);
             }
-            VerifyLicenseToken(status.RevocationEpoch);
+            try
+            {
+                VerifyLicenseToken(status.RevocationEpoch);
+            }
+            catch (CloudApiException verifyError)
+            {
+                if (!string.Equals(verifyError.Code, "LICENSE_TOKEN_INVALID", StringComparison.Ordinal))
+                {
+                    throw;
+                }
+                // LicenseToken 到期（TTL 到点）时自动续签一次再重试校验。
+                // 为什么放在这里：到期是正常现象，靠人工重新激活才能继续用会让人误判成“插件坏了”；
+                // 续签仍然必须在线、仍然校验服务端签名与撤销 epoch，安全语义不变。
+                PocLog.Info("cloud.license", "LicenseToken expired; refreshing once before retry.");
+                RefreshLicense();
+                VerifyLicenseToken(status.RevocationEpoch);
+            }
             if (!string.IsNullOrEmpty(entitlementKey) && !HasEntitlement(status, entitlementKey))
             {
                 throw new CloudApiException(
