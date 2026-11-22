@@ -25,6 +25,19 @@
     <div class="row"><span>选区</span><strong id="selection">—</strong></div>
     <div class="row"><span>单位</span><strong id="unit">—</strong></div>
     <button id="refresh" type="button">刷新快照</button>
+    <button id="envProbe" type="button" class="secondary">环境探针</button>
+  </section>
+
+  <section class="card">
+    <h2>在线授权</h2>
+    <div class="row"><span>账号</span><strong id="cloudEmail">未登录</strong></div>
+    <div class="row"><span>授权</span><strong id="cloudLicense">—</strong></div>
+    <div class="row"><span>权益</span><strong id="cloudEntitlements">—</strong></div>
+    <label>邮箱<input id="cloudEmailInput" type="text" autocomplete="off" placeholder="you@example.test" /></label>
+    <label>密码<input id="cloudPasswordInput" type="password" autocomplete="off" /></label>
+    <button id="cloudLogin" type="button">登录</button>
+    <label>激活码<input id="cloudCodeInput" type="text" autocomplete="off" placeholder="ACT-…" /></label>
+    <button id="cloudActivate" type="button">激活</button>
   </section>
 
   <section class="card">
@@ -33,6 +46,9 @@
   </section>
 
   <script src="js/CSInterface.js"></script>
+  <script src="js/diag.js"></script>
+  <script src="keys/license-keys.js"></script>
+  <script src="js/cloud.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

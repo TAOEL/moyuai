@@ -7,6 +7,12 @@
   var CAPABILITY_BINDINGS = {
     refresh: "host.getSnapshot"
   };
+  // 面板允许发给宿主的命令白名单：写命令必须逐条登记，避免把任意字符串当命令转发。
+  var ALLOWED_COMMANDS = {
+    "host.getSnapshot": true,
+    "host.createRectangle": true,
+    "host.modifySelection": true
+  };
 
   function byId(id) {
     return document.getElementById(id);
@@ -32,9 +38,11 @@
   }
 
   function appendLog(text) {
+    var line = "[" + new Date().toLocaleTimeString() + "] " + text;
+    // 同步落盘：面板窗口取证不稳定，日志必须能从本地文件读到。
+    if (window.DesignStudioDiag) window.DesignStudioDiag.append(text);
     var log = byId("log");
     if (!log) return;
-    var line = "[" + new Date().toLocaleTimeString() + "] " + text;
     log.value = log.value ? log.value + "\n" + line : line;
     log.scrollTop = log.scrollHeight;
   }
@@ -118,6 +126,7 @@
         throw makeError("INVALID_HOST_INFO", "JSX host info is incomplete.");
       }
       hostSessionId = newSessionId();
+      window.__dsHostName = String(info.host);
       capabilities = Array.isArray(info.capabilities) ? info.capabilities.map(String) : [];
       applyCapabilities(capabilities);
       setConnection(true, "CEP 已连接");
@@ -141,8 +150,8 @@
     if (capabilities.indexOf(command) < 0) {
       return Promise.reject(makeError("UNSUPPORTED_CAPABILITY", "当前宿主未声明能力：" + command));
     }
-    if (command !== "host.getSnapshot") {
-      return Promise.reject(makeError("COMMAND_NOT_ALLOWED", "M2 Adobe 面板只实现 host.getSnapshot。"));
+    if (!ALLOWED_COMMANDS[command]) {
+      return Promise.reject(makeError("COMMAND_NOT_ALLOWED", "当前面板未开放命令：" + command));
     }
     if (!hostSessionId) {
       return hello().then(function () {
@@ -200,17 +209,220 @@
     if (snapshot.ReadError) appendLog("ReadError=" + snapshot.ReadError);
   }
 
+  function renderAuth() {
+    var cloud = window.DesignStudioCloud;
+    if (!cloud) return;
+    var view = cloud.view();
+    var email = byId("cloudEmail");
+    var license = byId("cloudLicense");
+    var entitlements = byId("cloudEntitlements");
+    if (email) email.textContent = view.loggedIn ? (view.email || "已登录") : "未登录";
+    if (license) {
+      license.textContent = view.licenseActive
+        ? ("已授权 · " + (view.licenseId || "-"))
+        : (view.loggedIn ? "待激活" : "—");
+    }
+    if (entitlements) {
+      entitlements.textContent = view.licenseActive
+        ? view.entitlements.map(function (item) { return item.key; }).join(", ")
+        : "—";
+    }
+  }
+
+  function runCloudAction(name, action, button) {
+    if (button) button.disabled = true;
+    appendLog(name + " start");
+    return action().then(function (result) {
+      appendLog(name + " ok");
+      renderAuth();
+      if (button) button.disabled = false;
+      return result;
+    }).catch(function (error) {
+      appendLog(name + " failed: " + errorText(error));
+      renderAuth();
+      if (button) button.disabled = false;
+      throw error;
+    });
+  }
+
   function refreshSnapshot() {
     var button = byId("refresh");
     setBusy(button, true);
-    return request("host.getSnapshot", {}).then(function (snapshot) {
+    // C4 步骤 4 门禁：只读快照同样先过在线授权与权益校验。
+    appendLog("refresh: gate check start");
+    return window.DesignStudioCloud.ensureAccess("core.app").then(function () {
+      appendLog("refresh: gate ok, request snapshot");
+      return request("host.getSnapshot", {});
+    }).then(function (snapshot) {
       updateSnapshot(snapshot);
       setBusy(button, false);
       setConnection(true, "CEP 已连接");
+      renderAuth();
     }).catch(function (error) {
-      appendLog("refresh failed: " + errorText(error));
+      appendLog("refresh failed at " + (error && error.stage ? error.stage : "unknown") + ": " + errorText(error));
+      appendLog("refresh detail: name=" + (error && error.name) + " stack=" + String((error && error.stack) || "-").split("\n")[0]);
       setBusy(button, false);
-      setConnection(false, "未连接");
+      setConnection(false, error && error.code === "LOGIN_REQUIRED" ? "待登录" : "未授权");
+      renderAuth();
+    });
+  }
+
+  // C4 步骤 5 取证：%APPDATA%\DesignStudioCep\selftest.json 存在且 auto=true 时，
+  // 面板启动后自动跑一遍“建矩形 → 改宽 → 读回”并落盘。本机面板 GUI 无法脚本驱动，
+  // 只能靠这条本地流程拿到真实宿主证据，正式包不会带这段。
+  function readLocalText(name) {
+    // 直接拿原始字符串：DS_READ_TEXT 返回的是纯文本，套一层 JSON.stringify 再解析
+    // 会在 ExtendScript 里抛 EvalScript error，所以这里绕开 evalScriptJson。
+    return new Promise(function (resolve) {
+      try {
+        var bridge = new CSInterface();
+        bridge.evalScript("DS_READ_TEXT(" + JSON.stringify(name) + ")", function (result) {
+          if (!result || result === "EvalScript error.") {
+            appendLog("read local text failed: " + name);
+            resolve("");
+            return;
+          }
+          resolve(String(result));
+        });
+      } catch (error) {
+        appendLog("read local text exception: " + name + " " + errorText(error));
+        resolve("");
+      }
+    });
+  }
+
+  function formatValue(value) {
+    var number = Number(value);
+    if (!isFinite(number)) return "-";
+    return String(Math.round(number * 1000) / 1000);
+  }
+
+  function describeShape(shape) {
+    if (!shape) return "null";
+    return "x=" + formatValue(shape.PositionX) +
+      " y=" + formatValue(shape.PositionY) +
+      " w=" + formatValue(shape.Width) +
+      " h=" + formatValue(shape.Height) +
+      " type=" + String(shape.Type || "-");
+  }
+
+  function runSelftest() {
+    return readLocalText("selftest.json").then(function (raw) {
+      if (!raw) return null;
+      var plan = null;
+      try {
+        plan = JSON.parse(raw);
+      } catch (error) {
+        appendLog("selftest skipped: invalid json");
+        return null;
+      }
+      if (!plan || plan.auto !== true) return null;
+      appendLog("selftest start");
+      return window.DesignStudioCloud.ensureAccess("core.app").then(function () {
+        appendLog("selftest: gate ok");
+        var chain = Promise.resolve();
+        if (plan.create) {
+          chain = chain.then(function () {
+            return request("host.createRectangle", plan.create).then(function (shape) {
+              appendLog("selftest create ok: " + describeShape(shape));
+            });
+          });
+        }
+        if (plan.modify) {
+          chain = chain.then(function () {
+            return request("host.modifySelection", plan.modify).then(function (shape) {
+              appendLog("selftest modify ok: " + describeShape(shape));
+            });
+          });
+        }
+        if (plan.modify2) {
+          chain = chain.then(function () {
+            return request("host.modifySelection", plan.modify2).then(function (shape) {
+              appendLog("selftest translate ok: " + describeShape(shape));
+            });
+          });
+        }
+        return chain.then(function () {
+          return request("host.getSnapshot", {});
+        }).then(function (snapshot) {
+          updateSnapshot(snapshot);
+        });
+      }).then(function () {
+        appendLog("selftest done");
+      }).catch(function (error) {
+        appendLog("selftest failed: " + errorText(error));
+      });
+    });
+  }
+
+  function refreshNow() {
+    return refreshSnapshot().then(function () {
+      return runSelftest();
+    });
+  }
+
+  // C4 步骤 4 探针：确认 CEP 运行时是否具备门禁所需的三项能力。
+  // 只做本地只读探测，不发送任何真实凭据，也不写业务数据。
+  function probeStorage() {
+    var previous = "none";
+    try {
+      previous = window.localStorage.getItem("ds-c4-probe") || "none";
+      window.localStorage.setItem("ds-c4-probe", new Date().toISOString());
+    } catch (error) {
+      return "storage=failed " + errorText(error);
+    }
+    return "storage=ok previous=" + previous;
+  }
+
+  function probeRsa() {
+    if (!window.crypto || !window.crypto.subtle) return Promise.resolve("subtle=absent");
+    return window.crypto.subtle.generateKey(
+      { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true,
+      ["sign", "verify"]
+    ).then(function (pair) {
+      var data = new TextEncoder().encode("designstudio-c4-probe");
+      return window.crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, data).then(function (signature) {
+        return window.crypto.subtle.verify("RSASSA-PKCS1-v1_5", pair.publicKey, signature, data);
+      });
+    }).then(function (verified) {
+      return "subtle=present rsa2048-pkcs1-sign-verify=" + verified;
+    }).catch(function (error) {
+      return "subtle=present rsa-failed=" + errorText(error);
+    });
+  }
+
+  function probeFetch() {
+    // 自定义请求头会触发 CORS 预检：既能证明请求到达服务端，也能看出跨源是否放行。
+    return fetch("http://127.0.0.1:3000/health", {
+      method: "GET",
+      headers: { "X-DesignStudio-Probe": "c4" },
+      cache: "no-store"
+    }).then(function (response) {
+      var acao = response.headers.get("access-control-allow-origin") || "none";
+      return "fetch=ok status=" + response.status + " acao=" + acao;
+    }).catch(function (error) {
+      return "fetch=blocked " + errorText(error);
+    });
+  }
+
+  function runEnvProbe() {
+    var button = byId("envProbe");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "探测中…";
+    }
+    appendLog("env probe start origin=" + location.origin);
+    appendLog(probeStorage());
+    return Promise.all([probeRsa(), probeFetch()]).then(function (results) {
+      results.forEach(function (line) {
+        appendLog(line);
+      });
+      appendLog("env probe done");
+      if (button) {
+        button.disabled = false;
+        button.textContent = "环境探针";
+      }
     });
   }
 
@@ -221,13 +433,56 @@
         refreshSnapshot();
       });
     }
+    var probeButton = byId("envProbe");
+    if (probeButton) {
+      probeButton.addEventListener("click", function () {
+        runEnvProbe();
+      });
+    }
+    var loginButton = byId("cloudLogin");
+    if (loginButton) {
+      loginButton.addEventListener("click", function () {
+        var email = byId("cloudEmailInput").value.trim();
+        var password = byId("cloudPasswordInput").value;
+        runCloudAction("cloud.login", function () {
+          return window.DesignStudioCloud.login(email, password);
+        }, loginButton).catch(function () {});
+      });
+    }
+    var activateButton = byId("cloudActivate");
+    if (activateButton) {
+      activateButton.addEventListener("click", function () {
+        var code = byId("cloudCodeInput").value;
+        runCloudAction("cloud.activate", function () {
+          return window.DesignStudioCloud.activate(code);
+        }, activateButton).catch(function () {});
+      });
+    }
+    renderAuth();
+    // 落盘通道自检：验收时先读这一行，确认日志文件确实在写。
+    appendLog("diag node=" + (window.DesignStudioDiag && window.DesignStudioDiag.node) + " path=" + (window.DesignStudioDiag && window.DesignStudioDiag.path));
     if (!window.__adobe_cep__) {
       appendLog("CEP host bridge is unavailable. Open this panel inside Photoshop or Illustrator.");
       setConnection(false, "未连接");
       return;
     }
     hello().then(function () {
-      return refreshSnapshot();
+      renderAuth();
+      var view = window.DesignStudioCloud.view();
+      if (view.licenseActive) return refreshNow();
+      appendLog("未授权：请先登录并激活，再刷新快照");
+      // PoC：若本机放了开发会话文件，就自动登录并继续跑一次快照，免去人工点击。
+      if (!window.DesignStudioCloud.devBootstrap) return null;
+      return window.DesignStudioCloud.devBootstrap().then(function (state) {
+        if (!state) return null;
+        appendLog("dev bootstrap ok");
+        renderAuth();
+        return refreshNow();
+      }, function (error) {
+        // 自动登录失败也要继续跑快照，让门禁给出明确的拒绝原因，便于取证。
+        appendLog("dev bootstrap failed: " + errorText(error));
+        return refreshNow();
+      });
     }).catch(function (error) {
       appendLog("hello failed: " + errorText(error));
       setConnection(false, "未连接");

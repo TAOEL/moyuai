@@ -3,9 +3,9 @@
 > 日期：2026-11-21
 > 状态：
 >
-> **方案 A 已确认（2026-11-21）/ 三宿主实机探测 PASS（2026-11-21）/ 实施中（步骤 0-3 完成，4-6 待做）**
+> **方案 A 已确认（2026-11-21）/ 三宿主实机探测 PASS（2026-11-21）/ 实施完成（步骤 0-6 全过，未提交）**
 >
->  —— 契约已补语义（`node contracts/validate.mjs` PASS）；CDR 创建/修改/平移/撤销已实机复测；Adobe 面板只读语义已改（静态语法 PASS），门禁与写入待步骤 4-6
+>  —— 契约已补语义（`node contracts/validate.mjs` PASS）；CDR 创建/修改/平移/撤销已实机复测；Adobe 面板从只读扩到受控写入；PS 2026 内门禁闭环 + 建矩形/改宽/平移三步实机通过
 > 上游：
 >
 > `M3_C_BASELINE_AUDIT.md`
@@ -153,4 +153,61 @@
 
 授权侧回归：`DesignStudio.LicensingProbe --cloud` 30 项全 PASS（先把 `server/.local` 探针配置密码由过期的 16 位同步为当前 8 位，并补发未使用激活码 `ACT-PROBE-20261121D`），证明 C4 坐标改动未影响在线-only 门禁、RS256 验签与 DPAPI 会话。证据 `evidence/c4-license-probe-20261121.txt`。
 
-剩余：步骤 4（CEP 三探针 + cloud UI + 授权模块）、步骤 5（Adobe 写命令与真实宿主证据）、步骤 6（全量回归与文档收尾）。本轮按约定不出安装包。
+步骤 4 — Adobe 门禁闭环（2026-11-22，PS 2026 27.9.1）：CEP 内三探针 PASS（`origin=file://`、`storage=ok previous=2026-11-21T12:11:11.932Z` 跨重启持久、`subtle=present rsa2048-pkcs1-sign-verify=true`、`fetch=ok status=200 acao=none`）。新增 `js/cloud.js` 授权客户端（login / 设备注册 / challenge / 签名 / 激活 / status / LicenseToken RS256 验签 / ensureAccess），`index.html` 加"在线授权"卡片与"环境探针"。
+
+四处工程修正（均为实测暴露）：
+- 信任集 `fetch("keys/license-keys.json")` 在 `file://` 下失败 → 新增 `keys/license-keys.js` 内联 `window.DesignStudioTrustKeys`，客户端优先内联、XHR 回退、最后 fetch。
+- 面板 GUI 在本机不可脚本驱动（多次点击/键盘/滚轮/滚动条均无日志新增；`--remote-debugging-port` 被 CEP 忽略；`--enable-nodejs` 未生效）→ 改用 `js/diag.js` 落盘：Node 优先、失败降级 ExtendScript（`DS_DIAG_APPEND`），日志写 `%APPDATA%\DesignStudioCep\panel-diag.log`；ExtendScript 必须 `file.write(text + "\n")`（`writeline` 写 UTF-8 得 0 字节）。
+- 服务端未监听 3000（面板报 `Failed to fetch`）→ `server/src/main.ts` 加 `enableCors`（本机 PoC 全放开，注释标明正式需收紧），`npm run build` 后 `node dist/main.js` 启动。
+- 设备上限：撤销 3 台测试设备（`dev_c19c0f52…`、`dev_90b5fb87…`、`dev_beefa311…`），保留用户真实 CDR 设备 `dev_8ecdebf6…`；新激活消耗一次性开发码 `ACT-CEP-20261122A`。
+
+方案 A（本地开发凭据 + 启动自动自检）：`%APPDATA%\DesignStudioCep\dev-session.json`（email/password/activationCode，不进仓库、不进安装包）→ `devBootstrap()` 自动登录；若带激活码且未授权，继续注册设备并激活，随后自动刷新快照。
+
+闭环证据（`panel-diag.log`，全文见 `evidence/c4-cep-gate-ok-20261122.txt`）：
+
+```
+panel boot node=off href=file://…/com.designstudio.cep/index.html
+bridge.hello host=Adobe Photoshop 2026 version=27.9.1
+capabilities=host.getSnapshot
+refresh: gate check start
+refresh: gate ok, request snapshot
+host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=Canvas layer=图层 1 selection=0
+file=C:\…\docs\m3\evidence\c4-cdr-modify-center-20261121.png
+```
+
+截图 `evidence/c4-cep-gate-ok-20261122.png` 显示面板"账号 local-admin@example.test / 已授权 lic_4434b5a2…"（同一屏另有一第三方扩展 xmxr 的 JavaScript Confirm 遮挡左侧，与本扩展无关）。同时证明：LicenseToken 验签与 entitlement+capability 双重门禁在 CEP 内生效、授权后可正常读取宿主快照（含文档/页面/图层/选区数与文件路径）。
+
+步骤 5 — Adobe 受控写入（2026-11-22，同一 PS 2026 实例）：JSX 实现 `host.createRectangle` 与 `host.modifySelection`，capabilities 由 `["host.getSnapshot"]` 扩为三项。
+
+- 单位：写入前按 `doc.resolution` 把文档单位换算成像素（C4 探测结论：`selection.select()` 纯数字按像素解释），换算式 `pxPerUnit` 覆盖 mm/cm/in/pt/pc，其余按 1:1。
+- 坐标：契约“中心 + 宽高、y 向上” ↔ PS“左上原点、y 向下”，`top = H − y − h/2`、`bottom = H − y + h/2`。
+- 选区：两点矩形在 PS 2026 会被当成空选区（首次实测 `EMPTY_SELECTION` 即此因），改传四角点顺时针序列；`SelectionType.REPLACE` 不接受时退回单参调用。
+- 修改：`modifySelection` 先读当前中心与尺寸，改宽高/叠 delta 后再按中心重算，等价 CDR 的“记中心→改尺寸→回写中心”。
+- 错误码复用契约已有：`NO_DOCUMENT` / `NO_SELECTION` / `EMPTY_SELECTION` / `INVALID_ARGUMENT` / `HOST_DISPATCH_FAILED`。
+- 面板侧 `ALLOWED_COMMANDS` 白名单登记三条命令；新增 `%APPDATA%\DesignStudioCep\selftest.json` 自动流程（`auto=true` 时启动即跑一遍建矩形→改宽→平移，正式包不带）。
+
+顺带修掉两个真缺陷（都是本轮门禁/自检实测暴露，不是新需求）：
+1. `POST /auth/refresh` 漏带 `Idempotency-Key` → token 过期后整条门禁报 `INVALID_ARGUMENT`（面板日志 `cloud.status failed code=INVALID_ARGUMENT msg=Idempotency-Key header is required`）。已补 `newIdempotencyKey()`。
+2. `devBootstrap` 对“已注册设备”仍重试激活码 → 已消耗的码反复撞服务端并顺带清空本地权益，表现为 `ENTITLEMENT_REQUIRED`。改为仅在没有 `deviceId` 时才激活。
+
+实机结果（`evidence/c4-cep-write-selftest-20261122.txt`，面板日志原文）：
+
+```
+selftest start
+selftest: gate ok
+selftest create ok: x=300 y=200 w=200 h=120 type=selection
+selftest modify ok: x=300 y=200 w=320 h=120 type=selection
+selftest translate ok: x=350 y=170 w=320 h=120 type=selection
+host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=Canvas layer=图层 1 selection=1
+```
+
+判据全部满足：只改宽→中心与高不变；`deltaX=+50 / deltaY=-30`→位置平移、尺寸不变；写入后快照 `selection=1`。截图 `evidence/c4-cep-write-selftest-20261122.png`（面板：PS 2026 / .png / 图层 1 / 1 个对象 / px / 已授权 `lic_4434b5a2…`），画布侧截图 `evidence/c4-cep-write-canvas-20261122.png`。
+
+步骤 6 — 全量回归（2026-11-22）：
+
+- `node contracts/validate.mjs` → `PASS: 16 commands, 28 fixtures, 26 error codes`
+- `npm test`（server）→ `Test Suites: 4 passed, 4 total; Tests: 16 passed, 16 total`
+- `dotnet build -c Release -p:Platform=x64`（CDR 插件）→ 0 警告 0 错误
+- CEP 三个 js + JSX 语法检查 → PASS
+
+剩余：本轮改动尚未提交（`e5a6775` 只覆盖步骤 0-3）；正式包需移除 `--enable-nodejs`/`--mixed-context`、`js/diag.js`、`devBootstrap`、`dev-session.json`、`selftest.json` 流程与 `main.ts` 的全放行 CORS。本轮按约定不出安装包。

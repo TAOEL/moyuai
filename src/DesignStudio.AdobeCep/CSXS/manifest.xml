@@ -19,6 +19,11 @@
     <RequiredRuntimeList>
       <RequiredRuntime Name="CSXS" Version="12.0" />
     </RequiredRuntimeList>
+    <!-- 仅 PoC/开发期：开启 Node，供面板把诊断日志落盘以便验收；正式包必须移除。 -->
+    <CEFCommandLine>
+      <Parameter>--enable-nodejs</Parameter>
+      <Parameter>--mixed-context</Parameter>
+    </CEFCommandLine>
   </ExecutionEnvironment>
   <DispatchInfoList>
     <Extension Id="com.designstudio.cep.panel">

@@ -43,7 +43,7 @@ if (Test-Path -LiteralPath $TargetRoot) {
 
 New-Item -ItemType Directory -Path $TargetRoot -Force | Out-Null
 
-$items = @('CSXS', 'js', 'jsx', 'index.html', 'styles.css')
+$items = @('CSXS', 'js', 'jsx', 'keys', 'index.html', 'styles.css')
 foreach ($item in $items) {
     $source = Join-Path $SourcePath $item
     if (-not (Test-Path -LiteralPath $source)) {

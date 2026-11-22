@@ -15,7 +15,9 @@ var DesignStudioBridge = (function () {
     "text.fitSize": true,
     "text.setFillColor": true
   };
-  var CAPABILITIES = ["host.getSnapshot"];
+  // 能力清单必须与实际实现的命令一致：面板按此决定按钮是否可用，
+  // 声明了却没实现会让上层以为能写，实际返回 UNSUPPORTED_CAPABILITY。
+  var CAPABILITIES = ["host.getSnapshot", "host.createRectangle", "host.modifySelection"];
 
   function hostName() {
     var name = String(app.name || "");
@@ -279,6 +281,98 @@ var DesignStudioBridge = (function () {
     return match ? match[1] : "";
   }
 
+  // 写命令的数值参数：只接受纯数字（不接受字符串或表达式），避免把外部 JSON 当脚本执行。
+  function readNumberField(text, name) {
+    var pattern = new RegExp("\"" + name + "\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)");
+    var match = pattern.exec(text);
+    return match ? Number(match[1]) : null;
+  }
+
+  // 文档单位 → 像素。C4 探测已证实 PS 的 selection.select() 纯数字按“像素”解释，
+  // 而快照 bounds 的数值随标尺单位，所以写入前必须按文档分辨率换算一次。
+  function pxPerUnit(doc) {
+    var unit = unitName(doc);
+    var dpi = Number(doc.resolution);
+    if (!isFinite(dpi) || dpi <= 0) dpi = 72;
+    if (unit === "mm") return dpi / 25.4;
+    if (unit === "cm") return dpi / 2.54;
+    if (unit === "in") return dpi;
+    if (unit === "pt") return dpi / 72;
+    if (unit === "pc") return dpi / 6;
+    return 1;
+  }
+
+  function activeDocumentOrFail() {
+    if (!app.documents || app.documents.length < 1) {
+      throw new Error("NO_DOCUMENT: 当前宿主没有打开的文档");
+    }
+    return app.activeDocument;
+  }
+
+  // 按“中心点 + 宽高”（单位=文档单位，y 向上）写入矩形选区，写完立刻读回校验。
+  function selectRectCentered(x, y, width, height) {
+    var doc = activeDocumentOrFail();
+    var factor = pxPerUnit(doc);
+    var canvasHeight = Number(doc.height);
+    var left = (x - width / 2) * factor;
+    var right = (x + width / 2) * factor;
+    // PS 画布原点在左上、y 向下，故用画布高反算上下边。
+    var top = (canvasHeight - y - height / 2) * factor;
+    var bottom = (canvasHeight - y + height / 2) * factor;
+    if (!(right > left) || !(bottom > top)) {
+      throw new Error("INVALID_ARGUMENT: 矩形尺寸无效或落在画布外");
+    }
+    // PS 的 select() 需要围成多边形的点序列，两点"矩形"在部分版本会被当成空选区，
+    // 因此显式给出四个角点，顺序保持顺时针。
+    var points = [[left, top], [right, top], [right, bottom], [left, bottom]];
+    try {
+      doc.selection.select(points, SelectionType.REPLACE);
+    } catch (e) {
+      // 少数版本不接受 SelectionType 参数，退回单参数调用。
+      doc.selection.select(points);
+    }
+    var selected = readSelectedShape(doc);
+    if (selected.error) throw new Error("HOST_DISPATCH_FAILED: " + selected.error);
+    if (!selected.shape) {
+      // 失败时把实际坐标与单位带出来，否则只能看到一句“读回为空”，无法判断是单位还是坐标问题。
+      throw new Error(
+        "EMPTY_SELECTION: 选区写入后读回为空 left=" + left + " top=" + top +
+        " right=" + right + " bottom=" + bottom +
+        " unit=" + String(unitName(doc) || "-") +
+        " dpi=" + String(doc.resolution)
+      );
+    }
+    return selected.shape;
+  }
+
+  function modifySelectionShape(params) {
+    var doc = activeDocumentOrFail();
+    var current = readSelectedShape(doc).shape;
+    if (!current) throw new Error("NO_SELECTION: 当前没有可修改的选区");
+    var width = params.width === null ? current.Width : params.width;
+    var height = params.height === null ? current.Height : params.height;
+    var x = current.PositionX + (params.deltaX === null ? 0 : params.deltaX);
+    var y = current.PositionY + (params.deltaY === null ? 0 : params.deltaY);
+    if (!(width > 0) || !(height > 0)) {
+      throw new Error("INVALID_ARGUMENT: 修改后宽高必须大于 0");
+    }
+    return selectRectCentered(x, y, width, height);
+  }
+
+  // 把内部异常里的“CODE: 说明”拆成契约错误码；拆不出来就按调度失败上报。
+  function errorCodeOf(error) {
+    var text = String(error && error.message ? error.message : error);
+    var idx = text.indexOf(":");
+    if (idx > 0 && idx <= 40) return text.slice(0, idx);
+    return "HOST_DISPATCH_FAILED";
+  }
+
+  function capabilitiesJson() {
+    var parts = [];
+    for (var i = 0; i < CAPABILITIES.length; i += 1) parts.push(quote(CAPABILITIES[i]));
+    return parts.join(",");
+  }
+
   function readProtocol(text) {
     var match = text.match(/"protocolVersion"\s*:\s*"([^"]+)"/);
     if (!match) match = text.match(/"protocolVersion"\s*:\s*([0-9]+)/);
@@ -313,7 +407,7 @@ var DesignStudioBridge = (function () {
       return "{" +
         "\"host\":" + quote(hostName()) + "," +
         "\"version\":" + quote(String(app.version)) + "," +
-        "\"capabilities\":[\"host.getSnapshot\"]" +
+        "\"capabilities\":[" + capabilitiesJson() + "]" +
         "}";
     },
 
@@ -336,6 +430,39 @@ var DesignStudioBridge = (function () {
       if (command === "host.getSnapshot") {
         return success(requestId, hostSessionId, snapshotJson(snapshot()));
       }
+      if (command === "host.createRectangle") {
+        try {
+          var created = selectRectCentered(
+            readNumberField(text, "x"),
+            readNumberField(text, "y"),
+            readNumberField(text, "width"),
+            readNumberField(text, "height")
+          );
+          return success(requestId, hostSessionId, shapeJson(created));
+        } catch (e) {
+          return failure(requestId, hostSessionId, errorCodeOf(e), String(e));
+        }
+      }
+      if (command === "host.modifySelection") {
+        try {
+          var argWidth = readNumberField(text, "width");
+          var argHeight = readNumberField(text, "height");
+          var argDeltaX = readNumberField(text, "deltaX");
+          var argDeltaY = readNumberField(text, "deltaY");
+          if (argWidth === null && argHeight === null && argDeltaX === null && argDeltaY === null) {
+            return failure(requestId, hostSessionId, "INVALID_ARGUMENT", "至少提供 width / height / deltaX / deltaY 之一");
+          }
+          var changed = modifySelectionShape({
+            width: argWidth,
+            height: argHeight,
+            deltaX: argDeltaX,
+            deltaY: argDeltaY
+          });
+          return success(requestId, hostSessionId, shapeJson(changed));
+        } catch (e) {
+          return failure(requestId, hostSessionId, errorCodeOf(e), String(e));
+        }
+      }
       if (KNOWN_COMMANDS[command]) {
         return failure(
           requestId,
@@ -348,3 +475,49 @@ var DesignStudioBridge = (function () {
     }
   };
 })();
+
+// ---- 面板诊断日志（PoC 用）----
+// 为什么要写在 JSX：当前 CEP 未启用 Node，面板无法直接写文件；
+// 借助 ExtendScript 落到 AppData 的独立目录，验收时可直接读文件而不依赖截图。
+function DS_DIAG_file() {
+  var dir = new Folder(Folder.userData.fsName + "/DesignStudioCep");
+  if (!dir.exists) {
+    dir.create();
+  }
+  return dir.fsName + "/panel-diag.log";
+}
+
+function DS_DIAG_APPEND(line) {
+  var file = new File(DS_DIAG_file());
+  file.encoding = "UTF-8";
+  if (file.open("a")) {
+    file.write(String(line) + "\n");
+    file.close();
+    return "ok";
+  }
+  return "fail";
+}
+
+function DS_DIAG_RESET(line) {
+  var file = new File(DS_DIAG_file());
+  file.encoding = "UTF-8";
+  if (file.open("w")) {
+    file.write(String(line) + "\n");
+    file.close();
+    return "ok";
+  }
+  return "fail";
+}
+function DS_READ_TEXT(name) {
+  var file = new File(Folder.userData.fsName + "/DesignStudioCep/" + name);
+  if (!file.exists) {
+    return "";
+  }
+  file.encoding = "UTF-8";
+  if (!file.open("r")) {
+    return "";
+  }
+  var text = file.read();
+  file.close();
+  return text;
+}

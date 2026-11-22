@@ -3,7 +3,7 @@
 > 版本：2.1
 > 日期：2026-11-21
 > 总状态：**PARTIAL / BLOCKED**
-> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B VERIFIED（双重门禁 + LicenseToken 验签 + 真实宿主在线/断网/撤销验收）；C4-14 方案 A 确认 + 三宿主实机探测 PASS；C4 实施中（步骤 0/1/2 完成、步骤 3 静态完成、步骤 4-6 待做）**
+> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI DEFERRED）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B VERIFIED（双重门禁 + LicenseToken 验签 + 真实宿主在线/断网/撤销验收）；C4-14 方案 A 确认 + 三宿主实机探测 PASS；C4 实施完成（步骤 0-6 全过，改动未提交）**
 > 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；C3-A 已完成 C# 客户端在线登录、设备注册、激活、刷新与 DPAPI 会话验证（见 `M3_C_C3_A_CLOUD_CLIENT.md`）；**离线授权已整体移除，所有 CDR 业务命令必须先在线校验（见 `M3_C_ONLINE_ONLY_AUTHORIZATION.md`）；C3-B 已完成 entitlement+capability 双重门禁、LicenseToken RS256 客户端验签（公钥信任集随包只读）与真实 CDR 2024 宿主在线/断网/撤销三段验收（见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`），交付 0.1.2-c3b 便携包；Admin UI DEFERRED；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现离线授权
 
 > **2026-11-21 最新决策：离线授权已退役。** 本文下方涉及 OfflineGrant、离线宽限、离线 allowlist、离线密钥轮换的完成项与勾选记录均为历史记录，不再代表当前能力；当前口径以 `M3_C_ONLINE_ONLY_AUTHORIZATION.md` 为准。
@@ -47,8 +47,8 @@
 | C3-B | LicenseToken RS256 客户端验签 | **Done** | `LicenseTokenVerifier`；信任集 `license-keys.json` 随包只读、仅公钥；激活与在线校验双收口；probe 30 PASS（含篡改/epoch/deviceId/trust-missing 负向） | 无 |
 | C3-B | 真实宿主在线/断网/撤销验收 | **Verified** | CDR 2024 25.0.0.230：在线激活+创建矩形；断网 `ONLINE_REQUIRED(CLOUD_UNAVAILABLE)`+pill 收敛；授权中撤销 `ONLINE_REQUIRED(LICENSE_INACTIVE)`+按钮禁用（像素证实）；7 张截图；0.1.2-c3b 已安装 Addons | 定时同步/撤销收敛状态机未纳入（失败后轻量收敛）；docker 标签版本外观未 bump |
 | C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
-| C4-14 | Adobe 坐标/单位/结果语义 | **方案 A 已确认 / 探测 PASS / CDR 实施并实机复测 PASS** | `M3_C_C4_14_ADOBE_SEMANTICS.md`：探测证实 CDR PositionX/Y=左上角（中心须取 CenterX/Y）、SizeWidth/Height 锚定左缘/顶缘且 CenterX/Y 可写（中心锚定=记中心→改尺寸→回写中心）、PS select 纯数字=像素、AI geometricBounds=[left,top,right,bottom] y 向上固定点且现有 JSX 读序写反导致选区快照恒为 null；CDR 2024 实机：创建 2/1.5in→中心 50.8/38.1mm、只改宽 3in→中心不变 76.2×25.4mm、ΔX 0.5in→63.5mm、一次撤销回退平移；probe 30 PASS（凭据同步 8 位+补发 `ACT-PROBE-20261121D`）；证据 `evidence/c4-cdr-host-verify-20261121.txt`、`c4-license-probe-20261121.txt`、4 张截图 | Adobe 面板侧（`DesignStudioBridge.jsx`）已改但未真机复测；门禁与写入属步骤 4-6 |
-| C4 | Adobe 受控写入与真实宿主证据 | **实施中（步骤 3 静态完成 / 4-6 待做）** | 修正稿：AI 读序、PS/AI 中心快照 + `rulerUnitFactor`；`node --check` PASS；contracts validate PASS | CEP 门禁三探针（WebCrypto/跨源 fetch/会话持久化）、cloud UI、写命令与真机证据未做 |
+| C4-14 | Adobe 坐标/单位/结果语义 | **方案 A 已确认 / 探测 PASS / CDR 实施并实机复测 PASS** | `M3_C_C4_14_ADOBE_SEMANTICS.md`：探测证实 CDR PositionX/Y=左上角（中心须取 CenterX/Y）、SizeWidth/Height 锚定左缘/顶缘且 CenterX/Y 可写（中心锚定=记中心→改尺寸→回写中心）、PS select 纯数字=像素、AI geometricBounds=[left,top,right,bottom] y 向上固定点且现有 JSX 读序写反导致选区快照恒为 null；CDR 2024 实机：创建 2/1.5in→中心 50.8/38.1mm、只改宽 3in→中心不变 76.2×25.4mm、ΔX 0.5in→63.5mm、一次撤销回退平移；probe 30 PASS（凭据同步 8 位+补发 `ACT-PROBE-20261121D`）；证据 `evidence/c4-cdr-host-verify-20261121.txt`、`c4-license-probe-20261121.txt`、4 张截图 | Adobe 面板侧已改；PS 2026 内门禁闭环 + 建矩形/改宽/平移三步实机通过（`evidence/c4-cep-write-selftest-20261122.png/.txt`） |
+| C4 | Adobe 受控写入与真实宿主证据 | **实施完成（步骤 0-6 全过，改动未提交）** | JSX 新增 `host.createRectangle` / `host.modifySelection`（像素换算 + 四点矩形 + 中心锚定），capabilities 三项；面板 `ALLOWED_COMMANDS` 白名单 + `selftest.json` 自动流程；顺带修 `auth.refresh` 缺 `Idempotency-Key` 与 `devBootstrap` 重复用码两个真缺陷。PS 2026 实机：创建 300/200 200×120 → 只改宽 320 中心不变 → Δ(50,−30) 平移尺寸不变，`selection=1`（`evidence/c4-cep-write-selftest-20261122.png/.txt`、`c4-cep-write-canvas-20261122.png`）。回归：contracts PASS 16/28/26；server 4 suites 16 tests PASS；CDR build 0 警告 0 错误 | 正式包需移除 nodejs/diag/devBootstrap/selftest 与全放行 CORS；改动未提交 |
 
 ## 3. C0 完成项
 
