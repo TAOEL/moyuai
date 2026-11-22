@@ -38,8 +38,7 @@ MENU = {
     "ds_panel_item": (448, 945),    # 子菜单底部「DESIGN STUDIO 0.1.0」
 }
 DIALOG = {
-    "bitmap_ignore": (640, 572),    # 「读取…位图时出错」的「忽略(I)」
-    "read_error_ok": (635, 541),    # 「错误的 正在读取…文件」的「OK」
+    "autobackup_cancel": (545, 536),  # 「发现多个自动备份文件」的「取消」；没弹窗时落在画布空白，只清选区
 }
 
 STARTUP_WAIT = 16
@@ -57,13 +56,10 @@ def launch_host(exe):
 
 
 def dismiss_dialogs():
-    """启动弹窗已从根上消掉（CDR 的自动备份目录改到了空的独立目录），
-    所以这里只按 Esc 兜底清掉偶发提示框，**不再盲点坐标**——盲点过两次，
-    有一次误点了欢迎屏的「新文档」卡片，把用户文件翻开来了。"""
-    cu.screenshot()
-    cu.press("esc")
-    time.sleep(0.8)
-    cu.press("esc")
+    """不再做任何点击。自动备份询问框的根源已解决（把 %TEMP% 里遗留的「备份*.CDR」移出即可），
+    而盲点会落到欢迎屏的最近文件卡片上、把用户文件翻开——已发生两次，必须停。
+    若偶发弹框，自测会因 ActiveDocument 为 null 失败，脚本保留现场供人工判断。"""
+    return
 
 
 def open_panel():
@@ -109,25 +105,20 @@ def main():
     else:
         print("[1/5] 启动宿主:", info["exe"])
         launch_host(info["exe"])
-        time.sleep(STARTUP_WAIT)
-
     print("[2/5] 清启动弹窗")
+    # 自动备份询问框的根源已解决（把 %TEMP% 里遗留的「备份*.CDR」移出即可），
+    # 因此这里**不再做任何盲点**：盲点会落到欢迎屏的最近文件卡片上，把用户文件翻开。
+    # 若偶尔仍弹框，事件里会因 ActiveDocument 为 null 失败，脚本保留现场供人工判断。
     dismiss_dialogs()
 
-    print("[3/5] 打开面板")
-    open_panel()
+    print("[3/5] 等自测跑完（面板会随工作区自动出现，先不碰任何输入）")
+    summary = wait_result(result_file, 120)
 
-    if "--restart-panel" in sys.argv:
-        # 仅当上一轮自测确实被弹窗挡死时才用：关掉面板再开一次。
-        print("[4/5] 重跑自测（关闭并重新打开面板）")
+    if not summary:
+        # 只有面板确实没自动出现时才点菜单；这一步会带来误点风险，所以放在兜底位置。
+        print("      面板未自动出现，改用手动打开一次")
         open_panel()
-        time.sleep(2)
-        open_panel()
-
-    # 关键：面板一打开自测就开始跑，期间绝不能发任何键盘/鼠标（Esc 会清选区，
-    # 直接把 S6 的 selectionChanged 打断），这里只静默等结果文件。
-    print("[4/5] 等自测跑完（期间不做任何输入）")
-    summary = wait_result(result_file, RESULT_TIMEOUT)
+        summary = wait_result(result_file, RESULT_TIMEOUT)
 
     if not summary:
         print("TIMEOUT 未拿到结果文件:", result_file)

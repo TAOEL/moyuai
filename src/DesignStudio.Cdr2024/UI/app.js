@@ -715,9 +715,14 @@
       selftestRequested = false;
     }
     if (selftestRequested) {
-      boot.then(() => runSelfTest()).catch((error) => {
-        appendLog("SELFTEST", `自测异常：${error.message}`, true);
-      });
+      // 先静置 15 秒：宿主启动早期会弹“发现多个自动备份文件”询问框，
+      // 外部脚本要在这段时间把它关掉；自测提前跑会因为 ActiveDocument 为 null 全盘失败。
+      boot
+        .then(() => sleep(15000))
+        .then(() => runSelfTest())
+        .catch((error) => {
+          appendLog("SELFTEST", `自测异常：${error.message}`, true);
+        });
     }
   }
 })();
