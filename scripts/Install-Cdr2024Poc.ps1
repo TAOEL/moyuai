@@ -1,22 +1,35 @@
 [CmdletBinding()]
 param(
     [string]$SourcePath = (Join-Path ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))) 'artifacts\cdr2024-poc'),
-    [string]$TargetRoot = 'C:\Program Files\Corel\CorelDRAW Graphics Suite\25\Programs64\Addons\DesignStudioPoc',
+    # 25 = CorelDRAW 2024（开发基线），26 = 2025，27 = 2026。跨版本冒烟必须走参数，禁止手工拷贝。
+    [string]$SuiteVersion = '25',
+    [string]$TargetRoot = '',
     [string]$Version = '0.1.0',
     [switch]$IncludeTestAssets,
     [switch]$SkipHostProcessCheck
 )
 
 $ErrorActionPreference = 'Stop'
+$suite = $SuiteVersion.Trim()
+$suiteRoot = "C:\Program Files\Corel\CorelDRAW Graphics Suite\$suite"
+$hostNames = @{ '25' = 'CorelDRAW 2024'; '26' = 'CorelDRAW 2025'; '27' = 'CorelDRAW 2026' }
+if (-not $hostNames.ContainsKey($suite)) { throw "Unknown SuiteVersion '$SuiteVersion' (expected 25/26/27)" }
+if (-not (Test-Path -LiteralPath (Join-Path $suiteRoot 'Programs64\CorelDRW.exe') -PathType Leaf)) {
+    throw "CorelDRAW suite $suite not found at: $suiteRoot"
+}
+# 未显式给 TargetRoot 时按版本推导，保证 2025/2026 与 2024 各自独立目录，绝不共用。
+if (-not $TargetRoot) { $TargetRoot = Join-Path $suiteRoot 'Programs64\Addons\DesignStudioPoc' }
+
 $source = [IO.Path]::GetFullPath($SourcePath)
 $target = [IO.Path]::GetFullPath($TargetRoot)
 $ownershipMarker = Join-Path $target '.designstudio-poc-owned'
-$cdrPath = 'C:\Program Files\Corel\CorelDRAW Graphics Suite\25\Programs64\CorelDRW.exe'
+$cdrPath = Join-Path $suiteRoot 'Programs64\CorelDRW.exe'
 $version = $Version
+$hostBuild = (Get-Item -LiteralPath $cdrPath).VersionInfo.FileVersion
 
 $running = Get-Process -Name CorelDRW -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $cdrPath }
 if ($running -and -not $SkipHostProcessCheck) {
-    throw 'CorelDRAW 2024 is running. Close this task-owned CDR instance before deployment.'
+    throw "$($hostNames[$suite]) is running. Close this task-owned CDR instance before deployment."
 }
 if (-not (Test-Path -LiteralPath (Join-Path $source 'DesignStudio.Cdr2024.dll') -PathType Leaf)) {
     throw "Invalid build directory: $source"
@@ -113,11 +126,13 @@ $files = Get-ChildItem -LiteralPath $target -Recurse -File | Sort-Object FullNam
 $manifest = [ordered]@{
     product = 'DESIGN STUDIO'
     version = $version
-    host = 'CorelDRAW 2024'
+    host = $hostNames[$suite]
+    hostBuild = $hostBuild
+    suiteVersion = $suite
     targetFramework = 'net48'
     platform = 'x64'
     installedAt = [DateTimeOffset]::Now.ToString('o')
     files = @($files)
 }
 [IO.File]::WriteAllText((Join-Path $target 'designstudio-poc-install-manifest.json'), ($manifest | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
-Write-Host "DESIGN STUDIO $version deployed to: $target"
+Write-Host "DESIGN STUDIO $version deployed to: $target ($($hostNames[$suite]) $hostBuild)"
