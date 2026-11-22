@@ -16,7 +16,7 @@
 | 文档与证据 | PASS | `m1/STATUS.md`、`m1/evidence/host-poc-validation-20261119.md`、`07_TEST_RELEASE_PLAN.md`、`08_AI_AGENT_RULES_DECISIONS.md` 已同步 |
 | P0 缺陷状态 | PASS | 不存在阻塞主链路的未关闭 P0 缺陷；已知限制均有明确归属和处置 |
 | 发布前硬化 | ACCEPTED | 不属于 M1 门禁；已拆到 `RELEASE_HARDENING_CHECKLIST.md`。RH-01–RH-08、RH-17/RH-18/RH-20/RH-21/RH-22/RH-24、RH-32/RH-33 PASS；RH-09/RH-10/RH-38 由用户 2026-11-20 按方案 A 接受风险，见 `RISK_ACCEPTANCE_0.1.0.md` |
-| CDR 2025 / 2026 隔离冒烟 | NOT TESTED / BLOCKED | 未启动；已拆到 `CDR_VERSION_SMOKE_CHECKLIST.md`，需用户明确批准后执行 |
+| CDR 2025 / 2026 隔离冒烟 | PARTIAL | 2025（`26.2.0.170`）VS-01～VS-11 PASS，证据 `evidence/version-smoke/cdr2025/`；2024 用同版自测通道复跑 14/15；2026（`27.0.0.121`）按用户决定暂缓，用户实例占用 DLL。结论只作冒烟事实，不构成兼容声明 |
 | 对外兼容声明 | 不适用 | POC 阶段不发布支持声明；未测版本一律 `NOT TESTED` |
 
 **GO 的含义**：M1 不再新增 POC 功能，只允许修复缺陷、清理测试钩子和补证据。任何“顺手加一个能力”的需求进入下一阶段重新排期，不在 M1 里继续堆。

@@ -53,4 +53,5 @@ WebView2 Runtime：`157.0.4341.60`
 
 - 真实鼠标人工验收录屏
 - `PARTIAL_COMMIT` 真实宿主复测日志
-- 高 DPI、标准用户、CDR 2025/2026 冒烟
+- 高 DPI、标准用户、干净目标机仍未测
+- CDR 2025 隔离冒烟已补：`version-smoke/cdr2025/`（VS-01～VS-11 PASS）；CDR 2026 按用户决定暂缓，未测
