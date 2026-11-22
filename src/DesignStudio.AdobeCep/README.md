@@ -55,3 +55,25 @@ Uninstall removes only the owned extension directory. It leaves `PlayerDebugMode
 - `Adobe Illustrator 2026`
 
 The Adobe panel reports only its own host name. The C# `CapabilityTable` remains CDR-specific and is not reused in CEP.
+
+## Release build (product mode, no dev tools)
+
+```powershell
+pwsh -File scripts\Build-AdobeCepRelease.ps1
+pwsh -File scripts\Build-AdobeCepRelease.ps1 -BundleVersion 0.2.0 -ApiBaseUrl https://api.example.com
+```
+
+Source stays in development form (`js/product-mode.js` is `false`, diag/selftest/devBootstrap remain available). The build script produces the deliverable bundle:
+
+1. drops `js/diag.js` and its `index.html` reference;
+2. strips the JSX `DEV-TOOLS-BEGIN … DEV-TOOLS-END` region (file read/write used only for evidence);
+3. writes `js/product-mode.js` as `true`, disabling `selftest.json` auto-run and `devBootstrap` auto login;
+4. rewrites `js/runtime-config.js` (`__DS_CLOUD_BASE_URL`, `__DS_APP_VERSION`);
+5. removes manifest `CEFCommandLine` (`--enable-nodejs` / `--mixed-context`) and PoC comments;
+6. runs `contracts/test-adobe-cep-release.mjs` against the staged bundle, then zips it with root-level entries.
+
+Do not zip the bundle directory itself with `Compress-Archive -Path $bundleDir`: that adds an extra `com.designstudio.cep` folder and the host cannot find `CSXS/manifest.xml`, so the panel silently fails to load.
+
+## Runtime config and version consistency
+
+Service address and reported version come only from `js/runtime-config.js`. `js/cloud.js` keeps a loopback fallback and must not hardcode a business address. `manifest` `ExtensionBundleVersion`, `Extension Version`, the zip file name and `__DS_APP_VERSION` must all come from the same build version; the build script refuses to pack when they diverge.

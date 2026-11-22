@@ -255,7 +255,9 @@ host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=画板 1 layer=图�
 - 构建脚本 `scripts/Build-AdobeCepRelease.ps1`：只复制 `CSXS/js/jsx/keys/index.html/styles.css` → 删 `js/diag.js` → 剥离 JSX 取证段 → 写 `product-mode.js` 为 true → 删 `index.html` 的 diag 引用 → 删 manifest 的 `CEFCommandLine`（`--enable-nodejs`/`--mixed-context`）与 PoC 注释 → 跑产物断言 → 打 zip。
 - 产物断言 `contracts/test-adobe-cep-release.mjs`：解压目录必须无 `CEFCommandLine`、无 node/mixed 参数、`product-mode=true`、无 `diag.js`、无 DEV-TOOLS 标记、JSX 无 `File`/`Socket`、对外 URL 只允许 `127.0.0.1`/`localhost`。源码级 `contracts/test-adobe-cep.mjs` 同步改为"回环白名单 + JSX 分核心/取证两段判"，不是删断言。
 
-产物：`artifacts/releases/DesignStudio-CEP-0.1.0.zip`，10 个根级条目，25046 bytes，SHA-256 `629d36b07e0c07bcb79db482ffa21077da5f18a0a1c8eb2daad7c7b47a567f40`，同名 `.sha256` 随附。两次静态校验均 PASS（源码 12 文件；产物 10 文件）。
+产物：`artifacts/releases/DesignStudio-CEP-0.1.0.zip`，11 个根级条目，25630 bytes，SHA-256 `5bacfb7995b61dec644e1342c98d76eeeed47a28d993e240229a6bda72c3f09d`，同名 `.sha256` 随附。两次静态校验均 PASS（源码 13 文件；产物 11 文件）。
+
+**服务端地址与版本口径**：新增 `js/runtime-config.js`（开发源默认 `http://127.0.0.1:3000` + `0.1.3-c4`），`js/cloud.js` 改为读 `window.__DS_CLOUD_BASE_URL` / `window.__DS_APP_VERSION`，只留回环兜底，不再写死业务地址。构建脚本新增 `-ApiBaseUrl`、`-AppVersion`（`-AppVersion` 留空跟随 `-BundleVersion`），重写产物里的 `runtime-config.js`，并强制 manifest 的 `ExtensionBundleVersion`、`Extension Version`、zip 名与上报版本同源，不一致直接拒绝打包。实测：`-BundleVersion 0.1.1 -ApiBaseUrl https://api.example.test` 能产出并通过产物校验；`-AppVersion 0.1.2` 与 `-BundleVersion 0.1.1` 不一致时被 `version mismatch` 拦下。
 
 **踩到的真缺陷（打包层级）**：`Compress-Archive -Path $bundleDir` 会把 `com.designstudio.cep` 当一层目录写进 zip；解压到 `%APPDATA%\Adobe\CEP\extensions\com.designstudio.cep` 后就变成 `com.designstudio.cep\com.designstudio.cep\CSXS\manifest.xml`，CEP 找不到 manifest，面板直接不加载，且菜单项仍会出现（极易误判为"运行时问题"）。修复：改用 `ZipFile.CreateFromDirectory(..., $false)` 不写基目录，并在打包后回读 zip 条目断言无 `com.designstudio.cep/` 前缀、必需文件在根级。
 
