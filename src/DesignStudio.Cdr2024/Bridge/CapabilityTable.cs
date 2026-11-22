@@ -21,22 +21,39 @@ namespace DesignStudio.Cdr2024.Bridge
             "text.setFillColor"
         };
 
-        private readonly HashSet<string> _enabled;
+        // 自动化冒烟专用命令：建空白文档、造美术字。
+        // 为什么单独列：它们只服务于 selftest 通道，正常版面板不该看到，也不该有人误用。
+        private static readonly string[] DevCommands =
+        {
+            "host.devCreateDocument",
+            "host.devCreateText",
+            "host.devWriteSelftestResult"
+        };
 
-        private CapabilityTable(HashSet<string> enabled)
+        private readonly HashSet<string> _enabled;
+        private readonly string[] _known;
+
+        private CapabilityTable(HashSet<string> enabled, string[] known)
         {
             _enabled = enabled;
+            _known = known;
         }
 
         internal bool HasOverride
         {
-            get { return _enabled.Count != AllCommands.Length; }
+            get { return _enabled.Count != _known.Length; }
         }
 
-        internal static CapabilityTable Cdr2024()
+        internal static CapabilityTable Cdr2024(bool includeDevCommands = false)
         {
+            var known = new List<string>(AllCommands);
+            if (includeDevCommands)
+            {
+                known.AddRange(DevCommands);
+            }
+
             var enabled = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var command in AllCommands)
+            foreach (var command in known)
             {
                 enabled.Add(command);
             }
@@ -54,20 +71,20 @@ namespace DesignStudio.Cdr2024.Bridge
                 foreach (var raw in overrideValue.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     var command = raw.Trim();
-                    if (Array.IndexOf(AllCommands, command) >= 0)
+                    if (known.Contains(command))
                     {
                         enabled.Remove(command);
                     }
                 }
             }
 
-            return new CapabilityTable(enabled);
+            return new CapabilityTable(enabled, known.ToArray());
         }
 
         internal string[] Commands()
         {
             var commands = new List<string>(_enabled.Count);
-            foreach (var command in AllCommands)
+            foreach (var command in _known)
             {
                 if (_enabled.Contains(command))
                 {
@@ -79,7 +96,7 @@ namespace DesignStudio.Cdr2024.Bridge
 
         internal bool IsKnownCommand(string command)
         {
-            return Array.IndexOf(AllCommands, command) >= 0;
+            return Array.IndexOf(_known, command) >= 0;
         }
 
         internal bool IsEnabled(string command)

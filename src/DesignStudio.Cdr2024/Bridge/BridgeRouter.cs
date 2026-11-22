@@ -15,6 +15,9 @@ namespace DesignStudio.Cdr2024.Bridge
         private readonly Action<string> _postMessage;
         private readonly string _hostSessionId;
         private readonly ICloudAccessGate _cloud;
+        // 只有 UI 处于自测模式（selftest.flag 存在）时才为 true；
+        // 用来放行 host.dev* 这类“自动化专用”命令，正常面板永远拿不到。
+        private readonly bool _devMode;
         private readonly object _subscriptionLock = new object();
         private long _eventSequence;
         private string _activeSubscriptionId;
@@ -39,13 +42,15 @@ namespace DesignStudio.Cdr2024.Bridge
             string hostSessionId,
             Action<string> postMessage,
             CapabilityTable capabilities,
-            ICloudAccessGate cloud)
+            ICloudAccessGate cloud,
+            bool devMode = false)
         {
             _host = host;
             _hostSessionId = hostSessionId;
             _postMessage = postMessage;
             _capabilities = capabilities;
             _cloud = cloud;
+            _devMode = devMode;
             _host.HostEvent += OnHostEvent;
             if (_capabilities.HasOverride)
             {
@@ -109,6 +114,34 @@ namespace DesignStudio.Cdr2024.Bridge
                             BridgeJson.RequiredNumber(request, "width"),
                             BridgeJson.RequiredNumber(request, "height"));
                         break;
+                    case "host.devCreateDocument":
+                    {
+                        if (!_devMode)
+                        {
+                            throw new HostException("COMMAND_NOT_ALLOWED", "该命令仅在自测模式下可用。");
+                        }
+                        data = _host.DevCreateDocument();
+                        break;
+                    }
+                    case "host.devCreateText":
+                    {
+                        if (!_devMode)
+                        {
+                            throw new HostException("COMMAND_NOT_ALLOWED", "该命令仅在自测模式下可用。");
+                        }
+                        data = _host.DevCreateText(BridgeJson.OptionalString(request, "text") ?? "SELFTEST");
+                        break;
+                    }
+                    case "host.devWriteSelftestResult":
+                    {
+                        if (!_devMode)
+                        {
+                            throw new HostException("COMMAND_NOT_ALLOWED", "该命令仅在自测模式下可用。");
+                        }
+                        data = _host.DevWriteSelftestResult(
+                            BridgeJson.RequiredString(request, "json", 64 * 1024));
+                        break;
+                    }
                     case "host.modifySelection":
                         data = _host.ModifyFirstSelectedShape(
                             BridgeJson.OptionalNumber(request, "width"),

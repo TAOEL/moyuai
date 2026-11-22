@@ -504,6 +504,127 @@
     }
   }
 
+  // 注入式自测：只在宿主以 ?selftest=1 加载时运行；正常面板行为完全不变。
+  async function runSelfTest() {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const results = [];
+    const step = async (name, fn) => {
+      try {
+        const data = await fn();
+        results.push({ name, ok: true });
+        appendLog(`SELFTEST · ${name}`, data === undefined ? "ok" : data);
+        return data;
+      } catch (error) {
+        const message = String((error && error.message) || error);
+        results.push({ name, ok: false, error: message });
+        appendLog(`SELFTEST · ${name}`, message, true);
+        return null;
+      }
+    };
+
+    appendLog("SELFTEST", "注入式冒烟开始：不点击任何界面按钮。");
+
+    const status = await step("S1 cloud.status", () => request("cloud.status"));
+    if (status) applyCloudStatus(status);
+
+    let snapshot = await step("S2 host.getSnapshot", () => request("host.getSnapshot"));
+    if (snapshot) updateSnapshot(snapshot);
+
+    // 冒烟时宿主可能刚启动、还没有文档。这里先走 host.devCreateDocument 让脚本自己建空白文档，
+    // 不再靠“点新文档卡片”或等外部人工建文档，省掉截图找坐标与长轮询。
+    if (!snapshot || !snapshot.HasDocument) {
+      await step("S2b host.devCreateDocument", () => request("host.devCreateDocument"));
+      await sleep(800);
+      snapshot = await step("S2c host.getSnapshot", () => request("host.getSnapshot"));
+      if (snapshot) updateSnapshot(snapshot);
+    }
+
+    if (!snapshot || !snapshot.HasDocument) {
+      appendLog("SELFTEST", "无活动文档：写入类用例跳过。", true);
+    } else {
+      await step("S3 host.createRectangle", () => request("host.createRectangle", { x: 1, y: 1, width: 2, height: 1 }));
+
+      // 外层脚本在面板刚出现时还在点菜单项，菜单处于模态状态时宿主不派发选区事件。
+      // 先静置 3 秒让外部操作收尾，再订阅，避免把“菜单没关”误判成“事件不工作”。
+      await sleep(3000);
+      const sub = await step("S4 events.subscribe", () => request("events.subscribe"));
+      if (sub && sub.subscriptionId) {
+        subscriptionId = sub.subscriptionId;
+        $("subscription").textContent = `subscriptionId: ${subscriptionId}`;
+      }
+
+      await step("S5 host.createRectangle(trigger)", () => request("host.createRectangle", { x: 2, y: 2, width: 2, height: 1 }));
+      await sleep(4000);
+
+      const eventCount = lines.filter((line) => line.indexOf("host.selectionChanged") >= 0).length;
+      results.push({ name: "S6 host.selectionChanged", ok: eventCount > 0, error: eventCount > 0 ? undefined : "未收到选区事件" });
+      appendLog("SELFTEST · S6", `收到 host.selectionChanged ${eventCount} 次`);
+
+      await step("S7 events.unsubscribe", () => request("events.unsubscribe"));
+
+      let texts = await step("S8 text.list", () => request("text.list", { scope: "page", includeGeometry: true, includeTextPreview: true, maxItems: 200 }));
+      if (texts) renderTextList(texts);
+
+      // 文档里没有文本时，直接走 dev 造字命令，替代 F8 文本工具 + 点击画布 + 键入 + Esc 的手工流程。
+      const itemCount = texts && Array.isArray(texts.items) ? texts.items.length : 0;
+      if (itemCount === 0) {
+        await step("S8b host.devCreateText", () => request("host.devCreateText", { text: "SELFTEST" }));
+        await sleep(800);
+        texts = await step("S8c text.list", () => request("text.list", { scope: "page", includeGeometry: true, includeTextPreview: true, maxItems: 200 }));
+        if (texts) renderTextList(texts);
+      }
+
+      const writable = texts && Array.isArray(texts.items) ? texts.items.filter((item) => !item.locked) : [];
+      if (writable.length > 0) {
+        // 用替换字体做一次可肉眼核对的写入（改色在深色画布上不易辨识），随后由外部按一次 Ctrl+Z 验证可恢复。
+        const fontData = await step("S9a font.list", () => request("font.list", { limit: 20, includeStyles: true }));
+        const targetFont = fontData && Array.isArray(fontData.items) && fontData.items.length > 0
+          ? fontData.items[0].family
+          : "";
+        if (targetFont) {
+          await step("S9 text.replaceFont", () => request("text.replaceFont", {
+            scope: "page", targetFont, includeArtistic: true, includeParagraph: true, expandGroups: true, maxItems: 10
+          }));
+        } else {
+          appendLog("SELFTEST · S9", "宿主未返回可用字体，文本写入用例跳过。");
+        }
+      } else {
+        appendLog("SELFTEST · S9", "文档中没有可写文本对象，文本写入用例跳过。");
+      }
+
+      snapshot = await step("S10 host.getSnapshot(final)", () => request("host.getSnapshot"));
+      if (snapshot) updateSnapshot(snapshot);
+    }
+
+    const failed = results.filter((item) => !item.ok);
+    appendLog("SELFTEST 摘要", { total: results.length, failed: failed.length, failedNames: failed.map((item) => item.name) });
+    document.title = `SELFTEST ${failed.length === 0 ? "PASS" : "FAIL"} ${results.length - failed.length}/${results.length}`;
+
+    // 把摘要写进 Addons 目录的 selftest-result.json，外部脚本读文件即可判定，不再需要截图识别。
+    let hostBuild = "";
+    try {
+      const finalSnapshot = await request("host.getSnapshot");
+      hostBuild = String(finalSnapshot && finalSnapshot.Host && finalSnapshot.Host.Build || "");
+    } catch (error) {
+      hostBuild = "";
+    }
+    const summary = {
+      finishedAt: new Date().toISOString(),
+      hostBuild,
+      total: results.length,
+      failed: failed.length,
+      failedNames: failed.map((item) => item.name),
+      results
+    };
+    try {
+      await request("host.devWriteSelftestResult", { json: JSON.stringify(summary) });
+      appendLog("SELFTEST · 结果已落盘", "selftest-result.json");
+    } catch (error) {
+      appendLog("SELFTEST · 结果落盘失败", String((error && error.message) || error), true);
+    }
+    return { results, failed };
+  }
+
   chrome.webview.addEventListener("message", (event) => {
     const message = event.data;
     if (!message || typeof message !== "object") return;
@@ -580,9 +701,23 @@
     appendLog("初始化失败", "当前页面未运行在 WebView2 中。", true);
   } else {
     setBusy(false);
-    hello().then(() => loadCloudStatus()).catch((error) => {
+    const boot = hello().then(() => loadCloudStatus());
+    boot.catch((error) => {
       setConnection(false, "Bridge 连接失败");
       appendLog("初始化失败", error.message, true);
     });
+    // 只有宿主导航带 ?selftest=1 时才跑注入式自测；普通启动完全不受影响。
+    // 用 try 包住：静态契约测试在 vm 里跑，没有 location 对象，不能因此报错。
+    let selftestRequested = false;
+    try {
+      selftestRequested = new URLSearchParams((globalThis.location && globalThis.location.search) || "").has("selftest");
+    } catch (error) {
+      selftestRequested = false;
+    }
+    if (selftestRequested) {
+      boot.then(() => runSelfTest()).catch((error) => {
+        appendLog("SELFTEST", `自测异常：${error.message}`, true);
+      });
+    }
   }
 })();

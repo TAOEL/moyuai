@@ -154,8 +154,35 @@ namespace DesignStudio.Cdr2024.UI
                 _layout.Children.Add(_webView);
                 await _webView.EnsureCoreWebView2Async(environment);
                 ConfigureWebView();
-                _router = new BridgeRouter(_host, _hostSessionId, PostMessage, CapabilityTable.Cdr2024(), _cloud);
-                _webView.CoreWebView2.Navigate("https://" + VirtualHost + "/index.html");
+                // 冒烟环境没有稳定鼠标落点，改用注入式自测：仅当同目录存在 selftest.flag 时，
+                // 给本地 UI 追加 ?selftest=1，由页面自己直接调 Bridge 完成用例；删掉标记即恢复默认行为。
+                var selftestQuery = string.Empty;
+                try
+                {
+                    var markerPath = Path.Combine(
+                        Path.GetDirectoryName(typeof(PocControl).Assembly.Location),
+                        "selftest.flag");
+                    if (File.Exists(markerPath))
+                    {
+                        selftestQuery = "?selftest=1";
+                        PocLog.Info("webview.lifecycle", "Self-test mode enabled by selftest.flag.");
+                    }
+                }
+                catch (Exception markerException)
+                {
+                    PocLog.Error("webview.lifecycle", "Failed to check selftest.flag; default UI will be used.", markerException);
+                }
+
+                var devMode = selftestQuery.Length > 0;
+                _router = new BridgeRouter(
+                    _host,
+                    _hostSessionId,
+                    PostMessage,
+                    CapabilityTable.Cdr2024(devMode),
+                    _cloud,
+                    devMode);
+
+                _webView.CoreWebView2.Navigate("https://" + VirtualHost + "/index.html" + selftestQuery);
                 PocLog.Info("webview.lifecycle", "WebView2 initialized and navigation started.");
             }
             catch (Exception exception)

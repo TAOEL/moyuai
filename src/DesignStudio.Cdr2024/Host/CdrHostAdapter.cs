@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using Corel.Interop.VGCore;
 using DesignStudio.Cdr2024.Bridge;
@@ -480,6 +482,109 @@ namespace DesignStudio.Cdr2024.Host
                 PocLog.Error("host.createRectangle", "CreateRectangle2 failed.", exception);
                 throw new HostException("CDR_WRITE_FAILED", "创建矩形失败：" + exception.Message, exception);
             }
+        }
+
+        // 冒烟自测专用（只有桥接层 devMode 才放行）：无文档时由脚本直接建空白文档。
+        // 为什么这样做：自动化点“新文档卡片”依赖鼠标坐标，每次都要截图识别，慢且易漂移；
+        // 走 COM 建文档可以零点击、结果可被日志判定。
+        internal object DevCreateDocument()
+        {
+            ThrowIfDisposed();
+            return _dispatcher.Invoke(DevCreateDocumentCore, HostTimeoutMs);
+        }
+
+        private object DevCreateDocumentCore()
+        {
+            Document document = null;
+            try
+            {
+                document = RequireApplication().CreateDocument();
+                if (document == null)
+                {
+                    throw new HostException("CDR_WRITE_FAILED", "CDR 未返回新建文档对象。");
+                }
+                PocLog.Info("host.devCreateDocument", "Blank document created for self-test: " + document.Name);
+                return new { documentName = document.Name };
+            }
+            catch (HostException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                PocLog.Error("host.devCreateDocument", "CreateDocument failed.", exception);
+                throw new HostException("CDR_WRITE_FAILED", "新建文档失败：" + exception.Message, exception);
+            }
+            finally
+            {
+                ReleaseComObject(document);
+            }
+        }
+
+        // 冒烟自测专用：直接造一个美术字，省掉 F8 + 点击画布 + 键入 + Esc 的手工流程。
+        internal object DevCreateText(string text)
+        {
+            ThrowIfDisposed();
+            var value = (text ?? string.Empty).Trim();
+            if (value.Length == 0)
+            {
+                value = "SELFTEST";
+            }
+            if (value.Length > 200)
+            {
+                throw new HostException("INVALID_ARGUMENT", "自测文本长度不能超过 200 字符。");
+            }
+            return _dispatcher.Invoke(() => DevCreateTextCore(value), HostTimeoutMs);
+        }
+
+        private object DevCreateTextCore(string text)
+        {
+            var document = RequireDocument();
+            return ExecuteWrite(document, "DESIGN STUDIO · 自测文本", () =>
+            {
+                Layer layer = null;
+                Shape shape = null;
+                try
+                {
+                    layer = document.ActiveLayer;
+                    // 坐标沿用文档单位（默认英寸），(1,3) 大致落在页面左上，避免压到已有对象。
+                    shape = layer.CreateArtisticText(1.0, 3.0, text);
+                    shape.Name = "DESIGN_STUDIO_TEXT_" + DateTime.Now.ToString("HHmmss");
+                    shape.CreateSelection();
+                    PocLog.Info("host.devCreateText", "Self-test text created: " + text);
+                    return new
+                    {
+                        staticId = Convert.ToInt32(shape.StaticID),
+                        text = text
+                    };
+                }
+                finally
+                {
+                    ReleaseComObject(shape);
+                    ReleaseComObject(layer);
+                }
+            });
+        }
+
+        // 冒烟自测专用：把自测摘要落到 Addons 目录的 selftest-result.json。
+        // 为什么这样做：外部脚本直接读文件就能判定 PASS/FAIL，不必再截图 + OCR 界面文字。
+        internal object DevWriteSelftestResult(string json)
+        {
+            ThrowIfDisposed();
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                throw new HostException("INVALID_ARGUMENT", "自测结果内容为空。");
+            }
+            if (json.Length > 64 * 1024)
+            {
+                throw new HostException("INVALID_ARGUMENT", "自测结果超过 64 KB。");
+            }
+            var path = Path.Combine(
+                Path.GetDirectoryName(typeof(CdrHostAdapter).Assembly.Location),
+                "selftest-result.json");
+            File.WriteAllText(path, json, new UTF8Encoding(false));
+            PocLog.Info("host.devWriteSelftestResult", "Self-test result written: " + path);
+            return new { path = path };
         }
 
         private ShapeSnapshot ModifyFirstSelectedShapeCore(double? width, double? height, double? deltaX, double? deltaY)
