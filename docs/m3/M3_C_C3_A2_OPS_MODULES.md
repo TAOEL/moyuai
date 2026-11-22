@@ -1,8 +1,8 @@
 # DESIGN STUDIO · C3-A2 Release / Announcement / Feedback
 
-> 版本：1.0｜日期：2026-11-22
-> 状态：**SERVER SCOPE DONE / CLIENT WIRING NOT STARTED**
-> 证据：`docs/m3/evidence/c3a2-ops-20261122.txt`
+> 版本：1.2｜日期：2026-11-22
+> 状态：**SERVER SCOPE DONE / CDR PANEL DONE / PS·AI PANEL DONE**
+> 证据：`docs/m3/evidence/c3a2-ops-20261122.txt`（服务端）、`docs/m3/evidence/c3a2-panel-20261122.md`（CDR 面板）、`docs/m3/evidence/c3a2-adobe-panel-20261122.md`（PS / AI 面板）
 
 ## 1. 为什么要做这一批
 
@@ -62,9 +62,67 @@
 | 全量 e2e | `npm run test:e2e` | 42/42 |
 | 线上探测 | 无 Token 请求两个 GET | 401 UNAUTHORIZED（服务端 pid 45328） |
 
-## 5. 还没做的
+## 5. CDR 面板接入（2026-11-22）
 
-- **面板入口**：CDR / PS / AI 三宿主面板都还没有“查看公告”“提交反馈”的 UI，也没有调用这三个端点。
-- **Admin 管理面**：没有发公告、发版本、处理反馈的后台界面（Admin UI 整体 DEFERRED）。
+三个端点通过受控 Bridge 暴露给面板，命令命名沿用现有 `cloud.*` 前缀，**不进 capabilities 数组**（它们不是宿主能力，不随宿主版本降级）：
+
+| Bridge 命令 | 入参 | 返回 | 说明 |
+|---|---|---|---|
+| `cloud.releases` | `hostVersion`（可选，缺省取宿主 exe 版本） | `{ releases, hostVersion }` | 返回撤回版本并带 `withdrawn`，由面板自己决定不推荐升级 |
+| `cloud.announcements` | 无 | `{ announcements }` | 只返回生效公告，按 `level/startsAt` 降序 |
+| `cloud.feedbackSubmit` | `category`（bug/suggestion/other）、`message`（10–2000 字） | `{ feedbackId, receivedAt, correlationId }` | 幂等键由内容派生（`SHA-256(category|message)` 前 24 位） |
+
+客户端实现要点：
+
+- `CloudApiClient` 复用既有 `Get/Post`（15s 超时、`X-Correlation-Id`、Bearer、`CloudApiException` 错误映射），新增 `ListReleases/ListAnnouncements/SubmitFeedback`。
+- `CloudLicenseService` 三个包装方法先 `RequireSession()` 再 `EnsureFreshAccessToken()`：面板长时间挂着后第一次点公告不会直接吃 401。
+- `BridgeRouter` 三个 `case` + `ICloudAccessGate` 三方法；`EntitlementPolicy` 不认识这三个命令，因此自动豁免 entitlement 门禁（与 `cloud.status` 一致）。
+- **幂等做了真实闭环**：原来每次提交都生成新 `cdr-<guid>`，用户网络超时重点一次就会写两条。现在改由内容派生稳定键，真机重复提交同一文本返回同一个 `feedbackId`（见证据）。
+- UI：顶部公告条（info/warning/critical 左边框分色、可关闭、`dismissible=false` 不可关）、「版本与更新」卡（只读清单，不自动下载/安装）、「意见反馈」卡（分类 + 正文 + 就地状态）。三处入口都按授权态禁用；公告拉取失败只影响公告区，不把连接状态打成离线。
+- 契约同步：`contracts/bridge.v1.json` 命令 16 → 22（新增 3 个 cloud + 3 个此前遗漏登记的 `host.dev*` 自测命令，后者只登记不自测能力数组）。
+
+真机验证（CorelDRAW 2024 25.0.0.230，pip 桌面）：
+
+| 项 | 结果 |
+|---|---|
+| 面板公告条 | 两条演示公告按 warning/info 分色显示，× 可关闭 |
+| `cloud.releases` | 显示 `0.1.0 · stable`、`需要宿主 ≥ 24.0.0`、大小、sha256 前 12 位、下载 URL |
+| `cloud.feedbackSubmit` | 落库 `fbk_99e09fa80258a71733e6e632`，`appVersion=0.1.0`、`host=cdr`、`hostVersion=25.0.0.230` |
+| 幂等重放 | 同一文本再提交，状态与日志都回到同一 `feedbackId`，库中仍只有 1 条 |
+| 审计 | `announcement.read`、`release.read`、`feedback.submitted` 三条均落库，带 `corr-cdr-*` |
+
+## 6. PS / AI 面板接入（2026-11-22）
+
+CEP 面板不走 C# Bridge，`js/cloud.js` 直接 `fetch` 本地服务端（`BASE_URL` 来自 `js/runtime-config.js`，构建时写 `http://127.0.0.1:3000`）。三个端点都过 `AccessTokenGuard + DeviceSessionGuard`，而 `DeviceSessionGuard` 只看 **session → device 绑定**（`sessionType=plugin`、设备 active、同一用户），不要求 query 传 `deviceId` —— 所以面板只要已登录且已激活就能调，不用额外带设备号。
+
+| 面板方法 | 请求 | 要点 |
+|---|---|---|
+| `announcements()` | `GET /announcements?productId=prod_designstudio` | 返回 `{ announcements }`，服务端已合并全局 + 产品级公告 |
+| `releases()` | `GET /releases?productId=…&host=<hostKey>&hostVersion=<window.__dsHostVersion>&appVersion=…` | 带宿主版本让服务端滤掉装不上的版本；撤回版本仍返回，面板只按 `withdrawn` 标记不推荐升级 |
+| `feedback(category, message)` | `POST /feedback` | **`host` 用 feedback 枚举 `ps` / `ai`**（设备注册用的是 `photoshop` / `illustrator`，两者不能混）；幂等键 `cep-fb-<sha256(category|message)>` |
+
+三处工程细节：
+
+- **宿主版本要显式带上**：`hello()` 拿到 `info.version` 后写入 `window.__dsHostVersion`，`releases()` 才读得到。缺这一步就退化成“不过滤宿主版本”，高版本清单会误报可装。
+- **UI 与入口联动**：`renderAuth()` 里统一按 `licenseActive` 禁用「检查更新 / 提交反馈」，避免点了才收 403；公告拉取失败只清空公告区并记日志，不把连接状态打成离线。
+- **公告容器**：`#announcements` 在标题下方，`info/warning/critical` 左边框分色，`dismissible=false` 不可关（与 CDR 一致）；`styles.css` 只补 `select`、`.feedback-input`、`.announcements/.announcement*`、`.notice-list`，沿用既有深色变量，没有引入新色板。
+
+真机验证（pip 桌面，正式包 0.1.0，宿主 PS 2026 `27.9.1.1` / AI 2026 `30.0.0`）：
+
+| 项 | PS | AI |
+|---|---|---|
+| 公告条 | 两条演示公告按 warning/info 分色显示，`cloud.announcements count=2` | 同左，`count=2` |
+| 检查更新 | `最新 0.1.0`，清单带 `需要宿主 ≥ 24.0.0 · 18.0 MB · sha256 2a6b4f9d721a…` | 同左，`cloud.releases count=1 latest=0.1.0` |
+| 提交反馈 | `fbk_69c3fa802027a735ac42c9c8`，`host=ps`、`hostVersion=27.9.1`、`appVersion=0.1.0` | `fbk_f144c52e3f110234a90b93ff`，`host=ai`、`hostVersion=30.0.0` |
+| 幂等重放 | 同文本再提交，状态与日志回到同一 `feedbackId`，库中仍 1 条 | 未重放（同一实现路径，PS 侧已证） |
+| 审计 | `announcement.read` / `release.read` / `feedback.submitted` 落库，`correlationId` 前缀 `cep-*` | 同左 |
+
+构建与断言：`scripts/Build-AdobeCepRelease.ps1 -BundleVersion 0.1.0` → `artifacts/releases/DesignStudio-CEP-0.1.0.zip`（sha256 `57e3593ca923678267c8a6127763a79da3025fe7b8e4687f7e6de1346b068494`，11 个条目）；`contracts/test-adobe-cep.mjs` PASS（13 files，含 manifest 三宿主声明），`contracts/test-adobe-cep-release.mjs` PASS（无 `CEFCommandLine`、无 diag/DEV-TOOLS、`baseUrl` 仅回环、`appVersion=0.1.0`）。
+
+过程中发现并记录（**不属于本次改动缺陷**）：旧会话的 refresh token 已被服务端轮换过，面板重启后首次 `ensureAccess` 会 `SESSION_REUSE_DETECTED` → 授权态回落「待激活」。现场处置是重新登录 + 用新激活码激活；根因在 refresh token 复用检测与本地持久化的时序，后续单独排期。
+
+## 7. 还没做的
+
+- **Admin 管理面**：没有发公告、发版本、处理反馈的后台界面（Admin UI 整体 DEFERRED）。当前 `Release`/`Announcement` 只能人工写库。
 - **邮件与内容安全 Provider**（C3-13）：反馈只落库，不外发通知、不做敏感内容审核。
-- **版本发布流程**：`Release` 表目前需要人工写入或后续做导入脚本，没有“构建产物 → 登记 release”的自动化。
+- **版本发布流程**：没有“构建产物 → 登记 release”的自动化；面板也不做自动下载和安装（安全取舍：安装必须由用户手动完成）。

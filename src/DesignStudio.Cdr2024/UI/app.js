@@ -28,7 +28,11 @@
   let capabilities = new Set();
   let capabilitiesLoaded = false;
   let licenseActive = false;
-  const businessIds = new Set(Object.keys(CAPABILITY_BINDINGS));
+  let cloudLoggedIn = false;
+  // 只记“本次会话已关掉哪些公告”，不落盘：下次打开面板还会看到未过期公告。
+  const dismissedAnnouncements = new Set();
+  // 反馈提交和更新检查也要按授权态禁用，所以和业务按钮放在同一组门禁里。
+  const businessIds = new Set([...Object.keys(CAPABILITY_BINDINGS), "submitFeedback", "checkReleases"]);
 
   const $ = (id) => document.getElementById(id);
   const logElement = $("log");
@@ -194,6 +198,11 @@
     }
     $("cloudActivate").disabled = !(status && status.loggedIn && !status.licenseActive);
     licenseActive = Boolean(status && status.licenseActive);
+    cloudLoggedIn = Boolean(status && status.loggedIn);
+    const feedbackState = $("feedbackState");
+    if (feedbackState && !feedbackState.dataset.sticky) {
+      feedbackState.textContent = licenseActive ? "已授权，可提交" : "需要在线授权";
+    }
     for (const id of businessIds) {
       const control = $(id);
       if (!control) continue;
@@ -220,6 +229,7 @@
     $("cloudPassword").value = "";
     applyCloudStatus(data);
     appendLog("cloud.login", { loggedIn: data.loggedIn, deviceRegistered: data.deviceRegistered });
+    refreshAnnouncementsQuietly();
   }
 
   async function cloudActivate() {
@@ -232,6 +242,7 @@
       licenseId: data.licenseId,
       entitlements: (data.entitlements || []).map((item) => item.key)
     });
+    refreshAnnouncementsQuietly();
   }
 
   async function cloudLogout() {
@@ -239,6 +250,139 @@
     const data = await request("cloud.logout");
     applyCloudStatus(data);
     appendLog("cloud.logout", { loggedIn: data.loggedIn });
+  }
+
+  function renderAnnouncements(items) {
+    const container = $("announcements");
+    if (!container) return;
+    const visible = (items || []).filter(
+      (item) => item && item.announcementId && !dismissedAnnouncements.has(item.announcementId)
+    );
+    container.textContent = "";
+    if (visible.length === 0) {
+      container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+    for (const item of visible) {
+      const level = ["warning", "critical"].includes(item.level) ? item.level : "info";
+      const row = document.createElement("div");
+      row.className = `announcement ${level}`;
+      const heading = document.createElement("strong");
+      heading.textContent = item.title || "公告";
+      const body = document.createElement("div");
+      body.className = "announcement-body";
+      body.textContent = item.body || "";
+      row.appendChild(heading);
+      row.appendChild(body);
+      // 服务端标记 dismissible=false 的公告不允许关闭（例如强制升级提示）。
+      if (item.dismissible !== false) {
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "announcement-close";
+        close.setAttribute("aria-label", "关闭公告");
+        close.textContent = "×";
+        close.addEventListener("click", () => {
+          dismissedAnnouncements.add(item.announcementId);
+          renderAnnouncements(items);
+        });
+        row.appendChild(close);
+      }
+      container.appendChild(row);
+    }
+  }
+
+  // 公告拉取失败不影响其他功能：只收起公告区并写一条日志。
+  async function loadAnnouncements() {
+    if (!cloudLoggedIn) {
+      renderAnnouncements([]);
+      return [];
+    }
+    const data = await request("cloud.announcements");
+    const items = data && Array.isArray(data.announcements) ? data.announcements : [];
+    renderAnnouncements(items);
+    appendLog("cloud.announcements", { count: items.length });
+    return items;
+  }
+
+  function refreshAnnouncementsQuietly() {
+    loadAnnouncements().catch((error) => {
+      appendLog("公告加载失败", error.message, true);
+    });
+  }
+
+  // 发布清单只做“有没有更新”的提示，绝不自动下载或安装：
+  // 安装动作必须由用户自己在浏览器下载后手动完成，避免插件静默改宿主文件。
+  async function checkReleases() {
+    await ensureReady();
+    if (!licenseActive) throw new Error("需要在线授权后才能检查更新。");
+    const state = $("releaseState");
+    const list = $("releaseList");
+    state.dataset.sticky = "true";
+    state.textContent = "检查中…";
+    const data = await request("cloud.releases");
+    const releases = data && Array.isArray(data.releases) ? data.releases : [];
+    const available = releases.filter((item) => item && !item.withdrawn);
+    list.textContent = "";
+    if (available.length === 0) {
+      state.textContent = "暂无可用版本";
+      return;
+    }
+    const latest = available[0];
+    state.textContent = `最新 ${latest.version} · 宿主 ${data.hostVersion || "未知"}`;
+    for (const release of available.slice(0, 3)) {
+      const row = document.createElement("div");
+      row.className = "text-row";
+      const heading = document.createElement("strong");
+      heading.textContent = `${release.version} · ${release.channel || "stable"}`;
+      row.appendChild(heading);
+      const detail = document.createElement("div");
+      const parts = [];
+      if (release.minHostVersion) parts.push(`需要宿主 ≥ ${release.minHostVersion}`);
+      if (release.sizeBytes) parts.push(`${(release.sizeBytes / 1048576).toFixed(1)} MB`);
+      if (release.sha256) parts.push(`sha256 ${String(release.sha256).slice(0, 12)}…`);
+      detail.textContent = parts.join(" · ") || "无附加信息";
+      row.appendChild(detail);
+      if (release.notes) {
+        const notes = document.createElement("div");
+        notes.className = "muted";
+        notes.textContent = release.notes;
+        row.appendChild(notes);
+      }
+      if (release.downloadUrl) {
+        const link = document.createElement("div");
+        link.className = "muted";
+        link.textContent = `下载：${release.downloadUrl}`;
+        row.appendChild(link);
+      }
+      list.appendChild(row);
+    }
+    appendLog("cloud.releases", { count: available.length, latest: latest.version });
+  }
+
+  async function submitFeedback() {
+    await ensureReady();
+    if (!licenseActive) throw new Error("需要在线授权（登录并激活设备）后才能提交反馈。");
+    const category = $("feedbackCategory").value;
+    const message = $("feedbackMessage").value.trim();
+    if (message.length < 10) throw new Error("反馈内容至少 10 个字。");
+    const button = $("submitFeedback");
+    const state = $("feedbackState");
+    button.disabled = true;
+    state.dataset.sticky = "true";
+    state.textContent = "提交中…";
+    try {
+      const data = await request("cloud.feedbackSubmit", { category, message });
+      $("feedbackMessage").value = "";
+      state.textContent = `已收到 · ${data.feedbackId}`;
+      appendLog("cloud.feedbackSubmit", { feedbackId: data.feedbackId, receivedAt: data.receivedAt });
+    } catch (error) {
+      // 失败后允许再提交：服务端按内容幂等，重复点不会写两条。
+      state.textContent = "提交失败，可修正后重试";
+      throw error;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function updateSnapshot(snapshot) {
@@ -691,6 +835,8 @@
   $("replaceFont").addEventListener("click", () => run(runReplaceFont));
   $("setFillColor").addEventListener("click", () => run(runSetFillColor));
   $("fitText").addEventListener("click", () => run(runFitText));
+  $("submitFeedback").addEventListener("click", () => run(submitFeedback));
+  $("checkReleases").addEventListener("click", () => run(checkReleases));
   $("unlock").addEventListener("click", () => {
     forceUnlock("用户点击“强制解锁”。");
   });
@@ -702,7 +848,10 @@
   } else {
     setBusy(false);
     const boot = hello().then(() => loadCloudStatus());
-    boot.catch((error) => {
+    boot.then(() => {
+      // 公告失败只影响公告区，不能把连接状态打成离线。
+      loadAnnouncements().catch((error) => appendLog("公告加载失败", error.message, true));
+    }).catch((error) => {
       setConnection(false, "Bridge 连接失败");
       appendLog("初始化失败", error.message, true);
     });

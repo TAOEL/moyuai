@@ -131,4 +131,37 @@ namespace DesignStudio.Cdr2024.Cloud
         public DateTime? LastSyncAt { get; set; }
         public DateTime? OnlineVerifiedAt { get; set; }
     }
+
+    // C3-A2：发布、公告、反馈三个只读/写一次的运营数据模型。
+    public sealed class CloudReleaseItem
+    {
+        public string ReleaseId { get; set; }
+        public string Version { get; set; }
+        public string Channel { get; set; }
+        public string MinHostVersion { get; set; }
+        public string Sha256 { get; set; }
+        public long SizeBytes { get; set; }
+        public string DownloadUrl { get; set; }
+        public string Notes { get; set; }
+        public bool Withdrawn { get; set; }
+        public DateTime? PublishedAt { get; set; }
+    }
+
+    public sealed class CloudAnnouncementItem
+    {
+        public string AnnouncementId { get; set; }
+        public string Title { get; set; }
+        public string Body { get; set; }
+        public string Level { get; set; }
+        public bool Dismissible { get; set; }
+        public DateTime? StartsAt { get; set; }
+        public DateTime? EndsAt { get; set; }
+    }
+
+    public sealed class CloudFeedbackResult
+    {
+        public string FeedbackId { get; set; }
+        public DateTime? ReceivedAt { get; set; }
+        public string CorrelationId { get; set; }
+    }
 }

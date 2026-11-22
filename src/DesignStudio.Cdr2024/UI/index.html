@@ -5,7 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DESIGN STUDIO 0.1.0 · CorelDRAW 2024 技术预览</title>
-  <link rel="stylesheet" href="styles.css?v=20261120a">
+  <link rel="stylesheet" href="styles.css?v=20261122a">
 </head>
 <body>
   <main class="shell">
@@ -17,6 +17,8 @@
       </div>
       <span id="connection" class="pill offline">未连接</span>
     </header>
+
+    <div id="announcements" class="announcements" hidden></div>
 
     <p id="capabilityNotice" class="hint" hidden></p>
 
@@ -156,6 +158,37 @@
       <div id="textList" class="text-list">尚未读取文本。</div>
     </section>
 
+    <section class="card" aria-labelledby="update-title">
+      <div class="section-heading">
+        <h2 id="update-title">版本与更新</h2>
+        <span id="releaseState" class="hint">未检查</span>
+      </div>
+      <p class="hint">只读取发布清单，不会自动下载或安装。</p>
+      <button id="checkReleases" class="button primary" type="button">检查更新</button>
+      <div id="releaseList" class="text-list" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="feedback-title">
+      <div class="section-heading">
+        <h2 id="feedback-title">意见反馈</h2>
+        <span id="feedbackState" class="hint">需要在线授权</span>
+      </div>
+      <p class="hint">只发送你填写的文字，不会上传设计文件。至少 10 个字。</p>
+      <div class="field-grid">
+        <label>类型
+          <select id="feedbackCategory">
+            <option value="bug">问题 / 报错</option>
+            <option value="suggestion">功能建议</option>
+            <option value="other">其他</option>
+          </select>
+        </label>
+        <label class="wide">内容
+          <textarea id="feedbackMessage" rows="4" maxlength="2000" placeholder="描述遇到的问题、复现步骤，或希望增加的功能…"></textarea>
+        </label>
+      </div>
+      <button id="submitFeedback" class="button primary" type="button">提交反馈</button>
+    </section>
+
     <section class="card log-card" aria-labelledby="log-title">
       <div class="section-heading">
         <h2 id="log-title">运行日志</h2>
@@ -166,6 +199,6 @@
 
     <footer>ONLINE LICENSE REQUIRED · CONTROLLED BRIDGE</footer>
   </main>
-  <script src="app.js?v=20261121a"></script>
+  <script src="app.js?v=20261122a"></script>
 </body>
 </html>

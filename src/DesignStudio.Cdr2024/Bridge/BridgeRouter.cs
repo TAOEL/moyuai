@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using DesignStudio.Cdr2024.Cloud;
 using DesignStudio.Cdr2024.Host;
@@ -103,6 +105,17 @@ namespace DesignStudio.Cdr2024.Bridge
                         break;
                     case "cloud.logout":
                         data = CloudLogout();
+                        break;
+                    case "cloud.releases":
+                        data = CloudReleases(BridgeJson.OptionalString(request, "hostVersion"));
+                        break;
+                    case "cloud.announcements":
+                        data = CloudAnnouncements();
+                        break;
+                    case "cloud.feedbackSubmit":
+                        data = CloudFeedbackSubmit(
+                            BridgeJson.RequiredString(request, "category", 32),
+                            BridgeJson.RequiredString(request, "message", 2000));
                         break;
                     case "host.getSnapshot":
                         data = _host.GetSnapshot();
@@ -428,6 +441,133 @@ namespace DesignStudio.Cdr2024.Bridge
             }
             _cloud.Logout();
             return CloudStatusPayload(_cloud.GetStatus());
+        }
+
+        // C3-A2：发布列表。hostVersion 缺省时取当前宿主 exe 版本，
+        // 让服务端过滤掉“装不上”的版本；撤回版本仍会返回，仅带 withdrawn 标记。
+        private object CloudReleases(string hostVersion)
+        {
+            if (_cloud == null)
+            {
+                throw new HostException("CLOUD_NOT_CONFIGURED", "云授权客户端未配置。");
+            }
+            var host = string.IsNullOrWhiteSpace(hostVersion) ? HostFileVersion() : hostVersion;
+            var items = new List<object>();
+            foreach (var release in _cloud.ListReleases(host))
+            {
+                items.Add(new Dictionary<string, object>
+                {
+                    ["releaseId"] = release.ReleaseId,
+                    ["version"] = release.Version,
+                    ["channel"] = release.Channel,
+                    ["minHostVersion"] = release.MinHostVersion,
+                    ["sha256"] = release.Sha256,
+                    ["sizeBytes"] = release.SizeBytes,
+                    ["downloadUrl"] = release.DownloadUrl,
+                    ["notes"] = release.Notes,
+                    ["withdrawn"] = release.Withdrawn,
+                    ["publishedAt"] = release.PublishedAt.HasValue
+                        ? release.PublishedAt.Value.ToString("o")
+                        : null
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                ["releases"] = items,
+                ["hostVersion"] = host
+            };
+        }
+
+        private object CloudAnnouncements()
+        {
+            if (_cloud == null)
+            {
+                throw new HostException("CLOUD_NOT_CONFIGURED", "云授权客户端未配置。");
+            }
+            var items = new List<object>();
+            foreach (var announcement in _cloud.ListAnnouncements())
+            {
+                items.Add(new Dictionary<string, object>
+                {
+                    ["announcementId"] = announcement.AnnouncementId,
+                    ["title"] = announcement.Title,
+                    ["body"] = announcement.Body,
+                    ["level"] = announcement.Level,
+                    ["dismissible"] = announcement.Dismissible,
+                    ["startsAt"] = announcement.StartsAt.HasValue
+                        ? announcement.StartsAt.Value.ToString("o")
+                        : null,
+                    ["endsAt"] = announcement.EndsAt.HasValue
+                        ? announcement.EndsAt.Value.ToString("o")
+                        : null
+                });
+            }
+            return new Dictionary<string, object> { ["announcements"] = items };
+        }
+
+        // 反馈只收文本：不接收设计文件内容或路径，避免把用户作品上传到服务端。
+        private object CloudFeedbackSubmit(string category, string message)
+        {
+            if (_cloud == null)
+            {
+                throw new HostException("CLOUD_NOT_CONFIGURED", "云授权客户端未配置。");
+            }
+            var normalizedCategory = (category ?? string.Empty).Trim();
+            if (!IsFeedbackCategory(normalizedCategory))
+            {
+                throw new HostException("INVALID_ARGUMENT", "反馈类型仅支持 bug / suggestion / other。");
+            }
+            var normalizedMessage = (message ?? string.Empty).Trim();
+            if (normalizedMessage.Length < 10)
+            {
+                throw new HostException("INVALID_ARGUMENT", "反馈内容至少 10 个字。");
+            }
+            var result = _cloud.SubmitFeedback(
+                normalizedCategory,
+                normalizedMessage,
+                HostFileVersion(),
+                FeedbackIdempotencyKey(normalizedCategory, normalizedMessage));
+            return new Dictionary<string, object>
+            {
+                ["feedbackId"] = result.FeedbackId,
+                ["receivedAt"] = result.ReceivedAt.HasValue
+                    ? result.ReceivedAt.Value.ToString("o")
+                    : null,
+                ["correlationId"] = result.CorrelationId
+            };
+        }
+
+        private static bool IsFeedbackCategory(string category)
+        {
+            return string.Equals(category, "bug", StringComparison.Ordinal) ||
+                   string.Equals(category, "suggestion", StringComparison.Ordinal) ||
+                   string.Equals(category, "other", StringComparison.Ordinal);
+        }
+
+        // 用内容派生幂等键：用户因为网络超时重复点提交时，服务端只会落一条记录。
+        // 同一个人确实想再提一次同样内容的情况极少；比起重复写库，这个取舍更安全。
+        private static string FeedbackIdempotencyKey(string category, string message)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var bytes = Encoding.UTF8.GetBytes(category + "|" + message);
+                var hash = sha.ComputeHash(bytes);
+                return "cdr-fb-" + BitConverter.ToString(hash).Replace("-", string.Empty).Substring(0, 24).ToLowerInvariant();
+            }
+        }
+
+        private static string HostFileVersion()
+        {
+            try
+            {
+                return Process.GetCurrentProcess().MainModule.FileVersionInfo.FileVersion;
+            }
+            catch (Exception exception)
+            {
+                // 读不到版本不该阻断公告/发布列表，只是服务端不再做版本过滤。
+                PocLog.Info("bridge.host", "Host file version unavailable: " + exception.Message);
+                return null;
+            }
         }
 
         private static Dictionary<string, object> CloudStatusPayload(CloudStatusView view)

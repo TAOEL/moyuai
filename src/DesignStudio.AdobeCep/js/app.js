@@ -127,6 +127,8 @@
       }
       hostSessionId = newSessionId();
       window.__dsHostName = String(info.host);
+      // 发布清单要按宿主版本过滤，先把真实版本存到全局供 cloud.js 读取。
+      window.__dsHostVersion = String(info.version || "");
       capabilities = Array.isArray(info.capabilities) ? info.capabilities.map(String) : [];
       applyCapabilities(capabilities);
       setConnection(true, "CEP 已连接");
@@ -227,6 +229,157 @@
         ? view.entitlements.map(function (item) { return item.key; }).join(", ")
         : "—";
     }
+    // C3-A2 入口与授权态联动：未授权时按钮禁用，避免点了才收到 403。
+    ["checkReleases", "submitFeedback"].forEach(function (id) {
+      var button = byId(id);
+      if (!button) return;
+      button.disabled = !view.licenseActive;
+      button.setAttribute("aria-disabled", String(!view.licenseActive));
+    });
+    var state = byId("feedbackState");
+    if (state && !state.dataset.sticky) {
+      state.textContent = view.licenseActive ? "已授权，可提交" : "需要在线授权";
+    }
+  }
+
+  var dismissedAnnouncements = {};
+
+  function renderAnnouncements(items) {
+    var container = byId("announcements");
+    if (!container) return;
+    var visible = (items || []).filter(function (item) {
+      return item && item.announcementId && !dismissedAnnouncements[item.announcementId];
+    });
+    container.textContent = "";
+    if (visible.length === 0) {
+      container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+    visible.forEach(function (item) {
+      var level = (item.level === "warning" || item.level === "critical") ? item.level : "info";
+      var row = document.createElement("div");
+      row.className = "announcement " + level;
+      var heading = document.createElement("strong");
+      heading.textContent = item.title || "公告";
+      var body = document.createElement("div");
+      body.className = "announcement-body";
+      body.textContent = item.body || "";
+      row.appendChild(heading);
+      row.appendChild(body);
+      // dismissible=false 的公告不允许关闭（例如强制升级提示）。
+      if (item.dismissible !== false) {
+        var close = document.createElement("button");
+        close.type = "button";
+        close.className = "announcement-close";
+        close.setAttribute("aria-label", "关闭公告");
+        close.textContent = "×";
+        close.addEventListener("click", function () {
+          dismissedAnnouncements[item.announcementId] = true;
+          renderAnnouncements(items);
+        });
+        row.appendChild(close);
+      }
+      container.appendChild(row);
+    });
+  }
+
+  // 公告失败只影响公告区，不影响连接状态与其他卡片。
+  function loadAnnouncements() {
+    var cloud = window.DesignStudioCloud;
+    if (!cloud || !cloud.view().licenseActive) {
+      renderAnnouncements([]);
+      return Promise.resolve([]);
+    }
+    return cloud.announcements().then(function (items) {
+      renderAnnouncements(items);
+      appendLog("cloud.announcements count=" + items.length);
+      return items;
+    }).catch(function (error) {
+      renderAnnouncements([]);
+      appendLog("cloud.announcements failed: " + errorText(error));
+      return [];
+    });
+  }
+
+  // 只读清单，不自动下载/安装：安装必须由用户自己下载后手动完成。
+  function checkReleases() {
+    var cloud = window.DesignStudioCloud;
+    if (!cloud || !cloud.view().licenseActive) {
+      appendLog("检查更新需要在线授权");
+      return;
+    }
+    var button = byId("checkReleases");
+    var state = byId("releaseState");
+    var list = byId("releaseList");
+    if (button) button.disabled = true;
+    if (state) state.textContent = "检查中…";
+    cloud.releases().then(function (data) {
+      var available = (data.releases || []).filter(function (item) {
+        return item && !item.withdrawn;
+      });
+      list.textContent = "";
+      if (available.length === 0) {
+        if (state) state.textContent = "暂无可用版本";
+        return;
+      }
+      var latest = available[0];
+      if (state) state.textContent = "最新 " + latest.version;
+      available.slice(0, 3).forEach(function (release) {
+        var row = document.createElement("div");
+        row.className = "notice-row";
+        var heading = document.createElement("strong");
+        heading.textContent = release.version + " · " + (release.channel || "stable");
+        row.appendChild(heading);
+        var detail = document.createElement("div");
+        var parts = [];
+        if (release.minHostVersion) parts.push("需要宿主 ≥ " + release.minHostVersion);
+        if (release.sizeBytes) parts.push((Number(release.sizeBytes) / 1048576).toFixed(1) + " MB");
+        if (release.sha256) parts.push("sha256 " + String(release.sha256).slice(0, 12) + "…");
+        detail.textContent = parts.join(" · ") || "无附加信息";
+        row.appendChild(detail);
+        if (release.downloadUrl) {
+          var link = document.createElement("div");
+          link.textContent = "下载：" + release.downloadUrl;
+          row.appendChild(link);
+        }
+        list.appendChild(row);
+      });
+      appendLog("cloud.releases count=" + available.length + " latest=" + latest.version);
+    }).catch(function (error) {
+      if (state) state.textContent = "检查失败";
+      appendLog("cloud.releases failed: " + errorText(error));
+    }).then(function () {
+      if (button) button.disabled = false;
+    });
+  }
+
+  function submitFeedback() {
+    var cloud = window.DesignStudioCloud;
+    if (!cloud || !cloud.view().licenseActive) {
+      appendLog("提交反馈需要在线授权");
+      return;
+    }
+    var category = byId("feedbackCategory").value;
+    var message = byId("feedbackMessage").value;
+    var button = byId("submitFeedback");
+    var state = byId("feedbackState");
+    if (button) button.disabled = true;
+    if (state) {
+      state.dataset.sticky = "true";
+      state.textContent = "提交中…";
+    }
+    cloud.feedback(category, message).then(function (data) {
+      byId("feedbackMessage").value = "";
+      if (state) state.textContent = "已收到 · " + data.feedbackId;
+      appendLog("cloud.feedback ok id=" + data.feedbackId);
+    }).catch(function (error) {
+      // 服务端按内容幂等，失败后重试不会写两条。
+      if (state) state.textContent = "提交失败，可修正后重试";
+      appendLog("cloud.feedback failed: " + errorText(error));
+    }).then(function () {
+      if (button) button.disabled = false;
+    });
   }
 
   function runCloudAction(name, action, button) {
@@ -235,6 +388,8 @@
     return action().then(function (result) {
       appendLog(name + " ok");
       renderAuth();
+      // 登录或激活成功后授权态可能变了，公告可能才开始可见。
+      loadAnnouncements();
       if (button) button.disabled = false;
       return result;
     }).catch(function (error) {
@@ -493,6 +648,10 @@
         }, activateButton).catch(function () {});
       });
     }
+    var releaseButton = byId("checkReleases");
+    if (releaseButton) releaseButton.addEventListener("click", checkReleases);
+    var feedbackButton = byId("submitFeedback");
+    if (feedbackButton) feedbackButton.addEventListener("click", submitFeedback);
     renderAuth();
     // 落盘通道自检：仅开发形态输出；正式包没有 diag.js，输出这一行只会显示 undefined。
     if (!window.__DS_PRODUCT_MODE) {
@@ -505,6 +664,7 @@
     }
     hello().then(function () {
       renderAuth();
+      loadAnnouncements();
       var view = window.DesignStudioCloud.view();
       if (view.licenseActive) return refreshNow();
       appendLog("未授权：请先登录并激活，再刷新快照");

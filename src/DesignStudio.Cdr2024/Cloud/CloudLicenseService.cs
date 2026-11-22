@@ -268,6 +268,31 @@ namespace DesignStudio.Cdr2024.Cloud
             return status;
         }
 
+        // C3-A2：发布/公告/反馈都要求已登录会话；access token 过期时先续签一次，
+        // 避免面板在长时间挂着后第一次点公告就报 401。
+        public IList<CloudReleaseItem> ListReleases(string hostVersion)
+        {
+            RequireSession();
+            EnsureFreshAccessToken();
+            return _api.ListReleases(_state.AccessToken, _productId, hostVersion);
+        }
+
+        public IList<CloudAnnouncementItem> ListAnnouncements()
+        {
+            RequireSession();
+            EnsureFreshAccessToken();
+            return _api.ListAnnouncements(_state.AccessToken, _productId);
+        }
+
+        public CloudFeedbackResult SubmitFeedback(
+            string category, string message, string hostVersion, string idempotencyKey)
+        {
+            RequireSession();
+            EnsureFreshAccessToken();
+            return _api.SubmitFeedback(
+                _state.AccessToken, category, message, _appVersion, hostVersion, idempotencyKey);
+        }
+
         public CloudStatusView GetStatus()
         {
             var active = _state != null && _state.HasLicense && _state.Entitlements != null &&

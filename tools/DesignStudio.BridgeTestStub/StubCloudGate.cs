@@ -51,6 +51,23 @@ namespace DesignStudio.BridgeTestStub
             return new CloudStatusView();
         }
 
+        // 回归桩只覆盖授权门禁；运营数据命令在桩里明确不可用，避免误以为已测。
+        public IList<CloudReleaseItem> ListReleases(string hostVersion)
+        {
+            throw new NotSupportedException();
+        }
+
+        public IList<CloudAnnouncementItem> ListAnnouncements()
+        {
+            throw new NotSupportedException();
+        }
+
+        public CloudFeedbackResult SubmitFeedback(
+            string category, string message, string hostVersion, string idempotencyKey)
+        {
+            throw new NotSupportedException();
+        }
+
         public void Logout()
         {
         }

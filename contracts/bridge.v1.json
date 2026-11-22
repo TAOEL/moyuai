@@ -57,6 +57,25 @@
       "payload": {},
       "result": "PingResult"
     },
+    "host.devCreateDocument": {
+      "payload": {},
+      "result": "DevAckResult",
+      "x-selftestOnly": true
+    },
+    "host.devCreateText": {
+      "payload": {
+        "optional": { "text": { "type": "string", "maxLength": 64 } }
+      },
+      "result": "DevAckResult",
+      "x-selftestOnly": true
+    },
+    "host.devWriteSelftestResult": {
+      "payload": {
+        "required": { "json": { "type": "string", "maxLength": 65536 } }
+      },
+      "result": "DevAckResult",
+      "x-selftestOnly": true
+    },
     "cloud.status": {
       "payload": {},
       "result": "CloudStatusResult"
@@ -81,6 +100,27 @@
     "cloud.logout": {
       "payload": {},
       "result": "CloudStatusResult"
+    },
+    "cloud.releases": {
+      "payload": {
+        "optional": {
+          "hostVersion": { "type": "string", "maxLength": 32 }
+        }
+      },
+      "result": "CloudReleaseListResult"
+    },
+    "cloud.announcements": {
+      "payload": {},
+      "result": "CloudAnnouncementListResult"
+    },
+    "cloud.feedbackSubmit": {
+      "payload": {
+        "required": {
+          "category": { "enum": ["bug", "suggestion", "other"] },
+          "message": { "type": "string", "minLength": 10, "maxLength": 2000 }
+        }
+      },
+      "result": "CloudFeedbackResult"
     },
     "host.getSnapshot": {
       "payload": {},
@@ -238,6 +278,62 @@
         "lastError": { "type": ["string", "null"] },
         "lastSyncAt": { "type": ["string", "null"] },
         "onlineVerifiedAt": { "type": ["string", "null"] }
+      }
+    },
+    "DevAckResult": {
+      "description": "自测命令的应答：只用于 selftest 通道，不做结构约束。",
+      "properties": {}
+    },
+    "CloudReleaseListResult": {
+      "required": ["releases", "hostVersion"],
+      "properties": {
+        "hostVersion": { "type": ["string", "null"] },
+        "releases": {
+          "type": "array",
+          "items": {
+            "required": ["releaseId", "version", "channel", "withdrawn"],
+            "properties": {
+              "releaseId": { "type": "string" },
+              "version": { "type": "string" },
+              "channel": { "type": "string" },
+              "minHostVersion": { "type": ["string", "null"] },
+              "sha256": { "type": ["string", "null"] },
+              "sizeBytes": { "type": "integer", "minimum": 0 },
+              "downloadUrl": { "type": ["string", "null"] },
+              "notes": { "type": ["string", "null"] },
+              "withdrawn": { "type": "boolean" },
+              "publishedAt": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "CloudAnnouncementListResult": {
+      "required": ["announcements"],
+      "properties": {
+        "announcements": {
+          "type": "array",
+          "items": {
+            "required": ["announcementId", "title", "body", "level", "dismissible"],
+            "properties": {
+              "announcementId": { "type": "string" },
+              "title": { "type": "string" },
+              "body": { "type": "string" },
+              "level": { "enum": ["info", "warning", "critical"] },
+              "dismissible": { "type": "boolean" },
+              "startsAt": { "type": ["string", "null"] },
+              "endsAt": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "CloudFeedbackResult": {
+      "required": ["feedbackId"],
+      "properties": {
+        "feedbackId": { "type": "string" },
+        "receivedAt": { "type": ["string", "null"] },
+        "correlationId": { "type": ["string", "null"] }
       }
     },
     "ShapeSnapshot": {

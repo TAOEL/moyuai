@@ -69,12 +69,12 @@
 | `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` | 单机 VPS + 宝塔的受管文件密钥基线、备份、轮换、加固与验收清单 | ACCEPTED FOR EARLY DEPLOYMENT / KMS-HSM DEFERRED |
 | `m3/M3_C_LOCAL_DEPLOY.md` | Windows 单机本地部署步骤、凭据位置、常用命令与验证结果 | LOCAL DEV DEPLOYED / VERIFIED |
 | `m3/M3_C_C3_A_CLOUD_CLIENT.md` | CDR C# Cloud 客户端、设备/激活/OfflineGrant 链路与本地探针结果 | C3-A PARTIAL PASS / LOCAL CLIENT PROBE |
-| `m3/M3_C_C3_A2_OPS_MODULES.md` | Release / Announcement / Feedback 三模块的服务端实现、契约与验证 | SERVER SCOPE DONE / CLIENT WIRING NOT STARTED |
+| `m3/M3_C_C3_A2_OPS_MODULES.md` | Release / Announcement / Feedback 三模块的服务端实现、契约、CDR 面板接入与验证 | SERVER SCOPE DONE / CDR PANEL DONE / PS·AI PANEL NOT STARTED |
 | `m3/M3_C_TASK_STATUS.md` | M3-C 分阶段状态、阻塞项与证据索引 | PARTIAL / BLOCKED |
 
 M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外声明兼容或商业可用。
 
-M2 共享契约文件位于 `contracts/`：`bridge.v1.json`（机器可读契约）、`bridge.v1.ts`（TypeScript 类型）、`fixtures/`（28 个样例）、`validate.mjs`（契约校验）、`test-ui-capabilities.mjs`（CDR UI 能力绑定静态校验）、`test-ui-behavior.mjs`（CDR UI 能力降级行为测试）、`test-adobe-cep.mjs`（Adobe CEP 面板静态校验）。校验命令：`node contracts/validate.mjs`、`node contracts/test-ui-capabilities.mjs`、`node contracts/test-ui-behavior.mjs`、`node contracts/test-adobe-cep.mjs`。
+M2 共享契约文件位于 `contracts/`：`bridge.v1.json`（机器可读契约，22 命令 / 28 样例 / 26 错误码）、`bridge.v1.ts`（TypeScript 类型）、`fixtures/`（28 个样例）、`validate.mjs`（契约校验）、`test-ui-capabilities.mjs`（CDR UI 能力绑定静态校验）、`test-ui-behavior.mjs`（CDR UI 能力降级行为测试）、`test-adobe-cep.mjs`（Adobe CEP 面板静态校验）。校验命令：`node contracts/validate.mjs`、`node contracts/test-ui-capabilities.mjs`、`node contracts/test-ui-behavior.mjs`、`node contracts/test-adobe-cep.mjs`。
 
 M2-D 真实宿主事实：PS 2026 `27.9.1.1` 与 AI 2026 `30.0.0` 均能加载 `DESIGN STUDIO M2` CEP 面板、完成 `bridge.hello`、读取文档/页面/图层/单位；PS 选区读取 `1 个对象`；AI 当时选区读 `0` 系读序缺陷，已由 C4 步骤 3 修复、步骤 5/7 实机复测（PS/AI 三步同值、selection=1），不再 PARTIAL。证据见 `m2/evidence/host-adobe-ps-panel-20261120.png`、`m2/evidence/host-adobe-ai-panel-20261120.png`。M2-E 判定 `CONDITIONAL PASS`，未关闭项见 `m2/M2_EXIT_GATE.md`。
 
@@ -87,6 +87,7 @@ C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`
 M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 16/16、e2e 42/42（C1 20 + C2 Admin 15 + Admin 限流 3 + C3-A2 ops 5），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；C2 为服务端范围 CONDITIONAL PASS，Admin UI DEFERRED；key execution 仅 CLI；KMS/HSM DEFERRED，按受管文件基线部署；商业有效期/权益目录未定。
 
 C3-A 已在 CDR 代码库落下 C# Cloud 客户端、DPAPI 会话、设备注册、激活、LicenseToken 刷新与 OfflineGrant，并用本地 `127.0.0.1:3000` 跑通探针（15/15 PASS）；原离线校验探针 21/21 PASS。说明见 `m3/M3_C_C3_A_CLOUD_CLIENT.md`，证据见 `m3/evidence/c3-a-cloud-client-20261121.txt`。**WebView 面板、entitlement + capability 门禁和真实 CDR 宿主验收仍属 C3-B，不得写成 C3 完成。**
+C3-A2（发布 / 公告 / 反馈）服务端与三宿主面板已接入：服务端 3 端点 + 3 张表 + 5 条 e2e，CDR 侧 Bridge 新增 `cloud.releases/announcements/feedbackSubmit`（命令总数 22），CEP 侧 `js/cloud.js` 新增 `announcements/releases/feedback` 三方法直连服务端；两侧面板都加了公告条、版本与更新、意见反馈三块。真机验证：CDR 2024 `25.0.0.230` 公告渲染、更新清单、反馈落库与同内容重复提交同 `feedbackId`；PS 2026 `27.9.1.1`、AI 2026 `30.0.0` 同三模块（`host=ps` / `host=ai`，PS 侧重放同 id）。证据 `m3/evidence/c3a2-ops-20261122.txt`、`m3/evidence/c3a2-panel-20261122.md`、`m3/evidence/c3a2-adobe-panel-20261122.md` 与三张截图。**Admin 发公告/发版本/处理反馈界面仍 DEFERRED。**
 
 ## 状态定义
 

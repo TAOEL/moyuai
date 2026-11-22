@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DesignStudio.Cdr2024.Cloud
 {
     // The surface the Bridge router is allowed to use. Keeping it an interface
@@ -11,6 +13,10 @@ namespace DesignStudio.Cdr2024.Cloud
         CloudLicenseInfo ActivateWithCode(string activationCode);
         CloudLicenseStatus EnsureOnlineAccess(string entitlementKey);
         CloudStatusView GetStatus();
+        IList<CloudReleaseItem> ListReleases(string hostVersion);
+        IList<CloudAnnouncementItem> ListAnnouncements();
+        CloudFeedbackResult SubmitFeedback(
+            string category, string message, string hostVersion, string idempotencyKey);
         void Logout();
     }
 }

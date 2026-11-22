@@ -245,6 +245,91 @@ namespace DesignStudio.Cdr2024.Cloud
             return output;
         }
 
+        public IList<CloudReleaseItem> ListReleases(
+            string accessToken,
+            string productId,
+            string hostVersion)
+        {
+            var path = "/releases?productId=" + Uri.EscapeDataString(productId);
+            if (!string.IsNullOrWhiteSpace(hostVersion))
+            {
+                path += "&hostVersion=" + Uri.EscapeDataString(hostVersion);
+            }
+            var document = Get(path, accessToken);
+            var rawItems = CloudJson.GetArray(document, "releases");
+            var releases = new List<CloudReleaseItem>();
+            if (rawItems == null) return releases;
+            foreach (var raw in rawItems)
+            {
+                var item = raw as IDictionary<string, object>;
+                if (item == null) continue;
+                releases.Add(new CloudReleaseItem
+                {
+                    ReleaseId = CloudJson.GetString(item, "releaseId"),
+                    Version = CloudJson.GetString(item, "version"),
+                    Channel = CloudJson.GetString(item, "channel"),
+                    MinHostVersion = CloudJson.GetString(item, "minHostVersion"),
+                    Sha256 = CloudJson.GetString(item, "sha256"),
+                    SizeBytes = CloudJson.GetLong(item, "sizeBytes"),
+                    DownloadUrl = CloudJson.GetString(item, "downloadUrl"),
+                    Notes = CloudJson.GetString(item, "notes"),
+                    Withdrawn = CloudJson.GetBool(item, "withdrawn"),
+                    PublishedAt = ParseDate(CloudJson.GetString(item, "publishedAt"))
+                });
+            }
+            return releases;
+        }
+
+        public IList<CloudAnnouncementItem> ListAnnouncements(string accessToken, string productId)
+        {
+            var document = Get("/announcements?productId=" + Uri.EscapeDataString(productId), accessToken);
+            var rawItems = CloudJson.GetArray(document, "announcements");
+            var announcements = new List<CloudAnnouncementItem>();
+            if (rawItems == null) return announcements;
+            foreach (var raw in rawItems)
+            {
+                var item = raw as IDictionary<string, object>;
+                if (item == null) continue;
+                announcements.Add(new CloudAnnouncementItem
+                {
+                    AnnouncementId = CloudJson.GetString(item, "announcementId"),
+                    Title = CloudJson.GetString(item, "title"),
+                    Body = CloudJson.GetString(item, "body"),
+                    Level = CloudJson.GetString(item, "level"),
+                    Dismissible = CloudJson.GetBool(item, "dismissible", true),
+                    StartsAt = ParseDate(CloudJson.GetString(item, "startsAt")),
+                    EndsAt = ParseDate(CloudJson.GetString(item, "endsAt"))
+                });
+            }
+            return announcements;
+        }
+
+        public CloudFeedbackResult SubmitFeedback(
+            string accessToken,
+            string category,
+            string message,
+            string appVersion,
+            string hostVersion,
+            string idempotencyKey)
+        {
+            var body = new Dictionary<string, object>
+            {
+                { "category", category },
+                { "message", message },
+                { "host", "cdr" }
+            };
+            if (!string.IsNullOrWhiteSpace(appVersion)) body["appVersion"] = appVersion;
+            if (!string.IsNullOrWhiteSpace(hostVersion)) body["hostVersion"] = hostVersion;
+            var key = string.IsNullOrWhiteSpace(idempotencyKey) ? NewIdempotencyKey() : idempotencyKey;
+            var document = Post("/feedback", body, accessToken, key);
+            return new CloudFeedbackResult
+            {
+                FeedbackId = CloudJson.GetString(document, "feedbackId"),
+                ReceivedAt = ParseDate(CloudJson.GetString(document, "receivedAt")),
+                CorrelationId = CloudJson.GetString(document, "correlationId")
+            };
+        }
+
         private IDictionary<string, object> Get(string relativePath, string accessToken)
         {
             return Execute("GET", relativePath, null, accessToken, null, null);

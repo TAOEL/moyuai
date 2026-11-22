@@ -17,6 +17,8 @@
 
   <p id="capabilityNotice" class="hint" hidden></p>
 
+  <div id="announcements" class="announcements" hidden></div>
+
   <section class="card">
     <div class="row"><span>宿主</span><strong id="hostName">—</strong></div>
     <div class="row"><span>版本</span><strong id="hostVersion">—</strong></div>
@@ -38,6 +40,29 @@
     <button id="cloudLogin" type="button">登录</button>
     <label>激活码<input id="cloudCodeInput" type="text" autocomplete="off" placeholder="ACT-…" /></label>
     <button id="cloudActivate" type="button">激活</button>
+  </section>
+
+  <section class="card">
+    <h2>版本与更新</h2>
+    <div class="row"><span>状态</span><strong id="releaseState">未检查</strong></div>
+    <button id="checkReleases" type="button">检查更新</button>
+    <div id="releaseList" class="notice-list"></div>
+  </section>
+
+  <section class="card">
+    <h2>意见反馈</h2>
+    <div class="row"><span>状态</span><strong id="feedbackState">需要在线授权</strong></div>
+    <label>类型
+      <select id="feedbackCategory">
+        <option value="bug">问题 / 报错</option>
+        <option value="suggestion">功能建议</option>
+        <option value="other">其他</option>
+      </select>
+    </label>
+    <label>内容
+      <textarea id="feedbackMessage" class="feedback-input" maxlength="2000" placeholder="至少 10 个字；只发送文字，不上传设计文件"></textarea>
+    </label>
+    <button id="submitFeedback" type="button">提交反馈</button>
   </section>
 
   <section class="card">

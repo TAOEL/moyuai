@@ -482,6 +482,68 @@
     return state;
   }
 
+  function requireSession(state) {
+    if (!state.accessToken) throw cloudError("LOGIN_REQUIRED", "请先登录。");
+    if (!state.deviceId) throw cloudError("DEVICE_NOT_REGISTERED", "请先注册设备。");
+  }
+
+  // C3-A2：公告只返回服务端当前生效的条目，产品级与全局公告已合并。
+  async function announcements() {
+    var state = session();
+    requireSession(state);
+    await ensureAccessToken(state);
+    var document = await request(
+      "GET",
+      "/announcements?productId=" + encodeURIComponent(PRODUCT_ID),
+      undefined,
+      state.accessToken
+    );
+    return Array.isArray(document.announcements) ? document.announcements : [];
+  }
+
+  // C3-A2：发布清单。hostVersion 让服务端滤掉当前宿主装不上的版本；
+  // 撤回版本仍会返回，只带 withdrawn 标记，面板据此只提示不推荐升级。
+  async function releases() {
+    var state = session();
+    requireSession(state);
+    await ensureAccessToken(state);
+    var hostVersion = String(window.__dsHostVersion || "");
+    var path = "/releases?productId=" + encodeURIComponent(PRODUCT_ID) +
+      "&host=" + encodeURIComponent(hostKey());
+    if (hostVersion) path += "&hostVersion=" + encodeURIComponent(hostVersion);
+    if (APP_VERSION) path += "&appVersion=" + encodeURIComponent(APP_VERSION);
+    var document = await request("GET", path, undefined, state.accessToken);
+    return {
+      releases: Array.isArray(document.releases) ? document.releases : [],
+      hostVersion: hostVersion || null
+    };
+  }
+
+  // C3-A2：反馈只发文本。幂等键按内容派生，用户重复点提交不会写两条。
+  // host 用服务端 feedback 枚举（cdr/ps/ai），与设备注册的 photoshop/illustrator 不同。
+  async function feedback(category, message) {
+    var state = session();
+    requireSession(state);
+    await ensureAccessToken(state);
+    var text = String(message || "").trim();
+    if (text.length < 10) throw cloudError("INVALID_ARGUMENT", "反馈内容至少 10 个字。");
+    var host = hostKey() === "illustrator" ? "ai" : "ps";
+    var idempotencyKey = "cep-fb-" + (await sha256Hex(String(category) + "|" + text));
+    return request(
+      "POST",
+      "/feedback",
+      {
+        category: String(category),
+        message: text,
+        host: host,
+        appVersion: APP_VERSION,
+        hostVersion: String(window.__dsHostVersion || "") || undefined
+      },
+      state.accessToken,
+      idempotencyKey
+    );
+  }
+
   async function logout() {
     var state = session();
     if (state.accessToken) {
@@ -561,6 +623,9 @@
     status: status,
     ensureAccess: ensureAccess,
     devBootstrap: devBootstrap,
+    announcements: announcements,
+    releases: releases,
+    feedback: feedback,
     logout: logout,
     view: view,
     hasEntitlement: hasEntitlement,
