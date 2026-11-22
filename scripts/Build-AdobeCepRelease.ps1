@@ -1,8 +1,14 @@
 param(
     [string]$SourcePath = (Join-Path $PSScriptRoot '..\src\DesignStudio.AdobeCep'),
     [string]$OutputRoot = (Join-Path ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))) 'artifacts\releases'),
-    [string]$BundleVersion = '0.1.0'
+    [string]$BundleVersion = '0.1.0',
+    # 面板要连的服务端地址。默认本机回环；出正式部署包时传 https 地址即可，不再改源码。
+    [string]$ApiBaseUrl = 'http://127.0.0.1:3000',
+    # 面板上报给服务端的版本号。留空时跟随 BundleVersion，保证 manifest / zip 名 / 上报版本三者一致。
+    [string]$AppVersion = ''
 )
+
+if (-not $AppVersion) { $AppVersion = $BundleVersion }
 
 $ErrorActionPreference = 'Stop'
 
@@ -61,6 +67,18 @@ window.__DS_PRODUCT_MODE = true;
 [System.IO.File]::WriteAllText($productModePath, $productMode, (New-Object System.Text.UTF8Encoding($false)))
 Write-Step '__DS_PRODUCT_MODE=true'
 
+# 1b) 按发布环境写运行时配置：地址与上报版本都从这里来，源码不写死业务地址。
+$runtimeConfigPath = Join-Path $bundleDir 'js\runtime-config.js'
+$runtimeConfig = @"
+/*
+ * 运行时配置：服务端地址与上报版本。本文件由 scripts/Build-AdobeCepRelease.ps1 生成，请勿手改打包产物。
+ */
+window.__DS_CLOUD_BASE_URL = "$($ApiBaseUrl.TrimEnd('/'))";
+window.__DS_APP_VERSION = "$AppVersion";
+"@
+[System.IO.File]::WriteAllText($runtimeConfigPath, $runtimeConfig, (New-Object System.Text.UTF8Encoding($false)))
+Write-Step ("runtime-config: baseUrl={0} appVersion={1}" -f $ApiBaseUrl.TrimEnd('/'), $AppVersion)
+
 # 2) index.html 去掉 diag.js 引用（文件已删，留着会 404 并污染控制台）。
 $indexPath = Join-Path $bundleDir 'index.html'
 $indexHtml = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
@@ -96,8 +114,14 @@ $writer.Dispose()
 if ($check.ExtensionManifest.ExecutionEnvironment.CEFCommandLine) { throw 'manifest still has CEFCommandLine' }
 if (Test-Path -LiteralPath (Join-Path $bundleDir 'js\diag.js')) { throw 'js/diag.js still present' }
 if ((Get-Content -LiteralPath $productModePath -Raw -Encoding UTF8) -notmatch '__DS_PRODUCT_MODE = true') { throw 'product mode not enabled in package' }
+# 版本口径硬约束：manifest、zip 名、面板上报必须同源，否则服务端按版本统计会错乱。
+if ($AppVersion -ne $BundleVersion) { throw "version mismatch: AppVersion=$AppVersion BundleVersion=$BundleVersion" }
+if (-not (Test-Path -LiteralPath $runtimeConfigPath)) { throw 'js/runtime-config.js missing in package' }
+$runtimeText = Get-Content -LiteralPath $runtimeConfigPath -Raw -Encoding UTF8
+if ($runtimeText -notmatch [regex]::Escape('window.__DS_CLOUD_BASE_URL = "' + $ApiBaseUrl.TrimEnd('/') + '";')) { throw 'runtime-config base url not written as requested' }
+if ($runtimeText -notmatch [regex]::Escape('window.__DS_APP_VERSION = "' + $AppVersion + '";')) { throw 'runtime-config app version not written as requested' }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-& node (Join-Path $repoRoot 'contracts\test-adobe-cep-release.mjs') $bundleDir
+& node (Join-Path $repoRoot 'contracts\test-adobe-cep-release.mjs') $bundleDir $ApiBaseUrl
 if ($LASTEXITCODE -ne 0) { throw 'release package contract checks failed' }
 Write-Step 'release checks PASS'
 

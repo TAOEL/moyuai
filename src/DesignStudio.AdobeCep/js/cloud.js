@@ -5,9 +5,14 @@
 (function () {
   "use strict";
 
-  var BASE_URL = "http://127.0.0.1:3000";
+  /*
+   * 地址与版本来自 js/runtime-config.js（由构建脚本按发布环境重写），
+   * 这里只留兜底值：开发时忘了加载配置文件也能跑到本机服务端。
+   * 末尾斜杠统一去掉，避免拼出 //v1/... 这样的路径被服务端判错。
+   */
+  var BASE_URL = String(window.__DS_CLOUD_BASE_URL || "http://127.0.0.1:3000").replace(/\/+$/, "");
   var PRODUCT_ID = "prod_designstudio";
-  var APP_VERSION = "0.1.3-c4";
+  var APP_VERSION = String(window.__DS_APP_VERSION || "0.1.3-c4");
   var DEVICE_NAME = "Adobe CEP / " + navigator.platform;
   var SESSION_KEY = "ds.cloud.session.v1";
   var DEVICE_KEY_KEY = "ds.cloud.devicekey.v1";

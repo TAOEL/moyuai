@@ -9,6 +9,8 @@ const assert = (condition, message) => {
 
 const manifest = read("CSXS/manifest.xml");
 const app = read("js/app.js");
+const cloud = read("js/cloud.js");
+const runtimeConfig = read("js/runtime-config.js");
 const jsx = read("jsx/DesignStudioBridge.jsx");
 const html = read("index.html");
 
@@ -60,8 +62,15 @@ assert(!jsx.includes('"https://"') && !jsx.includes("http://"), "JSX must not co
 
 assert(html.includes("js/CSInterface.js"), "HTML references CSInterface");
 assert(html.includes("js/app.js"), "HTML references panel app");
+assert(html.includes("js/runtime-config.js"), "HTML loads runtime-config");
 assert(html.includes("capabilityNotice"), "HTML has capability notice");
 assert(!html.match(/https?:\/\//), "HTML must not reference remote resources");
+
+// 服务端地址必须来自 runtime-config，不能在 cloud.js 里写死，否则换环境要改源码重新打包。
+assert(runtimeConfig.includes("__DS_CLOUD_BASE_URL") && runtimeConfig.includes("__DS_APP_VERSION"), "runtime-config declares base url and app version");
+assert(cloud.includes("window.__DS_CLOUD_BASE_URL"), "cloud.js reads runtime base url");
+assert(!/var\s+BASE_URL\s*=\s*"http/.test(cloud), "cloud.js must not hardcode base url");
+assert(cloud.includes("window.__DS_APP_VERSION"), "cloud.js reads runtime app version");
 
 let fileCount = 0;
 const walk = (dir) => {
