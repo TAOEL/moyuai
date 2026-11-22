@@ -242,3 +242,25 @@ host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=画板 1 layer=图�
 - 对象真实 bounds 复核：`gb=[538.5827,651.9685,1445.6693,311.8110]`pt ÷ factor = 中心 (350,170)mm、320×120mm，与日志一致。
 
 回归：`node contracts/validate.mjs` PASS（16/28/26）；JSX 与 app.js 语法检查 PASS。PS 分支逻辑本轮未改动（换算/写入修复均在 AI 分支），PS 不重测。
+
+取证完成后已把 `%APPDATA%\DesignStudioCep\selftest.json` 的 `auto` 置 `false` 关掉自动三步（改回 `true` 可复跑；面板每次启动/手动刷新时现读该文件，无需重启）。该文件属本机取证配置，不入库。
+
+步骤 8 — 正式交付包剥离与运行验收（2026-11-22）：
+
+目标是把"能跑通取证"的开发形态与"可以交付"的正式形态分开：源码不删能力，构建时按下述开关收口。
+
+- 运行形态开关：`js/product-mode.js`，开发源默认 `window.__DS_PRODUCT_MODE = false`；`index.html` 在 CSInterface 之前加载它。
+- `js/app.js` 三处守卫：`runSelftest()` 直接返回 null（不再读 `selftest.json`）；未授权分支不再调用 `devBootstrap`；`init()` 隐藏 `#envProbe` 按钮且不绑定点击；`diag` 那行自检日志只在开发形态输出。
+- `jsx/DesignStudioBridge.jsx` 的 `DS_DIAG_*`/`DS_READ_TEXT` 取证段用 `// DEV-TOOLS-BEGIN`、`// DEV-TOOLS-END` 包住，构建时整段正则剥离。
+- 构建脚本 `scripts/Build-AdobeCepRelease.ps1`：只复制 `CSXS/js/jsx/keys/index.html/styles.css` → 删 `js/diag.js` → 剥离 JSX 取证段 → 写 `product-mode.js` 为 true → 删 `index.html` 的 diag 引用 → 删 manifest 的 `CEFCommandLine`（`--enable-nodejs`/`--mixed-context`）与 PoC 注释 → 跑产物断言 → 打 zip。
+- 产物断言 `contracts/test-adobe-cep-release.mjs`：解压目录必须无 `CEFCommandLine`、无 node/mixed 参数、`product-mode=true`、无 `diag.js`、无 DEV-TOOLS 标记、JSX 无 `File`/`Socket`、对外 URL 只允许 `127.0.0.1`/`localhost`。源码级 `contracts/test-adobe-cep.mjs` 同步改为"回环白名单 + JSX 分核心/取证两段判"，不是删断言。
+
+产物：`artifacts/releases/DesignStudio-CEP-0.1.0.zip`，10 个根级条目，25046 bytes，SHA-256 `629d36b07e0c07bcb79db482ffa21077da5f18a0a1c8eb2daad7c7b47a567f40`，同名 `.sha256` 随附。两次静态校验均 PASS（源码 12 文件；产物 10 文件）。
+
+**踩到的真缺陷（打包层级）**：`Compress-Archive -Path $bundleDir` 会把 `com.designstudio.cep` 当一层目录写进 zip；解压到 `%APPDATA%\Adobe\CEP\extensions\com.designstudio.cep` 后就变成 `com.designstudio.cep\com.designstudio.cep\CSXS\manifest.xml`，CEP 找不到 manifest，面板直接不加载，且菜单项仍会出现（极易误判为"运行时问题"）。修复：改用 `ZipFile.CreateFromDirectory(..., $false)` 不写基目录，并在打包后回读 zip 条目断言无 `com.designstudio.cep/` 前缀、必需文件在根级。
+
+**运行验收**：正式包装入扩展目录后，AI 2026 从 `窗口 > 扩展功能 > DESIGN STUDIO M2` 打开面板，显示宿主 `Adobe Illustrator 2026 / 30.0.0 / c4-cdr-modify-center-20261121.png / 画板 1 / 图层 1 / 0 个对象 / mm`、`已授权 lic_ea3e3a0f…`、权益 `core.app, host.bridge, host.cdr, host.photoshop, host.illustrator, max.objects`；面板上**没有**"环境探针"按钮；未自动执行 selftest；`panel-diag.log` 长度保持 2221 bytes（正式包不写诊断日志）。证据 `evidence/c5-cep-release-panel-20261122.png`。
+
+注意：面板重启后**不会自动弹出**，需从菜单手动打开——这是 CEP 记住"面板关闭"状态，不是缺陷；开发版此前"自动出现"是会话记忆，不是代码行为。
+
+未在本步骤处理（已更新）：`server/src/main.ts` 的 CORS 已由"全放行"收窄为"空 Origin / `null`（CEP `file://`）/ 本机 `127.0.0.1`·`localhost` 放行，其余域名拒绝"，并用 OPTIONS 预检实测（`Origin: null` 与 `http://127.0.0.1:8080` 都返回对应 ACAO，`https://evil.example` 被拒且无 ACAO）；CEP 面板刷新后授权与权益显示正常。真实鼠标人工验收、CDR 2025/2026 隔离冒烟、`tsc --noEmit` 仍未执行。

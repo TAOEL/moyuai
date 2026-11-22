@@ -56,7 +56,7 @@
 | `m2/M2_PLAN.md` | M2 共享契约与 Adobe 最小面板计划 | CONDITIONAL PASS（M2-A～D 完成） |
 | `m2/M2_EXIT_GATE.md` | M2 退出门禁汇总、未关闭项与判定 | CONDITIONAL PASS |
 | `m2/BRIDGE_CONTRACT_V1.md` | Bridge v1 命令、payload、结果、错误、限制 | FROZEN-V1 / 28 fixtures validated |
-| `m2/BRIDGE_CONTRACT_GAP.md` | 契约与 C# / Adobe CEP 实现的差异、未闭环项 | 命令 fixture 全量对齐；Adobe 最小快照已实测，AI 选区 PARTIAL |
+| `m2/BRIDGE_CONTRACT_GAP.md` | 契约与 C# / Adobe CEP 实现的差异、未闭环项 | 命令 fixture 全量对齐；Adobe 最小快照已实测；AI 选区读序缺陷已由 C4 修复并实机复测（见 `m3/M3_C_C4_14_ADOBE_SEMANTICS.md`） |
 | `m3/M3_A_PLATFORM_CONTRACT.md` | P0 云端账号、设备、License、Entitlement、ClientConfig 契约与 7 项已确认决策 | CONTRACT BASELINE v1.1 / VALIDATED |
 | `m3/M3_B_SERVER_IMPLEMENTATION.md` | M3-B NestJS + Prisma 服务端实现、D1–D7 落点、测试结果与已知边界 | IMPLEMENTED / TESTED |
 | `m3/M3_B_MIGRATION.md` | M3-B 首版数据库迁移、启动、生产清单与回滚 | APPLIED |
@@ -74,11 +74,13 @@ M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外�
 
 M2 共享契约文件位于 `contracts/`：`bridge.v1.json`（机器可读契约）、`bridge.v1.ts`（TypeScript 类型）、`fixtures/`（28 个样例）、`validate.mjs`（契约校验）、`test-ui-capabilities.mjs`（CDR UI 能力绑定静态校验）、`test-ui-behavior.mjs`（CDR UI 能力降级行为测试）、`test-adobe-cep.mjs`（Adobe CEP 面板静态校验）。校验命令：`node contracts/validate.mjs`、`node contracts/test-ui-capabilities.mjs`、`node contracts/test-ui-behavior.mjs`、`node contracts/test-adobe-cep.mjs`。
 
-M2-D 真实宿主事实：PS 2026 `27.9.1.1` 与 AI 2026 `30.0.0` 均能加载 `DESIGN STUDIO M2` CEP 面板、完成 `bridge.hello`、读取文档/页面/图层/单位；PS 选区读取 `1 个对象`，AI 选区在面板聚焦时读数为 `0`，保持 `PARTIAL`。证据见 `m2/evidence/host-adobe-ps-panel-20261120.png`、`m2/evidence/host-adobe-ai-panel-20261120.png`。M2-E 判定 `CONDITIONAL PASS`，未关闭项见 `m2/M2_EXIT_GATE.md`。
+M2-D 真实宿主事实：PS 2026 `27.9.1.1` 与 AI 2026 `30.0.0` 均能加载 `DESIGN STUDIO M2` CEP 面板、完成 `bridge.hello`、读取文档/页面/图层/单位；PS 选区读取 `1 个对象`；AI 当时选区读 `0` 系读序缺陷，已由 C4 步骤 3 修复、步骤 5/7 实机复测（PS/AI 三步同值、selection=1），不再 PARTIAL。证据见 `m2/evidence/host-adobe-ps-panel-20261120.png`、`m2/evidence/host-adobe-ai-panel-20261120.png`。M2-E 判定 `CONDITIONAL PASS`，未关闭项见 `m2/M2_EXIT_GATE.md`。
+
+Adobe CEP 正式交付包（C5，2026-11-22）：`artifacts/releases/DesignStudio-CEP-0.1.0.zip`，10 个根级条目，25046 bytes，SHA-256 `629d36b07e0c07bcb79db482ffa21077da5f18a0a1c8eb2daad7c7b47a567f40`。构建脚本 `scripts/Build-AdobeCepRelease.ps1`，产物断言 `contracts/test-adobe-cep-release.mjs`（解压目录必须无 `CEFCommandLine`、无 node/mixed 参数、`product-mode=true`、无 `diag.js`、无 DEV-TOOLS 取证段、对外 URL 仅回环）。正式包已剥离 `--enable-nodejs`/`--mixed-context`、`js/diag.js`、JSX 文件读写取证段、`selftest.json` 自动三步、`devBootstrap` 自动登录与面板"环境探针"按钮；AI 2026 实机加载面板、授权与权益显示正常（证据 `m3/evidence/c5-cep-release-panel-20261122.png`）。**未关闭**：PS 侧未用正式包重跑；真实鼠标人工验收、CDR 2025/2026 隔离冒烟、`tsc --noEmit` 未执行。CORS 已从全放行收窄为空 Origin / `null`（CEP `file://`）/ 本机回环放行，外部域名拒绝，并用 OPTIONS 预检实测。
 
 M3-A 云端契约文件位于 `contracts/`：`cloud.v1.json`（OpenAPI 3.1.0，C1-8 后 20 operations / 19 paths / 34 schemas / 28 error codes）、`license-token.v1.json`（LicenseToken v1 decoded schema）、`offline-grant.v1.json`（OfflineGrant v1）、`cloud.v1.ts`（TypeScript 类型）、`fixtures/cloud/`（19 个样例）、`cloud.fixtures.json`（fixture 清单）、`validate-cloud.mjs`（契约校验）、`validate-offline-grant.mjs`（离线 Grant 校验）。校验命令：`node contracts/validate-cloud.mjs`、`node contracts/validate-offline-grant.mjs`、`node --experimental-strip-types --check contracts/cloud.v1.ts`。M3-A 已按 7 项正式决策更新；C1-8 的离线协议以 `M3_C_OFFLINE_TOKEN_TTL_DECISION.md` 为准。
 
-C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`entitlement-policy.v1.json`，校验命令 `node contracts/validate-admin-policy.mjs`、`node contracts/validate-entitlement-policy.mjs`。C2 已按这两个文件实现 Admin 服务端控制面、BFF HttpOnly Cookie + 双提交 CSRF、产品策略编辑、密钥轮换 request/approve/execute（execute 仅 CLI）与 MFA 密钥环/`admin:mfa-rekey`；Admin API 契约位于 `contracts/admin-api.v1.json`，校验命令 `node contracts/validate-admin-api.mjs`；C3/C4 运行时仍未接线。C2 范围为服务端控制面，Admin UI 为 DEFERRED；生产密钥按 `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线，KMS/HSM DEFERRED。
+C1-9/C1-10 的机器可读策略位于 `contracts/`：`admin-policy.v1.json`、`entitlement-policy.v1.json`，校验命令 `node contracts/validate-admin-policy.mjs`、`node contracts/validate-entitlement-policy.mjs`。C2 已按这两个文件实现 Admin 服务端控制面、BFF HttpOnly Cookie + 双提交 CSRF、产品策略编辑、密钥轮换 request/approve/execute（execute 仅 CLI）与 MFA 密钥环/`admin:mfa-rekey`；Admin API 契约位于 `contracts/admin-api.v1.json`，校验命令 `node contracts/validate-admin-api.mjs`；C3-B/C4 运行时已接线并真实宿主验收（CDR 在线/断网/撤销；PS/AI 门禁 + 三步同值）。C2 范围为服务端控制面，Admin UI 为 DEFERRED；生产密钥按 `m3/M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线，KMS/HSM DEFERRED。
 
 M3-B 服务端位于 `server/`：NestJS 11 + Prisma 6 + PostgreSQL，覆盖 19 个操作；首版迁移 `20261120084505_init`；M3-B 当时 `npm run build`、`npm test`、`npm run test:e2e` 均 PASS（e2e 6/6、unit 2/2）。C2 后当前为 unit 17/17、e2e 38/38（C1 20 + C2 Admin 15 + Admin 限流 3），证据见 `m3/evidence/`。实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移说明见 `m3/M3_B_MIGRATION.md`，C2 说明见 `m3/M3_C_C2_ADMIN_IMPLEMENTATION.md`。当前已知边界：邮件 Provider 未接；C2 为服务端范围 CONDITIONAL PASS，Admin UI DEFERRED；key execution 仅 CLI；KMS/HSM DEFERRED，按受管文件基线部署；商业有效期/权益目录未定。
 
