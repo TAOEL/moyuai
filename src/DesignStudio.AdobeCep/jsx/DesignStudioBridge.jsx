@@ -543,6 +543,7 @@ var DesignStudioBridge = (function () {
 // ---- 面板诊断日志（PoC 用）----
 // 为什么要写在 JSX：当前 CEP 未启用 Node，面板无法直接写文件；
 // 借助 ExtendScript 落到 AppData 的独立目录，验收时可直接读文件而不依赖截图。
+// DEV-TOOLS-BEGIN：以下整段属取证工具，正式包由 scripts/Build-AdobeCepRelease.ps1 整段剥离。
 function DS_DIAG_file() {
   var dir = new Folder(Folder.userData.fsName + "/DesignStudioCep");
   if (!dir.exists) {
@@ -585,3 +586,4 @@ function DS_READ_TEXT(name) {
   file.close();
   return text;
 }
+// DEV-TOOLS-END

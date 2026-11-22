@@ -329,6 +329,8 @@
   }
 
   function runSelftest() {
+    // 正式包由 product-mode.js 置 true 后整段跳过：取证免登录路径绝不能进对外包。
+    if (window.__DS_PRODUCT_MODE) return Promise.resolve(null);
     return readLocalText("selftest.json").then(function (raw) {
       if (!raw) return null;
       var plan = null;
@@ -462,9 +464,15 @@
     }
     var probeButton = byId("envProbe");
     if (probeButton) {
-      probeButton.addEventListener("click", function () {
-        runEnvProbe();
-      });
+      // 环境探针只用于开发取证（会打回环 health、写 localStorage），正式包直接藏掉，
+      // 避免交付物里留一个能被误点的诊断入口。
+      if (window.__DS_PRODUCT_MODE) {
+        probeButton.style.display = "none";
+      } else {
+        probeButton.addEventListener("click", function () {
+          runEnvProbe();
+        });
+      }
     }
     var loginButton = byId("cloudLogin");
     if (loginButton) {
@@ -486,8 +494,10 @@
       });
     }
     renderAuth();
-    // 落盘通道自检：验收时先读这一行，确认日志文件确实在写。
-    appendLog("diag node=" + (window.DesignStudioDiag && window.DesignStudioDiag.node) + " path=" + (window.DesignStudioDiag && window.DesignStudioDiag.path));
+    // 落盘通道自检：仅开发形态输出；正式包没有 diag.js，输出这一行只会显示 undefined。
+    if (!window.__DS_PRODUCT_MODE) {
+      appendLog("diag node=" + (window.DesignStudioDiag && window.DesignStudioDiag.node) + " path=" + (window.DesignStudioDiag && window.DesignStudioDiag.path));
+    }
     if (!window.__adobe_cep__) {
       appendLog("CEP host bridge is unavailable. Open this panel inside Photoshop or Illustrator.");
       setConnection(false, "未连接");
@@ -499,6 +509,8 @@
       if (view.licenseActive) return refreshNow();
       appendLog("未授权：请先登录并激活，再刷新快照");
       // PoC：若本机放了开发会话文件，就自动登录并继续跑一次快照，免去人工点击。
+      // 正式包（__DS_PRODUCT_MODE=true）必须走登录/激活界面，不能自动登录。
+      if (window.__DS_PRODUCT_MODE) return null;
       if (!window.DesignStudioCloud.devBootstrap) return null;
       return window.DesignStudioCloud.devBootstrap().then(function (state) {
         if (!state) return null;

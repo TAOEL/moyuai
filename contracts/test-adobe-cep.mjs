@@ -24,7 +24,11 @@ assert(app.includes('"host.getSnapshot"'), "panel declares host.getSnapshot capa
 assert(app.includes("CAPABILITY_BINDINGS"), "panel has capability bindings");
 assert(app.includes("UNSUPPORTED_CAPABILITY"), "panel has preflight rejection");
 assert(app.includes("DesignStudioBridge.handle("), "panel calls controlled JSX entry");
-assert(!app.includes("http://") && !app.includes("https://"), "panel must not contain remote URLs");
+// 面板不得引用外部资源；但 C3 起的在线授权必须访问本地服务端（127.0.0.1/localhost），
+// 这属于本机回环而非远程资源，因此按“只允许回环地址”判定，避免把业务必需地址误报为违规。
+const panelUrls = app.match(/https?:\/\/[^"'\\ ]+/g) || [];
+const localOnly = panelUrls.every((url) => /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(url));
+assert(localOnly, "panel must not contain remote URLs");
 assert(!app.includes("require("), "panel must not use Node require");
 
 assert(jsx.includes("getHostInfo"), "JSX host info entry");
@@ -36,7 +40,23 @@ assert(jsx.includes("readStringField"), "JSX has controlled request field parsin
 assert(jsx.includes("snapshotJson"), "JSX assembles HostSnapshot JSON explicitly");
 assert(!jsx.includes("JSON.parse") && !jsx.includes("JSON.stringify"), "JSX must not depend on native JSON");
 assert(!jsx.includes("eval("), "JSX must not eval arbitrary code");
-assert(!jsx.includes("File(") && !jsx.includes("Socket"), "JSX must not open files or sockets");
+// JSX 分两段判：核心桥必须无文件/套接字；取证段（DEV-TOOLS）只允许读写用户数据目录。
+// 正式包会把取证段整段剥离，由 contracts/test-adobe-cep-release.mjs 对产物再断言一次。
+const devBegin = jsx.indexOf("// DEV-TOOLS-BEGIN");
+const devEnd = jsx.indexOf("// DEV-TOOLS-END");
+const jsxCore = devBegin >= 0 && devEnd > devBegin
+  ? jsx.slice(0, devBegin) + jsx.slice(devEnd + "// DEV-TOOLS-END".length)
+  : jsx;
+const jsxDev = devBegin >= 0 && devEnd > devBegin
+  ? jsx.slice(devBegin, devEnd)
+  : "";
+assert(!jsxCore.includes("File(") && !jsxCore.includes("Socket"), "JSX core must not open files or sockets");
+assert(jsxDev.length > 0, "JSX dev-tools region must be marked");
+assert(!jsxDev.includes("Socket"), "JSX dev tools must not open sockets");
+const devFileCalls = jsxDev.match(/new File\([^)]*/g) || [];
+const devFileOk = devFileCalls.every((call) => /new File\((Folder\.userData|DS_DIAG_file\()/.test(call));
+assert(devFileOk, "JSX dev tools may only open files under Folder.userData");
+assert(!jsx.includes('"https://"') && !jsx.includes("http://"), "JSX must not contain remote URLs");
 
 assert(html.includes("js/CSInterface.js"), "HTML references CSInterface");
 assert(html.includes("js/app.js"), "HTML references panel app");
