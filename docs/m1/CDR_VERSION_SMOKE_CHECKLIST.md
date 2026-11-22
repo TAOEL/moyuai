@@ -2,7 +2,7 @@
 
 版本：1.0
 日期：2026-11-20
-状态：**PLANNED / NOT EXECUTED**。未启动任何 2025/2026 实例；本清单不构成兼容声明。
+状态：**IN PROGRESS**。2026-11-22：CDR 2025 已测 VS-01～VS-11 PASS；CDR 2024 以同版自测通道复跑（14/15，S6 受外层菜单干扰未稳定复现）；CDR 2026 按用户决定暂缓。本清单不构成兼容声明。证据见 `evidence/version-smoke/`。
 
 ## 0. 目的与边界
 
@@ -41,18 +41,18 @@
 
 | ID | 用例 | 通过标准 | 证据 | 2025 | 2026 |
 |---|---|---|---|---|---|
-| VS-01 | 启动宿主 | CDR 对应版本在 pip 启动，无 BEX64/崩溃 | 截图、进程 build | TODO | TODO |
-| VS-02 | Add-on 加载 | `DESIGN STUDIO POC` 出现在泊坞窗菜单；日志有 `DockerEntry constructed` | 截图、日志 | TODO | TODO |
-| VS-03 | WPF Docker 显示 | 面板可见，无空白/错位 | 截图 | TODO | TODO |
-| VS-04 | WebView2 本地 UI | 本地 UI 加载完成，Bridge 显示“已连接” | 截图、`Local UI navigation completed` | TODO | TODO |
-| VS-05 | 宿主快照 | 版本、文档、页面/图层、选区、单位可读 | 截图、`host.snapshot` | TODO | TODO |
-| VS-06 | 创建矩形 | 新建文档中创建并选中 1 个对象，尺寸正确 | 截图、属性栏 | TODO | TODO |
-| VS-07 | 选区事件 | 点击对象触发 `SelectionChange`；退订后不再投递 | 日志 | TODO | TODO |
-| VS-08 | 文本只读 | 新建短文本，`text.list` 返回 1 条，字段正确 | 截图、`text.list` | TODO | TODO |
-| VS-09 | 一次安全写入 | 对新建文本执行 `text.replaceFont` 或 `text.setFillColor`，一次 `Ctrl+Z` 可恢复 | 截图、撤销前后 | TODO | TODO |
-| VS-10 | 受控关闭/重开 | 关闭释放 WebView2，重开重建并恢复 Bridge/快照 | 截图、日志 | TODO | TODO |
-| VS-11 | 退出与残留 | 关闭宿主后面板进程/WebView2 子进程退出，无残留 | 进程清单 | TODO | TODO |
-| VS-12 | 2024 回归 | 删除 2025/2026 Add-on 后，CDR 2024 仍能加载并读取快照 | 截图、日志 | TODO | TODO |
+| VS-01 | 启动宿主 | CDR 对应版本在 pip 启动，无 BEX64/崩溃 | 截图、进程 build | PASS（26.2.0.170） | TODO |
+| VS-02 | Add-on 加载 | `DESIGN STUDIO POC` 出现在泊坞窗菜单；日志有 `DockerEntry constructed` | 截图、日志 | PASS | TODO |
+| VS-03 | WPF Docker 显示 | 面板可见，无空白/错位 | 截图 | PASS | TODO |
+| VS-04 | WebView2 本地 UI | 本地 UI 加载完成，Bridge 显示“已连接” | 截图、`Local UI navigation completed` | PASS | TODO |
+| VS-05 | 宿主快照 | 版本、文档、页面/图层、选区、单位可读 | 截图、`host.snapshot` | PASS | TODO |
+| VS-06 | 创建矩形 | 新建文档中创建并选中 1 个对象，尺寸正确 | 截图、属性栏 | PASS（`DESIGN_STUDIO_155335`） | TODO |
+| VS-07 | 选区事件 | 点击对象触发 `SelectionChange`；退订后不再投递 | 日志 | PASS（注入订阅，收到 1 次事件） | TODO |
+| VS-08 | 文本只读 | 新建短文本，`text.list` 返回 1 条，字段正确 | 截图、`text.list` | PASS（`#6` 美术字 / 宋体 24pt / 12 字符） | TODO |
+| VS-09 | 一次安全写入 | 对新建文本执行 `text.replaceFont` 或 `text.setFillColor`，一次 `Ctrl+Z` 可恢复 | 截图、撤销前后 | PASS（字体→`291-上首简气体`，一次撤销回宋体） | TODO |
+| VS-10 | 受控关闭/重开 | 关闭释放 WebView2，重开重建并恢复 Bridge/快照 | 截图、日志 | PASS（`DockerEntry unloaded` → 重建导航完成） | TODO |
+| VS-11 | 退出与残留 | 关闭宿主后面板进程/WebView2 子进程退出，无残留 | 进程清单 | PASS（7 → 0） | TODO |
+| VS-12 | 2024 回归 | 删除 2025/2026 Add-on 后，CDR 2024 仍能加载并读取快照 | 截图、日志 | PARTIAL（并存条件 PASS，删除后待复测） | TODO |
 
 说明：
 
@@ -114,6 +114,9 @@ docs/m1/evidence/version-smoke/
 
 ## 6. 当前状态
 
-- CDR 2025：未启动，全部 `TODO`。
-- CDR 2026：未启动，全部 `TODO`；主桌面 2026 实例不得作为测试对象。
-- 2024 回归：本清单执行前保持 PASS 基线；执行后必须复核。
+- CDR 2025：2026-11-22 已部署于 `26\Programs64\Addons\DesignStudioPoc`（hostBuild 26.2.0.170），VS-01～VS-11 PASS（07/08/09/10/11 通过 `selftest.flag` 注入自测与泊坞窗开关验证），VS-12 PARTIAL（并存条件已回归）；详见 `evidence/version-smoke/cdr2025/RESULT-20261122.md`。
+- CDR 2026：**按用户决定暂缓（2026-11-22）**，用户在 27 实例中编辑文件占用 DLL，本任务不关闭其窗口；`27\Programs64\Addons\DesignStudioPoc` 部署与 VS-01～VS-12 全部 `NOT RUN`。
+- CDR 2024 自测复跑：2026-11-22 用同一注入通道（`selftest.flag` + `host.dev*` 命令 + 结果落盘 `selftest-result.json`）在 pip 桌面跑，最好 14/15；唯一 S6 选区事件在 2025 已 PASS，在 2024 上被“外层脚本开面板时菜单模态 / 误弹创建文档对话框”打断，未稳定复现。详见 `evidence/version-smoke/cdr2024/RESULT-20261122.md`。
+- 自动化：新增 `scripts/Invoke-CdrVersionSmoke.ps1`（部署→启动→等结果→判定→归档）与 `scripts/smoke/ds_panel_smoke.py`（pip 桌面驱动）；运行 `pwsh -File scripts\Invoke-CdrVersionSmoke.ps1 -SuiteVersion 25|26|27`。
+- 2024 回归：2026-11-22 以“2025/2026 并存”条件完成一次 PASS（加载/授权/快照/建矩形，16 文件 sha256 与基线一致），详见 `evidence/version-smoke/cdr2024/RESULT-20261122.md`；删除 26/27 后的严格回归待 2026 测完补做。
+- 已知限制：三版本共用 `cdr2024-poc.log`（以偏移切段归档，未满足 VS-P7）；2025 复用本机同一 installId，非独立用户数据隔离；虚拟桌面 GUI 对自绘菜单/面板按钮点击不稳定，后续改用注入方式验证，不再依赖人工点击。

@@ -34,7 +34,8 @@
 | 宿主 | 当前状态 | 用途 | 对外支持声明 |
 |---|---|---|---|
 | CorelDRAW 2024 | 开发基线；真实宿主主链路 PASS，M1 P0 主链路 PASS（限制见 `m0/STATUS.md`、`m1/STATUS.md`） | 功能开发、调试、主 POC | 不对外声明 |
-| CorelDRAW 2025 / 2026 | 本机冒烟候选 | 独立安装与核心回归，不得干扰 2024 | 未测试，不声明 |
+| CorelDRAW 2025 | 26.2.0.170 隔离冒烟通过：VS-01～VS-11 PASS，VS-12 并存条件回归 PASS（证据 `m1/evidence/version-smoke/cdr2025/`） | 核心回归，不得干扰 2024 | 不对外声明 |
+| CorelDRAW 2026 | 27.0.0.121，本机冒烟暂缓（用户实例占用 DLL，按决定后置） | 后续独立安装与核心回归 | 未测试，不声明 |
 | CorelDRAW 2020 | 远期目标 | 旧版兼容目标 | 未安装、未测试，不声明 |
 | Photoshop 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |
 | Illustrator 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |
