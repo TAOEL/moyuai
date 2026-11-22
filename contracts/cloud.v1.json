@@ -1007,6 +1007,169 @@
         }
       }
     },
+    "/releases": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "List published releases with update metadata",
+        "operationId": "releasesList",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "30/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProductIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/HostQuery"
+          },
+          {
+            "$ref": "#/components/parameters/HostVersionQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AppVersionQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published releases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/announcements": {
+      "get": {
+        "tags": [
+          "Announcements"
+        ],
+        "summary": "List active announcements for the current user",
+        "operationId": "announcementsList",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "30/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProductIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active announcements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/feedback": {
+      "post": {
+        "tags": [
+          "Feedback"
+        ],
+        "summary": "Submit user feedback without design content",
+        "operationId": "feedbackCreate",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "required",
+        "x-rate-limit": "5/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Feedback accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/licenses/offline-grant": {
       "post": {
         "tags": [
@@ -2133,6 +2296,238 @@
         "properties": {
           "config": {
             "$ref": "#/components/schemas/ClientConfig"
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "Release": {
+        "type": "object",
+        "required": [
+          "releaseId",
+          "productId",
+          "channel",
+          "version",
+          "minHostVersion",
+          "minBridgeVersion",
+          "sha256",
+          "sizeBytes",
+          "downloadUrl",
+          "withdrawn",
+          "publishedAt"
+        ],
+        "properties": {
+          "releaseId": {
+            "type": "string",
+            "pattern": "^rel_[A-Za-z0-9_-]{6,64}$"
+          },
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[A-Za-z0-9_-]{3,64}$"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "beta"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "minHostVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "minBridgeVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1073741824
+          },
+          "downloadUrl": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "withdrawn": {
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReleaseListResponse": {
+        "type": "object",
+        "required": [
+          "releases",
+          "correlationId"
+        ],
+        "properties": {
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Release"
+            },
+            "maxItems": 50
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "Announcement": {
+        "type": "object",
+        "required": [
+          "announcementId",
+          "title",
+          "body",
+          "level",
+          "dismissible",
+          "startsAt"
+        ],
+        "properties": {
+          "announcementId": {
+            "type": "string",
+            "pattern": "^ann_[A-Za-z0-9_-]{6,64}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          },
+          "dismissible": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnnouncementListResponse": {
+        "type": "object",
+        "required": [
+          "announcements",
+          "correlationId"
+        ],
+        "properties": {
+          "announcements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Announcement"
+            },
+            "maxItems": 20
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "FeedbackRequest": {
+        "type": "object",
+        "required": [
+          "category",
+          "message"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "suggestion",
+              "other"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "appVersion": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "host": {
+            "type": "string",
+            "enum": [
+              "cdr",
+              "ps",
+              "ai"
+            ]
+          },
+          "hostVersion": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "additionalProperties": false
+      },
+      "FeedbackResponse": {
+        "type": "object",
+        "required": [
+          "feedbackId",
+          "receivedAt",
+          "correlationId"
+        ],
+        "properties": {
+          "feedbackId": {
+            "type": "string",
+            "pattern": "^fbk_[A-Za-z0-9_-]{8,64}$"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "correlationId": {
             "type": "string",

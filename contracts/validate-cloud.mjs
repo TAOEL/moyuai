@@ -33,7 +33,10 @@ const expectedPaths = [
   "/licenses/offline-grant",
   "/licenses/status",
   "/entitlements",
-  "/client-config"
+  "/client-config",
+  "/releases",
+  "/announcements",
+  "/feedback"
 ];
 
 const expectedOperations = [
@@ -56,7 +59,10 @@ const expectedOperations = [
   "licensesOfflineGrant",
   "licensesStatus",
   "entitlementsList",
-  "clientConfigGet"
+  "clientConfigGet",
+  "releasesList",
+  "announcementsList",
+  "feedbackCreate"
 ];
 
 const expectedErrorCodes = [
@@ -120,6 +126,12 @@ const expectedSchemas = [
   "EntitlementsResponse",
   "ClientConfig",
   "ClientConfigResponse",
+  "Release",
+  "ReleaseListResponse",
+  "Announcement",
+  "AnnouncementListResponse",
+  "FeedbackRequest",
+  "FeedbackResponse",
   "VerifyEmailRequest",
   "ResendVerificationRequest",
   "PasswordResetRequest",
@@ -146,7 +158,10 @@ const expectedSuccessStatus = {
   licensesOfflineGrant: "410",
   licensesStatus: "200",
   entitlementsList: "200",
-  clientConfigGet: "200"
+  clientConfigGet: "200",
+  releasesList: "200",
+  announcementsList: "200",
+  feedbackCreate: "201"
 };
 
 const publicOperations = new Set([
@@ -164,7 +179,8 @@ const idempotentOperations = new Set([
   "devicesRegister",
   "licensesActivate",
   "licensesRefresh",
-  "licensesOfflineGrant"
+  "licensesOfflineGrant",
+  "feedbackCreate"
 ]);
 
 const credentialOperations = new Set([
@@ -205,7 +221,7 @@ assert(
   `Operation set mismatch: ${JSON.stringify(operationIds)}`
 );
 assert(new Set(operationIds).size === operationIds.length, "Operation IDs must be unique");
-assert(operations.length === 20, `Expected 20 operations, found ${operations.length}`);
+assert(operations.length === 23, `Expected 23 operations, found ${operations.length}`);
 
 for (const { apiPath, method, op } of operations) {
   const label = `${method.toUpperCase()} ${apiPath}`;
@@ -263,7 +279,7 @@ assert(
   JSON.stringify(schemaNames.slice().sort()) === JSON.stringify(expectedSchemas.slice().sort()),
   `Schema set mismatch: ${JSON.stringify(schemaNames)}`
 );
-assert(schemaNames.length === 32, `Expected 32 schemas, found ${schemaNames.length}`);
+assert(schemaNames.length === 38, `Expected 38 schemas, found ${schemaNames.length}`);
 
 const errorCodes = cloud.components.schemas.CloudError?.properties?.code?.enum ?? [];
 assert(
@@ -458,7 +474,7 @@ const fixtureFiles = fs
   .readdirSync(fixtureDir)
   .filter((name) => name.endsWith(".json"))
   .sort();
-assert(fixtureFiles.length === 17, `Expected 17 cloud fixtures, found ${fixtureFiles.length}`);
+assert(fixtureFiles.length === 20, `Expected 20 cloud fixtures, found ${fixtureFiles.length}`);
 
 const manifestPath = path.join(root, "cloud.fixtures.json");
 const manifest = readJson(manifestPath);
@@ -594,6 +610,26 @@ assert(
 assert(
   fixtures["client-config.response.json"]?.config?.maxActiveDevicesPerProduct === 3,
   "client-config fixture must include the 3-device default"
+);
+assert(
+  typeof fixtures["releases.response.json"]?.releases?.[0]?.sha256 === "string" &&
+    /^[a-f0-9]{64}$/.test(fixtures["releases.response.json"].releases[0].sha256),
+  "releases fixture must publish a 64-character sha256"
+);
+assert(
+  ["info", "warning", "critical"].includes(
+    fixtures["announcements.response.json"]?.announcements?.[0]?.level
+  ),
+  "announcements fixture must use a declared level"
+);
+assert(
+  fixtures["feedback.request.json"]?.message?.length >= 10 &&
+    ["bug", "suggestion", "other"].includes(fixtures["feedback.request.json"]?.category),
+  "feedback fixture must satisfy category enum and 10-character minimum"
+);
+assert(
+  !JSON.stringify(fixtures["feedback.request.json"]).includes("CDR.Content"),
+  "feedback fixture must not carry design document content"
 );
 assert(
   expectedErrorCodes.includes(fixtures["error-rate-limited.response.json"]?.error?.code),

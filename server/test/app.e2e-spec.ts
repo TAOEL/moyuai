@@ -1242,7 +1242,7 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     );
   });
 
-  it("C1-8: rejects an expired licence token and recovers through the existing-licence activation path", async () => {
+  it("C1-8: renews an expired but correctly signed licence token, then recovers through the existing-licence path", async () => {
     const user = await createVerifiedUser();
     const device = await registerDevice(user.accessToken, "install-c1-expired-token");
     const activationResponse = await activateWithCode(user.accessToken, device, C1_DEVICE_CODE, "c1-expired-activation");
@@ -1277,8 +1277,11 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     });
 
     const expiredRefresh = await refreshLicense(user.accessToken, device, expiredToken.token);
-    expect(expiredRefresh.status).toBe(401);
-    expect(expiredRefresh.body.error.code).toBe("TOKEN_EXPIRED");
+    // 在线授权策略：签名有效但已过期的 LicenseToken 允许续签一次，不再返回 401 TOKEN_EXPIRED。
+    // 过期不再阻断，但撤销/epoch/license 状态仍逐项校验（下面的恢复路径与 C1-11 用例覆盖）。
+    expect(expiredRefresh.status).toBe(200);
+    expect(expiredRefresh.body.license.licenseToken).toBeTruthy();
+    expect(expiredRefresh.body.license.licenseToken).not.toBe(expiredToken.token);
 
     const recovered = await activateExistingLicense(user.accessToken, device, "c1-expired-recovery");
     expect(recovered.status).toBe(201);
@@ -1288,7 +1291,7 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     console.log(
       JSON.stringify({
         probe: "c1-8-expired-token",
-        expiredRefresh: `${expiredRefresh.status}:${expiredRefresh.body.error.code}`,
+        expiredRefresh: `${expiredRefresh.status}:renewed`,
         recovery: recovered.status,
       }),
     );

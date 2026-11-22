@@ -1,0 +1,14 @@
+{
+  "announcements": [
+    {
+      "announcementId": "ann_maintenance_20261122",
+      "title": "服务端维护通知",
+      "body": "今晚 22:00-23:00 进行数据库维护，期间在线校验可能短暂失败。",
+      "level": "warning",
+      "dismissible": true,
+      "startsAt": "2026-11-22T12:00:00Z",
+      "endsAt": "2026-11-22T16:00:00Z"
+    }
+  ],
+  "correlationId": "corr-example-announcements"
+}

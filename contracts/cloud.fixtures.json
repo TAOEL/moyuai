@@ -94,6 +94,24 @@
       "schema": "ClientConfigResponse"
     },
     {
+      "file": "cloud/releases.response.json",
+      "operationId": "releasesList",
+      "kind": "response",
+      "schema": "ReleaseListResponse"
+    },
+    {
+      "file": "cloud/announcements.response.json",
+      "operationId": "announcementsList",
+      "kind": "response",
+      "schema": "AnnouncementListResponse"
+    },
+    {
+      "file": "cloud/feedback.request.json",
+      "operationId": "feedbackCreate",
+      "kind": "request",
+      "schema": "FeedbackRequest"
+    },
+    {
       "file": "cloud/error-rate-limited.response.json",
       "operationId": "shared",
       "kind": "error",

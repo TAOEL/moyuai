@@ -6,10 +6,11 @@ import { CorrelationMiddleware } from "./common/correlation.middleware";
 import { DevicesModule } from "./devices/devices.module";
 import { HealthController } from "./health/health.controller";
 import { LicensesModule } from "./licenses/licenses.module";
+import { OpsModule } from "./ops/ops.module";
 import { PrismaModule } from "./prisma/prisma.module";
 
 @Module({
-  imports: [PrismaModule, CommonModule, AuthModule, DevicesModule, LicensesModule, AdminModule],
+  imports: [PrismaModule, CommonModule, AuthModule, DevicesModule, LicensesModule, OpsModule, AdminModule],
   controllers: [HealthController],
 })
 export class AppModule implements NestModule {

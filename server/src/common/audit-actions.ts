@@ -19,6 +19,9 @@ export const AUDIT_ACTIONS = {
   licenseRefreshed: "license.refreshed",
   licenseStatusRead: "license.status_read",
   entitlementRead: "entitlement.read",
+  releaseRead: "release.read",
+  announcementRead: "announcement.read",
+  feedbackSubmitted: "feedback.submitted",
   onlineKeyRotated: "key.online.rotated",
   adminSensitiveReserved: "admin.sensitive_operation",
   adminAuthLogin: "admin.auth.login",
@@ -42,4 +45,7 @@ export const AUDIT_TARGET_TYPES = {
   refreshToken: "refresh_token",
   signingKey: "signing_key",
   admin: "admin",
+  release: "release",
+  announcement: "announcement",
+  feedback: "feedback",
 } as const;

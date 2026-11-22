@@ -25,6 +25,7 @@ model User {
   licenses       License[]
   auditEvents    AuditEvent[]
   adminPrincipal AdminPrincipal?
+  feedback       Feedback[]
 }
 
 model UserProfile {
@@ -169,6 +170,8 @@ model Product {
 
   licenses        License[]
   activationCodes ActivationCode[]
+  releases        Release[]
+  announcements   Announcement[]
 }
 
 model License {
@@ -254,6 +257,66 @@ model ActivationCode {
 
   product Product  @relation(fields: [productId], references: [id])
   license License? @relation(fields: [licenseId], references: [id])
+}
+
+model Release {
+  id               String   @id
+  productId        String
+  channel          String   @default("stable")
+  version          String
+  minHostVersion   String
+  minBridgeVersion String
+  sha256           String
+  sizeBytes        Int
+  downloadUrl      String   @db.Text
+  notes            String?  @db.Text
+  status           String   @default("published")
+  publishedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, channel, version])
+  @@index([productId, status, publishedAt])
+}
+
+model Announcement {
+  id          String    @id
+  productId   String?
+  title       String
+  body        String    @db.Text
+  level       String    @default("info")
+  dismissible Boolean   @default(true)
+  startsAt    DateTime  @default(now())
+  endsAt      DateTime?
+  status      String    @default("active")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([status, startsAt])
+  @@index([productId, status])
+}
+
+model Feedback {
+  id           String   @id
+  userId       String?
+  category     String
+  message      String   @db.Text
+  contactEmail String?
+  appVersion   String?
+  host         String?
+  hostVersion  String?
+  status       String   @default("open")
+  createdAt    DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([category, status])
+  @@index([userId, createdAt])
 }
 
 model IdempotencyRecord {

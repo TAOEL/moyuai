@@ -249,6 +249,62 @@ export interface ClientConfigResponse {
   correlationId: string;
 }
 
+export type ReleaseChannel = "stable" | "beta";
+
+export interface Release {
+  releaseId: string;
+  productId: string;
+  channel: ReleaseChannel;
+  version: string;
+  minHostVersion: string;
+  minBridgeVersion: string;
+  sha256: string;
+  sizeBytes: number;
+  downloadUrl: string;
+  notes?: string;
+  withdrawn: boolean;
+  publishedAt: string;
+}
+
+export interface ReleaseListResponse {
+  releases: Release[];
+  correlationId: string;
+}
+
+export type AnnouncementLevel = "info" | "warning" | "critical";
+
+export interface Announcement {
+  announcementId: string;
+  title: string;
+  body: string;
+  level: AnnouncementLevel;
+  dismissible: boolean;
+  startsAt: string;
+  endsAt?: string | null;
+}
+
+export interface AnnouncementListResponse {
+  announcements: Announcement[];
+  correlationId: string;
+}
+
+export type FeedbackCategory = "bug" | "suggestion" | "other";
+
+export interface FeedbackRequest {
+  category: FeedbackCategory;
+  message: string;
+  contactEmail?: string;
+  appVersion?: string;
+  host?: "cdr" | "ps" | "ai";
+  hostVersion?: string;
+}
+
+export interface FeedbackResponse {
+  feedbackId: string;
+  receivedAt: string;
+  correlationId: string;
+}
+
 export interface LicenseTokenHeader {
   alg: "RS256";
   typ: "JWT";
