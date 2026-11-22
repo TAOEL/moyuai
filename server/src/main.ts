@@ -17,12 +17,29 @@ async function bootstrap(): Promise<void> {
   );
   app.useGlobalFilters(new CloudExceptionFilter());
   /*
-   * 为什么要开 CORS：CEP 面板跑在 file:// 下，登录等请求会先发 OPTIONS 预检，
-   * 服务端不加白名单就会直接报 Failed to fetch（实测证据：panel-diag.log）。
-   * 这里只用于本机 PoC，正式环境应收紧到具体来源。
+   * 为什么要开 CORS：CEP 面板跑在 file:// 下，登录等请求会先发 OPTIONS 预检。
+   * 但"全放行"等于任何网页都能打本机服务端，正式形态必须收敛：
+   * - origin 为空：curl / 服务端到服务端，没有浏览器同源概念，放行；
+   * - origin = "null"：CEP 面板的 file:// 页面（CEP 不发送具体 origin），只放行这一类本地面板；
+   * - http(s) 且 host 是 127.0.0.1 / localhost：本机调试页与 Admin 本地页；
+   * 其他外部域名一律拒绝。
    */
+  const isAllowedOrigin = (origin?: string): boolean => {
+    if (!origin) return true;
+    if (origin === "null") return true;
+    try {
+      const url = new URL(origin);
+      return (
+        (url.protocol === "http:" || url.protocol === "https:") &&
+        (url.hostname === "127.0.0.1" || url.hostname === "localhost")
+      );
+    } catch {
+      return false;
+    }
+  };
   app.enableCors({
-    origin: (_origin: string, callback: (error: null, allow: boolean) => void) => callback(null, true),
+    origin: (origin: string | undefined, callback: (error: null, allow: boolean) => void) =>
+      callback(null, isAllowedOrigin(origin)),
     allowedHeaders: ["content-type", "authorization", "x-correlation-id", "idempotency-key", "accept"],
     methods: ["GET", "POST", "DELETE", "OPTIONS"],
     maxAge: 600,
