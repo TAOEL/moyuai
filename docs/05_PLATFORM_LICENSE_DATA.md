@@ -31,6 +31,7 @@ Auth、Users、Devices、Products、Plans、Subscriptions、Orders、Licenses、
 - 正式实现前生成 OpenAPI 契约；错误模型与 `04_SDK_BRIDGE.md` 保持一致。
 - Cloud API 的 P0 错误码集合以 `contracts/cloud.v1.json` 的 28 码为准；Bridge 的命令级错误（如 `COMMAND_NOT_FOUND`）不直接复用到 Cloud API。`INSUFFICIENT_CREDITS` 属 P1 额度模块，M3-A 暂不纳入。
 - M3-A 机器可读契约见 `contracts/cloud.v1.json`、`contracts/license-token.v1.json`、`contracts/cloud.v1.ts`；7 项已确认决策与验收证据见 `m3/M3_A_PLATFORM_CONTRACT.md`。
+- **M3-A2 已把 `GET /releases`、`GET /announcements`、`POST /feedback` 增补进契约并实现服务端**（2026-11-22，23 operations / 22 paths / 38 schemas / 20 fixtures），说明见 `m3/M3_C_C3_A2_OPS_MODULES.md`；客户端面板入口尚未接入。
 - M3-B 服务端实现见 `server/`（NestJS 11 + Prisma 6 + PostgreSQL），实现说明见 `m3/M3_B_SERVER_IMPLEMENTATION.md`，迁移见 `m3/M3_B_MIGRATION.md`。
 - 所有写操作定义幂等键、权限、审计字段和并发行为。
 - 列表接口统一分页与上限；请求、响应和文件大小设限制。

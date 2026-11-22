@@ -1,0 +1,49 @@
+DESIGN STUDIO · C3-A2 Release / Announcement / Feedback 执行证据
+日期：2026-11-22
+主机：Windows 11 x64（10.0.26300），Node v22.23.2，PostgreSQL 本地 5432
+
+一、契约校验
+命令：node contracts/validate-cloud.mjs
+结果：PASS 23 operations, 22 paths, 38 schemas, 29 error codes, 20 fixtures
+说明：新增 releasesList / announcementsList / feedbackCreate 三个操作；新增 Release / ReleaseListResponse / Announcement / AnnouncementListResponse / FeedbackRequest / FeedbackResponse 六个 schema；新增 3 个 fixture（releases.response.json、announcements.response.json、feedback.request.json）；错误码集合保持 29 个未变。
+
+二、TypeScript 类型检查
+命令：node contracts/validate-cloud.mjs && node --experimental-strip-types --check contracts/cloud.v1.ts
+结果：PASS（exit 0）
+
+三、数据库迁移
+命令：npx prisma migrate dev --name c3_release_announcement_feedback
+迁移文件：server/prisma/migrations/20261122101641_c3_release_announcement_feedback/migration.sql
+主库 designstudio：已应用
+测试库 designstudio_test：npx prisma migrate deploy 已应用（All migrations have been successfully applied）
+
+四、服务端构建
+命令：npm run build
+结果：0 error（nest build 通过）
+
+五、单元测试
+命令：npm test
+结果：Test Suites 4 passed / Tests 16 passed
+
+六、TypeScript 全量类型检查
+命令：node node_modules/typescript/bin/tsc --noEmit
+结果：exit=0
+
+七、e2e
+命令：npx jest --config ./test/jest-e2e.json --runInBand test/ops.e2e-spec.ts
+结果：5 passed
+覆盖：未授权 401 / 未绑定设备会话 403 FORBIDDEN / releases 正常与 hostVersion 过滤 / 产品不存在 404 LICENSE_NOT_FOUND / announcements 只返回生效中的 / feedback 201 + 幂等重放同 id + 同键异体 409 IDEMPOTENCY_CONFLICT + 正文过短 400 + 缺幂等键 400 / 三类审计事件落库
+
+命令：npm run test:e2e（全量）
+结果：Test Suites 4 passed / Tests 42 passed
+说明：其中 app.e2e-spec 的 “C1-8 过期 LicenseToken” 用例已按在线续签语义更新为 200 续签成功（原断言 401 TOKEN_EXPIRED 与 445183e 的自动续签冲突，属测试未同步，非功能回归）。
+
+八、本地服务端重启与端点探测
+旧 pid 32024 已停止，新 pid 45328（node dist/main.js，工作目录 server，端口 3000）
+GET http://127.0.0.1:3000/releases?productId=prod_designstudio 无 Token → 401 UNAUTHORIZED（corr-9d025c5b-8b0d-440a-8a80-bd905da42a16）
+GET http://127.0.0.1:3000/announcements?productId=prod_designstudio 无 Token → 401 UNAUTHORIZED（corr-cc700122-2fee-49ef-a584-dd652c2e3bb1）
+
+九、遗留
+- 面板侧尚未接入这三个端点（CDR/PS/AI 面板入口属后续任务）
+- 邮件 Provider 与内容安全 Provider 仍未接（C3-13）
+- Admin 侧暂无公告/版本发布的管理界面（Admin UI 整体 DEFERRED）

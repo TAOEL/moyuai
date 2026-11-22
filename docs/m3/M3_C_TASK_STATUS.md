@@ -46,7 +46,7 @@
 | C3-B | entitlement+capability 双重门禁 | **Done** | `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`；契约生成 `EntitlementPolicy.g.cs` + `--check` 无漂移；capability 先于 entitlement；max.objects 取 min(权益,200)；harness 21 PASS | 无 |
 | C3-B | LicenseToken RS256 客户端验签 | **Done** | `LicenseTokenVerifier`；信任集 `license-keys.json` 随包只读、仅公钥；激活与在线校验双收口；probe 30 PASS（含篡改/epoch/deviceId/trust-missing 负向） | 无 |
 | C3-B | 真实宿主在线/断网/撤销验收 | **Verified** | CDR 2024 25.0.0.230：在线激活+创建矩形；断网 `ONLINE_REQUIRED(CLOUD_UNAVAILABLE)`+pill 收敛；授权中撤销 `ONLINE_REQUIRED(LICENSE_INACTIVE)`+按钮禁用（像素证实）；7 张截图；0.1.2-c3b 已安装 Addons | 定时同步/撤销收敛状态机未纳入（失败后轻量收敛）；docker 标签版本外观未 bump |
-| C3 | Release/Announcement/Feedback | **NotStarted / Blocked by C2** | 无对应 OpenAPI/模块 | 依赖 C2、C3-13 |
+| C3-A2 | Release / Announcement / Feedback | **SERVER SCOPE DONE / CLIENT WIRING NOT STARTED** | `M3_C_C3_A2_OPS_MODULES.md`；契约 20→23 operations / 19→22 paths / 32→38 schemas / 17→20 fixtures（`validate-cloud.mjs` PASS）；新增 `Release`/`Announcement`/`Feedback` 三表与迁移 `20261122101641_c3_release_announcement_feedback`（主库与测试库均已应用）；`server/src/ops/` 三路由接入 AccessTokenGuard + DeviceSessionGuard、限流（30/min 读、5/min 反馈）、审计（`release.read`/`announcement.read`/`feedback.submitted`）与必填幂等键；`npm run build` 0 error、unit 16/16、`tsc --noEmit` exit 0、新 e2e 5/5、全量 e2e 42/42；本地服务端已重启（pid 45328），无 Token 探测两端点均 401 | 面板入口未接；Admin 管理面未做；邮件/内容安全 Provider 未接（C3-13）；Release 无自动化登记流程 | 证据 `evidence/c3a2-ops-20261122.txt` |
 | C4-14 | Adobe 坐标/单位/结果语义 | **方案 A 已确认 / 探测 PASS / CDR 实施并实机复测 PASS** | `M3_C_C4_14_ADOBE_SEMANTICS.md`：探测证实 CDR PositionX/Y=左上角（中心须取 CenterX/Y）、SizeWidth/Height 锚定左缘/顶缘且 CenterX/Y 可写（中心锚定=记中心→改尺寸→回写中心）、PS select 纯数字=像素、AI geometricBounds=[left,top,right,bottom] y 向上固定点且现有 JSX 读序写反导致选区快照恒为 null；CDR 2024 实机：创建 2/1.5in→中心 50.8/38.1mm、只改宽 3in→中心不变 76.2×25.4mm、ΔX 0.5in→63.5mm、一次撤销回退平移；probe 30 PASS（凭据同步 8 位+补发 `ACT-PROBE-20261121D`）；证据 `evidence/c4-cdr-host-verify-20261121.txt`、`c4-license-probe-20261121.txt`、4 张截图 | Adobe 面板侧已改；PS 2026 与 AI 2026 内门禁闭环 + 建矩形/改宽/平移三步实机同值通过（PS `evidence/c4-cep-write-selftest-20261122.png/.txt`；AI `evidence/c4-cep-ai-selftest-20261122.txt`、`c4-cep-ai-panel-20261122.png`、`c4-cep-ai-canvas-20261122.png`，mm 文档验证换算） |
 | C4 | Adobe 受控写入与真实宿主证据 | **实施完成（步骤 0-7 全过；0-6 已提交 `612cd5e`，7 随本批提交）** | JSX 新增 `host.createRectangle` / `host.modifySelection`（像素换算 + 四点矩形 + 中心锚定），capabilities 三项；面板 `ALLOWED_COMMANDS` 白名单 + `selftest.json` 自动流程（步骤 7 增 `activate` 按名切目标文档）；顺带修 `auth.refresh` 缺 `Idempotency-Key` 与 `devBootstrap` 重复用码两个真缺陷。PS 2026 实机：创建 300/200 200×120 → 只改宽 320 中心不变 → Δ(50,−30) 平移尺寸不变，`selection=1`（`evidence/c4-cep-write-selftest-20261122.png/.txt`、`c4-cep-write-canvas-20261122.png`）。AI 2026 实机同值三步（mm 文档，第 3 台设备 `dev_5da37cb7…` + `ACT-CEP-20261122B`）；再修两真缺陷：快照点→文档单位误乘改除、AI 2026 `geometricBounds` 赋值静默无效改 width/height/position 并加写后读回比对闸；撤销粒度实测每命令 1 步。回归：contracts PASS 16/28/26；server 4 suites 16 tests PASS；CDR build 0 警告 0 错误 | 正式包剥离已完成（`DesignStudio-CEP-0.1.0.zip`，sha256 `629d36b0…`，AI 2026 实机加载面板）：node/mixed-context、diag、DEV-TOOLS 取证段、selftest 自动流程、devBootstrap、环境探针按钮均已移除；仍剩 `main.ts` 全放行 CORS、真实鼠标人工验收与 CDR 2025/2026 冒烟 |
 | C5 | Adobe CEP 正式交付包（生产化卫生） | **静态验收 + AI/PS 运行验收 PASS** | `scripts/Build-AdobeCepRelease.ps1` + `contracts/test-adobe-cep-release.mjs`；zip 11 个根级条目、25630 bytes、sha256 `5bacfb7995b61dec644e1342c98d76eeeed47a28d993e240229a6bda72c3f09d`；服务端地址与上报版本改由 `js/runtime-config.js` 注入（`-ApiBaseUrl` / `-AppVersion`），manifest 两版本字段、zip 名、上报版本强制同源；修掉 zip 多套一层目录导致 CEP 找不到 manifest 的真缺陷；AI 2026 显示宿主/授权/权益、PS 2026 `27.9.1` 刷新快照读到 `Canvas / 图层 1`、`0 个对象`、`px`；两侧均无环境探针按钮，`panel-diag.log` 不再增长；证据 `evidence/c5-cep-release-panel-20261122.png`、`c5-cep-ps-release-panel-20261122.png` | 真实鼠标人工验收、CDR 2025/2026 冒烟、`tsc --noEmit` 未执行；CORS 已收窄（空 Origin / `null` / 回环放行，外部域名拒绝，OPTIONS 实测通过） | PS 侧未用正式包重跑；真实鼠标人工验收、CDR 2025/2026 冒烟、`tsc --noEmit` 未执行；CORS 已收窄（空 Origin / `null` / 回环放行，外部域名拒绝，OPTIONS 实测通过） |
@@ -186,8 +186,8 @@
 2. **C1-9/C1-10 已决定**：Admin 模型与 Host Entitlement 策略已落盘并通过 validator。
 3. **C2 服务端范围 CONDITIONAL PASS**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin UI 为 `DEFERRED`，不进 C2 验收；生产密钥按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线执行，KMS/HSM `DEFERRED`。
 4. **M3-C 整体仍不通过**：C3 剩余模块（Release/Announcement/Feedback）与生产化项未完成，R-02/R-03 仍 OPEN；C4 已完成（步骤 0-7）；R-01 降级为受管文件基线下的已接受风险，不等于生产级托管完成。
-5. 下一步顺序：**C3-B 已完成**（双重门禁 + LicenseToken 验签 + 真实 CDR 在线/断网/撤销验收，见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`）→ **C4 已完成**（Adobe 受控写入 + PS/AI 运行时双重校验与三步实机证据）→ C3 剩余模块 / Admin UI / 正式包生产化卫生另立任务。
-6. CDR 面板到 Cloud 的真实请求/同步与命令门禁已在 C3-B 完成并真实宿主验收；C3 的 Release/Announcement/Feedback 模块仍 NotStarted，不能写成 C3 完成。
+5. 下一步顺序：**C3-B 已完成**（双重门禁 + LicenseToken 验签 + 真实 CDR 在线/断网/撤销验收，见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`）→ **C4 已完成**（Adobe 受控写入 + PS/AI 运行时双重校验与三步实机证据）→ **C3-A2 已完成服务端三模块**（Release/Announcement/Feedback，见 `M3_C_C3_A2_OPS_MODULES.md`）→ 待办：三宿主面板入口、Admin UI、正式包生产化卫生。
+6. CDR 面板到 Cloud 的真实请求/同步与命令门禁已在 C3-B 完成并真实宿主验收；C3 的 Release/Announcement/Feedback **服务端已实现（C3-A2）**，面板入口与邮件 Provider 未接，不能写成 C3 全部完成。
 7. CEP OfflineGrant 已决定不做；若变更范围需另立任务。
 8. KMS/HSM/文件保险库与生产多实例压测未完成；当前不阻塞单机早期部署。
 
@@ -239,7 +239,7 @@
 - [ ] C1 完成（C1-10 运行时接线未完成；C1-9 Admin 服务端已部分实现）。
 - [ ] C2 完成（服务端范围为 CONDITIONAL PASS；Admin UI、KMS/HSM 为 DEFERRED）。
 - [x] C2 Admin 服务端控制面通过（SERVER SCOPE CONDITIONAL PASS）。
-- [ ] C3 完成。
+- [ ] C3 完成（Release/Announcement/Feedback 服务端已实现，面板入口、Admin 管理面与邮件 Provider 未接）。
 - [x] C4 完成（步骤 0-7：契约语义 + CDR 实机复测 + PS/AI 门禁与三步实机同值，见 `M3_C_C4_14_ADOBE_SEMANTICS.md`）。
 - [ ] Admin 实现完成。
 - [x] Adobe 写入完成（PS/AI 受控写入实机验收；正式包生产化卫生另立任务）。
