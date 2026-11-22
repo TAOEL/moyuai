@@ -3,9 +3,9 @@
 > 日期：2026-11-21
 > 状态：
 >
-> **方案 A 已确认（2026-11-21）/ 三宿主实机探测 PASS（2026-11-21）/ 实施完成（步骤 0-6 全过，未提交）**
+> **方案 A 已确认（2026-11-21）/ 三宿主实机探测 PASS（2026-11-21）/ 实施完成（步骤 0-6 已提交 `612cd5e`；步骤 7 AI 实机三步通过）**
 >
->  —— 契约已补语义（`node contracts/validate.mjs` PASS）；CDR 创建/修改/平移/撤销已实机复测；Adobe 面板从只读扩到受控写入；PS 2026 内门禁闭环 + 建矩形/改宽/平移三步实机通过
+>  —— 契约已补语义（`node contracts/validate.mjs` PASS）；CDR 创建/修改/平移/撤销已实机复测；Adobe 面板从只读扩到受控写入；PS 2026 与 AI 2026 内门禁闭环 + 建矩形/改宽/平移三步实机同值通过
 > 上游：
 >
 > `M3_C_BASELINE_AUDIT.md`
@@ -210,4 +210,35 @@ host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=Canvas layer=图层 
 - `dotnet build -c Release -p:Platform=x64`（CDR 插件）→ 0 警告 0 错误
 - CEP 三个 js + JSX 语法检查 → PASS
 
-剩余：本轮改动尚未提交（`e5a6775` 只覆盖步骤 0-3）；正式包需移除 `--enable-nodejs`/`--mixed-context`、`js/diag.js`、`devBootstrap`、`dev-session.json`、`selftest.json` 流程与 `main.ts` 的全放行 CORS。本轮按约定不出安装包。
+剩余：正式包需移除 `--enable-nodejs`/`--mixed-context`、`js/diag.js`、`devBootstrap`、`dev-session.json`、`selftest.json` 流程与 `main.ts` 的全放行 CORS。本轮按约定不出安装包。（步骤 4-6 已提交 `612cd5e`。）
+
+步骤 7 — AI 2026 实机三步（2026-11-22，追加项②，Illustrator 30.0.0）：复用同一套 selftest 取证流程，在真实 AI 内跑通建矩形→只改宽（中心锚定）→Δ 平移。
+
+- 设备与门禁：AI 面板首启注册为第 3 台设备 `dev_5da37cb7…`（先撤销旧 PS 探针设备 `dev_6e1f4607…` 腾名额，未动真实 CDR 设备），用补发激活码 `ACT-CEP-20261122B` 激活；license `lic_ea3e3a0f…` active，entitlement 含 `host.illustrator`。启动时 access token 已过期（`accessLeftMs=-295463`），refresh 自动续期成功——顺带复验了步骤 5 的 Idempotency-Key 修复。
+- 目标文档控制：AI 启动时崩溃恢复文档会抢活动窗口，selftest 新增 `activate` 字段按文档名切到测试画布（`selftest activate ok: c4-cdr-modify-center-20261121.png`），找不到即中止，避免写进用户恢复文档。恢复文档里首轮误落的测试矩形已按 bounds 签名核对后移除，复查 0 残留。
+- **本文档标尺为 mm**（factor=72/25.4≠1），比 PS 的 px 文档更严格地验证了单位换算。
+
+实机结果（`evidence/c4-cep-ai-selftest-20261122.txt`，面板日志原文）：
+
+```
+selftest activate ok: c4-cdr-modify-center-20261121.png
+selftest create ok: x=300 y=200 w=200 h=120 type=selection
+selftest modify ok: x=300 y=200 w=320 h=120 type=selection
+selftest translate ok: x=350 y=170 w=320 h=120 type=selection
+host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=画板 1 layer=图层 1 selection=1
+```
+
+与 PS / CDR 判据完全同值：只改宽→中心与高不变；Δ(50,−30)→位置平移、尺寸不变；快照 selection=1。截图 `evidence/c4-cep-ai-panel-20261122.png`（面板：AI 2026 / 30.0.0 / .png / 画板 1 / 图层 1 / 1 个对象 / mm / 已授权 `lic_ea3e3a0f…`）、`evidence/c4-cep-ai-canvas-20261122.png`（控制栏 W=320mm H=120mm + 选中矩形；同屏有 CorelDRAW 窗口遮挡中部，属环境遮挡不影响判读）。
+
+本轮在 AI 侧又修掉两个真缺陷（COM 直注只读/受控探针证实，探针只动我们自建对象）：
+
+1. **快照换算方向写反**：`geometricBounds` 恒为点、`rulerUnitFactor` 返回"每文档单位多少点"，故点→文档单位应**除** factor，旧代码乘 factor。mm 文档下 200mm 被报成 1607.043mm（=200×factor²）。步骤 3 探针文档是 px/pt（factor=1）乘除同值，所以此前未暴露。已改除。
+2. **AI 2026 的 `geometricBounds` 赋值静默无效**：不报错但值不变（COM 实测 set=ok 而 before==after），导致改宽/平移"成功但没写进去"。改用 `width`/`height` 赋值（锚定左上）+ `position=[left,top]` 回写（精确；不用 left/top 单赋值，pixelAligned 对象会被吸附半像素 +0.5）。净效果等价中心锚定、保留对象身份。另加"写后读回与请求比对（容差 0.05 文档单位）"闸，静默无效今后会报 `HOST_DISPATCH_FAILED` 而不是假成功。
+
+补充证实（COM 探针 + 撤销探针）：
+
+- **撤销粒度**：每条 modify 命令恰为 1 个撤销步（undo1 回退平移得 300/200/320/120，undo2 回退改宽得 300/200/200/120），redo 复原 350/170/320/120。"一次撤销"声明成立（AI 按脚本调用归组）。
+- **原点口径**：`geometricBounds`/`position` 以**标尺原点**为参考（本文档 `rulerOrigin=(663,119)`pt，即标尺原点曾被移动）；AI 控制栏 X/Y 则以**画板左上、y 向下**报数（本例 583.892/169.019mm），两者差一个原点偏移。桥的读写在标尺原点系内自洽（create→读回精确闭合），与契约"原点=各宿主文档原点"一致；对照控制栏数字时须先换算原点，勿误判为缺陷。
+- 对象真实 bounds 复核：`gb=[538.5827,651.9685,1445.6693,311.8110]`pt ÷ factor = 中心 (350,170)mm、320×120mm，与日志一致。
+
+回归：`node contracts/validate.mjs` PASS（16/28/26）；JSX 与 app.js 语法检查 PASS。PS 分支逻辑本轮未改动（换算/写入修复均在 AI 分支），PS 不重测。

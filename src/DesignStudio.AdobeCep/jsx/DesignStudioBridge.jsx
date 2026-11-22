@@ -196,15 +196,18 @@ var DesignStudioBridge = (function () {
       var aiBottom = Number(aiBounds[3]);
       if (aiRight <= aiLeft || aiTop <= aiBottom) return { shape: null, error: null };
       var factor = rulerUnitFactor(doc);
+      // factor = 每文档单位多少点（mm→72/25.4）。geometricBounds 恒为点，
+      // 故 点→文档单位 必须【除以】factor。2026-11-22 实测：mm 文档下旧代码乘 factor
+      // 会把 200mm 报成 1607mm（探针文档是 px/pt，factor=1，乘除同值所以此前没暴露）。
       return {
         shape: {
           StaticId: 0,
           Name: "Selection",
           Type: "selection",
-          PositionX: ((aiLeft + aiRight) / 2) * factor,
-          PositionY: ((aiTop + aiBottom) / 2) * factor,
-          Width: (aiRight - aiLeft) * factor,
-          Height: (aiTop - aiBottom) * factor
+          PositionX: ((aiLeft + aiRight) / 2) / factor,
+          PositionY: ((aiTop + aiBottom) / 2) / factor,
+          Width: (aiRight - aiLeft) / factor,
+          Height: (aiTop - aiBottom) / factor
         },
         error: null
       };
@@ -309,8 +312,10 @@ var DesignStudioBridge = (function () {
     return app.activeDocument;
   }
 
-  // 按“中心点 + 宽高”（单位=文档单位，y 向上）写入矩形选区，写完立刻读回校验。
+  // 按“中心点 + 宽高”（单位=文档单位，y 向上）写入矩形，写完立刻读回校验。
+  // PS 写的是像素选区（marquee），AI 写的是真实矩形路径对象，两者坐标语义不同，分开实现。
   function selectRectCentered(x, y, width, height) {
+    if (!isPhotoshop()) return writeRectAi(x, y, width, height, false);
     var doc = activeDocumentOrFail();
     var factor = pxPerUnit(doc);
     var canvasHeight = Number(doc.height);
@@ -345,6 +350,62 @@ var DesignStudioBridge = (function () {
     return selected.shape;
   }
 
+  // AI 写入：geometricBounds 固定为“点”且 y 向上（2026-11-21 探测证实），
+  // 所以先把文档单位换算成点。新建走 pathItems.rectangle(top,left,w,h)；
+  // 修改走 width/height/position 赋值（AI 2026 的 geometricBounds 赋值静默无效，见函数内注释），
+  // 两者都保留对象身份、一次撤销。reuseSelected=false 时新建矩形路径并选中它。
+  function writeRectAi(x, y, width, height, reuseSelected) {
+    var doc = activeDocumentOrFail();
+    var factor = rulerUnitFactor(doc);
+    var left = (x - width / 2) * factor;
+    var right = (x + width / 2) * factor;
+    var top = (y + height / 2) * factor;
+    var bottom = (y - height / 2) * factor;
+    if (!(right > left) || !(top > bottom)) {
+      throw new Error("INVALID_ARGUMENT: 矩形尺寸无效");
+    }
+    if (reuseSelected) {
+      var item = doc.selection && doc.selection.length > 0 ? doc.selection[0] : null;
+      if (!item || !item.geometricBounds) throw new Error("NO_SELECTION: 当前没有可修改的对象");
+      // AI 2026 实测（COM 直注探针）：geometricBounds 赋值【静默无效】——不报错但值不变；
+      // 而 width/height 赋值有效（锚定左上）、position=[left,top] 赋值有效且精确。
+      // 故改为「先改宽高、再回写左上角」，净效果等价中心锚定，且保留对象身份、一次撤销。
+      // 不用 left/top 单独赋值：pixelAligned 对象会被吸附到半像素（实测 +0.5 偏移）。
+      item.width = width * factor;
+      item.height = height * factor;
+      item.position = [left, top];
+    } else {
+      // pathItems.rectangle(top, left, width, height)：top 是上边 y（y 向上）。
+      var created = doc.pathItems.rectangle(top, left, width * factor, height * factor);
+      doc.selection = null;
+      created.selected = true;
+    }
+    var selected = readSelectedShape(doc);
+    if (selected.error) throw new Error("HOST_DISPATCH_FAILED: " + selected.error);
+    if (!selected.shape) {
+      throw new Error(
+        "EMPTY_SELECTION: 矩形写入后读回为空 left=" + left + " top=" + top +
+        " right=" + right + " bottom=" + bottom +
+        " unit=" + String(unitName(doc) || "-")
+      );
+    }
+    // 写后读回必须与请求一致（容差 0.05 文档单位，覆盖浮点噪声）。
+    // 加这道闸是因为 AI 2026 的 bounds 赋值会静默无效：不校验就会把"没写进去"当成功上报。
+    var got = selected.shape;
+    var drift = Math.max(
+      Math.abs(got.PositionX - x), Math.abs(got.PositionY - y),
+      Math.abs(got.Width - width), Math.abs(got.Height - height)
+    );
+    if (drift > 0.05) {
+      throw new Error(
+        "HOST_DISPATCH_FAILED: 写后读回与请求不符 drift=" + drift +
+        " want=(" + x + "," + y + "," + width + "," + height + ")" +
+        " got=(" + got.PositionX + "," + got.PositionY + "," + got.Width + "," + got.Height + ")"
+      );
+    }
+    return selected.shape;
+  }
+
   function modifySelectionShape(params) {
     var doc = activeDocumentOrFail();
     var current = readSelectedShape(doc).shape;
@@ -356,6 +417,9 @@ var DesignStudioBridge = (function () {
     if (!(width > 0) || !(height > 0)) {
       throw new Error("INVALID_ARGUMENT: 修改后宽高必须大于 0");
     }
+    // AI 改的是真实对象：改宽高后回写左上角（等价中心锚定），保持“同一个对象 + 一次撤销”；
+    // PS 的选区不是对象，只能按新中心重画。
+    if (!isPhotoshop()) return writeRectAi(x, y, width, height, true);
     return selectRectCentered(x, y, width, height);
   }
 

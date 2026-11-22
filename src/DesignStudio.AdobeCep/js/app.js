@@ -306,6 +306,28 @@
       " type=" + String(shape.Type || "-");
   }
 
+  // 取证专用：selftest 前按名字切到目标文档。AI 启动时崩溃恢复文档会抢活动窗口，
+  // 不切的话三步写入会落进用户的恢复文档而不是测试画布。找不到目标就中止，宁可不跑也不写错文档。
+  function activateDocument(name) {
+    return new Promise(function (resolve, reject) {
+      var script = "(function(){var n=" + JSON.stringify(name) +
+        ";for(var i=0;i<app.documents.length;i++){if(app.documents[i].name===n){app.activeDocument=app.documents[i];return app.activeDocument.name;}}return '';})()";
+      try {
+        new CSInterface().evalScript(script, function (result) {
+          var text = String(result || "");
+          if (text === name) {
+            appendLog("selftest activate ok: " + text);
+            resolve();
+          } else {
+            reject(makeError("HOST_STATE_CONFLICT", "selftest 目标文档未打开 want=" + name + " got=" + text));
+          }
+        });
+      } catch (error) {
+        reject(makeError("EVAL_SCRIPT_ERROR", errorText(error)));
+      }
+    });
+  }
+
   function runSelftest() {
     return readLocalText("selftest.json").then(function (raw) {
       if (!raw) return null;
@@ -321,6 +343,11 @@
       return window.DesignStudioCloud.ensureAccess("core.app").then(function () {
         appendLog("selftest: gate ok");
         var chain = Promise.resolve();
+        if (plan.activate) {
+          chain = chain.then(function () {
+            return activateDocument(plan.activate);
+          });
+        }
         if (plan.create) {
           chain = chain.then(function () {
             return request("host.createRectangle", plan.create).then(function (shape) {
