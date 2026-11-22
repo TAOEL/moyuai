@@ -52,6 +52,20 @@ const webview = {
   },
   postMessage(message) {
     posted.push(message);
+    // 仅在线授权后业务按钮才可用，所以这里必须模拟“已授权”状态，
+    // 否则 refresh 会因为未授权而被禁用，断言就测不到能力门禁本身。
+    if (message.command === "cloud.status") {
+      setTimeout(() => {
+        const response = {
+          type: "response",
+          requestId: message.requestId,
+          ok: true,
+          data: { loggedIn: true, licenseActive: true, email: "test@example.com", licenseId: "lic_test" },
+        };
+        for (const listener of messageListeners) listener({ data: response });
+      }, 0);
+      return;
+    }
     if (message.command === "bridge.hello") {
       setTimeout(() => {
         const response = {
