@@ -58,5 +58,12 @@ Tests:       66 passed, 66 total
    - PATCH /me { displayName: "🐱" } → 400，含 "symbols-only"
    - PATCH /me { displayName: "  改名成功  " } → 200，user.displayName === "改名成功"
 
-四、结论
-注册与改名两条入口共用 ContentSafetyService.validateNickname，编译、单测、全量 e2e 全绿；存量数据未改动，主服务需重新 build + 重启后生效。
+四、运行实例探测（主服务 http://127.0.0.1:3000，重启加载新 dist 后 pid 57324，/health 200）
+命令：Invoke-WebRequest POST /auth/register（displayName 分别为 "🐱" 与 "刷单王"）
+输出：
+emoji: 400 {"error":{"code":"INVALID_ARGUMENT","category":"protocol","message":"Nickname rejected by content policy","retryable":false,"details":{"reasons":["symbols-only"]},"correlationId":"corr-29700889-..."}}
+fraud: 400 {"error":{"code":"INVALID_ARGUMENT","category":"protocol","message":"Nickname rejected by content policy","retryable":false,"details":{"reasons":["prohibited:fraud"]},"correlationId":"corr-6dbb5a30-..."}}
+结果：PASS（两条均 400 且只给原因类别，不回显违规词；被拒请求不落库）
+
+五、结论
+注册与改名两条入口共用 ContentSafetyService.validateNickname，编译、单测、全量 e2e 全绿，运行实例探测一致；存量数据未改动，主服务已重启加载新 dist。

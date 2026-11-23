@@ -55,6 +55,7 @@
 | 编译 | `npm run build` | 通过 |
 | 单测 | `npx jest test/unit --runInBand` | 6 suites / 30 tests PASS（新增 10） |
 | e2e | `npx jest --config ./test/jest-e2e.json --runInBand` | 6 suites / 66 tests PASS（新增 2） |
+| 运行实例 | `POST /auth/register`（`🐱` / `刷单王`，主服务 pid 57324） | 均 400 `INVALID_ARGUMENT`，reasons 分别为 `symbols-only` / `prohibited:fraud` |
 
 e2e 覆盖的具体断言见 `docs/m3/evidence/c3-17-nickname-20261123.txt`。
 
