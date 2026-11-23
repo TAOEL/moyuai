@@ -45,7 +45,7 @@ async function seedQueued(prisma: PrismaService, id: string, targetId: string): 
       channel: "email",
       event: "feedback.submitted",
       recipient: "internal:admin-owner",
-      subject: "[DESIGN STUDIO] 新反馈（bug）",
+      subject: "[墨鱼 AI] 新反馈（bug）",
       body: `反馈编号：${targetId}\n分类：bug\n宿主：cdr 25.0.0.230`,
       status: "queued",
       attempts: 1,
@@ -112,7 +112,7 @@ describe("通知投递 worker（自动消费）", () => {
     const file = path.join(OUTBOX_DIR, "delivered", day, "ntf_e2e_auto.eml");
     expect(fs.existsSync(file)).toBe(true);
     const eml = fs.readFileSync(file, "utf8");
-    expect(eml).toContain("Message-ID: <ntf_e2e_auto@designstudio.local>");
+    expect(eml).toContain("Message-ID: <ntf_e2e_auto@moyu.local>");
     expect(eml).toContain("X-DS-Target: feedback:fbk_e2e_auto");
     expect(eml).toContain("not a real mailbox");
   });

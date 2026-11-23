@@ -1,6 +1,6 @@
 {
   "config": {
-    "productId": "prod_designstudio",
+    "productId": "prod_moyu",
     "flags": {
       "maintenance": false,
       "cloudAi": false,

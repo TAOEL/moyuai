@@ -10,8 +10,8 @@ import { CloudExceptionFilter } from "../src/common/cloud-exception.filter";
 import { PasswordService } from "../src/common/password.service";
 import { PrismaService } from "../src/prisma/prisma.service";
 
-const PRODUCT_ID = "prod_designstudio";
-const PRODUCT_CODE = "designstudio";
+const PRODUCT_ID = "prod_moyu";
+const PRODUCT_CODE = "moyu";
 const PASSWORD = "Example-Password-123";
 const SHA256 = "a".repeat(64);
 
@@ -93,7 +93,7 @@ function releaseBody(version: string, channel = "stable") {
     minBridgeVersion: "1.0.0",
     sha256: SHA256,
     sizeBytes: 18 * 1024 * 1024,
-    downloadUrl: `https://cdn.example.test/designstudio/${version}.zip`,
+    downloadUrl: `https://cdn.example.test/moyu/${version}.zip`,
     notes: "ops e2e release",
     reason: "publish for e2e",
   };
@@ -122,7 +122,7 @@ beforeEach(async () => {
     data: {
       id: PRODUCT_ID,
       code: PRODUCT_CODE,
-      name: "DESIGN STUDIO",
+      name: "墨鱼 AI",
       status: "active",
       defaultEntitlements: [{ key: "core.app", value: true }],
     },
@@ -425,7 +425,7 @@ describe("C3 admin console: read-only lists", () => {
         minBridgeVersion: "1.0.0",
         sha256: SHA256,
         sizeBytes: 1024,
-        downloadUrl: "https://cdn.example.test/designstudio/1.0.0.zip",
+        downloadUrl: "https://cdn.example.test/moyu/1.0.0.zip",
         status: "published",
         publishedAt: new Date("2026-11-20T00:00:00.000Z"),
       },
@@ -440,7 +440,7 @@ describe("C3 admin console: read-only lists", () => {
         minBridgeVersion: "1.0.0",
         sha256: SHA256,
         sizeBytes: 2048,
-        downloadUrl: "https://cdn.example.test/designstudio/1.1.0.zip",
+        downloadUrl: "https://cdn.example.test/moyu/1.1.0.zip",
         status: "withdrawn",
         publishedAt: new Date("2026-11-21T00:00:00.000Z"),
       },

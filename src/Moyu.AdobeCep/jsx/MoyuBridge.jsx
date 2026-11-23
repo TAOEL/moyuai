@@ -1,8 +1,8 @@
-/* DESIGN STUDIO M2 CEP Bridge. ExtendScript ES3 only.
+/* 墨鱼 AI M2 CEP Bridge. ExtendScript ES3 only.
  * No JSON dependency: ExtendScript does not guarantee a native JSON object.
  * The panel sends one controlled request shape; responses are assembled here.
  */
-var DesignStudioBridge = (function () {
+var MoyuBridge = (function () {
   var KNOWN_COMMANDS = {
     "host.getSnapshot": true,
     "host.createRectangle": true,
@@ -545,7 +545,7 @@ var DesignStudioBridge = (function () {
 // 借助 ExtendScript 落到 AppData 的独立目录，验收时可直接读文件而不依赖截图。
 // DEV-TOOLS-BEGIN：以下整段属取证工具，正式包由 scripts/Build-AdobeCepRelease.ps1 整段剥离。
 function DS_DIAG_file() {
-  var dir = new Folder(Folder.userData.fsName + "/DesignStudioCep");
+  var dir = new Folder(Folder.userData.fsName + "/MoyuCep");
   if (!dir.exists) {
     dir.create();
   }
@@ -574,7 +574,7 @@ function DS_DIAG_RESET(line) {
   return "fail";
 }
 function DS_READ_TEXT(name) {
-  var file = new File(Folder.userData.fsName + "/DesignStudioCep/" + name);
+  var file = new File(Folder.userData.fsName + "/MoyuCep/" + name);
   if (!file.exists) {
     return "";
   }

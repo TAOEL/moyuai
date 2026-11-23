@@ -1,5 +1,5 @@
 /**
- * Minimal CEP bridge used by DESIGN STUDIO M2.
+ * Minimal CEP bridge used by 墨鱼 AI M2.
  * Only evalScript is exposed; no file, network or Node capability.
  */
 function CSInterface() {}

@@ -82,7 +82,7 @@ export class AdminProductService {
         throw new AppError("INVALID_ARGUMENT", `High-risk entitlement ${entry.key} cannot be in a product license policy`);
       }
       if (!isProductLicenseEntitlement(entry.key)) {
-        throw new AppError("INVALID_ARGUMENT", `Entitlement ${entry.key} is not approved for prod_designstudio`);
+        throw new AppError("INVALID_ARGUMENT", `Entitlement ${entry.key} is not approved for prod_moyu`);
       }
       if (entry.key === "max.objects") {
         if (

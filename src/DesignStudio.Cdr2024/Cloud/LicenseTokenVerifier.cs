@@ -15,8 +15,8 @@ namespace DesignStudio.Cdr2024.Cloud
     // trust set fails closed for every business command.
     public sealed class LicenseTokenVerifier
     {
-        public const string ExpectedIssuer = "designstudio-cloud";
-        public const string ExpectedAudience = "designstudio-plugin";
+        public const string ExpectedIssuer = "moyu-cloud";
+        public const string ExpectedAudience = "moyu-plugin";
         public const string TrustFileName = "license-keys.json";
         private const int ClockSkewSeconds = 60;
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://designstudio.example/schemas/license-token.v1.json",
-  "title": "DESIGN STUDIO LicenseToken v1",
+  "$id": "https://moyu.example/schemas/license-token.v1.json",
+  "title": "墨鱼 AI LicenseToken v1",
   "description": "Decoded structure of the signed LicenseToken. The wire format is a compact JWS string; this schema describes the verified header and claims, not the serialized token.",
   "type": "object",
   "required": [
@@ -51,11 +51,11 @@
       "properties": {
         "iss": {
           "type": "string",
-          "const": "designstudio-cloud"
+          "const": "moyu-cloud"
         },
         "aud": {
           "type": "string",
-          "const": "designstudio-plugin"
+          "const": "moyu-plugin"
         },
         "sub": {
           "type": "string",

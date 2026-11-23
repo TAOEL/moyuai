@@ -20,7 +20,7 @@ const assert = (condition, message) => {
 const manifest = read("CSXS/manifest.xml");
 const app = read("js/app.js");
 const cloud = read("js/cloud.js");
-const jsx = read("jsx/DesignStudioBridge.jsx");
+const jsx = read("jsx/MoyuBridge.jsx");
 const html = read("index.html");
 const productMode = read("js/product-mode.js");
 const runtimeConfig = read("js/runtime-config.js");

@@ -1,13 +1,13 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "DESIGN STUDIO Cloud API",
+    "title": "墨鱼 AI Cloud API",
     "version": "1.0.0",
     "description": "M3-A P0 contract: account, device registration, device proof-of-possession, license activation/refresh, entitlement and client config. Contract-only; no server implementation is included."
   },
   "servers": [
     {
-      "url": "https://api.designstudio.example/api/v1",
+      "url": "https://api.moyu.example/api/v1",
       "description": "Production placeholder; must be replaced by the real HTTPS API host."
     }
   ],
@@ -779,7 +779,7 @@
         "x-credential-response": true,
         "x-requires-email-verification": true,
         "x-device-limit": "3/perUserPerProduct",
-        "x-signature-canonical": "DESIGNSTUDIO-DEVICE-PROOF-V1\\nlicense.activate\\n{challengeId}\\n{nonce}\\n{deviceId}\\n{productId}\\n{activationCodeSha256OrHyphen}"
+        "x-signature-canonical": "MOYU-DEVICE-PROOF-V1\\nlicense.activate\\n{challengeId}\\n{nonce}\\n{deviceId}\\n{productId}\\n{activationCodeSha256OrHyphen}"
       }
     },
     "/licenses/refresh": {
@@ -851,7 +851,7 @@
           }
         },
         "x-credential-response": true,
-        "x-signature-canonical": "DESIGNSTUDIO-DEVICE-PROOF-V1\\nlicense.refresh\\n{challengeId}\\n{nonce}\\n{deviceId}\\n{productId}\\n{licenseTokenJti}"
+        "x-signature-canonical": "MOYU-DEVICE-PROOF-V1\\nlicense.refresh\\n{challengeId}\\n{nonce}\\n{deviceId}\\n{productId}\\n{licenseTokenJti}"
       }
     },
     "/licenses/status": {

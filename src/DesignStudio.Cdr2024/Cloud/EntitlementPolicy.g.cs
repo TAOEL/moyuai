@@ -13,7 +13,7 @@ namespace DesignStudio.Cdr2024.Cloud
     // a command runs only when both are present (default deny).
     public static class EntitlementPolicy
     {
-        public const string PolicyId = "designstudio-entitlements-v1";
+        public const string PolicyId = "moyu-entitlements-v1";
         public const string PolicyVersion = "1";
         public const string MaxObjectsEntitlement = "max.objects";
         public const int MaxObjectsHardCap = 200;

@@ -695,8 +695,8 @@ export class LicensesService {
     if (exp <= iat) throw new AppError("LICENSE_EXPIRED", "License expires before token issue");
     const jti = this.tokens.id("lt");
     const signed = this.keys.sign({
-      iss: "designstudio-cloud",
-      aud: "designstudio-plugin",
+      iss: "moyu-cloud",
+      aud: "moyu-plugin",
       sub: input.userId,
       jti,
       productId: input.productId,

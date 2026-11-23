@@ -24,7 +24,7 @@
         ? (process.env.LOCALAPPDATA || process.env.APPDATA || "")
         : "";
       if (base) {
-        var dir = nodePath.join(base, "DesignStudioCep");
+        var dir = nodePath.join(base, "MoyuCep");
         if (!nodeFs.existsSync(dir)) {
           nodeFs.mkdirSync(dir, { recursive: true });
         }
@@ -76,7 +76,7 @@
     }
   }
 
-  window.DesignStudioDiag = {
+  window.MoyuDiag = {
     enabled: !!(nodeFilePath || csInterface),
     node: !!nodeFilePath,
     path: nodeFilePath || "SCRIPT:DS_DIAG_file",
@@ -107,5 +107,5 @@
     }
   };
 
-  window.DesignStudioDiag.reset("panel boot node=" + (nodeFilePath ? "on" : "off") + " href=" + window.location.href);
+  window.MoyuDiag.reset("panel boot node=" + (nodeFilePath ? "on" : "off") + " href=" + window.location.href);
 })();

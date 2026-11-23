@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DESIGN STUDIO · 运维控制台</title>
+    <title>墨鱼 AI · 运维控制台</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <header class="topbar">
-      <div class="brand">DESIGN STUDIO <span>运维控制台</span></div>
+      <div class="brand">墨鱼 AI <span>运维控制台</span></div>
       <div class="session" id="session" hidden>
         <span id="session-who" class="who"></span>
         <button id="btn-stepup" class="ghost" type="button">重新验证 TOTP</button>
@@ -89,7 +89,7 @@
             <h2>发布新版本</h2>
             <p class="hint">发布与撤回都会写审计，属于敏感操作，窗口期内需要 TOTP（step-up）。</p>
             <form id="release-form" class="grid">
-              <label class="field"><span>产品</span><input name="productId" value="prod_designstudio" /></label>
+              <label class="field"><span>产品</span><input name="productId" value="prod_moyu" /></label>
               <label class="field">
                 <span>渠道</span>
                 <select name="channel"><option value="stable">stable</option><option value="beta">beta</option></select>
@@ -150,7 +150,7 @@
           <section class="card">
             <h2>发布公告</h2>
             <form id="announcement-form" class="grid">
-              <label class="field"><span>产品</span><input name="productId" value="prod_designstudio" /></label>
+              <label class="field"><span>产品</span><input name="productId" value="prod_moyu" /></label>
               <label class="field">
                 <span>级别</span>
                 <select name="level">

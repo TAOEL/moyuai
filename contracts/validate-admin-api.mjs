@@ -28,7 +28,7 @@ function assert(condition, message) {
 }
 
 assert(contract.openapi === "3.1.0", "openapi version must be 3.1.0");
-assert(contract.info?.title === "DESIGN STUDIO Admin API", "unexpected title");
+assert(contract.info?.title === "墨鱼 AI Admin API", "unexpected title");
 assert(contract.paths && typeof contract.paths === "object", "paths must be an object");
 
 const paths = Object.keys(contract.paths);

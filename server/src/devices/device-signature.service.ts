@@ -62,7 +62,7 @@ export class DeviceSignatureService {
       ? createHash("sha256").update(input.activationCode, "utf8").digest("hex")
       : "-";
     return [
-      "DESIGNSTUDIO-DEVICE-PROOF-V1",
+      "MOYU-DEVICE-PROOF-V1",
       "license.activate",
       input.challengeId,
       input.nonce,
@@ -80,7 +80,7 @@ export class DeviceSignatureService {
     licenseTokenJti: string;
   }): string {
     return [
-      "DESIGNSTUDIO-DEVICE-PROOF-V1",
+      "MOYU-DEVICE-PROOF-V1",
       "license.refresh",
       input.challengeId,
       input.nonce,

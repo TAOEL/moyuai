@@ -1,5 +1,5 @@
 param(
-    [string]$SourcePath = (Join-Path $PSScriptRoot '..\src\DesignStudio.AdobeCep'),
+    [string]$SourcePath = (Join-Path $PSScriptRoot '..\src\Moyu.AdobeCep'),
     [string]$OutputRoot = (Join-Path ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))) 'artifacts\releases'),
     [string]$BundleVersion = '0.1.0',
     # 面板要连的服务端地址。默认本机回环；出正式部署包时传 https 地址即可，不再改源码。
@@ -21,7 +21,7 @@ if (-not (Test-Path -LiteralPath $SourcePath)) {
 }
 
 $stagingRoot = Join-Path ([IO.Path]::GetTempPath()) ('ds-cep-release-' + [Guid]::NewGuid().ToString('N'))
-$bundleDir = Join-Path $stagingRoot 'com.designstudio.cep'
+$bundleDir = Join-Path $stagingRoot 'com.moyu.cep'
 New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
 
 # 只复制对外需要的内容；diag.js 属取证工具，单独排除，避免误打包。
@@ -47,7 +47,7 @@ if (Test-Path -LiteralPath $diagPath) {
 
 # 0) JSX 的取证段（DS_DIAG_*/DS_READ_TEXT，会读写用户数据目录）整段剥离：
 #    正式包不需要任何文件读写能力，留着就是多余攻击面。
-$jsxPath = Join-Path $bundleDir 'jsx\DesignStudioBridge.jsx'
+$jsxPath = Join-Path $bundleDir 'jsx\MoyuBridge.jsx'
 $jsx = [System.IO.File]::ReadAllText($jsxPath, [System.Text.Encoding]::UTF8)
 $jsx = [regex]::Replace($jsx, '(?s)\s*// DEV-TOOLS-BEGIN.*?// DEV-TOOLS-END', '')
 [System.IO.File]::WriteAllText($jsxPath, $jsx, (New-Object System.Text.UTF8Encoding($false)))
@@ -128,10 +128,10 @@ Write-Step 'release checks PASS'
 if (-not (Test-Path -LiteralPath $OutputRoot)) {
     New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 }
-$zipPath = Join-Path $OutputRoot ("DesignStudio-CEP-{0}.zip" -f $BundleVersion)
+$zipPath = Join-Path $OutputRoot ("Moyu-CEP-{0}.zip" -f $BundleVersion)
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 # 关键：includeBaseDirectory=$false。用 Compress-Archive 打包 bundleDir 会把
-# "com.designstudio.cep" 当成一层目录写进 zip，解压到扩展目录后就多套一层，
+# "com.moyu.cep" 当成一层目录写进 zip，解压到扩展目录后就多套一层，
 # CEP 找不到 CSXS/manifest.xml，面板直接不加载（已真实踩过）。zip 内必须是
 # CSXS/、js/、index.html 这些文件的根级路径。
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -141,8 +141,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zipCheck = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
 $entryNames = $zipCheck.Entries | ForEach-Object { $_.FullName }
 $zipCheck.Dispose()
-if ($entryNames -match '^com\.designstudio\.cep/') { throw 'zip has an extra com.designstudio.cep top-level folder' }
-foreach ($required in @('index.html', 'CSXS/manifest.xml', 'js/app.js', 'jsx/DesignStudioBridge.jsx')) {
+if ($entryNames -match '^com\.designstudio\.cep/') { throw 'zip has an extra com.moyu.cep top-level folder' }
+foreach ($required in @('index.html', 'CSXS/manifest.xml', 'js/app.js', 'jsx/MoyuBridge.jsx')) {
     if ($entryNames -notcontains $required) { throw "zip missing root entry: $required" }
 }
 Write-Step ("zip entries: {0}" -f $entryNames.Count)

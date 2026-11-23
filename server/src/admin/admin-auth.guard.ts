@@ -34,8 +34,8 @@ export type AdminRequest = Request & {
   adminScope?: { scopeType: "global" | "product"; scopeId: string };
 };
 
-export const ADMIN_PERMISSION_KEY = "designstudio.admin.permission";
-export const ADMIN_STEP_UP_KEY = "designstudio.admin.stepUp";
+export const ADMIN_PERMISSION_KEY = "moyu.admin.permission";
+export const ADMIN_STEP_UP_KEY = "moyu.admin.stepUp";
 export const ADMIN_ACCESS_COOKIE = "ds_admin_at";
 export const ADMIN_REFRESH_COOKIE = "ds_admin_rt";
 export const ADMIN_CSRF_HEADER = "x-csrf-token";

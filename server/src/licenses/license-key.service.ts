@@ -16,8 +16,8 @@ export interface LicenseEntitlementClaim {
 }
 
 export interface LicenseTokenClaims {
-  iss: "designstudio-cloud";
-  aud: "designstudio-plugin";
+  iss: "moyu-cloud";
+  aud: "moyu-plugin";
   sub: string;
   jti: string;
   productId: string;
@@ -197,8 +197,8 @@ export class LicenseKeyService {
     try {
       const payload = jwt.verify(token, trustedPublicKey, {
         algorithms: ["RS256"],
-        issuer: "designstudio-cloud",
-        audience: "designstudio-plugin",
+        issuer: "moyu-cloud",
+        audience: "moyu-plugin",
         // 续签场景允许“已过期但签名有效”的旧令牌：
         // 否则 TTL 一到就必须重新激活，用户体验上等同于“插件失效”，没有任何正当理由。
         // 签名、issuer/audience、设备绑定、撤销 epoch 仍然全部校验，安全强度不变。

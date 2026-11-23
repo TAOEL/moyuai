@@ -463,11 +463,11 @@ assert(
 assert(tokenSchema.properties?.claims?.additionalProperties === false, "LicenseToken claims must be closed");
 assert(tokenSchema.properties?.header?.additionalProperties === false, "LicenseToken header must be closed");
 assert(
-  tokenSchema.properties?.claims?.properties?.iss?.const === "designstudio-cloud",
+  tokenSchema.properties?.claims?.properties?.iss?.const === "moyu-cloud",
   "LicenseToken iss mismatch"
 );
 assert(
-  tokenSchema.properties?.claims?.properties?.aud?.const === "designstudio-plugin",
+  tokenSchema.properties?.claims?.properties?.aud?.const === "moyu-plugin",
   "LicenseToken aud mismatch"
 );
 const fixtureFiles = fs
@@ -639,8 +639,8 @@ const tokenExample = fixtures["license-token.example.json"];
 assert(
   tokenExample?.header?.alg === "RS256" &&
     tokenExample?.header?.kid === "license-2026-01" &&
-    tokenExample?.claims?.iss === "designstudio-cloud" &&
-    tokenExample?.claims?.aud === "designstudio-plugin",
+    tokenExample?.claims?.iss === "moyu-cloud" &&
+    tokenExample?.claims?.aud === "moyu-plugin",
   "license-token example header/claims mismatch"
 );
 assert(

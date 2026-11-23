@@ -79,11 +79,11 @@ describe("security primitives", () => {
 
     const now = Math.floor(Date.now() / 1000);
     const expiredClaims: LicenseTokenClaims = {
-      iss: "designstudio-cloud",
-      aud: "designstudio-plugin",
+      iss: "moyu-cloud",
+      aud: "moyu-plugin",
       sub: "usr_unit_test",
       jti: "lt_unit_expired_01",
-      productId: "prod_designstudio",
+      productId: "prod_moyu",
       deviceId: "dev_unit_test",
       licenseId: "lic_unit_test",
       entitlements: [{ key: "core.app", value: true }],
@@ -111,11 +111,11 @@ describe("security primitives", () => {
     });
     const now = Math.floor(Date.now() / 1000);
     const token = oldProvider.sign({
-      iss: "designstudio-cloud",
-      aud: "designstudio-plugin",
+      iss: "moyu-cloud",
+      aud: "moyu-plugin",
       sub: "usr_restart_test",
       jti: "lt_restart_test_01",
-      productId: "prod_designstudio",
+      productId: "prod_moyu",
       deviceId: "dev_restart_test",
       licenseId: "lic_restart_test",
       entitlements: [{ key: "core.app", value: true }],

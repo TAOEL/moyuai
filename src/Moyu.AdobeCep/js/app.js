@@ -40,7 +40,7 @@
   function appendLog(text) {
     var line = "[" + new Date().toLocaleTimeString() + "] " + text;
     // 同步落盘：面板窗口取证不稳定，日志必须能从本地文件读到。
-    if (window.DesignStudioDiag) window.DesignStudioDiag.append(text);
+    if (window.MoyuDiag) window.MoyuDiag.append(text);
     var log = byId("log");
     if (!log) return;
     log.value = log.value ? log.value + "\n" + line : line;
@@ -121,7 +121,7 @@
   }
 
   function hello() {
-    return evalScriptJson("DesignStudioBridge.getHostInfo()").then(function (info) {
+    return evalScriptJson("MoyuBridge.getHostInfo()").then(function (info) {
       if (!info || !info.host) {
         throw makeError("INVALID_HOST_INFO", "JSX host info is incomplete.");
       }
@@ -169,7 +169,7 @@
       command: command,
       payload: payload || {}
     };
-    var script = "DesignStudioBridge.handle(" + JSON.stringify(JSON.stringify(envelope)) + ")";
+    var script = "MoyuBridge.handle(" + JSON.stringify(JSON.stringify(envelope)) + ")";
 
     return evalScriptJson(script).then(function (response) {
       if (!response || response.type !== "response") {
@@ -212,7 +212,7 @@
   }
 
   function renderAuth() {
-    var cloud = window.DesignStudioCloud;
+    var cloud = window.MoyuCloud;
     if (!cloud) return;
     var view = cloud.view();
     var email = byId("cloudEmail");
@@ -286,7 +286,7 @@
 
   // 公告失败只影响公告区，不影响连接状态与其他卡片。
   function loadAnnouncements() {
-    var cloud = window.DesignStudioCloud;
+    var cloud = window.MoyuCloud;
     if (!cloud || !cloud.view().licenseActive) {
       renderAnnouncements([]);
       return Promise.resolve([]);
@@ -304,7 +304,7 @@
 
   // 只读清单，不自动下载/安装：安装必须由用户自己下载后手动完成。
   function checkReleases() {
-    var cloud = window.DesignStudioCloud;
+    var cloud = window.MoyuCloud;
     if (!cloud || !cloud.view().licenseActive) {
       appendLog("检查更新需要在线授权");
       return;
@@ -382,7 +382,7 @@
   }
 
   function submitFeedback() {
-    var cloud = window.DesignStudioCloud;
+    var cloud = window.MoyuCloud;
     if (!cloud || !cloud.view().licenseActive) {
       appendLog("提交反馈需要在线授权");
       return;
@@ -432,7 +432,7 @@
     setBusy(button, true);
     // C4 步骤 4 门禁：只读快照同样先过在线授权与权益校验。
     appendLog("refresh: gate check start");
-    return window.DesignStudioCloud.ensureAccess("core.app").then(function () {
+    return window.MoyuCloud.ensureAccess("core.app").then(function () {
       appendLog("refresh: gate ok, request snapshot");
       return request("host.getSnapshot", {});
     }).then(function (snapshot) {
@@ -449,7 +449,7 @@
     });
   }
 
-  // C4 步骤 5 取证：%APPDATA%\DesignStudioCep\selftest.json 存在且 auto=true 时，
+  // C4 步骤 5 取证：%APPDATA%\MoyuCep\selftest.json 存在且 auto=true 时，
   // 面板启动后自动跑一遍“建矩形 → 改宽 → 读回”并落盘。本机面板 GUI 无法脚本驱动，
   // 只能靠这条本地流程拿到真实宿主证据，正式包不会带这段。
   function readLocalText(name) {
@@ -524,7 +524,7 @@
       }
       if (!plan || plan.auto !== true) return null;
       appendLog("selftest start");
-      return window.DesignStudioCloud.ensureAccess("core.app").then(function () {
+      return window.MoyuCloud.ensureAccess("core.app").then(function () {
         appendLog("selftest: gate ok");
         var chain = Promise.resolve();
         if (plan.activate) {
@@ -557,7 +557,7 @@
         // 只在 selftest.json 显式给出 feedback.message 时执行；正式包被 product-mode 整段跳过。
         if (plan.feedback && plan.feedback.message) {
           chain = chain.then(function () {
-            return window.DesignStudioCloud.feedback(
+            return window.MoyuCloud.feedback(
               plan.feedback.category || "bug",
               plan.feedback.message
             ).then(function (data) {
@@ -604,7 +604,7 @@
       true,
       ["sign", "verify"]
     ).then(function (pair) {
-      var data = new TextEncoder().encode("designstudio-c4-probe");
+      var data = new TextEncoder().encode("moyu-c4-probe");
       return window.crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, data).then(function (signature) {
         return window.crypto.subtle.verify("RSASSA-PKCS1-v1_5", pair.publicKey, signature, data);
       });
@@ -619,7 +619,7 @@
     // 自定义请求头会触发 CORS 预检：既能证明请求到达服务端，也能看出跨源是否放行。
     return fetch("http://127.0.0.1:3000/health", {
       method: "GET",
-      headers: { "X-DesignStudio-Probe": "c4" },
+      headers: { "X-Moyu-Probe": "c4" },
       cache: "no-store"
     }).then(function (response) {
       var acao = response.headers.get("access-control-allow-origin") || "none";
@@ -674,7 +674,7 @@
         var email = byId("cloudEmailInput").value.trim();
         var password = byId("cloudPasswordInput").value;
         runCloudAction("cloud.login", function () {
-          return window.DesignStudioCloud.login(email, password);
+          return window.MoyuCloud.login(email, password);
         }, loginButton).catch(function () {});
       });
     }
@@ -683,7 +683,7 @@
       activateButton.addEventListener("click", function () {
         var code = byId("cloudCodeInput").value;
         runCloudAction("cloud.activate", function () {
-          return window.DesignStudioCloud.activate(code);
+          return window.MoyuCloud.activate(code);
         }, activateButton).catch(function () {});
       });
     }
@@ -694,7 +694,7 @@
     renderAuth();
     // 落盘通道自检：仅开发形态输出；正式包没有 diag.js，输出这一行只会显示 undefined。
     if (!window.__DS_PRODUCT_MODE) {
-      appendLog("diag node=" + (window.DesignStudioDiag && window.DesignStudioDiag.node) + " path=" + (window.DesignStudioDiag && window.DesignStudioDiag.path));
+      appendLog("diag node=" + (window.MoyuDiag && window.MoyuDiag.node) + " path=" + (window.MoyuDiag && window.MoyuDiag.path));
     }
     if (!window.__adobe_cep__) {
       appendLog("CEP host bridge is unavailable. Open this panel inside Photoshop or Illustrator.");
@@ -704,14 +704,14 @@
     hello().then(function () {
       renderAuth();
       loadAnnouncements();
-      var view = window.DesignStudioCloud.view();
+      var view = window.MoyuCloud.view();
       if (view.licenseActive) return refreshNow();
       appendLog("未授权：请先登录并激活，再刷新快照");
       // PoC：若本机放了开发会话文件，就自动登录并继续跑一次快照，免去人工点击。
       // 正式包（__DS_PRODUCT_MODE=true）必须走登录/激活界面，不能自动登录。
       if (window.__DS_PRODUCT_MODE) return null;
-      if (!window.DesignStudioCloud.devBootstrap) return null;
-      return window.DesignStudioCloud.devBootstrap().then(function (state) {
+      if (!window.MoyuCloud.devBootstrap) return null;
+      return window.MoyuCloud.devBootstrap().then(function (state) {
         if (!state) return null;
         appendLog("dev bootstrap ok");
         renderAuth();

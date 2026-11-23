@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest Version="7.0"
-                   ExtensionBundleId="com.designstudio.cep"
+                   ExtensionBundleId="com.moyu.cep"
                    ExtensionBundleVersion="0.1.0"
-                   ExtensionBundleName="DESIGN STUDIO"
+                   ExtensionBundleName="墨鱼 AI"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.designstudio.cep.panel" Version="0.1.0" />
+    <Extension Id="com.moyu.cep.panel" Version="0.1.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -26,18 +26,18 @@
     </CEFCommandLine>
   </ExecutionEnvironment>
   <DispatchInfoList>
-    <Extension Id="com.designstudio.cep.panel">
+    <Extension Id="com.moyu.cep.panel">
       <DispatchInfo>
         <Resources>
           <MainPath>./index.html</MainPath>
-          <ScriptPath>./jsx/DesignStudioBridge.jsx</ScriptPath>
+          <ScriptPath>./jsx/MoyuBridge.jsx</ScriptPath>
         </Resources>
         <Lifecycle>
           <AutoVisible>true</AutoVisible>
         </Lifecycle>
         <UI>
           <Type>Panel</Type>
-          <Menu>DESIGN STUDIO M2</Menu>
+          <Menu>墨鱼 AI M2</Menu>
           <Geometry>
             <Size>
               <Width>340</Width>

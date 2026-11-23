@@ -4,7 +4,7 @@ import { generateKeyPairSync } from "node:crypto";
 
 process.env.NODE_ENV = "test";
 process.env.DATABASE_URL =
-  "postgresql://designstudio:designstudio@127.0.0.1:5432/designstudio_test?schema=public";
+  "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public";
 process.env.PORT = "0";
 process.env.ACCESS_TOKEN_TTL_SECONDS = "900";
 process.env.REFRESH_TOKEN_TTL_SECONDS = "2592000";
@@ -14,8 +14,8 @@ process.env.LICENSE_KEY_ID = "license-2026-11";
 process.env.LICENSE_TOKEN_TTL_SECONDS = "86400";
 process.env.LICENSE_VALID_DAYS = "365";
 process.env.MAX_ACTIVE_DEVICES_PER_PRODUCT = "3";
-process.env.DEFAULT_PRODUCT_ID = "prod_designstudio";
-process.env.DEFAULT_PRODUCT_CODE = "designstudio";
+process.env.DEFAULT_PRODUCT_ID = "prod_moyu";
+process.env.DEFAULT_PRODUCT_CODE = "moyu";
 process.env.RATE_LIMIT_DISABLED = "true";
 // 通知投递 worker 默认在测试里关闭：它会异步把 queued 消费成 delivered，
 // 打断「提交后仍是 queued」这类断言。需要测 worker 的 spec 自己开，并在 afterAll 关回去。

@@ -12,8 +12,8 @@ import { LocalOutboxProvider } from "../src/notifications/local-outbox.provider"
 import { EmailService } from "../src/auth/email.service";
 import { PrismaService } from "../src/prisma/prisma.service";
 
-const PRODUCT_ID = "prod_designstudio";
-const PRODUCT_CODE = "designstudio";
+const PRODUCT_ID = "prod_moyu";
+const PRODUCT_CODE = "moyu";
 const ACCESS_CODE = "ACT-OPS-ONLY";
 const PASSWORD = "Example-Password-123";
 // 通知的 JSONL 副本落到临时目录，避免污染仓库；provider 在应用启动时读这个环境变量。
@@ -114,7 +114,7 @@ async function activate(
   expect(challengeResponse.status).toBe(200);
   const challenge = challengeResponse.body.challenge;
   const canonical = [
-    "DESIGNSTUDIO-DEVICE-PROOF-V1",
+    "MOYU-DEVICE-PROOF-V1",
     "license.activate",
     challenge.challengeId,
     challenge.nonce,
@@ -167,7 +167,7 @@ beforeEach(async () => {
     data: {
       id: PRODUCT_ID,
       code: PRODUCT_CODE,
-      name: "DESIGN STUDIO",
+      name: "墨鱼 AI",
       status: "active",
       defaultEntitlements: [{ key: "core.app", value: true }],
     },
@@ -209,7 +209,7 @@ describe("C3-A2 release/announcement/feedback", () => {
           minBridgeVersion: "1.0.0",
           sha256: "2a6b4f9d721a391cb5385ec8f61caff9648d1a670ed9015aa58dd8ef2cfb9c74",
           sizeBytes: 411141,
-          downloadUrl: "https://downloads.example.test/designstudio/0.1.0/portable.zip",
+          downloadUrl: "https://downloads.example.test/moyu/0.1.0/portable.zip",
           publishedAt: new Date("2026-11-20T12:00:00Z"),
         },
         {
@@ -221,7 +221,7 @@ describe("C3-A2 release/announcement/feedback", () => {
           minBridgeVersion: "1.0.0",
           sha256: "b".repeat(64),
           sizeBytes: 420000,
-          downloadUrl: "https://downloads.example.test/designstudio/0.2.0/beta.zip",
+          downloadUrl: "https://downloads.example.test/moyu/0.2.0/beta.zip",
           publishedAt: new Date("2026-11-21T12:00:00Z"),
         },
       ],
@@ -461,7 +461,7 @@ describe("C3-13 notification outbox and content safety", () => {
       channel: "email",
       event: "feedback.submitted",
       recipient: "internal:admin-owner",
-      subject: "[DESIGN STUDIO] 新反馈（bug）",
+      subject: "[墨鱼 AI] 新反馈（bug）",
       body: "副本写入失败场景",
       targetType: "feedback",
       targetId: "fbk_jsonl_failure",

@@ -62,11 +62,11 @@ export class EmailService {
     void this.queue({
       email,
       event: "auth.verification",
-      subject: "[DESIGN STUDIO] 验证你的邮箱",
+      subject: "[墨鱼 AI] 验证你的邮箱",
       body: [
         "你好，",
         "",
-        "请点击下面的链接完成 DESIGN STUDIO 账号的邮箱验证：",
+        "请点击下面的链接完成 墨鱼 AI 账号的邮箱验证：",
         "",
         link,
         "",
@@ -90,11 +90,11 @@ export class EmailService {
     void this.queue({
       email,
       event: "auth.password_reset",
-      subject: "[DESIGN STUDIO] 重置你的密码",
+      subject: "[墨鱼 AI] 重置你的密码",
       body: [
         "你好，",
         "",
-        "我们收到了重置 DESIGN STUDIO 账号密码的请求。点下面的链接就能直接设置新密码：",
+        "我们收到了重置 墨鱼 AI 账号密码的请求。点下面的链接就能直接设置新密码：",
         "",
         link,
         "",

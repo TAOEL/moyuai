@@ -11,12 +11,12 @@
    * 末尾斜杠统一去掉，避免拼出 //v1/... 这样的路径被服务端判错。
    */
   var BASE_URL = String(window.__DS_CLOUD_BASE_URL || "http://127.0.0.1:3000").replace(/\/+$/, "");
-  var PRODUCT_ID = "prod_designstudio";
+  var PRODUCT_ID = "prod_moyu";
   var APP_VERSION = String(window.__DS_APP_VERSION || "0.1.3-c4");
   var DEVICE_NAME = "Adobe CEP / " + navigator.platform;
-  var SESSION_KEY = "ds.cloud.session.v1";
-  var DEVICE_KEY_KEY = "ds.cloud.devicekey.v1";
-  var INSTALL_ID_KEY = "ds.cloud.installid.v1";
+  var SESSION_KEY = "moyu.cloud.session.v1";
+  var DEVICE_KEY_KEY = "moyu.cloud.devicekey.v1";
+  var INSTALL_ID_KEY = "moyu.cloud.installid.v1";
   var TRUST_PATH = "keys/license-keys.json";
 
   function cloudError(code, message, details) {
@@ -350,7 +350,7 @@
     var keys = await deviceKey();
     var value = await challenge(state, "license.activate");
     var canonical = [
-      "DESIGNSTUDIO-DEVICE-PROOF-V1",
+      "MOYU-DEVICE-PROOF-V1",
       "license.activate",
       value.challengeId,
       value.nonce,
@@ -389,7 +389,7 @@
     if (cached) return cached;
     // CEP 面板运行在 file:// 下，fetch 相对路径会直接抛 TypeError（Failed to fetch），
     // 因此优先使用随包脚本内联的信任集；外部 JSON 只作为回退。
-    var inline = window.DesignStudioTrustKeys;
+    var inline = window.MoyuTrustKeys;
     var document = inline;
     if (!document) {
       if (window.XMLHttpRequest) {
@@ -448,8 +448,8 @@
     var ok = await window.crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, base64UrlToBytes(parts[2]), signed);
     if (!ok) throw cloudError("LICENSE_TOKEN_INVALID", "LicenseToken 签名校验失败。");
     var now = Math.floor(Date.now() / 1000);
-    if (claims.iss !== "designstudio-cloud") throw cloudError("LICENSE_TOKEN_INVALID", "iss 不匹配。");
-    if (claims.aud !== "designstudio-plugin") throw cloudError("LICENSE_TOKEN_INVALID", "aud 不匹配。");
+    if (claims.iss !== "moyu-cloud") throw cloudError("LICENSE_TOKEN_INVALID", "iss 不匹配。");
+    if (claims.aud !== "moyu-plugin") throw cloudError("LICENSE_TOKEN_INVALID", "aud 不匹配。");
     if (claims.productId !== PRODUCT_ID) throw cloudError("LICENSE_TOKEN_INVALID", "productId 不匹配。");
     if (claims.deviceId !== state.deviceId) throw cloudError("LICENSE_TOKEN_INVALID", "deviceId 不匹配。");
     if (typeof claims.exp === "number" && now > claims.exp + 60) throw cloudError("LICENSE_TOKEN_INVALID", "LicenseToken 已过期。");
@@ -472,8 +472,8 @@
     var state = session();
     // 取证：门禁失败时必须能看出是“没设备”“token 过期”还是“某次请求被服务端拒”，
     // 否则日志里只剩一个 CLOUD_UNAVAILABLE，排查只能靠猜。
-    if (window.DesignStudioDiag) {
-      window.DesignStudioDiag.append(
+    if (window.MoyuDiag) {
+      window.MoyuDiag.append(
         "cloud.status pre device=" + (state.deviceId || "none") +
         " hasAccess=" + Boolean(state.accessToken) +
         " hasRefresh=" + Boolean(state.refreshToken) +
@@ -497,8 +497,8 @@
       state.onlineVerifiedAt = Date.now();
       state.lastError = null;
       saveSession(state);
-      if (window.DesignStudioDiag) {
-        window.DesignStudioDiag.append(
+      if (window.MoyuDiag) {
+        window.MoyuDiag.append(
           "cloud.status ok license=" + String(license.licenseId || "-") +
           " status=" + String(license.status || "-") +
           " epoch=" + Number(license.revocationEpoch || 0) +
@@ -507,8 +507,8 @@
       }
       return license;
     } catch (error) {
-      if (window.DesignStudioDiag) {
-        window.DesignStudioDiag.append(
+      if (window.MoyuDiag) {
+        window.MoyuDiag.append(
           "cloud.status failed code=" + (error && error.code ? error.code : "?") +
           " msg=" + (error && error.message ? String(error.message).slice(0, 200) : "-")
         );
@@ -683,7 +683,7 @@
     return state;
   }
 
-  window.DesignStudioCloud = {
+  window.MoyuCloud = {
     login: login,
     activate: activate,
     status: status,

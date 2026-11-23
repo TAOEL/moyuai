@@ -27,7 +27,7 @@ if (!code) {
   console.error("usage: node scripts/seed-activation-code.mjs <CODE> [productId]");
   process.exit(1);
 }
-const productId = process.argv[3] || "prod_designstudio";
+const productId = process.argv[3] || "prod_moyu";
 const codeHash = crypto.createHash("sha256").update(code, "utf8").digest("hex");
 const prisma = new PrismaClient();
 

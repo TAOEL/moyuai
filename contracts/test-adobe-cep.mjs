@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-const root = resolve("src/DesignStudio.AdobeCep");
+const root = resolve("src/Moyu.AdobeCep");
 const read = (path) => readFileSync(join(root, path), "utf8");
 const assert = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -11,21 +11,21 @@ const manifest = read("CSXS/manifest.xml");
 const app = read("js/app.js");
 const cloud = read("js/cloud.js");
 const runtimeConfig = read("js/runtime-config.js");
-const jsx = read("jsx/DesignStudioBridge.jsx");
+const jsx = read("jsx/MoyuBridge.jsx");
 const html = read("index.html");
 
-assert(manifest.includes('ExtensionBundleId="com.designstudio.cep"'), "manifest bundle id");
+assert(manifest.includes('ExtensionBundleId="com.moyu.cep"'), "manifest bundle id");
 assert(manifest.includes('Name="PHSP"'), "manifest PHSP host");
 assert(manifest.includes('Name="PHXS"'), "manifest PHXS host");
 assert(manifest.includes('Name="ILST"'), "manifest ILST host");
 assert(manifest.includes('Name="CSXS" Version="12.0"'), "manifest CSXS 12 runtime");
-assert(manifest.includes("<ScriptPath>./jsx/DesignStudioBridge.jsx</ScriptPath>"), "manifest script path");
+assert(manifest.includes("<ScriptPath>./jsx/MoyuBridge.jsx</ScriptPath>"), "manifest script path");
 assert(manifest.includes("<MainPath>./index.html</MainPath>"), "manifest main path");
 
 assert(app.includes('"host.getSnapshot"'), "panel declares host.getSnapshot capability");
 assert(app.includes("CAPABILITY_BINDINGS"), "panel has capability bindings");
 assert(app.includes("UNSUPPORTED_CAPABILITY"), "panel has preflight rejection");
-assert(app.includes("DesignStudioBridge.handle("), "panel calls controlled JSX entry");
+assert(app.includes("MoyuBridge.handle("), "panel calls controlled JSX entry");
 // 面板不得引用外部资源；但 C3 起的在线授权必须访问本地服务端（127.0.0.1/localhost），
 // 这属于本机回环而非远程资源，因此按“只允许回环地址”判定，避免把业务必需地址误报为违规。
 const panelUrls = app.match(/https?:\/\/[^"'\\ ]+/g) || [];

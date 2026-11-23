@@ -282,14 +282,14 @@ for (const [routePath, item] of Object.entries(paths)) {
 const document = {
   openapi: "3.1.0",
   info: {
-    title: "DESIGN STUDIO Admin API",
+    title: "墨鱼 AI Admin API",
     version: "1.0.0",
     description:
       "C2 Admin control-plane contract. Admin sessions are isolated from plugin sessions. Mutating cookie-authenticated requests require both x-csrf-token and an allowed Origin/Referer. Permissions and step-up flags must match contracts/admin-policy.v1.json.",
   },
   servers: [
     {
-      url: "https://api.designstudio.example",
+      url: "https://api.moyu.example",
       description: "Production placeholder; replace with the real HTTPS host.",
     },
   ],

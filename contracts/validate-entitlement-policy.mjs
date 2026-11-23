@@ -30,7 +30,7 @@ function sameSet(left, right) {
 }
 
 const policy = JSON.parse(fs.readFileSync(policyPath, "utf8"));
-assert(policy.policyId === "designstudio-entitlements-v1", "policyId must be designstudio-entitlements-v1");
+assert(policy.policyId === "moyu-entitlements-v1", "policyId must be moyu-entitlements-v1");
 assert(policy.version === "1", "version must be 1");
 assert(policy.status === "approved-for-c2-c3-c4", "status must be approved-for-c2-c3-c4");
 assert(policy.defaultEffect === "deny", "default effect must be deny");
@@ -65,8 +65,8 @@ for (const key of highRisk) {
 
 const products = policy.productPolicies ?? {};
 assert(Object.keys(products).length === 1, "one product policy is expected for the current seed");
-const product = products.prod_designstudio;
-assert(product, "prod_designstudio policy is required");
+const product = products.prod_moyu;
+assert(product, "prod_moyu policy is required");
 assert(Array.isArray(product.licenseEntitlements), "product licenseEntitlements required");
 
 const licenseSet = new Set(product.licenseEntitlements);

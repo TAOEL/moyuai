@@ -12,8 +12,8 @@ import { KeyIdRegistryService } from "../src/licenses/key-id-registry.service";
 import { KeyRotationService } from "../src/licenses/key-rotation.service";
 import { LicenseKeyService } from "../src/licenses/license-key.service";
 
-const PRODUCT_ID = "prod_designstudio";
-const PRODUCT_CODE = "designstudio";
+const PRODUCT_ID = "prod_moyu";
+const PRODUCT_CODE = "moyu";
 const ACCESS_CODE = "ACT-MAIN-ONLY";
 const ATOMIC_CODE = "ACT-ATOMIC-ONLY";
 const LIMIT_CODE = "ACT-LIMIT-ONLY";
@@ -182,7 +182,7 @@ function canonicalActivation(input: {
 }): string {
   const codeHash = input.activationCode ? sha256Hex(input.activationCode) : "-";
   return [
-    "DESIGNSTUDIO-DEVICE-PROOF-V1",
+    "MOYU-DEVICE-PROOF-V1",
     "license.activate",
     input.challengeId,
     input.nonce,
@@ -200,7 +200,7 @@ function canonicalRefresh(input: {
   licenseTokenJti: string;
 }): string {
   return [
-    "DESIGNSTUDIO-DEVICE-PROOF-V1",
+    "MOYU-DEVICE-PROOF-V1",
     "license.refresh",
     input.challengeId,
     input.nonce,
@@ -346,7 +346,7 @@ beforeEach(async () => {
     data: {
       id: PRODUCT_ID,
       code: PRODUCT_CODE,
-      name: "DESIGN STUDIO",
+      name: "墨鱼 AI",
       status: "active",
       defaultEntitlements: [
         { key: "core.app", value: true },
@@ -1337,8 +1337,8 @@ describe("C1 second batch: audit, offline grant and key providers", () => {
     const expiredJti = `lt_expired_${Date.now()}`;
     const nowSec = Math.floor(Date.now() / 1000);
     const expiredToken = onlineKeys.sign({
-      iss: "designstudio-cloud",
-      aud: "designstudio-plugin",
+      iss: "moyu-cloud",
+      aud: "moyu-plugin",
       sub: user.userId,
       jti: expiredJti,
       productId: PRODUCT_ID,

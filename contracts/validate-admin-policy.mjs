@@ -15,7 +15,7 @@ function assert(condition, message) {
 
 const policy = JSON.parse(fs.readFileSync(policyPath, "utf8"));
 
-assert(policy.policyId === "designstudio-admin-v1", "policyId must be designstudio-admin-v1");
+assert(policy.policyId === "moyu-admin-v1", "policyId must be moyu-admin-v1");
 assert(policy.version === "1", "version must be 1");
 assert(policy.status === "approved-for-c2", "status must be approved-for-c2");
 assert(policy.defaultEffect === "deny", "default effect must be deny");

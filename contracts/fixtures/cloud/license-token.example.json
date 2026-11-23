@@ -5,11 +5,11 @@
     "kid": "license-2026-01"
   },
   "claims": {
-    "iss": "designstudio-cloud",
-    "aud": "designstudio-plugin",
+    "iss": "moyu-cloud",
+    "aud": "moyu-plugin",
     "sub": "usr_example0001",
     "jti": "lt_example0001",
-    "productId": "prod_designstudio",
+    "productId": "prod_moyu",
     "deviceId": "dev_example0001",
     "licenseId": "lic_example0001",
     "entitlements": [

@@ -14,7 +14,7 @@ namespace DesignStudio.Cdr2024.Cloud
     // response from the Cloud API.
     public sealed class CloudLicenseService : ICloudAccessGate
     {
-        public const string DefaultProductId = "prod_designstudio";
+        public const string DefaultProductId = "prod_moyu";
 
         private readonly CloudApiClient _api;
         private readonly CloudSessionStore _sessionStore;
@@ -129,7 +129,7 @@ namespace DesignStudio.Cdr2024.Cloud
             var challenge = _api.Challenge(_state.AccessToken, _state.DeviceId, "license.activate");
             var canonical = string.Join(
                 "\n",
-                "DESIGNSTUDIO-DEVICE-PROOF-V1",
+                "MOYU-DEVICE-PROOF-V1",
                 "license.activate",
                 challenge.ChallengeId,
                 challenge.Nonce,
@@ -161,7 +161,7 @@ namespace DesignStudio.Cdr2024.Cloud
             }
             var canonical = string.Join(
                 "\n",
-                "DESIGNSTUDIO-DEVICE-PROOF-V1",
+                "MOYU-DEVICE-PROOF-V1",
                 "license.refresh",
                 challenge.ChallengeId,
                 challenge.Nonce,

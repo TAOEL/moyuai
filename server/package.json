@@ -1,8 +1,8 @@
 {
-  "name": "designstudio-cloud",
+  "name": "moyu-cloud",
   "version": "0.1.0",
   "private": true,
-  "description": "DESIGN STUDIO Cloud API v1 - NestJS + Prisma modular monolith",
+  "description": "墨鱼 AI Cloud API v1 - NestJS + Prisma modular monolith",
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",

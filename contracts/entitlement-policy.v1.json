@@ -1,5 +1,5 @@
 {
-  "policyId": "designstudio-entitlements-v1",
+  "policyId": "moyu-entitlements-v1",
   "version": "1",
   "status": "approved-for-c2-c3-c4",
   "effectiveDate": "2026-11-20",
@@ -99,7 +99,7 @@
     "cloud.sync"
   ],
   "productPolicies": {
-    "prod_designstudio": {
+    "prod_moyu": {
       "licenseEntitlements": [
         "core.app",
         "host.bridge",

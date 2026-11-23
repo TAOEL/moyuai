@@ -1,6 +1,6 @@
 param(
-    [string]$SourcePath = (Join-Path $PSScriptRoot '..\src\DesignStudio.AdobeCep'),
-    [string]$TargetRoot = (Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.designstudio.cep'),
+    [string]$SourcePath = (Join-Path $PSScriptRoot '..\src\Moyu.AdobeCep'),
+    [string]$TargetRoot = (Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.moyu.cep'),
     [string]$CsxsVersion = '12',
     [switch]$SkipDebugMode,
     [switch]$Uninstall
@@ -8,7 +8,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$markerName = '.designstudio-cep-owned'
+$markerName = '.moyu-cep-owned'
 $markerPath = Join-Path $TargetRoot $markerName
 
 function Write-Step([string]$Message) {
@@ -35,7 +35,7 @@ if (-not (Test-Path -LiteralPath $SourcePath)) {
 
 if (Test-Path -LiteralPath $TargetRoot) {
     if (-not (Test-Path -LiteralPath $markerPath)) {
-        throw "Target exists and is not owned by DESIGN STUDIO: $TargetRoot"
+        throw "Target exists and is not owned by 墨鱼 AI: $TargetRoot"
     }
     Remove-Item -LiteralPath $TargetRoot -Recurse -Force
     Write-Step "replaced previous owned extension"
@@ -54,7 +54,7 @@ foreach ($item in $items) {
 
 $manifestPath = Join-Path $TargetRoot 'CSXS\manifest.xml'
 [xml]$manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8
-if ($manifest.ExtensionManifest.ExtensionBundleId -ne 'com.designstudio.cep') {
+if ($manifest.ExtensionManifest.ExtensionBundleId -ne 'com.moyu.cep') {
     throw "Unexpected ExtensionBundleId in $manifestPath"
 }
 
@@ -68,7 +68,7 @@ $hashes = foreach ($file in $files) {
 }
 
 $marker = [pscustomobject]@{
-    owner = 'DESIGN STUDIO'
+    owner = '墨鱼 AI'
     version = '0.1.0'
     installedAt = (Get-Date).ToString('o')
     targetRoot = $TargetRoot

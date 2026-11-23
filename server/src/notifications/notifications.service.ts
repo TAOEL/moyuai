@@ -33,7 +33,7 @@ export class NotificationsService {
       channel: "email",
       event: "feedback.submitted",
       recipient: ADMIN_NOTIFICATION_RECIPIENT,
-      subject: `[DESIGN STUDIO] 新反馈（${input.category}）`,
+      subject: `[墨鱼 AI] 新反馈（${input.category}）`,
       body: [
         `反馈编号：${input.feedbackId}`,
         `分类：${input.category}`,

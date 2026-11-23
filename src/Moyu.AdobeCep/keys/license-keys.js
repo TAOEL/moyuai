@@ -1,5 +1,5 @@
 // 由 license-keys.json 同步生成：CEP 面板在 file:// 下无法可靠 fetch 本地 JSON，故内联信任集。
-window.DesignStudioTrustKeys = {
+window.MoyuTrustKeys = {
   "keys": [
     {
       "kid": "license-2026-11",

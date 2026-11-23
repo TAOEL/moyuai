@@ -1,5 +1,5 @@
 /**
- * DESIGN STUDIO Bridge protocol v1 (frozen for 0.1.0 behavior).
+ * 墨鱼 AI Bridge protocol v1 (frozen for 0.1.0 behavior).
  *
  * Casing note:
  * - host.* results are PascalCase because the C# HostSnapshot / ShapeSnapshot

@@ -317,8 +317,8 @@ export interface TokenEntitlement {
 }
 
 export interface LicenseTokenClaims {
-  iss: "designstudio-cloud";
-  aud: "designstudio-plugin";
+  iss: "moyu-cloud";
+  aud: "moyu-plugin";
   sub: string;
   jti: string;
   productId: string;

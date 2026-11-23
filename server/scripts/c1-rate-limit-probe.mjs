@@ -9,7 +9,7 @@ const keys = JSON.parse(
 );
 
 const DATABASE_URL =
-  "postgresql://designstudio:designstudio@127.0.0.1:5432/designstudio_test?schema=public";
+  "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public";
 const baseEnv = {
   ...process.env,
   NODE_ENV: "test",
@@ -21,8 +21,8 @@ const baseEnv = {
   LICENSE_VALID_DAYS: "365",
   LICENSE_KEY_ID: "license-2026-11",
   MAX_ACTIVE_DEVICES_PER_PRODUCT: "3",
-  DEFAULT_PRODUCT_ID: "prod_designstudio",
-  DEFAULT_PRODUCT_CODE: "designstudio",
+  DEFAULT_PRODUCT_ID: "prod_moyu",
+  DEFAULT_PRODUCT_CODE: "moyu",
   DEV_EXPOSE_EMAIL_TOKENS: "false",
   LICENSE_JWT_PRIVATE_KEY: keys.onlinePrivate,
   LICENSE_JWT_PUBLIC_KEY: keys.onlinePublic,

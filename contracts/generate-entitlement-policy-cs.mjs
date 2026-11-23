@@ -16,8 +16,8 @@ const policyPath = join(here, "entitlement-policy.v1.json");
 const outputPath = join(repoRoot, "src", "DesignStudio.Cdr2024", "Cloud", "EntitlementPolicy.g.cs");
 
 const policy = JSON.parse(readFileSync(policyPath, "utf8"));
-const product = policy.productPolicies.prod_designstudio;
-if (!product) throw new Error("prod_designstudio policy missing");
+const product = policy.productPolicies.prod_moyu;
+if (!product) throw new Error("prod_moyu policy missing");
 const cdr = policy.hostCapabilities.cdr;
 if (!cdr) throw new Error("cdr host capabilities missing");
 

@@ -7,15 +7,15 @@ loadEnv();
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
-  const productId = process.env.DEFAULT_PRODUCT_ID ?? "prod_designstudio";
-  const productCode = process.env.DEFAULT_PRODUCT_CODE ?? "designstudio";
+  const productId = process.env.DEFAULT_PRODUCT_ID ?? "prod_moyu";
+  const productCode = process.env.DEFAULT_PRODUCT_CODE ?? "moyu";
   const activationCode = process.env.SEED_ACTIVATION_CODE ?? "ACT-EXAMPLE-ONLY";
 
   await prisma.product.upsert({
     where: { id: productId },
     update: {
       code: productCode,
-      name: "DESIGN STUDIO",
+      name: "墨鱼 AI",
       status: "active",
       defaultEntitlements: [
         { key: "core.app", value: true },
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
     create: {
       id: productId,
       code: productCode,
-      name: "DESIGN STUDIO",
+      name: "墨鱼 AI",
       status: "active",
       defaultEntitlements: [
         { key: "core.app", value: true },

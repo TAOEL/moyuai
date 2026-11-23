@@ -14,8 +14,8 @@ import { PasswordService } from "../src/common/password.service";
 import { TokenService } from "../src/common/token.service";
 import { PrismaService } from "../src/prisma/prisma.service";
 
-const PRODUCT_ID = "prod_designstudio";
-const PRODUCT_CODE = "designstudio";
+const PRODUCT_ID = "prod_moyu";
+const PRODUCT_CODE = "moyu";
 const PASSWORD = "Example-Password-123";
 
 interface ApiResult {
@@ -173,7 +173,7 @@ beforeEach(async () => {
     data: {
       id: PRODUCT_ID,
       code: PRODUCT_CODE,
-      name: "DESIGN STUDIO",
+      name: "墨鱼 AI",
       status: "active",
       defaultEntitlements: [
         { key: "core.app", value: true },
@@ -394,10 +394,10 @@ describe("C2 explicit permissions, step-up and audited sensitive operations", ()
         permission: "audit.export",
         body: { reason: "matrix" },
       },
-      { method: "GET", path: "/admin/products/prod_designstudio/policy", permission: "product.read" },
+      { method: "GET", path: "/admin/products/prod_moyu/policy", permission: "product.read" },
       {
         method: "PUT",
-        path: "/admin/products/prod_designstudio/policy",
+        path: "/admin/products/prod_moyu/policy",
         permission: "product.write",
         body: { reason: "matrix" },
       },

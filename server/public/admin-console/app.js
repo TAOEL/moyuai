@@ -417,7 +417,7 @@ async function submitRelease(event) {
     const created = await withStepUp(() => api("POST", "/admin/ops/releases", body));
     toast("已发布 " + created.channel + "/" + created.version);
     form.reset();
-    form.elements["productId"].value = "prod_designstudio";
+    form.elements["productId"].value = "prod_moyu";
     form.elements["minHostVersion"].value = "25.0.0";
     form.elements["minBridgeVersion"].value = "0.1.0";
     await loadReleases();
@@ -479,7 +479,7 @@ async function loadAnnouncements() {
             ? '<button class="ghost" type="button" data-retire="' +
               esc(item.announcementId) +
               '" data-product="' +
-              esc(item.productId || "prod_designstudio") +
+              esc(item.productId || "prod_moyu") +
               '">下架</button>'
             : "";
         return (
@@ -538,7 +538,7 @@ async function submitAnnouncement(event) {
     const created = await withStepUp(() => api("POST", "/admin/ops/announcements", body));
     toast("已发布公告：" + created.title);
     form.reset();
-    form.elements["productId"].value = "prod_designstudio";
+    form.elements["productId"].value = "prod_moyu";
     form.elements["dismissible"].checked = true;
     await loadAnnouncements();
   } catch (failure) {

@@ -67,7 +67,7 @@ function ensure(key, value) {
 }
 
 ensure("NODE_ENV", "development");
-ensure("DATABASE_URL", "postgresql://designstudio:designstudio@127.0.0.1:5432/designstudio_local?schema=public");
+ensure("DATABASE_URL", "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_local?schema=public");
 ensure("PORT", "3000");
 ensure("HOST", "127.0.0.1");
 ensure("ADMIN_BFF_ORIGIN", "http://127.0.0.1:3000");

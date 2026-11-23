@@ -61,7 +61,7 @@ export function renderNotificationEml(row: OutboxRow): string {
     `To: ${row.recipient}`,
     `Subject: ${row.subject}`,
     `Date: ${row.createdAt.toUTCString()}`,
-    `Message-ID: <${row.id}@designstudio.local>`,
+    `Message-ID: <${row.id}@moyu.local>`,
     `X-DS-Channel: ${row.channel}`,
     `X-DS-Event: ${row.event}`,
     `X-DS-Target: ${row.targetType ?? "-"}:${row.targetId ?? "-"}`,

@@ -15,7 +15,7 @@ const DENY_LIST = new Set([
   "letmeinletmein",
   "changemechangeme",
   "adminadminadmin",
-  "designstudiodesign",
+  "moyumoyu",
 ]);
 
 @Injectable()

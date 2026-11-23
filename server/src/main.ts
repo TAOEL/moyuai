@@ -73,7 +73,7 @@ async function bootstrap(): Promise<void> {
   });
   app.enableShutdownHooks();
   await app.listen(config.port, config.host);
-  new Logger("Bootstrap").log(`designstudio-cloud listening on ${config.host}:${config.port}`);
+  new Logger("Bootstrap").log(`moyu-cloud listening on ${config.host}:${config.port}`);
 }
 
 void bootstrap();
