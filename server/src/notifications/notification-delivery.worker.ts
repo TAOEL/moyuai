@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { SmtpMailer } from "./smtp-mailer";
 
 export interface DeliveryTickResult {
   /** 本轮扫到的 queued 条数（受 batch 限制）。 */
@@ -19,6 +20,8 @@ interface OutboxRow {
   recipient: string;
   subject: string;
   body: string;
+  /** 入队时记 1；SMTP 失败按它算第几次，用来判断是否转 failed。 */
+  attempts: number;
   createdAt: Date;
   targetType: string | null;
   targetId: string | null;
@@ -79,10 +82,16 @@ export class NotificationDeliveryWorker implements OnModuleInit, OnModuleDestroy
   private readonly outboxDir: string;
   private timer?: NodeJS.Timeout;
   private running = false;
+  /**
+   * null = 本地通道（老行为：写 .eml 落盘）。
+   * 非空 = 真实 SMTP 投递。两者共用同一个队列与状态机，只是"终点"不同。
+   */
+  private readonly mailer: SmtpMailer | null;
 
   readonly enabled: boolean;
   readonly intervalMs: number;
   readonly batch: number;
+  readonly mode: "local" | "smtp";
 
   constructor(private readonly prisma: PrismaService) {
     this.outboxDir =
@@ -90,6 +99,25 @@ export class NotificationDeliveryWorker implements OnModuleInit, OnModuleDestroy
     this.enabled = readFlag("DS_NOTIFY_WORKER_ENABLED", true);
     this.intervalMs = readPositiveInt("DS_NOTIFY_WORKER_INTERVAL_MS", DEFAULT_INTERVAL_MS);
     this.batch = readPositiveInt("DS_NOTIFY_WORKER_BATCH", DEFAULT_BATCH);
+
+    /*
+     * 投递通道选择：默认 local，不因为多了一个 SMTP 能力就改变既有行为。
+     * 配置不全时降级 local 并明确告警——否则会出现"以为在发信、其实只写文件"的静默故障。
+     * Jest 环境下强制 local：e2e 会反复注册账号，不能真往外发邮件。
+     */
+    const requested = (process.env.DS_NOTIFY_PROVIDER ?? "local").trim().toLowerCase();
+    const underJest = Boolean(process.env.JEST_WORKER_ID);
+    const mailer = requested === "smtp" && !underJest ? SmtpMailer.fromEnv() : null;
+    if (requested === "smtp") {
+      if (underJest) {
+        this.logger.warn("检测到 Jest 环境，SMTP 投递强制关闭（避免测试真的发信）");
+      } else if (!mailer) {
+        this.logger.warn("DS_NOTIFY_PROVIDER=smtp 但 SMTP 配置不全，已降级为 local");
+      }
+    }
+    this.mailer = mailer;
+    this.mode = mailer ? "smtp" : "local";
+    if (mailer) void mailer.verify();
   }
 
   onModuleInit(): void {
@@ -127,6 +155,7 @@ export class NotificationDeliveryWorker implements OnModuleInit, OnModuleDestroy
           recipient: true,
           subject: true,
           body: true,
+          attempts: true,
           createdAt: true,
           targetType: true,
           targetId: true,
@@ -137,6 +166,14 @@ export class NotificationDeliveryWorker implements OnModuleInit, OnModuleDestroy
       let delivered = 0;
       let failed = 0;
       for (const row of pending) {
+        // 真实 SMTP 模式：发出去才算 delivered；失败按次数上限转 failed，不再无限重试。
+        if (this.mailer) {
+          const result = await this.sendViaSmtp(row);
+          if (result === "delivered") delivered += 1;
+          else if (result === "failed") failed += 1;
+          continue;
+        }
+
         const dir = path.join(this.outboxDir, "delivered", row.createdAt.toISOString().slice(0, 10));
         const file = path.join(dir, `${row.id}.eml`);
         try {
@@ -178,6 +215,58 @@ export class NotificationDeliveryWorker implements OnModuleInit, OnModuleDestroy
       return { scanned: pending.length, delivered, failed };
     } finally {
       this.running = false;
+    }
+  }
+
+  /**
+   * 真实 SMTP 投递一条。
+   *
+   * 与本地通道的关键差异：失败时要涨 attempts，因为"真的尝试过"；
+   * 达到 maxAttempts 后转 failed，避免一个错误配置（比如授权码过期）无限重试把队列拖死。
+   * 被别的执行者抢先推进时返回 skipped，不算失败也不重复计数。
+   */
+  private async sendViaSmtp(row: OutboxRow): Promise<"delivered" | "failed" | "skipped"> {
+    const mailer = this.mailer;
+    if (!mailer) return "skipped";
+    try {
+      await mailer.send({
+        to: mailer.resolveRecipient(row.recipient),
+        subject: row.subject,
+        text: row.body,
+      });
+      const updated = await this.prisma.notificationOutbox.updateMany({
+        where: { id: row.id, status: "queued" },
+        data: {
+          status: "delivered",
+          attempts: { increment: 1 },
+          lastAttemptAt: new Date(),
+          lastError: null,
+        },
+      });
+      if (updated.count !== 1) {
+        this.logger.log(`通知已被其他执行者投递，跳过（${row.id}）`);
+        return "skipped";
+      }
+      this.logger.log(`SMTP 已投递（${row.id} ${row.event}）`);
+      return "delivered";
+    } catch (error) {
+      const message = (error as Error).message;
+      const nextAttempts = row.attempts + 1;
+      const exhausted = nextAttempts >= mailer.maxAttempts;
+      await this.prisma.notificationOutbox.updateMany({
+        where: { id: row.id, status: "queued" },
+        data: {
+          attempts: { increment: 1 },
+          lastAttemptAt: new Date(),
+          lastError: `smtp: ${message}`,
+          ...(exhausted ? { status: "failed" } : {}),
+        },
+      });
+      this.logger.warn(
+        `SMTP 投递失败（${row.id}，第 ${nextAttempts}/${mailer.maxAttempts} 次）` +
+          `${exhausted ? "，已转 failed" : "，下一轮重试"}：${message}`,
+      );
+      return "failed";
     }
   }
 

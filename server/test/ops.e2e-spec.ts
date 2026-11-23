@@ -386,7 +386,8 @@ describe("C3-13 notification outbox and content safety", () => {
     });
     expect(created.status).toBe(201);
 
-    const outbox = await prisma.notificationOutbox.findMany();
+    // 注册会入队一封邮箱验证邮件，这里只关心"反馈产生的通知"，按 targetType 过滤。
+    const outbox = await prisma.notificationOutbox.findMany({ where: { targetType: "feedback" } });
     expect(outbox).toHaveLength(1);
     expect(outbox[0].event).toBe("feedback.submitted");
     expect(outbox[0].status).toBe("queued");
@@ -440,7 +441,9 @@ describe("C3-13 notification outbox and content safety", () => {
 
     expect(await prisma.feedback.count()).toBe(0);
     expect(await prisma.idempotencyRecord.count({ where: { scope: "feedback" } })).toBe(0);
-    expect(await prisma.notificationOutbox.count()).toBe(0);
+    // 注册本身会入队一封验证邮件，所以整表断言不再是 0；
+    // 原意是"被拒的反馈不能产生任何通知"，按 targetType 精确断言更准确。
+    expect(await prisma.notificationOutbox.count({ where: { targetType: "feedback" } })).toBe(0);
 
     const rejected = await prisma.auditEvent.findFirst({ where: { action: "feedback.rejected" } });
     expect(rejected).toBeTruthy();
