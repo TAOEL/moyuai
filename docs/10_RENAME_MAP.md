@@ -1,6 +1,6 @@
 # 10 墨鱼 AI 全量更名映射表（待你过目，未动代码）
 
-日期：2026-11-23 ｜ 状态：**映射表待确认，代码零改动** ｜ 依据：用户"同意"（CDR 主体=QiTuCDR 方案 A + 全量更名方案 B）
+日期：2026-11-23 ｜ 状态：**阶段一已执行并回归通过（见 §9）；阶段二~四待启动** ｜ 依据：用户"同意"（CDR 主体=QiTuCDR 方案 A + 全量更名方案 B）
 
 ## 0. 已完成的前置动作
 
@@ -106,3 +106,16 @@
 2. `ALTER DATABASE/USER RENAME`（阶段一，可逆）。
 3. 供体代码移入 `legacy/`（阶段三完成后）。
 4. QiTuCDR AGENTS.md 禁云红线修订（阶段三）。
+
+## 9. 阶段一执行记录（2026-11-23，用户"开始"后执行）
+
+- 数据库：`moyu_local / moyu_test / moyu_bench / moyu` 改名完成；产品行事务迁移 `prod_moyu / moyu / 墨鱼 AI 设计工作台`，子表 41 行同步。
+- 代码：三轮替换共 87 文件 / 180+ 处；CEP 目录与 jsx `git mv`；供体 3 常量同步 + EntitlementPolicy.g.cs 重生成；`.env` 原位更新 3 键（未打印）。
+- 回归：build 0 错；unit 30/30；e2e 66/66；四个契约校验器 + CEP 开发态/正式包契约全 PASS。
+- 部署：`Moyu-CEP-0.1.0.zip`（sha256 f4ebab20…）装入 `com.moyu.cep`，旧扩展移备份未删；供体新 DLL 部署 suite 26（2025），25/27 因宿主运行中暂缓（旧 DLL 已备份）；主服务 pid 46724，`/health=moyu-cloud`；注册冒烟与三个页面标题 PASS。
+- 证据：`docs/m3/evidence/rename-phase1-20261123.txt`。
+- **遗留（如实记账）**：
+  1. 数据库**用户名** `designstudio` 未改（RENAME 需超级用户权限）——待用户给 postgres 口令或决定保留。
+  2. `DS_*` 环境变量前缀（SMTP/通知配置）未改——涉及真实 `.env` 发信配置，超出本阶段映射范围，另行确认后再动。
+  3. CDR 2024/2026 供体新 DLL 待宿主关闭后部署；PS/AI 面板与 C3-18 拒收文案待人工体验确认。
+  4. 供体命名空间/目录、`tools/DesignStudio.*`、CDR 构建脚本按 §4 保留旧名，阶段三退役时消失。
