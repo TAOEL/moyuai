@@ -85,8 +85,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 30, `expected 30 operations, found ${operationCount}`);
-assert(protectedCount === 26, `expected 26 protected operations, found ${protectedCount}`);
+assert(operationCount === 32, `expected 32 operations, found ${operationCount}`);
+assert(protectedCount === 28, `expected 28 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});

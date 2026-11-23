@@ -241,6 +241,52 @@ export class AdminOpsService {
     };
   }
 
+  /*
+   * 版本与公告的只读列表：管理台需要看到“线上现在有什么”，但写侧只提供了发布/撤回，
+   * 所以补两个查询。权限沿用 release.write / announcement.write——只有能改的人才能看，
+   * 不为此扩 admin-policy（扩权限会牵动契约、role 定义与已有 grant 回填，成本远大于收益）。
+   */
+  async listReleases(query: { channel?: string; status?: string; limit?: string | number }) {
+    const limit = Math.min(
+      FEEDBACK_LIST_MAX,
+      Math.max(1, Number(query.limit ?? FEEDBACK_LIST_DEFAULT) || FEEDBACK_LIST_DEFAULT),
+    );
+    const where: { channel?: string; status?: string } = {};
+    if (query.channel) where.channel = String(query.channel);
+    if (query.status) {
+      if (!["published", "withdrawn"].includes(String(query.status))) {
+        throw new AppError("INVALID_ARGUMENT", "status must be published or withdrawn");
+      }
+      where.status = String(query.status);
+    }
+    const items = await this.prisma.release.findMany({
+      where,
+      orderBy: { publishedAt: "desc" },
+      take: limit,
+    });
+    return { items: items.map((item) => this.releaseView(item)), limit };
+  }
+
+  async listAnnouncements(query: { status?: string; limit?: string | number }) {
+    const limit = Math.min(
+      FEEDBACK_LIST_MAX,
+      Math.max(1, Number(query.limit ?? FEEDBACK_LIST_DEFAULT) || FEEDBACK_LIST_DEFAULT),
+    );
+    const where: { status?: string } = {};
+    if (query.status) {
+      if (!["active", "retired"].includes(String(query.status))) {
+        throw new AppError("INVALID_ARGUMENT", "status must be active or retired");
+      }
+      where.status = String(query.status);
+    }
+    const items = await this.prisma.announcement.findMany({
+      where,
+      orderBy: { startsAt: "desc" },
+      take: limit,
+    });
+    return { items: items.map((item) => this.announcementView(item)), limit };
+  }
+
   async closeFeedback(
     input: AdminFeedbackCloseDto & { feedbackId: string },
     actorId: string,

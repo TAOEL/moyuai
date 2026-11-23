@@ -1,4 +1,6 @@
+import path from "node:path";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe, Logger } from "@nestjs/common";
 import { AppModule } from "./app.module";
 import { CloudExceptionFilter } from "./common/cloud-exception.filter";
@@ -6,7 +8,7 @@ import { config, loadEnv } from "./config";
 
 async function bootstrap(): Promise<void> {
   loadEnv();
-  const app = await NestFactory.create(AppModule, { bodyParser: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: true });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -43,6 +45,15 @@ async function bootstrap(): Promise<void> {
     allowedHeaders: ["content-type", "authorization", "x-correlation-id", "idempotency-key", "accept"],
     methods: ["GET", "POST", "DELETE", "OPTIONS"],
     maxAge: 600,
+  });
+  /*
+   * Admin 控制台（/admin-console）故意和 API 同源，而不是单独跑一个前端服务：
+   * 1) 管理员 Cookie 的 path 是 /admin，同源才能自动带上；
+   * 2) AdminTokenGuard 对非 GET 请求校验 Origin 必须等于服务端自身地址，同源天然满足；
+   * 3) 少一个进程要守，本地运维也好用。
+   */
+  app.useStaticAssets(path.resolve(process.cwd(), "public", "admin-console"), {
+    prefix: "/admin-console",
   });
   app.enableShutdownHooks();
   await app.listen(config.port, config.host);

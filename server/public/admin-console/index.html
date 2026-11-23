@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DESIGN STUDIO · 运维控制台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">DESIGN STUDIO <span>运维控制台</span></div>
+      <div class="session" id="session" hidden>
+        <span id="session-who" class="who"></span>
+        <button id="btn-stepup" class="ghost" type="button">重新验证 TOTP</button>
+        <button id="btn-logout" class="ghost" type="button">退出</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <!-- 登录 -->
+      <section class="card login" id="login-view">
+        <h1>管理员登录</h1>
+        <p class="hint">需要邮箱、密码与 6 位动态验证码（TOTP）。登录态存在 HttpOnly Cookie，页面本身不保存令牌。</p>
+        <label class="field">
+          <span>邮箱</span>
+          <input id="login-email" type="email" autocomplete="username" placeholder="local-admin@example.test" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="login-password" type="password" autocomplete="current-password" />
+        </label>
+        <label class="field">
+          <span>动态验证码</span>
+          <input id="login-totp" inputmode="numeric" maxlength="6" placeholder="6 位数字" />
+        </label>
+        <button id="btn-login" class="primary" type="button">登录</button>
+        <p class="error" id="login-error" hidden></p>
+      </section>
+
+      <!-- 控制台 -->
+      <section id="console-view" hidden>
+        <nav class="tabs" id="tabs">
+          <button type="button" data-tab="releases" class="active">版本</button>
+          <button type="button" data-tab="announcements">公告</button>
+          <button type="button" data-tab="feedback">反馈 <span class="badge" id="feedback-badge"></span></button>
+        </nav>
+
+        <!-- 版本 -->
+        <div class="panel" data-panel="releases">
+          <section class="card">
+            <div class="card-head">
+              <h2>线上版本</h2>
+              <div class="filters">
+                <label class="field inline"><span>渠道</span><input id="rel-filter-channel" value="stable" size="10" /></label>
+                <label class="field inline">
+                  <span>状态</span>
+                  <select id="rel-filter-status">
+                    <option value="">全部</option>
+                    <option value="published">已发布</option>
+                    <option value="withdrawn">已撤回</option>
+                  </select>
+                </label>
+                <label class="field inline"><span>操作原因</span><input id="rel-reason" size="16" placeholder="撤回时必填" /></label>
+                <button id="btn-reload-releases" class="ghost" type="button">刷新</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>渠道 / 版本</th>
+                    <th>最低宿主</th>
+                    <th>最低 Bridge</th>
+                    <th>大小</th>
+                    <th>SHA256</th>
+                    <th>状态</th>
+                    <th>发布时间</th>
+                    <th class="actions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="releases-body">
+                  <tr><td colspan="8" class="empty">加载中…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>发布新版本</h2>
+            <p class="hint">发布与撤回都会写审计，属于敏感操作，窗口期内需要 TOTP（step-up）。</p>
+            <form id="release-form" class="grid">
+              <label class="field"><span>产品</span><input name="productId" value="prod_designstudio" /></label>
+              <label class="field">
+                <span>渠道</span>
+                <select name="channel"><option value="stable">stable</option><option value="beta">beta</option></select>
+              </label>
+              <label class="field"><span>版本（x.y.z）</span><input name="version" placeholder="0.1.0" /></label>
+              <label class="field"><span>最低宿主版本</span><input name="minHostVersion" placeholder="25.0.0" /></label>
+              <label class="field"><span>最低 Bridge 版本</span><input name="minBridgeVersion" placeholder="0.1.0" /></label>
+              <label class="field"><span>SHA256（64 位小写）</span><input name="sha256" /></label>
+              <label class="field"><span>大小（字节）</span><input name="sizeBytes" inputmode="numeric" /></label>
+              <label class="field wide"><span>下载地址</span><input name="downloadUrl" placeholder="https://…" /></label>
+              <label class="field wide"><span>发布说明</span><textarea name="notes" rows="2"></textarea></label>
+              <label class="field wide"><span>原因（审计用）</span><input name="reason" placeholder="例如：C6 稳定版发布" /></label>
+              <button class="primary wide" type="submit">发布</button>
+            </form>
+          </section>
+        </div>
+
+        <!-- 公告 -->
+        <div class="panel" data-panel="announcements" hidden>
+          <section class="card">
+            <div class="card-head">
+              <h2>公告</h2>
+              <div class="filters">
+                <label class="field inline">
+                  <span>状态</span>
+                  <select id="ann-filter-status">
+                    <option value="">全部</option>
+                    <option value="active">生效中</option>
+                    <option value="retired">已下架</option>
+                  </select>
+                </label>
+                <label class="field inline"><span>操作原因</span><input id="ann-reason" size="16" placeholder="下架时必填" /></label>
+                <button id="btn-reload-announcements" class="ghost" type="button">刷新</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>标题</th>
+                    <th>级别</th>
+                    <th>可关闭</th>
+                    <th>开始</th>
+                    <th>结束</th>
+                    <th>状态</th>
+                    <th class="actions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="announcements-body">
+                  <tr><td colspan="7" class="empty">加载中…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>发布公告</h2>
+            <form id="announcement-form" class="grid">
+              <label class="field"><span>产品</span><input name="productId" value="prod_designstudio" /></label>
+              <label class="field">
+                <span>级别</span>
+                <select name="level">
+                  <option value="info">info</option>
+                  <option value="warning">warning</option>
+                  <option value="critical">critical</option>
+                </select>
+              </label>
+              <label class="field wide"><span>标题</span><input name="title" maxlength="200" /></label>
+              <label class="field wide"><span>正文</span><textarea name="body" rows="3" maxlength="4000"></textarea></label>
+              <label class="field"><span>开始（可空）</span><input name="startsAt" placeholder="2026-11-23T10:00:00Z" /></label>
+              <label class="field"><span>结束（可空）</span><input name="endsAt" placeholder="长期有效" /></label>
+              <label class="field checkbox"><input type="checkbox" name="dismissible" checked /><span>允许用户关闭</span></label>
+              <label class="field wide"><span>原因（审计用）</span><input name="reason" /></label>
+              <button class="primary wide" type="submit">发布公告</button>
+            </form>
+          </section>
+        </div>
+
+        <!-- 反馈 -->
+        <div class="panel" data-panel="feedback" hidden>
+          <section class="card">
+            <div class="card-head">
+              <h2>用户反馈</h2>
+              <div class="filters">
+                <label class="field inline">
+                  <span>状态</span>
+                  <select id="fb-filter-status">
+                    <option value="open">未处理</option>
+                    <option value="closed">已关闭</option>
+                    <option value="">全部</option>
+                  </select>
+                </label>
+                <label class="field inline">
+                  <span>分类</span>
+                  <select id="fb-filter-category">
+                    <option value="">全部</option>
+                    <option value="bug">bug</option>
+                    <option value="suggestion">suggestion</option>
+                    <option value="other">other</option>
+                  </select>
+                </label>
+                <label class="field inline"><span>操作原因</span><input id="fb-reason" size="16" placeholder="关闭时必填" /></label>
+                <button id="btn-reload-feedback" class="ghost" type="button">刷新</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>分类</th>
+                    <th>宿主 / 版本</th>
+                    <th>状态</th>
+                    <th>正文</th>
+                    <th class="actions">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="feedback-body">
+                  <tr><td colspan="6" class="empty">加载中…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <p class="toast" id="toast" hidden></p>
+      </section>
+    </main>
+
+    <!-- step-up：只在服务端返回 step-up 要求时弹出，避免每次都问 TOTP -->
+    <dialog id="stepup-dialog">
+      <h3>需要重新验证 TOTP</h3>
+      <p class="hint">敏感操作要求最近 5 分钟内验证过 TOTP。</p>
+      <label class="field"><span>动态验证码</span><input id="stepup-totp" inputmode="numeric" maxlength="6" /></label>
+      <div class="dialog-actions">
+        <button id="btn-stepup-cancel" class="ghost" type="button">取消</button>
+        <button id="btn-stepup-confirm" class="primary" type="button">验证</button>
+      </div>
+      <p class="error" id="stepup-error" hidden></p>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -30,6 +30,19 @@ export class AdminOpsController {
     return this.ops.listFeedback(query ?? {});
   }
 
+  // 只读列表不要求 step-up：step-up 的语义是“即将改线上内容”，看一眼清单不该强制重验 TOTP。
+  @Get("releases")
+  @RequireAdminPermission("release.write")
+  listReleases(@Query() query: Record<string, string>) {
+    return this.ops.listReleases(query ?? {});
+  }
+
+  @Get("announcements")
+  @RequireAdminPermission("announcement.write")
+  listAnnouncements(@Query() query: Record<string, string>) {
+    return this.ops.listAnnouncements(query ?? {});
+  }
+
   @Post("feedback/:feedbackId/close")
   @HttpCode(200)
   @RequireAdminPermission("feedback.read")

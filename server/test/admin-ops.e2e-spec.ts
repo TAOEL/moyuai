@@ -377,3 +377,96 @@ describe("C3-A2 admin ops: feedback", () => {
     expect(response.body.error.code).toBe("FORBIDDEN");
   });
 });
+
+/*
+ * 管理台“先看再改”，所以补了版本/公告的只读列表。
+ * 三条合同：GET 不吃 step-up（新登录未验证 TOTP 也能看清单）、权限沿用对应的 write、
+ * 非法状态值直接 400 而不是静默返回全部。
+ */
+describe("C3 admin console: read-only lists", () => {
+  it("lists releases without step-up and filters by status and channel", async () => {
+    const owner = await createAdmin("owner");
+
+    const published = next("rel");
+    await prisma.release.create({
+      data: {
+        id: published,
+        productId: PRODUCT_ID,
+        channel: "stable",
+        version: "1.0.0",
+        minHostVersion: "0.1.0",
+        minBridgeVersion: "1.0.0",
+        sha256: SHA256,
+        sizeBytes: 1024,
+        downloadUrl: "https://cdn.example.test/designstudio/1.0.0.zip",
+        status: "published",
+        publishedAt: new Date("2026-11-20T00:00:00.000Z"),
+      },
+    });
+    await prisma.release.create({
+      data: {
+        id: next("rel"),
+        productId: PRODUCT_ID,
+        channel: "beta",
+        version: "1.1.0",
+        minHostVersion: "0.1.0",
+        minBridgeVersion: "1.0.0",
+        sha256: SHA256,
+        sizeBytes: 2048,
+        downloadUrl: "https://cdn.example.test/designstudio/1.1.0.zip",
+        status: "withdrawn",
+        publishedAt: new Date("2026-11-21T00:00:00.000Z"),
+      },
+    });
+
+    // 新会话 stepUpAt 为空，POST 会 403；GET 成功即证明只读清单不受 step-up 限制。
+    const list = await api("/admin/ops/releases", { token: owner.token });
+    expect(list.status).toBe(200);
+    expect(list.body.items).toHaveLength(2);
+    expect(list.body.items[0].version).toBe("1.1.0");
+
+    const withdrawn = await api("/admin/ops/releases?status=withdrawn", { token: owner.token });
+    expect(withdrawn.status).toBe(200);
+    expect(withdrawn.body.items).toHaveLength(1);
+    expect(withdrawn.body.items[0].channel).toBe("beta");
+
+    const beta = await api("/admin/ops/releases?channel=beta", { token: owner.token });
+    expect(beta.body.items).toHaveLength(1);
+    expect(beta.body.items[0].status).toBe("withdrawn");
+
+    const badStatus = await api("/admin/ops/releases?status=archived", { token: owner.token });
+    expect(badStatus.status).toBe(400);
+    expect(badStatus.body.error.code).toBe("INVALID_ARGUMENT");
+  });
+
+  it("lists announcements and keeps the write permission on the read route", async () => {
+    const owner = await createAdmin("owner");
+    const ops = await createAdmin("ops");
+
+    await prisma.announcement.create({
+      data: {
+        id: next("ann"),
+        productId: PRODUCT_ID,
+        title: "列表用公告",
+        body: "只读列表用例",
+        level: "info",
+        dismissible: true,
+        startsAt: new Date("2026-11-23T00:00:00.000Z"),
+        status: "active",
+      },
+    });
+
+    const list = await api("/admin/ops/announcements", { token: owner.token });
+    expect(list.status).toBe(200);
+    expect(list.body.items).toHaveLength(1);
+    expect(list.body.items[0].status).toBe("active");
+
+    const retiredOnly = await api("/admin/ops/announcements?status=retired", { token: owner.token });
+    expect(retiredOnly.status).toBe(200);
+    expect(retiredOnly.body.items).toHaveLength(0);
+
+    const denied = await api("/admin/ops/announcements", { token: ops.token });
+    expect(denied.status).toBe(403);
+    expect(denied.body.error.code).toBe("FORBIDDEN");
+  });
+});
