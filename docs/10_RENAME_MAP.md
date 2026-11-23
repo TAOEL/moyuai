@@ -119,3 +119,18 @@
   2. `DS_*` 环境变量前缀（SMTP/通知配置）未改——涉及真实 `.env` 发信配置，超出本阶段映射范围，另行确认后再动。
   3. CDR 2024/2026 供体新 DLL 待宿主关闭后部署；PS/AI 面板与 C3-18 拒收文案待人工体验确认。
   4. 供体命名空间/目录、`tools/DesignStudio.*`、CDR 构建脚本按 §4 保留旧名，阶段三退役时消失。
+
+## 10. 阶段二执行记录（2026-11-23，QiTuCDR 仓库，用户"开始"后执行）
+
+- 仓库：`C:\Users\Administrator\Desktop\DEo\codex\CDRWFP`，分支 `feat/moyu-integration`；回退点 = 快照 `0d35ea3`（main 未动）。
+- 替换：333 文件 / 3264 处（有序规则：qitucdr.uiHost→moyu.uiHost、qitucdr.local→moyu.local、QITUCDR_→MOYU_、QiTuCDR→Moyu.Cdr、QiTuCdr→MoyuCdr、qitucdr→moyu-cdr、qitu-→moyu-、QITU→MOYU、QiTu→Moyu，另补裸 qitu）；60 文件 + 2 目录 `git mv`；历史证据（CHANGELOG 旧条目等）按决议不改名。
+- 品牌层：主面板/Dock“墨鱼 for CDR”、AI 助手“墨鱼 AI 助手”、开发者“墨鱼 AI”；`Directory.Build.props` Product/Company；README/PRD/AGENTS 品牌头。
+- 配置迁移：`PluginPaths.MigrateLegacySettings()` 首启把旧 `QiTuCDR` 设置复制到 `%LOCALAPPDATA%\Moyu.Cdr\Config`（旧目录保留不删），3 个回归测试。
+- 流水线修复：npm `--no-audit --no-fund` + audit 降警告（npmmirror 限制）；41 个 `.ps1` 补 UTF-8 BOM（5.1 中文解析）；验收记录生成器十六进制码点“QiTuCDR”字段改 `Moyu.Cdr`；安装器/NSIS 统一点名（`Install-Moyu.Cdr.ps1`、`Moyu.Cdr.nsi`）；新增 `-SmokeCorelVersionIdentifier` 可选参数。
+- 回归：Release build 0 警告 0 错误；测试 **293/293**；端到端 `-ReleasePipeline -SmokeCorelVersionIdentifier 26` 全绿（包校验 2566 文件 OK、安装/卸载冒烟 OK、readiness/验收包/dry-run OK、NSIS 安装包生成）。
+- 部署：suite26 新 addon `Addons\Moyu.Cdr`（xslt 指向 `Moyu.Cdr.AddonShell`，工具栏 GUID 不变）；三版旧 `QiTuCDR` addon 移入 CDRWFP `artifacts\addon-backup-20261123` 未删。
+- 提交：`aa50171` refactor / `a01efa1` feat / `e7ea64f` fix / `1dc2d4e` docs（未 push）。
+- **遗留（如实记账）**：
+  1. 安装冒烟默认目标 CDR 27；用户 CDR 2026 常开时安全门拒写注册表属设计行为，需 `-SmokeCorelVersionIdentifier 26` 或关闭 27 后跑默认。
+  2. 45 项真机人工验收 INCOMPLETE，随阶段三执行；CDR 2025 需重开一次加载新 addon 看墨鱼面板。
+  3. QiTuCDR 自身缺口（dynamic COM 未绑类型化 Interop、Docker adapter 占位）带入阶段三整合风险清单。
