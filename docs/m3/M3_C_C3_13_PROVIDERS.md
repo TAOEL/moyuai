@@ -59,9 +59,26 @@ PASS test/ops.e2e-spec.ts（含新增 4 例）
 - 含违规词 → 400，`feedback` / `idempotencyRecord` / `notificationOutbox` 三张表都没新增，审计有 `feedback.rejected`。
 - JSONL 写坏（父路径是文件） → 仍返回 `queued`，库里记录在，只打 warn。
 
+## 队列消费（本地 drain）
+
+没有真实 SMTP 时，队列不能只进不出。`server/.local/drain-outbox.mjs`（gitignore，不进提交）负责把 `queued` 记录「投递」成磁盘上的 `.eml` 文件：
+
+```
+cd server
+node .local/drain-outbox.mjs --dry-run     # 只看会处理哪几条
+node .local/drain-outbox.mjs               # 写文件并推进状态
+node .local/drain-outbox.mjs --limit=5     # 本次最多 5 条（默认 20）
+```
+
+- 输出路径：`<DS_OUTBOX_DIR>/delivered/YYYY-MM-DD/<id>.eml`，默认 `server/.local/outbox/delivered/`。
+- `.eml` 带 `To` / `Subject` / `Date` / `Message-ID` 与 `X-DS-Event`、`X-DS-Target`、`X-DS-Correlation` 追溯头；并显式写明「recipient is an internal routing key, not a real mailbox」，避免被误读成已发出的邮件。
+- 状态推进用**条件更新**（`where id + status=queued`）：只有仍是 `queued` 才改 `delivered`，`attempts + 1`，`lastAttemptAt` 刷新。并发或重复执行不会重复投递，已 `delivered` 的直接跳过（幂等）。
+- 写盘失败：不推进状态、不写文件，把原因记进 `lastError`，`lastAttemptAt` 刷新，退出码 1，下次重跑会重试同一条。
+- 不删除任何记录；没有「清理队列」的命令，需要归档请自行改状态或导出。
+
 ## 未验证 / 遗留
 
-- 真实邮件通道（SMTP / 服务商）未接：`NotificationOutbox` 里的记录不会被真正投递，也没有重试任务在跑。
+- 真实邮件通道（SMTP / 服务商）未接：`NotificationOutbox` 里的记录不会被真正投递；已经有本地 drain 脚本把 `queued` 消费成 `.eml` 并推进 `delivered`，但仍**没有服务端定时 worker**，需要手动或外部调度触发。
 - 云端内容审核未接：本地词表覆盖面有限，是「明显违规」级别的兜底。
 - 真机链路已在 CDR 2024 面板跑通（正常 / 打码 / 拒收三路，见 `evidence/c3-13-real-machine-20261123.md`）；PS 与 AI 未重跑同一组用例，走同一服务端与同一审核规则。
 - 拒收时面板只显示「提交失败，可修正后重试」，不说明是哪一类违规（`details.reasons` 只回类别、不回显命中词）。要提升可用性应显示类别中文名，而不是命中词。

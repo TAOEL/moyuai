@@ -51,8 +51,48 @@ notificationOutbox: queued=3
 - `c3-13-panel-notify-mask-20261123.png`：打码提交成功 + 日志三连（含 10:51:01 的拒收错误行）
 - `c3-13-panel-reject-20261123.png`：拒收态，顶部「提交失败，可修正后重试」，日志 `INVALID_ARGUMENT`
 
+## 队列消费验证（同一轮，10:59–11:04）
+
+真机验完之后，队列里积了 3 条 `queued`。用 `server/.local/drain-outbox.mjs` 把它们消费掉：
+
+```
+queued 待处理：3 条
+  delivered ntf_429dc7ffef99b18b2723da01 -> .local\outbox\delivered\2026-11-23\ntf_429dc7ffef99b18b2723da01.eml
+  delivered ntf_073fb3777dc908a2230dc84e -> .local\outbox\delivered\2026-11-23\ntf_073fb3777dc908a2230dc84e.eml
+  delivered ntf_4bc524b6e5670467993570ab -> .local\outbox\delivered\2026-11-23\ntf_4bc524b6e5670467993570ab.eml
+本次 delivered=3 failed=0
+```
+
+随后 `notificationOutbox: delivered=3`，重跑脚本输出 `queued 待处理：0 条`（幂等确认）。
+
+`.eml` 实测形态：
+
+```
+To: internal:admin-owner
+Subject: [DESIGN STUDIO] 新反馈（bug）
+Date: Mon, 23 Nov 2026 02:50:11 GMT
+Message-ID: <ntf_073fb3777dc908a2230dc84e@designstudio.local>
+X-DS-Channel: email
+X-DS-Event: feedback.submitted
+X-DS-Target: feedback:fbk_8926a8f940dd50ceb8945116
+X-DS-Correlation: corr-cdr-49811fc1c5cc430e8366c6fffb6fe6a0
+X-DS-Queued-At: 2026-11-23T02:50:11.319Z
+X-DS-Note: recipient is an internal routing key, not a real mailbox
+```
+
+失败分支（把 `DS_OUTBOX_DIR` 指到一个已存在的文件路径，制造 `ENOTDIR`）：
+
+```
+queued 待处理：1 条
+本次 delivered=0 failed=1
+  fail ntf_probe_mwsomi0t: write ENOTDIR: not a directory, mkdir '...\.env\delivered\2026-11-23'
+exit=1
+```
+
+库里该记录仍是 `queued`，`attempts` 未变，`lastError=write: ENOTDIR...`，`lastAttemptAt` 已刷新——重跑会重试同一条。探针记录事后已删除，主库队列回到 `delivered=3 / queued=0`。
+
 ## 遗留
 
 - 本轮三条测试反馈（`fbk_c28bb43f...`、`fbk_8926a8f9...`、`fbk_11ec0311...`）保留在主库，作为真实样本；如需清掉，用 `POST /admin/ops/feedback/{id}/close` 逐条关闭即可，不做删除。
-- 通知仍未真实投递（`queued`），没有重试 worker。
+- 通知仍不发真实邮件：drain 只是把内容落成 `.eml` 供人查看，**没有服务端定时 worker**，需要手动或外部调度触发。
 - PS / AI 两个宿主未重跑同一组用例（走同一服务端与同一审核规则，差异只在面板 UI）。
