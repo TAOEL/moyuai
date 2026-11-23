@@ -11,7 +11,7 @@
 
 做：
 
-- 登录（邮箱 + 密码 + 6 位 TOTP），登录态走 BFF HttpOnly Cookie，页面不存 access/refresh token。
+- 登录（邮箱 + 密码 + 6 位 TOTP；口令下限 8 位，2026-11-23 由 15 位下调，见 D40），登录态走 BFF HttpOnly Cookie，页面不存 access/refresh token。
 - 三个标签页：版本 / 公告 / 反馈，各自带「操作原因」输入框。
 - 版本发布、版本撤回；公告发布、公告下架；反馈查看、反馈关闭。
 - 敏感写操作走 step-up：先直接试，遇到服务端要求再弹 TOTP 对话框，验证后自动重试一次。

@@ -29,7 +29,7 @@ C2 必须按本模型实现，不得自行新增角色或绕过权限 Guard。
 | 身份基础 | 复用现有 Opaque Access Token 体系，但 Admin 使用独立会话类型 `admin` |
 | Admin 登录 | C2 新增独立 Admin 登录流程；普通 `/auth/login` 永远不产生 Admin 权限 |
 | MFA | TOTP 强制；恢复码一次性、哈希保存；MFA 失败单独限流 |
-| 密码 | 沿用 15–128 位、Argon2id；不设默认密码 |
+| 密码 | 8–128 位（2026-11-23 由 15 位下调，见 D40）、Argon2id；不设默认密码 |
 | Access Token | 15 分钟；Admin 会话空闲 30 分钟、绝对 8 小时 |
 | Step-up | 敏感操作要求 5 分钟内重新认证；Step-up 绑定当前 Admin 会话和操作类别 |
 | Token 存储 | Admin Web 通过 BFF 使用 `HttpOnly + Secure + SameSite=Strict` Cookie；禁止 `localStorage` / `sessionStorage` 长期保存 |

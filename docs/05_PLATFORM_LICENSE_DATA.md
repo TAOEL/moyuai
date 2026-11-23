@@ -76,7 +76,7 @@ Auth、Users、Devices、Products、Plans、Subscriptions、Orders、Licenses、
 - 每次刷新使旧 Refresh Token 失效；旧 Token 配不同幂等键重放时撤销会话族；同幂等键重复请求返回 `CREDENTIAL_REPLAY_REJECTED`，不误判盗用。
 - Logout、设备解绑、密码重置与管理员封禁必须明确影响哪些会话和 LicenseToken。
 - 注册邮箱必须验证；未验证用户不能兑换或激活正式 License，激活返回 `EMAIL_NOT_VERIFIED`。
-- 密码最小 15 位，最大至少 64 位（契约 128）；不强制组合规则；Argon2id + 独立 Salt；拒绝常见/泄露密码。
+- 密码最小 8 位（2026-11-23 由 15 位下调，见 D40），最大至少 64 位（契约 128）；不强制组合规则；Argon2id + 独立 Salt；拒绝常见/泄露密码。
 - Access Token 尽量只保存在内存；Refresh Token 与设备私钥的宿主存储要求见 `06_SECURITY_DISTRIBUTION.md`。
 
 ### 设备注册

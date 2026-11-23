@@ -130,7 +130,7 @@ node --experimental-strip-types --check contracts/cloud.v1.ts
 ### 5.1 注册与登录
 
 - 注册请求包含 `email`、`password`、`displayName`；服务端对邮箱做规范化（小写、去首尾空白）后唯一约束。
-- 密码最低 15 字符，最大 128；不强制大小写/数字/特殊符号组合；使用 Argon2id + 独立 Salt，拒绝常见密码与泄露库密码。
+- 密码最低 8 字符（2026-11-23 由 15 位下调，见 D40），最大 128；不强制大小写/数字/特殊符号组合；使用 Argon2id + 独立 Salt，拒绝常见密码与泄露库密码。
 - 登录成功创建**会话族**（session family），返回 `accessToken`、`refreshToken`、`expiresIn`、`refreshExpiresIn`、`tokenType` 与 `user`。
 - `AuthTokens.accessToken` 为 opaque 字符串，建议至少 256 bit 熵；服务端只保存 Token Hash，不保存明文，不解析内部结构。
 - `user.emailVerified` 必须由服务端返回；注册后为 `false`，验证成功后为 `true`。
@@ -534,7 +534,7 @@ Claims：
 | D3 | 离线宽限 | **默认 604800 秒（7 天）**；按最近在线验证时间计算；`offlineUntil=min(lastOnlineVerifiedAt+offlineGraceSeconds, licenseExpiresAt)`；不延长已过期/封禁/撤销状态 | `ClientConfig`、`LicenseTokenResult`、`LicenseStatus`、Token claims |
 | D4 | 设备上限 | **每用户每产品 3 台 active 设备**；停用/撤销不占名额；超限返回 `DEVICE_LIMIT_REACHED`；上限可按产品/套餐配置 | `ClientConfig.maxActiveDevicesPerProduct`、`licensesActivate` |
 | D5 | `activationCode` 语义 | **请求级互斥**：`authorizationSource=activationCode` 或 `existingLicense`；激活码原子消费；同一请求不得同时使用两种来源；服务端不得猜测优先级 | `LicenseActivateRequest.authorizationSource` 与 `allOf` 条件 |
-| D6 | 邮箱验证与密码 | 激活 License 前必须 `emailVerified=true`；新增验证/重发/重置接口；密码最小 15、最大至少 64（契约 128）；不强制组合规则；Argon2id + Salt；拒绝常见/泄露密码 | `UserProfile.emailVerified`、`RegisterRequest`、4 个认证接口 |
+| D6 | 邮箱验证与密码 | 激活 License 前必须 `emailVerified=true`；新增验证/重发/重置接口；密码最小 8、最大至少 64（契约 128）；不强制组合规则；Argon2id + Salt；拒绝常见/泄露密码 | `UserProfile.emailVerified`、`RegisterRequest`、4 个认证接口 |
 | D7 | 幂等重放 | 普通业务响应可重放；凭证类响应不重放原 Token；同 key + 同请求返回 `CREDENTIAL_REPLAY_REJECTED`；同 key + 不同请求返回 `IDEMPOTENCY_CONFLICT`；Refresh 同 key 不得误判为盗用 | `x-credential-response`、`CREDENTIAL_REPLAY_REJECTED` |
 
 ### 11.1 仍保留的非阻塞决策
@@ -598,7 +598,7 @@ TS syntax PASS
 | 34 schemas 集合、无悬空 `$ref`、无 `nullable` 3.1 误用 | PASS |
 | 28 个错误码与分组、`CloudError` required 字段 | PASS |
 | Access Token 默认 900 秒、opaque 语义 | PASS |
-| 注册密码最小 15 位、`emailVerified` required | PASS |
+| 注册密码最小 8 位（2026-11-23 由 15 位下调，见 D40）、`emailVerified` required | PASS |
 | `authorizationSource` 枚举与激活来源互斥条件 | PASS |
 | 离线宽限默认 604800、设备上限默认 3 | PASS |
 | 禁止属性扫描（`privateKey` / `passwordHash` 等） | PASS |
