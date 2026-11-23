@@ -1,8 +1,10 @@
 # M3-C6 生产多实例压测（基线）
 
 > 对应 `M3_C_OPEN_ITEMS.md` P0 第 1 项「生产多实例压测」。
-> 状态：**基线已建立（2026-11-23）**；压测本身未改动业务代码，发现 2 个并发缺陷待修（本文 §5，需拍板）。
-> 证据：`docs/m3/evidence/c6-multi-instance-bench-20261123.txt`、`c6-bench-report-20261123.json`。
+> 状态：**已完成（2026-11-23）**。先跑基线并暴露 2 个并发缺陷（F1/F2），随后按方案修复并复测 7/7 通过（§9）。
+> 证据：`docs/m3/evidence/c6-multi-instance-bench-20261123.txt`、`c6-bench-report-20261123.json`（修复前）、
+> `c6-bench-report-after-fix-20261123.json`（修复后）、`c6-fix-delivery-register-20261123.txt`。
+> 复跑脚本：`server/.local/bench-multi-instance.mjs`（gitignore）。
 
 ---
 
@@ -50,7 +52,7 @@
 
 ---
 
-## 4. 结果
+## 4. 修复前基线结果
 
 | 场景 | 结果 | 关键数字 | 判定 |
 | --- | --- | --- | --- |
@@ -67,7 +69,7 @@
 
 ---
 
-## 5. 发现（按严重度）
+## 5. 发现（按严重度，均已修复，见 §9）
 
 ### F1（P0，功能）通知 worker 先写副作用、后抢占记录 → 多实例重复投递
 
@@ -128,3 +130,34 @@ node .local/bench-multi-instance.mjs --only=s4  # 只跑队列去重
 2. 跨机（非 127.0.0.1）网络与反向代理下的限流键（`req.ip` 会变成代理 IP，需要 `trust proxy` 配置，否则所有用户共用一个桶）。
 3. S5b 的 p95 933 ms 未做进一步分解（连接池 vs 密码哈希 vs 审计写）；如需优化另立性能专项。
 4. `designstudio_test` 的 `KeyIdRecord` 指纹不匹配仍未修（本可用压测库不依赖它），已在 `M3_C_OPEN_ITEMS.md` 记录。
+
+---
+
+## 9. 修复实施与复测（2026-11-23）
+
+### 9.1 改了什么
+
+| 缺陷 | 文件 | 改动 |
+| --- | --- | --- |
+| F1 | `server/src/notifications/notification-delivery.worker.ts` | 状态机加中间态 `delivering`：先 `queued → delivering` 原子抢占（`count===1` 才继续），再写文件/发 SMTP；成功转 `delivered`，失败回 `queued` 或按次数转 `failed`；每轮开头回收超时（默认 5 分钟，`DS_NOTIFY_STALE_DELIVERING_MS`）的 `delivering`；`DeliveryTickResult` 新增 `recovered` |
+| F2 | `server/src/auth/auth.service.ts` | `tx.user.create` 捕获 Prisma `P2002` → `EMAIL_TAKEN`，并发注册不再冒 500 |
+
+**语义边界（必须写清）**：队列投递从"至多一次"变成 **at-least-once**。正常多实例并发不会重复；极端情况"SMTP 已发出、状态还没落库时进程被杀"，5 分钟后会回收重发一次。这是分布式副作用的固有代价，用日志兜住（`SMTP 已发送但状态推进失败`）。
+
+### 9.2 新增/调整的测试
+
+- `server/test/app.e2e-spec.ts`：新增「并发注册同邮箱：一个 201，另一个必须 409 EMAIL_TAKEN」。
+- `server/test/notifications-worker.e2e-spec.ts`：`waitForDelivered` 改为只认终态（delivered/failed）；新增「两个执行者同时跑同一批，8 条只有 8 个 eml」「卡在 delivering 的记录被回收并重新投递」。
+
+### 9.3 验证结果
+
+- 构建：`npm run build` 通过。
+- 单元：`npx jest test/unit --runInBand` → **5 suites / 20 tests PASS**。
+- e2e：`npx jest --config ./test/jest-e2e.json --runInBand` → **6 suites / 64 tests PASS**（原 61 + 新增 3）。
+- 多实例复测（4 实例、同一套脚本）：**7/7 PASS**
+  - S3：`409:EMAIL_TAKEN | 201:OK | 409:EMAIL_TAKEN`（不再有 500）
+  - S4：20 条 delivered、副作用文件 **16 + 4 = 20**、重名 0
+  - S5：300 请求 / 50 并发 → QPS **1284**，p50 37 ms，p95 56 ms
+  - S5b：150 登录 / 30 并发 → QPS **86.8**，p50 102 ms，p95 1253 ms
+
+> 修复前后吞吐不可直接横比：S5 的修复前数字（2547 QPS）来自压测脚本自身 bug（游标被两处自增，实际只发了 150 个请求却按 300 计算），已修正；以本节 1284 QPS 为准。同类问题还有 outbox 目录硬编码（导致 S4 误读旧文件），也已修好。两处都只影响测量，不影响产品代码。
