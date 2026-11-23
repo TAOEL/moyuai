@@ -91,8 +91,32 @@ exit=1
 
 库里该记录仍是 `queued`，`attempts` 未变，`lastError=write: ENOTDIR...`，`lastAttemptAt` 已刷新——重跑会重试同一条。探针记录事后已删除，主库队列回到 `delivered=3 / queued=0`。
 
+## 后台 worker 自动消费验证（11:15–11:16）
+
+把 drain 逻辑做成服务端常驻 worker（`notification-delivery.worker.ts`，默认 60 秒一轮）后，重建 dist 并用新进程重启服务端（pid 39760，`/health` 200），然后在 CDR 面板再提交一条反馈，全程不手动跑脚本：
+
+| 时刻 | 事件 |
+| --- | --- |
+| 11:15:39 | 面板提交成功，`fbk_1f7eb94e2d6d4aa04303d75c`，队列新增 `queued`（`ntf_3c1ab29f1fe6d9580ffb857c`） |
+| 11:15:50 | worker 下一轮自动把它推进 `delivered`，`attempts=2`，`.eml`(657 B) 落盘 |
+| 之后 | `notificationOutbox: delivered=4`，`queued=0`；再等一轮无变化（幂等） |
+
+落盘文件里的关键头：
+
+```
+Message-ID: <ntf_3c1ab29f1fe6d9580ffb857c@designstudio.local>
+X-DS-Target: feedback:fbk_1f7eb94e2d6d4aa04303d75c
+X-DS-Correlation: corr-cdr-f7e3ad4a1e6f4355a68d295b6b63b411
+X-DS-Queued-At: 2026-11-23T03:15:39.485Z
+```
+
+即：提交后 11 秒内自动投递完成，人不需要介入。
+
+`server/test/notifications-worker.e2e-spec.ts` 的 4 例覆盖同一合同（自动定时消费、幂等、写盘失败保留 `queued`、开关关闭时不动队列），全量 e2e 从 54 升到 **58/58 PASS**。
+
 ## 遗留
 
 - 本轮三条测试反馈（`fbk_c28bb43f...`、`fbk_8926a8f9...`、`fbk_11ec0311...`）保留在主库，作为真实样本；如需清掉，用 `POST /admin/ops/feedback/{id}/close` 逐条关闭即可，不做删除。
-- 通知仍不发真实邮件：drain 只是把内容落成 `.eml` 供人查看，**没有服务端定时 worker**，需要手动或外部调度触发。
+- 通知仍不发真实邮件：worker 只把内容落成 `.eml` 供人查看，不发 SMTP。
+- worker 没有失败上限：写盘连续失败会一直 `queued` 重试，不会自动转 `failed`。
 - PS / AI 两个宿主未重跑同一组用例（走同一服务端与同一审核规则，差异只在面板 UI）。

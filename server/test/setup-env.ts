@@ -17,6 +17,9 @@ process.env.MAX_ACTIVE_DEVICES_PER_PRODUCT = "3";
 process.env.DEFAULT_PRODUCT_ID = "prod_designstudio";
 process.env.DEFAULT_PRODUCT_CODE = "designstudio";
 process.env.RATE_LIMIT_DISABLED = "true";
+// 通知投递 worker 默认在测试里关闭：它会异步把 queued 消费成 delivered，
+// 打断「提交后仍是 queued」这类断言。需要测 worker 的 spec 自己开，并在 afterAll 关回去。
+process.env.DS_NOTIFY_WORKER_ENABLED = "false";
 process.env.ADMIN_BFF_ORIGIN = "";
 process.env.DEV_EXPOSE_EMAIL_TOKENS = "false";
 // Test-only 32-byte AES key. Production must supply a managed key, never this value.

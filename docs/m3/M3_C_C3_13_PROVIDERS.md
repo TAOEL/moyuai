@@ -59,9 +59,31 @@ PASS test/ops.e2e-spec.ts（含新增 4 例）
 - 含违规词 → 400，`feedback` / `idempotencyRecord` / `notificationOutbox` 三张表都没新增，审计有 `feedback.rejected`。
 - JSONL 写坏（父路径是文件） → 仍返回 `queued`，库里记录在，只打 warn。
 
-## 队列消费（本地 drain）
+## 队列消费（后台 worker）
 
-没有真实 SMTP 时，队列不能只进不出。`server/.local/drain-outbox.mjs`（gitignore，不进提交）负责把 `queued` 记录「投递」成磁盘上的 `.eml` 文件：
+服务端自带一个投递 worker（`server/src/notifications/notification-delivery.worker.ts`，在 `NotificationsModule` 里注册），应用启动即开始轮询，不需要人手动跑：
+
+| 环境变量 | 默认 | 作用 |
+| --- | --- | --- |
+| `DS_NOTIFY_WORKER_ENABLED` | `true` | 设为 `false`/`0`/`off` 关闭（e2e 用它避免异步消费打断断言） |
+| `DS_NOTIFY_WORKER_INTERVAL_MS` | `60000` | 轮询间隔 |
+| `DS_NOTIFY_WORKER_BATCH` | `20` | 单轮最多处理条数 |
+| `DS_OUTBOX_DIR` | `server/.local/outbox` | 落盘根目录 |
+
+合同：
+
+- 只扫 `status=queued`；`delivered` / `failed` 不再被触碰，重复轮次天然幂等。
+- 推进状态用**条件更新**（`where id + status=queued`），进程内 `running` 标志防重入，多进程同时跑也只有一次算成功；被抢先的那次保留已写好的 `.eml`（内容一致，删了反而丢文件）。
+- 写盘失败：状态保持 `queued`，`attempts` 不变，`lastError` 记原因，下一轮自动重试。
+- 任何异常都在 worker 内部吞掉并记日志：反馈提交等主流程绝不因为投递失败而失败。
+- `attempts` 语义：入队记 1，每成功投递 +1，所以 delivered 记录通常是 2。
+- 定时器 `unref()`，不阻止进程退出，也不会让 CLI 脚本挂住。
+
+落盘位置与格式：`<DS_OUTBOX_DIR>/delivered/YYYY-MM-DD/<id>.eml`，带 `To` / `Subject` / `Date` / `Message-ID` 与 `X-DS-Event`、`X-DS-Target`、`X-DS-Correlation` 追溯头，并显式写明「recipient is an internal routing key, not a real mailbox」。
+
+### 一次性补投脚本（人工兜底）
+
+`server/.local/drain-outbox.mjs`（gitignore，不进提交）与 worker 行为一致，用于服务未运行或需要人工干预时补投：
 
 ```
 cd server
@@ -70,15 +92,13 @@ node .local/drain-outbox.mjs               # 写文件并推进状态
 node .local/drain-outbox.mjs --limit=5     # 本次最多 5 条（默认 20）
 ```
 
-- 输出路径：`<DS_OUTBOX_DIR>/delivered/YYYY-MM-DD/<id>.eml`，默认 `server/.local/outbox/delivered/`。
-- `.eml` 带 `To` / `Subject` / `Date` / `Message-ID` 与 `X-DS-Event`、`X-DS-Target`、`X-DS-Correlation` 追溯头；并显式写明「recipient is an internal routing key, not a real mailbox」，避免被误读成已发出的邮件。
-- 状态推进用**条件更新**（`where id + status=queued`）：只有仍是 `queued` 才改 `delivered`，`attempts + 1`，`lastAttemptAt` 刷新。并发或重复执行不会重复投递，已 `delivered` 的直接跳过（幂等）。
-- 写盘失败：不推进状态、不写文件，把原因记进 `lastError`，`lastAttemptAt` 刷新，退出码 1，下次重跑会重试同一条。
-- 不删除任何记录；没有「清理队列」的命令，需要归档请自行改状态或导出。
+- 与 worker 共用同一套条件更新与失败处理；两者同时在跑也不会重复投递。
+- 不删除任何记录；没有「清理队列」的命令。
 
 ## 未验证 / 遗留
 
-- 真实邮件通道（SMTP / 服务商）未接：`NotificationOutbox` 里的记录不会被真正投递；已经有本地 drain 脚本把 `queued` 消费成 `.eml` 并推进 `delivered`，但仍**没有服务端定时 worker**，需要手动或外部调度触发。
+- 真实邮件通道（SMTP / 服务商）未接：`NotificationOutbox` 里的记录不会真的发出邮件；目前由后台 worker 消费成 `.eml` 落盘并推进 `delivered`（默认 60 秒一轮），接真实通道时替换 worker 里的落盘步骤即可。
+- 没有失败上限：写盘连续失败会一直 `queued` 重试，不会自动转 `failed`；需要人工看 `lastError`。
 - 云端内容审核未接：本地词表覆盖面有限，是「明显违规」级别的兜底。
 - 真机链路已在 CDR 2024 面板跑通（正常 / 打码 / 拒收三路，见 `evidence/c3-13-real-machine-20261123.md`）；PS 与 AI 未重跑同一组用例，走同一服务端与同一审核规则。
 - 拒收时面板只显示「提交失败，可修正后重试」，不说明是哪一类违规（`details.reasons` 只回类别、不回显命中词）。要提升可用性应显示类别中文名，而不是命中词。
