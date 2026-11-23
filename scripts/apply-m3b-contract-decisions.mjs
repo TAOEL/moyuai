@@ -61,10 +61,11 @@ s.LicenseActivateRequest.allOf = [
   }
 ];
 
-// D6: verified email is required before activation; password policy min 15.
-s.RegisterRequest.properties.password.minLength = 15;
+// D6: verified email is required before activation.
+// 2026-11-23 口令下限统一为 8 位（原 D33 的 15 位作废，用户决定），生成脚本同步，重跑不会把契约改回 15。
+s.RegisterRequest.properties.password.minLength = 8;
 s.RegisterRequest.properties.password.description =
-  "Minimum 15 characters; maximum supports 128; no forced composition rules.";
+  "Minimum 8 characters; maximum supports 128; no forced composition rules.";
 s.LoginRequest.properties.password.minLength = 1;
 s.LoginRequest.properties.password.maxLength = 128;
 s.UserProfile.required.push("emailVerified");
@@ -128,7 +129,7 @@ s.PasswordResetConfirmRequest = {
     },
     newPassword: {
       type: "string",
-      minLength: 15,
+      minLength: 8,
       maxLength: 128,
       description: "Argon2id-hashed server-side; never log or return."
     }

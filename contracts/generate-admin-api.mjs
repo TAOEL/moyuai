@@ -364,7 +364,7 @@ const document = {
         additionalProperties: false,
         properties: {
           email: { type: "string", format: "email" },
-          password: { type: "string", minLength: 15, maxLength: 128 },
+          password: { type: "string", minLength: 8, maxLength: 128 },
           totp: { type: "string", pattern: "^\\d{6}$" },
         },
       },

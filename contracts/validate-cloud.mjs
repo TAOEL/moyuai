@@ -332,8 +332,8 @@ assert(
   "Refresh Token expiry default must be 2592000 seconds"
 );
 assert(
-  cloud.components.schemas.RegisterRequest?.properties?.password?.minLength === 15,
-  "Registration password minimum must be 15 characters"
+  cloud.components.schemas.RegisterRequest?.properties?.password?.minLength === 8,
+  "Registration password minimum must be 8 characters (2026-11-23 policy change)"
 );
 assert(
   cloud.components.schemas.UserProfile?.required?.includes("emailVerified"),

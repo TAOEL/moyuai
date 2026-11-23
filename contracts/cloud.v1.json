@@ -1629,7 +1629,7 @@
           },
           "password": {
             "type": "string",
-            "minLength": 15,
+            "minLength": 8,
             "maxLength": 128,
             "description": "Minimum 15 characters; maximum supports 128; no forced composition rules."
           },
@@ -2593,7 +2593,7 @@
           },
           "newPassword": {
             "type": "string",
-            "minLength": 15,
+            "minLength": 8,
             "maxLength": 128,
             "description": "Argon2id-hashed server-side; never log or return."
           }

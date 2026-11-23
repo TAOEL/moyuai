@@ -19,7 +19,8 @@ export class AdminLoginDto {
   email: string;
 
   @IsString()
-  @Length(15, 128)
+  // 2026-11-23 用户决定：口令下限统一为 8 位（原 D33 的 15 位作废），与插件侧 RegisterDto 口径一致。
+  @Length(8, 128)
   password: string;
 
   @IsString()
