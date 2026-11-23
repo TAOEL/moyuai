@@ -23,3 +23,11 @@ POST /admin/bff/logout                         status=204
 GET /admin/ops/releases (after logout)         status=401 UNAUTHORIZED
 
 ALL PASS: Admin 控制台依赖的 13 个请求全部符合预期
+
+# 追加：关闭反馈强制 step-up 的真机探测（2026-11-23 12:5x，主库）
+# 命令：PowerShell 走 BFF 登录 + CSRF，刻意不调 /admin/auth/step-up
+login=200
+openCount=9 firstId=fbk_773cabe60cde3e385a7b2c74
+close(no step-up)=403 code=FORBIDDEN msg=Admin step-up authentication required
+afterOpenCount=9 sameIdStillOpen=True
+logout=204

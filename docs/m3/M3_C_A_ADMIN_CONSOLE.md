@@ -43,6 +43,7 @@
 
 - 权限沿用对应写权限：`admin-policy` 里没有 `release.read` / `announcement.read`，新增权限会牵动契约与历史 grant 回填，最小可用阶段不做。
 - 只读不要求 step-up（服务端 `mfaVerifiedAt` + 会话超时仍在，登录本身就要 TOTP）。
+- **关闭反馈已于 2026-11-23 从“不验 TOTP”升为“必须验 TOTP”**（`feedback.close` 属敏感操作，`admin-policy.v1.json` 的 `stepUp` 由 `none` 改为 `required`，控制器同步 `@RequireAdminPermission("feedback.read", true)`）；只读列表仍不付这个代价。
 - `status` 走白名单：版本 `published|withdrawn`，公告 `active|retired`；非法值 400 `INVALID_ARGUMENT`，不静默返回全部。
 - `limit` 夹取在 1–100，排序：版本按 `publishedAt desc`，公告按 `startsAt desc`。
 
@@ -74,8 +75,8 @@
 | `node contracts/validate-admin-api.mjs` | PASS：28 paths / 32 operations / 28 protected / 13 error codes / 3 fixtures |
 | `node contracts/validate-admin-policy.mjs` | PASS：15 permissions / 4 roles / 10 sensitive |
 | `node contracts/validate-cloud.mjs` | PASS：23 operations / 22 paths / 38 schemas / 29 error codes / 20 fixtures |
-| `admin-ops.e2e-spec.ts` | **10/10 PASS**（新增 2 例：只读列表不吃 step-up + 状态/渠道过滤；公告列表权限沿用 write + 非法 status 400） |
-| 全量 e2e | **6 suites / 60 tests PASS**（基线 58 + 新增 2） |
+| `admin-ops.e2e-spec.ts` | **11/11 PASS**（新增 3 例：只读列表不吃 step-up + 状态/渠道过滤；公告列表权限沿用 write + 非法 status 400；关闭反馈未验 TOTP 必须 403 且数据不变） |
+| 全量 e2e | **6 suites / 61 tests PASS**（基线 58 + 新增 3） |
 | 静态页 | `/admin-console/` 200（10227 B）、`styles.css` 200、`app.js` 200 |
 | 未授权 | `GET /admin/ops/releases`、`GET /admin/ops/announcements` 无 Token 均 401 |
 | 链路脚本 | `server/.local/verify-admin-console.ps1`：13 个请求全 PASS（见证据 txt） |
@@ -103,12 +104,16 @@ GET  /admin/ops/releases (after logout)         status=401 UNAUTHORIZED
 
 ## 6. 本轮修掉的缺陷
 
-`[hidden]` 被 `display:flex` 覆盖：`.session` 写了 `display:flex`，覆盖了 `hidden` 属性默认的 `display:none`，导致**未登录时顶栏也露出「重新验证 TOTP / 退出」**两个按钮（点下去会 401）。修复是在 `styles.css` 加一条全局 `[hidden] { display: none !important; }`，并写清原因。修复后 Playwright 复查：`visibleTopbarButtons` 为空、`console-view` 为 `display:none`。
+1. `[hidden]` 被 `display:flex` 覆盖：`.session` 写了 `display:flex`，覆盖了 `hidden` 属性默认的 `display:none`，导致**未登录时顶栏也露出「重新验证 TOTP / 退出」**两个按钮（点下去会 401）。修复是在 `styles.css` 加一条全局 `[hidden] { display: none !important; }`，并写清原因。修复后 Playwright 复查：`visibleTopbarButtons` 为空、`console-view` 为 `display:none`。
+
+2. 策略常量与契约命名错位（既有缺口，本轮被 unit 抓到）：`server/src/admin/admin-policy.ts` 的 `SENSITIVE_OPERATIONS` 原来存的是**权限键**（`release.write` / `announcement.write`），而契约 `sensitiveOperations[].operation` 存的是**动作名**（`release.publish` / `announcement.publish`），且代码里漏了 `feedback.close`，`admin-policy.spec.ts` 因此失败。修法：把 `SENSITIVE_OPERATIONS` 改成与契约逐项一致的 10 个动作名（审计 metadata 需要动作名），另把"需 step-up 的权限键"显式写进 `ADMIN_STEP_UP_OPERATIONS`（含 `feedback.read`）。两个概念从此分开，不再混用。
+
+3. 页面关闭反馈没有走 step-up：控制器改成必须验 TOTP 后，`closeFeedback()` 如果不套 `withStepUp`，用户第一次点只会看到 403 而不会弹框。已改为 `withStepUp` 包裹。
 
 ## 7. 遗留与未决
 
 1. **登录后的按钮点击未做人工逐一点击验收**：本轮用等价链路脚本覆盖了页面背后的全部请求，页面本身只验证了渲染、表单提交与错误回显。人工点击发布/撤回/公告/关闭四个按钮仍建议在浏览器里各点一次（需要输入本地管理员密码 + TOTP）。
-2. **反馈关闭是否要 step-up**：当前按服务端既有语义（`feedback.read` + 原因审计）不弹 step-up。若产品上要求更严，需改 `@RequireAdminPermission("feedback.read", true)` 并同步契约。
+2. **反馈关闭的 step-up 已定（2026-11-23）**：用户明确要求更严，已改为"必须验 TOTP"——控制器 `@RequireAdminPermission("feedback.read", true)`、契约 `x-admin-step-up: true`、策略 `feedback.close.stepUp: "required"`、页面套 `withStepUp`，e2e 覆盖"未验 403 且数据不变 / 验证后 200"。真机探测：不调 step-up 直接关闭返回 `403 FORBIDDEN · Admin step-up authentication required`，`openCount` 保持 9。
 3. **`sessionStorage` 存 csrf**：换取刷新免重登；代价是 XSS 场景下 csrf 可读。若要求更严可改为只在内存里保留、刷新即重登。
 4. **静态托管没有 e2e 覆盖**：测试里的 Nest 应用是手工 `createNestApplication`，未配 `useStaticAssets`，页面 404 只能靠真机/PowerShell 发现。要补需另建一个用 `main.ts` 启动的 e2e。
 5. **未纳入发布包**：控制台只在 `server/public/`，便携包与安装器里没有。
