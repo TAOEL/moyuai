@@ -81,6 +81,7 @@
 | 未授权 | `GET /admin/ops/releases`、`GET /admin/ops/announcements` 无 Token 均 401 |
 | 链路脚本 | `server/.local/verify-admin-console.ps1`：13 个请求全 PASS（见证据 txt） |
 | 页面渲染 | Playwright 打开登录页：样式生效、三个输入框可填、错误码 `INVALID_CREDENTIALS` 正确回显、未登录不暴露任何运维数据（截图） |
+| 表单预校验 | Playwright 实测：版本表单空字段点提交 → **0 次网络请求**、红字“版本号必须是三段数字，例如 0.1.4”、焦点落在版本字段；公告缺操作原因 → “操作原因必填”；字段补齐后正常发请求（说明没有误伤合法表单） |
 
 链路脚本覆盖的 13 步（真实 HTTP，带 Cookie/CSRF/Origin）：
 
@@ -110,9 +111,11 @@ GET  /admin/ops/releases (after logout)         status=401 UNAUTHORIZED
 
 3. 页面关闭反馈没有走 step-up：控制器改成必须验 TOTP 后，`closeFeedback()` 如果不套 `withStepUp`，用户第一次点只会看到 403 而不会弹框。已改为 `withStepUp` 包裹。
 
+4. 版本/公告表单没有客户端预校验，也没有默认值（用户实机第一次点就踩到）：空着最低宿主版本、最低 Bridge 版本、SHA256，请求直接打到后端，回来一串英文正则报错（`minHostVersion must match /^\d+\.\d+\.\d+$/ regular expression, minBridgeVersion should not be empty, sha256 must match …`），用户既看不出缺哪项也不知道该填什么；公告漏填操作原因同样只回 `reason must be longer than or equal to 1 characters`。修法：按 DTO 规则在提交前逐项校验（中文点名 + 聚焦字段 + **不发请求**），`minHostVersion` 预填 `25.0.0`、`minBridgeVersion` 预填 `0.1.0`；表单内加常驻错误行 `#release-error` / `#announcement-error`；后端仍是兜底，返回的英文校验信息用 `humanizeValidation` 翻成中文再展示（`api()` 同时保留 `details`）。
+
 ## 7. 遗留与未决
 
-1. **登录后的按钮点击未做人工逐一点击验收**：本轮用等价链路脚本覆盖了页面背后的全部请求，页面本身只验证了渲染、表单提交与错误回显。人工点击发布/撤回/公告/关闭四个按钮仍建议在浏览器里各点一次（需要输入本地管理员密码 + TOTP）。
+1. **人工点击验收进展**：用户已在自己浏览器登录成功，并实测「反馈关闭」正常（含 step-up 弹框与关闭生效）。「版本发布」与「公告发布」首次点击暴露了第 6 节第 4 条的缺陷（表单无预校验、直接吃英文报错），已修复；这两组仍需用户再点一次（预填后应一次通过）。「撤回 / 下架」的按钮交互仍建议各点一次。
 2. **反馈关闭的 step-up 已定（2026-11-23）**：用户明确要求更严，已改为"必须验 TOTP"——控制器 `@RequireAdminPermission("feedback.read", true)`、契约 `x-admin-step-up: true`、策略 `feedback.close.stepUp: "required"`、页面套 `withStepUp`，e2e 覆盖"未验 403 且数据不变 / 验证后 200"。真机探测：不调 step-up 直接关闭返回 `403 FORBIDDEN · Admin step-up authentication required`，`openCount` 保持 9。
 3. **`sessionStorage` 存 csrf**：换取刷新免重登；代价是 XSS 场景下 csrf 可读。若要求更严可改为只在内存里保留、刷新即重登。
 4. **静态托管没有 e2e 覆盖**：测试里的 Nest 应用是手工 `createNestApplication`，未配 `useStaticAssets`，页面 404 只能靠真机/PowerShell 发现。要补需另建一个用 `main.ts` 启动的 e2e。

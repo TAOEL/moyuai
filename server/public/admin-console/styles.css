@@ -328,6 +328,14 @@ td.message {
   white-space: pre-wrap;
 }
 
+/* 表单内的校验提示：贴着字段和提交按钮，比顶部 toast 更容易被看到 */
+.form-error {
+  color: var(--danger);
+  font-size: 13px;
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
 .toast {
   position: fixed;
   left: 50%;

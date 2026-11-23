@@ -44,6 +44,105 @@ function toast(message, bad = false) {
   }, 4000);
 }
 
+/* ---------- 表单校验 ---------- */
+/*
+ * 为什么在提交前先校验：后端返回的是一串英文正则报错（minHostVersion must match …），
+ * 用户看不出缺的是哪一项，也不知道该填什么。这里按 DTO 规则逐项检查，中文点名并聚焦字段。
+ */
+const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
+const SHA256_PATTERN = /^[a-f0-9]{64}$/;
+const ANNOUNCEMENT_LEVELS = ["info", "warning", "critical"];
+
+const FIELD_LABELS = {
+  minHostVersion: "最低宿主版本",
+  minBridgeVersion: "最低 Bridge 版本",
+  downloadUrl: "下载地址",
+  sizeBytes: "大小（字节）",
+  productId: "产品",
+  dismissible: "允许用户关闭",
+  startsAt: "开始时间",
+  endsAt: "结束时间",
+  channel: "渠道",
+  version: "版本号",
+  sha256: "SHA256",
+  notes: "发布说明",
+  reason: "操作原因",
+  title: "标题",
+  body: "正文",
+  level: "级别",
+};
+
+/* 后端校验信息里字段名是英文，这里先翻成中文；正则提示改成“该怎么填”。 */
+function humanizeValidation(message) {
+  let text = String(message || "");
+  const pairs = Object.entries(FIELD_LABELS).sort((a, b) => b[0].length - a[0].length);
+  for (const [field, label] of pairs) text = text.split(field).join(label);
+  const regexHints = [
+    ["/^\\d+\\.\\d+\\.\\d+$/", "必须是三段版本号（如 25.0.0）"],
+    ["/^[a-f0-9]{64}$/", "必须是 64 位小写十六进制"],
+  ];
+  for (const [pattern, hint] of regexHints) text = text.split(pattern).join(hint);
+  return text
+    .replace(/must match \S+ regular expression/g, "格式不对")
+    .replace(/should not be empty/g, "不能为空")
+    .replace(/must be longer than or equal to 1 characters/g, "不能为空")
+    .replace(/must be an integer number/g, "必须是整数");
+}
+
+function showFormError(id, message) {
+  const node = el(id);
+  node.textContent = message || "";
+  node.hidden = !message;
+}
+
+function validateRelease(body) {
+  if (!body.productId) return { field: "productId", message: "产品不能为空" };
+  if (!VERSION_PATTERN.test(body.version)) {
+    return { field: "version", message: "版本号必须是三段数字，例如 0.1.4" };
+  }
+  if (!VERSION_PATTERN.test(body.minHostVersion)) {
+    return { field: "minHostVersion", message: "最低宿主版本必须是三段数字，例如 25.0.0" };
+  }
+  if (!VERSION_PATTERN.test(body.minBridgeVersion)) {
+    return { field: "minBridgeVersion", message: "最低 Bridge 版本必须是三段数字，例如 0.1.0" };
+  }
+  if (!SHA256_PATTERN.test(body.sha256)) {
+    return { field: "sha256", message: "SHA256 必须是 64 位小写十六进制（0-9、a-f）" };
+  }
+  if (!Number.isInteger(body.sizeBytes) || body.sizeBytes < 1) {
+    return { field: "sizeBytes", message: "大小必须是正整数（单位：字节）" };
+  }
+  if (body.downloadUrl.length < 8) {
+    return { field: "downloadUrl", message: "下载地址太短，至少要 8 个字符" };
+  }
+  if (!body.reason) return { field: "reason", message: "操作原因必填（审计要用）" };
+  if (body.reason.length > 256) return { field: "reason", message: "操作原因最多 256 个字符" };
+  return null;
+}
+
+function validateAnnouncement(body) {
+  if (!body.productId) return { field: "productId", message: "产品不能为空" };
+  if (!body.title) return { field: "title", message: "标题不能为空" };
+  if (body.title.length > 200) return { field: "title", message: "标题最多 200 个字符" };
+  if (!body.body) return { field: "body", message: "正文不能为空" };
+  if (body.body.length > 4000) return { field: "body", message: "正文最多 4000 个字符" };
+  if (!ANNOUNCEMENT_LEVELS.includes(body.level)) {
+    return { field: "level", message: "级别只能是 info / warning / critical" };
+  }
+  for (const key of ["startsAt", "endsAt"]) {
+    const value = body[key];
+    if (value && Number.isNaN(new Date(value).getTime())) {
+      return {
+        field: key,
+        message: FIELD_LABELS[key] + "不是合法时间，用 ISO 格式，例如 2026-11-23T10:00:00Z",
+      };
+    }
+  }
+  if (!body.reason) return { field: "reason", message: "操作原因必填（审计要用）" };
+  if (body.reason.length > 256) return { field: "reason", message: "操作原因最多 256 个字符" };
+  return null;
+}
+
 async function api(method, path, body) {
   const init = { method, credentials: "same-origin", headers: { accept: "application/json" } };
   if (body !== undefined) {
@@ -65,6 +164,7 @@ async function api(method, path, body) {
     const info = (data && data.error) || {};
     const failure = new Error(info.message || "HTTP " + response.status);
     failure.code = info.code || "HTTP_" + response.status;
+    failure.details = info.details;
     throw failure;
   }
   return data;
@@ -303,6 +403,14 @@ async function submitRelease(event) {
   };
   const notes = value("notes");
   if (notes) body.notes = notes;
+  const problem = validateRelease(body);
+  if (problem) {
+    showFormError("release-error", "还不能提交：" + problem.message);
+    const field = form.elements[problem.field];
+    if (field && typeof field.focus === "function") field.focus();
+    return;
+  }
+  showFormError("release-error", "");
   const button = form.querySelector("button[type=submit]");
   button.disabled = true;
   try {
@@ -310,9 +418,15 @@ async function submitRelease(event) {
     toast("已发布 " + created.channel + "/" + created.version);
     form.reset();
     form.elements["productId"].value = "prod_designstudio";
+    form.elements["minHostVersion"].value = "25.0.0";
+    form.elements["minBridgeVersion"].value = "0.1.0";
     await loadReleases();
   } catch (failure) {
-    if (!handleAuthFailure(failure)) toast(failure.code + " · " + failure.message, true);
+    if (!handleAuthFailure(failure)) {
+      const detail = humanizeValidation(failure.message);
+      showFormError("release-error", "发布失败：" + detail);
+      toast(failure.code + " · " + detail, true);
+    }
   } finally {
     button.disabled = false;
   }
@@ -410,6 +524,14 @@ async function submitAnnouncement(event) {
   const endsAt = value("endsAt");
   if (startsAt) body.startsAt = startsAt;
   if (endsAt) body.endsAt = endsAt;
+  const problem = validateAnnouncement(body);
+  if (problem) {
+    showFormError("announcement-error", "还不能提交：" + problem.message);
+    const field = form.elements[problem.field];
+    if (field && typeof field.focus === "function") field.focus();
+    return;
+  }
+  showFormError("announcement-error", "");
   const button = form.querySelector("button[type=submit]");
   button.disabled = true;
   try {
@@ -420,7 +542,11 @@ async function submitAnnouncement(event) {
     form.elements["dismissible"].checked = true;
     await loadAnnouncements();
   } catch (failure) {
-    if (!handleAuthFailure(failure)) toast(failure.code + " · " + failure.message, true);
+    if (!handleAuthFailure(failure)) {
+      const detail = humanizeValidation(failure.message);
+      showFormError("announcement-error", "发布失败：" + detail);
+      toast(failure.code + " · " + detail, true);
+    }
   } finally {
     button.disabled = false;
   }

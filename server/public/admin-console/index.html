@@ -95,13 +95,15 @@
                 <select name="channel"><option value="stable">stable</option><option value="beta">beta</option></select>
               </label>
               <label class="field"><span>版本（x.y.z）</span><input name="version" placeholder="0.1.0" /></label>
-              <label class="field"><span>最低宿主版本</span><input name="minHostVersion" placeholder="25.0.0" /></label>
-              <label class="field"><span>最低 Bridge 版本</span><input name="minBridgeVersion" placeholder="0.1.0" /></label>
+              <label class="field"><span>最低宿主版本</span><input name="minHostVersion" value="25.0.0" placeholder="25.0.0" /></label>
+              <label class="field"><span>最低 Bridge 版本</span><input name="minBridgeVersion" value="0.1.0" placeholder="0.1.0" /></label>
               <label class="field"><span>SHA256（64 位小写）</span><input name="sha256" /></label>
               <label class="field"><span>大小（字节）</span><input name="sizeBytes" inputmode="numeric" /></label>
               <label class="field wide"><span>下载地址</span><input name="downloadUrl" placeholder="https://…" /></label>
               <label class="field wide"><span>发布说明</span><textarea name="notes" rows="2"></textarea></label>
               <label class="field wide"><span>原因（审计用）</span><input name="reason" placeholder="例如：C6 稳定版发布" /></label>
+              <!-- 校验失败就写在这行里（不再只弹 4 秒 toast），用户能看清到底缺哪一项 -->
+              <p class="form-error wide" id="release-error" hidden></p>
               <button class="primary wide" type="submit">发布</button>
             </form>
           </section>
@@ -163,6 +165,7 @@
               <label class="field"><span>结束（可空）</span><input name="endsAt" placeholder="长期有效" /></label>
               <label class="field checkbox"><input type="checkbox" name="dismissible" checked /><span>允许用户关闭</span></label>
               <label class="field wide"><span>原因（审计用）</span><input name="reason" /></label>
+              <p class="form-error wide" id="announcement-error" hidden></p>
               <button class="primary wide" type="submit">发布公告</button>
             </form>
           </section>

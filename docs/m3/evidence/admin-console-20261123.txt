@@ -31,3 +31,10 @@ openCount=9 firstId=fbk_773cabe60cde3e385a7b2c74
 close(no step-up)=403 code=FORBIDDEN msg=Admin step-up authentication required
 afterOpenCount=9 sameIdStillOpen=True
 logout=204
+
+# 追加：前端表单预校验实测（Playwright，未登录；只点按钮，校验失败不发请求）
+release(空字段) -> fetchCount=0, error="还不能提交：版本号必须是三段数字，例如 0.1.4", focused=version
+release(填 version 后) -> error="还不能提交：SHA256 必须是 64 位小写十六进制（0-9、a-f）"
+announcement(缺 reason) -> error="还不能提交：操作原因必填（审计要用）"
+release(字段补齐) -> fetchCount=2（正常发出请求，说明预校验没有误伤合法表单）
+默认值 -> minHostVersion=25.0.0, minBridgeVersion=0.1.0
