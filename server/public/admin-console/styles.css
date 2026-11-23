@@ -292,9 +292,23 @@ th.actions {
 }
 
 td.message {
-  max-width: 420px;
+  max-width: 460px;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* 默认压两行，长反馈不会把表格撑成一整屏；点“展开”看全文 */
+td.message .clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+td.message .clamp.open {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
 }
 
 .pill {
@@ -371,6 +385,31 @@ dialog::backdrop {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
+}
+
+/* 表格上方的统计：让“筛出几条”和“是否已达单次上限”一眼可见 */
+.table-meta {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 10px 2px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 表格里的文字按钮（展开 / 复制），不占正式按钮位 */
+button.link {
+  background: none;
+  border: 0;
+  padding: 0 0 0 8px;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+button.link:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 720px) {

@@ -194,10 +194,22 @@
                     <option value="other">other</option>
                   </select>
                 </label>
+                <label class="field inline">
+                  <span>宿主</span>
+                  <select id="fb-filter-host">
+                    <option value="">全部</option>
+                    <option value="cdr">CDR</option>
+                    <option value="ps">PS</option>
+                    <option value="ai">AI</option>
+                  </select>
+                </label>
+                <label class="field inline"><span>搜索</span><input id="fb-filter-q" size="14" placeholder="正文 / 邮箱 / 编号" /></label>
                 <label class="field inline"><span>操作原因</span><input id="fb-reason" size="16" placeholder="关闭时必填" /></label>
                 <button id="btn-reload-feedback" class="ghost" type="button">刷新</button>
+                <button id="btn-export-feedback" class="ghost" type="button">导出 CSV</button>
               </div>
             </div>
+            <div class="table-meta"><span id="feedback-summary"></span></div>
             <div class="table-wrap">
               <table>
                 <thead>

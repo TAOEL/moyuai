@@ -575,6 +575,14 @@ async function retireAnnouncement(announcementId, productId) {
 
 /* ---------- 反馈 ---------- */
 
+/*
+ * 反馈工作台。
+ * 状态 / 分类交给服务端（本来就支持），宿主与搜索在前端过滤：
+ * 单次最多 200 条、默认 50 条，当前量级远小于需要分页的规模；
+ * 为两个纯展示性筛选去改契约与校验脚本，收益不成比例。达到上限时页面会提示收窄条件。
+ */
+const feedbackState = { items: [], openCount: null, limit: 0 };
+
 async function loadFeedback() {
   const body = el("feedback-body");
   body.innerHTML = '<tr><td colspan="6" class="empty">加载中…</td></tr>';
@@ -585,48 +593,184 @@ async function loadFeedback() {
   if (category) params.set("category", category);
   try {
     const data = await api("GET", "/admin/ops/feedback?" + params.toString());
-    const items = data.items || [];
+    feedbackState.items = data.items || [];
+    feedbackState.openCount = data.openCount;
+    feedbackState.limit = data.limit || 0;
     const badge = el("feedback-badge");
     badge.textContent = String(data.openCount == null ? "" : data.openCount);
     badge.classList.toggle("on", Number(data.openCount) > 0);
-    if (!items.length) {
-      body.innerHTML = '<tr><td colspan="6" class="empty">暂无反馈</td></tr>';
-      return;
-    }
-    body.innerHTML = items
-      .map((item) => {
-        const pill =
-          item.status === "open"
-            ? '<span class="pill off">未处理</span>'
-            : '<span class="pill ok">已关闭</span>';
-        const action =
-          item.status === "open"
-            ? '<button class="ghost" type="button" data-close="' +
-              esc(item.feedbackId) +
-              '">关闭</button>'
-            : "";
-        return (
-          "<tr><td>" +
-          esc(fmtTime(item.createdAt)) +
-          "</td><td>" +
-          esc(item.category) +
-          '</td><td class="mono">' +
-          esc((item.host || "—") + " / " + (item.hostVersion || "—")) +
-          "</td><td>" +
-          pill +
-          '</td><td class="message">' +
-          esc(item.message) +
-          '</td><td class="actions">' +
-          action +
-          "</td></tr>"
-        );
-      })
-      .join("");
+    renderFeedback();
   } catch (failure) {
     if (handleAuthFailure(failure)) return;
     body.innerHTML =
       '<tr><td colspan="6" class="empty">加载失败：' + esc(failure.message) + "</td></tr>";
   }
+}
+
+/** 当前筛选结果：宿主精确匹配，关键词在正文 / 邮箱 / 编号 / 版本里模糊找。 */
+function visibleFeedback() {
+  const host = el("fb-filter-host").value;
+  const keyword = el("fb-filter-q").value.trim().toLowerCase();
+  return feedbackState.items.filter((item) => {
+    if (host && (item.host || "") !== host) return false;
+    if (!keyword) return true;
+    const haystack = [
+      item.message,
+      item.contactEmail,
+      item.feedbackId,
+      item.userId,
+      item.hostVersion,
+      item.appVersion,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(keyword);
+  });
+}
+
+function renderFeedback() {
+  const body = el("feedback-body");
+  const items = visibleFeedback();
+  const summary = el("feedback-summary");
+  if (summary) {
+    const loaded = feedbackState.items.length;
+    if (!loaded) {
+      summary.textContent = "";
+    } else {
+      const capped =
+        feedbackState.limit && loaded >= feedbackState.limit
+          ? "（已达单次上限 " + feedbackState.limit + " 条，可能还有更早的记录，请用状态或分类收窄）"
+          : "";
+      summary.textContent =
+        "已加载 " + loaded + " 条，筛出 " + items.length + " 条" + capped;
+    }
+  }
+  if (!items.length) {
+    body.innerHTML =
+      '<tr><td colspan="6" class="empty">' +
+      (feedbackState.items.length ? "当前筛选条件下没有匹配的反馈" : "暂无反馈") +
+      "</td></tr>";
+    return;
+  }
+  body.innerHTML = items.map(feedbackRow).join("");
+}
+
+function feedbackRow(item) {
+  const id = esc(item.feedbackId);
+  const pill =
+    item.status === "open"
+      ? '<span class="pill off">未处理</span>'
+      : '<span class="pill ok">已关闭</span>';
+  const action =
+    item.status === "open"
+      ? '<button class="ghost" type="button" data-close="' + id + '">关闭</button>'
+      : "";
+  const message = String(item.message || "");
+  /*
+   * 460px 宽、13px 字号下两行大约能放 60 多个汉字，所以 60 字以上就可能是被截断的，
+   * 必须给"展开"按钮；否则用户看到省略号和全文之间没有通路。
+   * （不按 DOM 实际高度算：-webkit-line-clamp 元素的 scrollHeight 不可靠。）
+   */
+  const expandable = message.length > 60 || message.includes("\n");
+  return (
+    "<tr><td>" +
+    esc(fmtTime(item.createdAt)) +
+    "</td><td>" +
+    esc(item.category) +
+    '</td><td class="mono">' +
+    esc((item.host || "—") + " / " + (item.hostVersion || "—")) +
+    "</td><td>" +
+    pill +
+    '</td><td class="message"><span class="clamp">' +
+    esc(message) +
+    "</span>" +
+    (expandable
+      ? '<button class="link" type="button" data-expand="' + id + '">展开</button>'
+      : "") +
+    '<button class="link" type="button" data-copy="' + id + '">复制</button>' +
+    "</td><td class=\"actions\">" +
+    action +
+    "</td></tr>"
+  );
+}
+
+function toggleMessage(button) {
+  const cell = button.closest("td");
+  const span = cell && cell.querySelector(".clamp");
+  if (!span) return;
+  const opened = span.classList.toggle("open");
+  button.textContent = opened ? "收起" : "展开";
+}
+
+async function copyMessage(feedbackId, button) {
+  const item = feedbackState.items.find((row) => row.feedbackId === feedbackId);
+  if (!item) return;
+  const text = item.message || "";
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("已复制正文（" + text.length + " 字）");
+  } catch (failure) {
+    // 非安全上下文（比如用 http 打开远程地址）时 clipboard 不可用，退回复制到隐藏 textarea。
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (ignored) {
+      ok = false;
+    }
+    area.remove();
+    toast(ok ? "已复制正文（" + text.length + " 字）" : "复制失败，请手动选中正文", !ok);
+  }
+  if (button) button.textContent = "已复制";
+  setTimeout(() => {
+    if (button) button.textContent = "复制";
+  }, 1600);
+}
+
+/**
+ * 导出当前筛选结果为 CSV。
+ * 两个坑都要处理：Excel 读 UTF-8 需要 BOM；以 = + - @ 开头的单元格会被当成公式执行（CSV 注入）。
+ */
+function exportFeedbackCsv() {
+  const items = visibleFeedback();
+  if (!items.length) {
+    toast("当前筛选结果为空，没有可导出的内容", true);
+    return;
+  }
+  const columns = [
+    "feedbackId",
+    "createdAt",
+    "category",
+    "host",
+    "hostVersion",
+    "appVersion",
+    "status",
+    "contactEmail",
+    "userId",
+    "message",
+  ];
+  const cell = (value) => {
+    let text = value == null ? "" : String(value);
+    if (/^[=+\-@]/.test(text)) text = "'" + text;
+    return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
+  const lines = [columns.join(",")].concat(
+    items.map((item) => columns.map((key) => cell(item[key])).join(",")),
+  );
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const link = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  link.href = URL.createObjectURL(blob);
+  link.download = "feedback-" + stamp + ".csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(link.href);
+  toast("已导出 " + items.length + " 条反馈");
 }
 
 async function closeFeedback(feedbackId) {
@@ -689,6 +833,14 @@ function bindEvents() {
   el("ann-filter-status").addEventListener("change", loadAnnouncements);
   el("fb-filter-status").addEventListener("change", loadFeedback);
   el("fb-filter-category").addEventListener("change", loadFeedback);
+  // 宿主与搜索只在前端过滤已加载的数据，不需要再向服务端要一次。
+  el("fb-filter-host").addEventListener("change", renderFeedback);
+  let feedbackQueryTimer;
+  el("fb-filter-q").addEventListener("input", () => {
+    clearTimeout(feedbackQueryTimer);
+    feedbackQueryTimer = setTimeout(renderFeedback, 250);
+  });
+  el("btn-export-feedback").addEventListener("click", exportFeedbackCsv);
 
   el("release-form").addEventListener("submit", submitRelease);
   el("announcement-form").addEventListener("submit", submitAnnouncement);
@@ -706,9 +858,20 @@ function bindEvents() {
   });
 
   el("feedback-body").addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-close]");
-    if (!button) return;
-    closeFeedback(button.dataset.close);
+    const closeButton = event.target.closest("button[data-close]");
+    if (closeButton) {
+      closeFeedback(closeButton.dataset.close);
+      return;
+    }
+    const expandButton = event.target.closest("button[data-expand]");
+    if (expandButton) {
+      toggleMessage(expandButton);
+      return;
+    }
+    const copyButton = event.target.closest("button[data-copy]");
+    if (copyButton) {
+      copyMessage(copyButton.dataset.copy, copyButton);
+    }
   });
 }
 
