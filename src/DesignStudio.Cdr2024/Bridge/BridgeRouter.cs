@@ -252,7 +252,7 @@ namespace DesignStudio.Cdr2024.Bridge
             catch (CloudApiException exception)
             {
                 PocLog.Error("bridge.cloud", exception.Code + ": " + exception.Message, exception);
-                return Failure(requestId, exception.Code, exception.Message);
+                return Failure(requestId, exception.Code, exception.Message, exception.Reasons);
             }
             catch (Exception exception)
             {
@@ -707,17 +707,31 @@ namespace DesignStudio.Cdr2024.Bridge
 
         private string Failure(string requestId, string code, string message)
         {
+            return Failure(requestId, code, message, null);
+        }
+
+        // details 只在有原因类别时出现，保持旧响应结构不变（老面板/老自测不感知）。
+        private string Failure(string requestId, string code, string message, IReadOnlyList<string> reasons)
+        {
+            var error = new Dictionary<string, object>
+            {
+                ["code"] = code,
+                ["message"] = message
+            };
+            if (reasons != null && reasons.Count > 0)
+            {
+                error["details"] = new Dictionary<string, object>
+                {
+                    ["reasons"] = reasons
+                };
+            }
             return BridgeJson.CreateSerializer().Serialize(new Dictionary<string, object>
             {
                 ["type"] = "response",
                 ["requestId"] = requestId ?? string.Empty,
                 ["ok"] = false,
                 ["hostSessionId"] = _hostSessionId,
-                ["error"] = new Dictionary<string, object>
-                {
-                    ["code"] = code,
-                    ["message"] = message
-                }
+                ["error"] = error
             });
         }
     }

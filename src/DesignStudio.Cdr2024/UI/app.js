@@ -360,6 +360,30 @@
     appendLog("cloud.releases", { count: available.length, latest: latest.version });
   }
 
+  // 服务端只回原因类别（prohibited:fraud 等），这里翻成中文给用户看；
+  // 不做内容判断、不显示命中词，避免把规则变成"猜词游戏"。
+  const REJECT_REASON_LABELS = {
+    "prohibited:fraud": "疑似欺诈/刷单类内容",
+    "prohibited:gambling": "疑似博彩类内容",
+    "prohibited:adult": "疑似色情类内容",
+    "prohibited:contraband": "疑似违禁品交易内容",
+    "spam:repeated-characters": "内容重复刷屏",
+  };
+
+  function rejectReasonText(error) {
+    const reasons = error && error.details && Array.isArray(error.details.reasons)
+      ? error.details.reasons
+      : [];
+    if (reasons.length === 0) return "";
+    const labels = reasons.map((reason) => {
+      const value = String(reason || "");
+      if (value.indexOf("link-flood") === 0) return "链接过多";
+      return REJECT_REASON_LABELS[value] || "";
+    }).filter(Boolean);
+    if (labels.length === 0) return "";
+    return `提交失败：${labels.join("、")}，请修改后再试`;
+  }
+
   async function submitFeedback() {
     await ensureReady();
     if (!licenseActive) throw new Error("需要在线授权（登录并激活设备）后才能提交反馈。");
@@ -378,7 +402,7 @@
       appendLog("cloud.feedbackSubmit", { feedbackId: data.feedbackId, receivedAt: data.receivedAt });
     } catch (error) {
       // 失败后允许再提交：服务端按内容幂等，重复点不会写两条。
-      state.textContent = "提交失败，可修正后重试";
+      state.textContent = rejectReasonText(error) || "提交失败，可修正后重试";
       throw error;
     } finally {
       button.disabled = false;
@@ -779,7 +803,12 @@
       pending.delete(message.requestId);
       clearTimeout(item.timeout);
       if (message.ok) item.resolve(message.data);
-      else item.reject(new Error(`${message.error?.code || "ERROR"}: ${message.error?.message || "未知错误"}`));
+      else {
+        const error = new Error(`${message.error?.code || "ERROR"}: ${message.error?.message || "未知错误"}`);
+        // 保留服务端的原因类别（只有 code=INVALID_ARGUMENT 时才可能有），供 UI 翻成中文。
+        error.details = message.error?.details || null;
+        item.reject(error);
+      }
       return;
     }
 

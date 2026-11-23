@@ -354,6 +354,33 @@
     });
   }
 
+  // 服务端只回原因类别（prohibited:fraud 等），这里翻成中文给用户看；
+  // 不做内容判断、不显示命中词，避免把规则变成"猜词游戏"。
+  var REJECT_REASON_LABELS = {
+    "prohibited:fraud": "疑似欺诈/刷单类内容",
+    "prohibited:gambling": "疑似博彩类内容",
+    "prohibited:adult": "疑似色情类内容",
+    "prohibited:contraband": "疑似违禁品交易内容",
+    "spam:repeated-characters": "内容重复刷屏"
+  };
+
+  function rejectReasonText(error) {
+    var details = error && error.details;
+    var reasons = details && details.reasons;
+    if (!reasons || !reasons.length) return "";
+    var labels = [];
+    for (var i = 0; i < reasons.length; i++) {
+      var value = String(reasons[i] || "");
+      if (value.indexOf("link-flood") === 0) {
+        labels.push("链接过多");
+      } else if (REJECT_REASON_LABELS[value]) {
+        labels.push(REJECT_REASON_LABELS[value]);
+      }
+    }
+    if (!labels.length) return "";
+    return "提交失败：" + labels.join("、") + "，请修改后再试";
+  }
+
   function submitFeedback() {
     var cloud = window.DesignStudioCloud;
     if (!cloud || !cloud.view().licenseActive) {
@@ -375,7 +402,7 @@
       appendLog("cloud.feedback ok id=" + data.feedbackId);
     }).catch(function (error) {
       // 服务端按内容幂等，失败后重试不会写两条。
-      if (state) state.textContent = "提交失败，可修正后重试";
+      if (state) state.textContent = rejectReasonText(error) || "提交失败，可修正后重试";
       appendLog("cloud.feedback failed: " + errorText(error));
     }).then(function () {
       if (button) button.disabled = false;

@@ -19,9 +19,11 @@
   var INSTALL_ID_KEY = "ds.cloud.installid.v1";
   var TRUST_PATH = "keys/license-keys.json";
 
-  function cloudError(code, message) {
+  function cloudError(code, message, details) {
     var error = new Error(message || code);
     error.code = code;
+    // 服务端只在拒收时给 details.reasons（原因类别，不含命中词），原样带给 UI 翻译。
+    error.details = details || null;
     return error;
   }
 
@@ -133,7 +135,11 @@
     }
     if (!response.ok) {
       var info = (document && document.error) || {};
-      throw cloudError(String(info.code || "HTTP_" + response.status), String(info.message || response.statusText));
+      throw cloudError(
+        String(info.code || "HTTP_" + response.status),
+        String(info.message || response.statusText),
+        info.details || null
+      );
     }
     return document || {};
   }

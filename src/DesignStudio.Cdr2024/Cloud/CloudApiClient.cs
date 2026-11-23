@@ -419,7 +419,8 @@ namespace DesignStudio.Cdr2024.Cloud
                         CloudJson.GetString(error, "code") ?? "HTTP_ERROR",
                         CloudJson.GetString(error, "message") ?? ("HTTP " + (int)statusCode),
                         (int)statusCode,
-                        CloudJson.GetString(error, "correlationId"));
+                        CloudJson.GetString(error, "correlationId"),
+                        ReadReasons(error));
                 }
             }
             catch (Exception)
@@ -431,6 +432,22 @@ namespace DesignStudio.Cdr2024.Cloud
                 "Cloud request failed with HTTP " + (int)statusCode,
                 (int)statusCode,
                 null);
+        }
+
+        // 服务端只回原因类别（如 prohibited:fraud），不回显命中的违规词；
+        // 这里原样取出，翻译成中文交给面板，不在客户端再判断内容。
+        private static IReadOnlyList<string> ReadReasons(IDictionary<string, object> error)
+        {
+            var details = CloudJson.GetObject(error, "details");
+            var items = CloudJson.GetArray(details, "reasons");
+            if (items == null) return new string[0];
+            var reasons = new List<string>();
+            foreach (var item in items)
+            {
+                var reason = item as string;
+                if (!string.IsNullOrWhiteSpace(reason)) reasons.Add(reason.Trim());
+            }
+            return reasons;
         }
 
         private static string ReadBody(WebResponse response)

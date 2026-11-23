@@ -6,16 +6,30 @@ namespace DesignStudio.Cdr2024.Cloud
     public sealed class CloudApiException : Exception
     {
         public CloudApiException(string code, string message, int statusCode, string correlationId)
+            : this(code, message, statusCode, correlationId, null)
+        {
+        }
+
+        // reasons 只在服务端给了 details.reasons 时非空；面板据此把"哪一类违规"翻成中文，
+        // 不含命中词本身（服务端从不回显违规原文）。
+        public CloudApiException(
+            string code,
+            string message,
+            int statusCode,
+            string correlationId,
+            IReadOnlyList<string> reasons)
             : base(message)
         {
             Code = code;
             StatusCode = statusCode;
             CorrelationId = correlationId;
+            Reasons = reasons ?? new string[0];
         }
 
         public string Code { get; private set; }
         public int StatusCode { get; private set; }
         public string CorrelationId { get; private set; }
+        public IReadOnlyList<string> Reasons { get; private set; }
     }
 
     public sealed class CloudEntitlement
