@@ -1,0 +1,25 @@
+# Admin 运维控制台链路验收（主库 designstudio_local）
+# 时间：2026-11-23 12:47（本地）
+# 命令：pwsh -NoProfile -File .local/verify-admin-console.ps1 -Version 0.1.3
+# 说明：0.1.1 / 0.1.2 两次同样全 PASS；本文件保留最后一次完整明细。
+
+  发布成功 releaseId=rel_prod_designstudio_stable_0.1.3 status=published
+  撤回后 status=withdrawn
+  announcementId=ann_403e3d59-5c72-4835-ace1-af03ba992f37 status=active
+  下架后 status=retired
+
+POST /admin/bff/login                          status=200 
+GET /admin/ops/releases (no filter)            status=200 
+GET /admin/ops/announcements                   status=200 
+GET /admin/ops/feedback?status=open            status=200 
+POST /admin/ops/releases (no csrf)             status=403 FORBIDDEN
+POST /admin/ops/releases (csrf, no step-up)    status=403 FORBIDDEN
+POST /admin/auth/step-up                       status=200 
+POST /admin/ops/releases (after step-up)       status=201 
+POST /admin/ops/releases/0.1.3/withdraw        status=200 
+POST /admin/ops/announcements                  status=201 
+POST /admin/ops/announcements/{id}/retire      status=200 
+POST /admin/bff/logout                         status=204 
+GET /admin/ops/releases (after logout)         status=401 UNAUTHORIZED
+
+ALL PASS: Admin 控制台依赖的 13 个请求全部符合预期

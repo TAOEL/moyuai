@@ -1,0 +1,136 @@
+# DESIGN STUDIO · Admin 运维网页台（最小可用）
+
+> 日期：2026-11-23
+> 状态：**DONE（最小可用）/ 生产化项未完成**
+> 关联：`M3_C_TASK_STATUS.md`、`M3_C_C3_A2_OPS_MODULES.md`、`M3_C_C3_13_PROVIDERS.md`
+> 证据：`docs/m3/evidence/admin-console-20261123.txt`、`docs/m3/evidence/admin-console-login-20261123.png`
+
+## 1. 目标与范围
+
+已有 6 个 `/admin/ops/*` 端点（发版本、撤回版本、发公告、下架公告、查反馈、关闭反馈），但没有可视化入口，每次都要写脚本或手敲 PowerShell。本任务补一个**最小可用**的运维网页台，让人能在浏览器里完成这四类操作。
+
+做：
+
+- 登录（邮箱 + 密码 + 6 位 TOTP），登录态走 BFF HttpOnly Cookie，页面不存 access/refresh token。
+- 三个标签页：版本 / 公告 / 反馈，各自带「操作原因」输入框。
+- 版本发布、版本撤回；公告发布、公告下架；反馈查看、反馈关闭。
+- 敏感写操作走 step-up：先直接试，遇到服务端要求再弹 TOTP 对话框，验证后自动重试一次。
+
+不做（本轮边界）：
+
+- 不做产品策略编辑、密钥轮换、审计查询（接口存在但页面未接）。
+- 不引入前端工程链（无 React/Vite/AntD），不新增任何依赖。
+- 不把控制台打进发布包或安装器。
+
+## 2. 方案选择
+
+| 方案 | 核心优点 | 潜在缺点 | 结论 |
+| :--- | :--- | :--- | :--- |
+| 同源静态页 + NestJS `useStaticAssets` | Cookie path、Origin 校验、CSRF 全部自洽；零新依赖；一个进程托管 | 前端要手写，没有组件库 | **采用** |
+| 独立前端工程（Vite + React） | 组件成熟、迭代快 | 新增依赖与构建链；跨源还要改 CORS 与 Cookie 策略 | 不采用（最小可用不需要） |
+| 嵌进 CDR/PS 面板 | 复用现有面板 | 面板定位是终端用户，不是运维；权限与审计边界会混 | 不采用 |
+
+## 3. 后端改动
+
+### 3.1 两个只读列表端点
+
+原来只有写端点，页面需要「先看当前状态」，所以补：
+
+| 方法 | 路径 | 权限 | step-up |
+| :--- | :--- | :--- | :--- |
+| GET | `/admin/ops/releases?channel=&status=&limit=` | `release.write` | 否 |
+| GET | `/admin/ops/announcements?status=&limit=` | `announcement.write` | 否 |
+
+- 权限沿用对应写权限：`admin-policy` 里没有 `release.read` / `announcement.read`，新增权限会牵动契约与历史 grant 回填，最小可用阶段不做。
+- 只读不要求 step-up（服务端 `mfaVerifiedAt` + 会话超时仍在，登录本身就要 TOTP）。
+- `status` 走白名单：版本 `published|withdrawn`，公告 `active|retired`；非法值 400 `INVALID_ARGUMENT`，不静默返回全部。
+- `limit` 夹取在 1–100，排序：版本按 `publishedAt desc`，公告按 `startsAt desc`。
+
+### 3.2 静态托管
+
+`main.ts` 改为 `NestFactory.create<NestExpressApplication>`，`useStaticAssets(path.resolve(process.cwd(), "public", "admin-console"), { prefix: "/admin-console" })`。这样页面与 API 同源（`127.0.0.1:3000`），不需要改 CORS，也不需要考虑 `SameSite=Strict` 的跨站问题。
+
+## 4. 前端
+
+`server/public/admin-console/`：
+
+- `index.html`：登录卡 + 三标签控制台 + 发布表单 + step-up 对话框 + toast。
+- `styles.css`：深色、8px 网格、青绿主色（`#2bd6c2`），与 CEP 面板同一套视觉语言。
+- `app.js`：原生 ES 模块，包含 `api`（统一带 `x-csrf-token`）、`withStepUp`（遇 step-up 才弹框）、`load*`、`submit*`、`bindEvents`、`boot`。
+
+关键交互契约：
+
+1. 启动时读 `sessionStorage` 里的 csrf，有就 `GET /admin/me` 恢复会话，成功进控制台，401 回登录页。
+2. 登录成功把 `csrfToken` 存 `sessionStorage`（页面刷新免重登），token 本身只在 HttpOnly Cookie 里。
+3. 写操作统一：`POST` → 若返回 step-up 要求则弹对话框 → `POST /admin/auth/step-up` → 重试一次。
+4. 反馈正文用 `esc()` 转义后再渲染，避免公告/反馈里的尖括号被当 HTML。
+5. 任何 401/403 都把页面退回登录态，并给一条 toast。
+
+## 5. 验证
+
+| 项 | 结果 |
+| :--- | :--- |
+| `npm run build` | PASS（0 error） |
+| `node contracts/validate-admin-api.mjs` | PASS：28 paths / 32 operations / 28 protected / 13 error codes / 3 fixtures |
+| `node contracts/validate-admin-policy.mjs` | PASS：15 permissions / 4 roles / 10 sensitive |
+| `node contracts/validate-cloud.mjs` | PASS：23 operations / 22 paths / 38 schemas / 29 error codes / 20 fixtures |
+| `admin-ops.e2e-spec.ts` | **10/10 PASS**（新增 2 例：只读列表不吃 step-up + 状态/渠道过滤；公告列表权限沿用 write + 非法 status 400） |
+| 全量 e2e | **6 suites / 60 tests PASS**（基线 58 + 新增 2） |
+| 静态页 | `/admin-console/` 200（10227 B）、`styles.css` 200、`app.js` 200 |
+| 未授权 | `GET /admin/ops/releases`、`GET /admin/ops/announcements` 无 Token 均 401 |
+| 链路脚本 | `server/.local/verify-admin-console.ps1`：13 个请求全 PASS（见证据 txt） |
+| 页面渲染 | Playwright 打开登录页：样式生效、三个输入框可填、错误码 `INVALID_CREDENTIALS` 正确回显、未登录不暴露任何运维数据（截图） |
+
+链路脚本覆盖的 13 步（真实 HTTP，带 Cookie/CSRF/Origin）：
+
+```
+POST /admin/bff/login                          status=200
+GET  /admin/ops/releases (no filter)            status=200
+GET  /admin/ops/announcements                   status=200
+GET  /admin/ops/feedback?status=open            status=200
+POST /admin/ops/releases (no csrf)              status=403 FORBIDDEN
+POST /admin/ops/releases (csrf, no step-up)     status=403 FORBIDDEN
+POST /admin/auth/step-up                        status=200
+POST /admin/ops/releases (after step-up)        status=201
+POST /admin/ops/releases/0.1.x/withdraw         status=200
+POST /admin/ops/announcements                   status=201
+POST /admin/ops/announcements/{id}/retire       status=200
+POST /admin/bff/logout                          status=204
+GET  /admin/ops/releases (after logout)         status=401 UNAUTHORIZED
+```
+
+最后两条一起证明：退出登录后 Cookie 被清、列表立即回到 401，不是靠前端藏按钮。
+
+## 6. 本轮修掉的缺陷
+
+`[hidden]` 被 `display:flex` 覆盖：`.session` 写了 `display:flex`，覆盖了 `hidden` 属性默认的 `display:none`，导致**未登录时顶栏也露出「重新验证 TOTP / 退出」**两个按钮（点下去会 401）。修复是在 `styles.css` 加一条全局 `[hidden] { display: none !important; }`，并写清原因。修复后 Playwright 复查：`visibleTopbarButtons` 为空、`console-view` 为 `display:none`。
+
+## 7. 遗留与未决
+
+1. **登录后的按钮点击未做人工逐一点击验收**：本轮用等价链路脚本覆盖了页面背后的全部请求，页面本身只验证了渲染、表单提交与错误回显。人工点击发布/撤回/公告/关闭四个按钮仍建议在浏览器里各点一次（需要输入本地管理员密码 + TOTP）。
+2. **反馈关闭是否要 step-up**：当前按服务端既有语义（`feedback.read` + 原因审计）不弹 step-up。若产品上要求更严，需改 `@RequireAdminPermission("feedback.read", true)` 并同步契约。
+3. **`sessionStorage` 存 csrf**：换取刷新免重登；代价是 XSS 场景下 csrf 可读。若要求更严可改为只在内存里保留、刷新即重登。
+4. **静态托管没有 e2e 覆盖**：测试里的 Nest 应用是手工 `createNestApplication`，未配 `useStaticAssets`，页面 404 只能靠真机/PowerShell 发现。要补需另建一个用 `main.ts` 启动的 e2e。
+5. **未纳入发布包**：控制台只在 `server/public/`，便携包与安装器里没有。
+6. 主库因验收新增了 `0.1.1` / `0.1.2` / `0.1.3` 三条已撤回版本与三条已下架公告（可追溯，不删）。
+
+## 8. 复跑方式
+
+```powershell
+# 1) 构建 + 起服务
+cd C:\Users\Administrator\Desktop\DEo\doubao\刀\server
+npm run build
+Start-Process node -ArgumentList "dist/main.js" -WorkingDirectory "C:\Users\Administrator\Desktop\DEo\doubao\刀\server" -WindowStyle Hidden -PassThru
+
+# 2) 契约与测试
+node ..\contracts\validate-admin-api.mjs
+$env:DATABASE_URL="postgresql://designstudio:designstudio@127.0.0.1:5432/designstudio_test"
+npx jest --config ./test/jest-e2e.json --runInBand --testPathPattern=admin-ops
+
+# 3) 页面链路（换版本号，避免同版本重复发布 409）
+pwsh -NoProfile -File .local/verify-admin-console.ps1 -Version 0.1.4
+
+# 4) 浏览器
+# 打开 http://127.0.0.1:3000/admin-console/
+# 账号：local-admin@example.test；密码见 .local/local-admin.txt；TOTP 用 npm run dev:totp
+```
