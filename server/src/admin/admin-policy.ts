@@ -52,7 +52,29 @@ export const ADMIN_PERMISSIONS = [
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
+/*
+ * 敏感“动作”名（不是权限键）。必须与 contracts/admin-policy.v1.json 的
+ * sensitiveOperations[].operation 逐项一致：这些名字会写进 admin.sensitive_operation
+ * 审计记录的 metadata，用权限键当动作名会让审计里出现“改了哪个权限”而不是“做了什么”。
+ */
 export const SENSITIVE_OPERATIONS = [
+  "admin.principal.manage",
+  "license.revoke",
+  "license.extend",
+  "device.unbind",
+  "product.write",
+  "release.publish",
+  "announcement.publish",
+  "feedback.close",
+  "audit.export",
+  "key.online.rotate",
+] as const;
+
+/*
+ * 需要 step-up 的“权限键”，守卫按权限判断，所以这里是 release.write / feedback.read 这类键。
+ * 与上面的动作名分开维护，避免两个概念混用。
+ */
+export const ADMIN_STEP_UP_OPERATIONS = new Set<string>([
   "admin.principal.manage",
   "license.revoke",
   "license.extend",
@@ -60,12 +82,8 @@ export const SENSITIVE_OPERATIONS = [
   "product.write",
   "release.write",
   "announcement.write",
+  "feedback.read",
   "audit.export",
-  "key.online.rotate",
-] as const;
-
-export const ADMIN_STEP_UP_OPERATIONS = new Set<string>([
-  ...SENSITIVE_OPERATIONS,
   "key.online.rotate.request",
 ]);
 
