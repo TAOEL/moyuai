@@ -187,6 +187,45 @@
     return bytesToBase64(signature);
   }
 
+  /*
+   * 续期是一次性凭证轮换：服务端换发新 refreshToken 后旧令牌立刻作废，
+   * 再拿旧令牌来一次（哪怕只是并发重试）就会被判成令牌盗用，整个会话族被撤销，
+   * 表现为面板一重启就退回“待激活”。面板启动时公告加载与快照刷新会同时触发续期，
+   * 所以这里做两件事：单飞（同一时刻只发一次）+ 幂等键由 refreshToken 派生，
+   * 万一还是撞上，服务端按“已知重复”返回 CREDENTIAL_REPLAY_REJECTED，不会撤会话。
+   */
+  var refreshInFlight = null;
+
+  // 与服务端幂等键长度口径对齐：前缀 + 24 位十六进制摘要。
+  async function refreshIdempotencyKey(refreshToken) {
+    var digest = await sha256Hex(String(refreshToken));
+    return "cep-refresh-" + digest.slice(0, 24);
+  }
+
+  // 只把令牌字段合并进最新会话再落盘，避免两个调用方各持旧副本互相覆盖。
+  function persistTokens(tokens) {
+    var latest = session();
+    latest.accessToken = tokens.accessToken;
+    if (tokens.refreshToken) latest.refreshToken = tokens.refreshToken;
+    latest.accessExpiresAt = Date.now() + Number(tokens.expiresIn || 0) * 1000;
+    saveSession(latest);
+    return latest;
+  }
+
+  async function refreshOnce(refreshToken) {
+    var document = await request(
+      "POST",
+      "/auth/refresh",
+      { refreshToken: refreshToken },
+      undefined,
+      await refreshIdempotencyKey(refreshToken)
+    );
+    var tokens = document.tokens || {};
+    if (!tokens.accessToken) throw cloudError("INVALID_RESPONSE", "续期响应缺少 accessToken。");
+    persistTokens(tokens);
+    return tokens;
+  }
+
   async function ensureAccessToken(state) {
     if (state.accessToken && state.accessExpiresAt && Date.now() < state.accessExpiresAt - 60000) {
       return state;
@@ -194,19 +233,34 @@
     if (!state.refreshToken) {
       throw cloudError("SESSION_EXPIRED", "登录已过期，请重新登录。");
     }
-    // 刷新接口在服务端走幂等校验，必须带 Idempotency-Key；漏了这个头会被直接拒（INVALID_ARGUMENT）。
-    var refreshed = await request(
-      "POST",
-      "/auth/refresh",
-      { refreshToken: state.refreshToken },
-      undefined,
-      newIdempotencyKey()
-    );
-    var tokens = refreshed.tokens || {};
+    if (!refreshInFlight) {
+      refreshInFlight = refreshOnce(state.refreshToken);
+      // 成功和失败都要清标志，否则下一次过期会一直等一个已经结束的 promise。
+      refreshInFlight.then(
+        function () { refreshInFlight = null; },
+        function () { refreshInFlight = null; }
+      );
+    }
+    var tokens;
+    try {
+      tokens = await refreshInFlight;
+    } catch (error) {
+      if (error && error.code === "CREDENTIAL_REPLAY_REJECTED") {
+        // 这次续期其实已经成功过（同键同请求），只是本地没拿到写入结果；用最新令牌继续。
+        var latest = session();
+        if (latest.accessToken && latest.refreshToken && latest.refreshToken !== state.refreshToken) {
+          state.accessToken = latest.accessToken;
+          state.refreshToken = latest.refreshToken;
+          state.accessExpiresAt = Number(latest.accessExpiresAt || 0);
+          return state;
+        }
+        throw cloudError("SESSION_EXPIRED", "登录已过期，请重新登录。");
+      }
+      throw error;
+    }
     state.accessToken = tokens.accessToken;
-    state.refreshToken = tokens.refreshToken || state.refreshToken;
+    if (tokens.refreshToken) state.refreshToken = tokens.refreshToken;
     state.accessExpiresAt = Date.now() + Number(tokens.expiresIn || 0) * 1000;
-    saveSession(state);
     return state;
   }
 

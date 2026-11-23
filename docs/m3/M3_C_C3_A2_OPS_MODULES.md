@@ -119,7 +119,7 @@ CEP 面板不走 C# Bridge，`js/cloud.js` 直接 `fetch` 本地服务端（`BAS
 
 构建与断言：`scripts/Build-AdobeCepRelease.ps1 -BundleVersion 0.1.0` → `artifacts/releases/DesignStudio-CEP-0.1.0.zip`（sha256 `57e3593ca923678267c8a6127763a79da3025fe7b8e4687f7e6de1346b068494`，11 个条目）；`contracts/test-adobe-cep.mjs` PASS（13 files，含 manifest 三宿主声明），`contracts/test-adobe-cep-release.mjs` PASS（无 `CEFCommandLine`、无 diag/DEV-TOOLS、`baseUrl` 仅回环、`appVersion=0.1.0`）。
 
-过程中发现并记录（**不属于本次改动缺陷**）：旧会话的 refresh token 已被服务端轮换过，面板重启后首次 `ensureAccess` 会 `SESSION_REUSE_DETECTED` → 授权态回落「待激活」。现场处置是重新登录 + 用新激活码激活；根因在 refresh token 复用检测与本地持久化的时序，后续单独排期。
+**重启掉授权已修复（2026-11-23）**：当时观察到的 `SESSION_REUSE_DETECTED` 不是时序偶然，而是面板启动时 `loadAnnouncements()` 与 `refreshNow()` 并发续期，两条请求带同一旧 refreshToken、不同幂等键，服务端按「令牌被窃用」撤销整个会话族。现已改为单飞续期 + 幂等键由 refreshToken 派生，并在临时 120 秒 TTL 下连做两轮「到期前关面板再开」，会话始终未撤销、令牌只轮换一次。详见 `docs/m3/evidence/c3a2-cep-refresh-fix-20261123.md`。
 
 ## 7. 还没做的
 
