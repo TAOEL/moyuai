@@ -513,17 +513,21 @@
 
   // 所有需要授权的面板命令先走这里：在线校验 status，激活态与权益缺一不可。
   async function ensureAccess(entitlementKey) {
-    var state = session();
     var license;
     try {
       license = await status();
     } catch (error) {
-      state.entitlements = [];
-      state.onlineVerifiedAt = null;
-      state.lastError = error.code || "CLOUD_UNAVAILABLE";
-      saveSession(state);
+      var stale = session();
+      stale.entitlements = [];
+      stale.onlineVerifiedAt = null;
+      stale.lastError = error.code || "CLOUD_UNAVAILABLE";
+      saveSession(stale);
       throw cloudError("CLOUD_UNAVAILABLE", "在线授权校验失败；离线使用已禁用（" + (error.code || "NETWORK") + "）。");
     }
+    // 为什么这里必须重新读一次会话：status() 只把最新的 token/撤销版本/权益写进本地存储，
+    // 手上这份还是调用 status() 之前的旧快照。拿旧快照判权益，会把“本次刚拿到 core.app”
+    // 判成“缺少权益 core.app”，表现为首次刷新/首次提交必失败、再点一次才通过。
+    var state = session();
     if (String(license.status) !== "active") {
       state.entitlements = [];
       saveSession(state);
@@ -662,10 +666,12 @@
     if (!credentials || !credentials.email || !credentials.password) return null;
     // 已经登录过就直接复用会话，否则用本地凭据重新登录（CEP 重启后 token 可能还在）。
     var state = session().accessToken ? view() : await login(credentials.email, credentials.password);
-    // PoC 自动化：本地会话文件里若带激活码，且当前还没有注册设备，就顺带完成设备注册与激活，
+    // PoC 自动化：本地会话文件里若带激活码，且当前还没拿到许可证令牌，就顺带完成设备注册与激活，
     // 这样整条“登录→注册→激活→门禁→读快照”链路无需人工点按钮即可验收。
-    // 已注册设备时不再重试，避免拿已消耗的激活码反复撞服务端。
-    if (credentials.activationCode && !session().deviceId) {
+    // 判断条件用“有没有许可证令牌”而不是“有没有设备号”：
+    // 设备注册成功、激活却被拒（例如设备数上限）时，会话里已经有 deviceId 但没有 licenseToken，
+    // 这种半成品状态必须允许再用激活码补一次；只有真正激活过的会话才不再重试，避免反复撞已消耗的码。
+    if (credentials.activationCode && !session().licenseToken) {
       state = await activate(String(credentials.activationCode));
     }
     return state;

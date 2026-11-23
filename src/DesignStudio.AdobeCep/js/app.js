@@ -526,6 +526,18 @@
             });
           });
         }
+        // 取证专用：本机 CEP 面板收不到鼠标点击事件，反馈提交只能靠启动时的自动流程补跑。
+        // 只在 selftest.json 显式给出 feedback.message 时执行；正式包被 product-mode 整段跳过。
+        if (plan.feedback && plan.feedback.message) {
+          chain = chain.then(function () {
+            return window.DesignStudioCloud.feedback(
+              plan.feedback.category || "bug",
+              plan.feedback.message
+            ).then(function (data) {
+              appendLog("selftest feedback ok id=" + data.feedbackId);
+            });
+          });
+        }
         return chain.then(function () {
           return request("host.getSnapshot", {});
         }).then(function (snapshot) {
