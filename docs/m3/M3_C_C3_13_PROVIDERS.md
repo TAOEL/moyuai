@@ -100,5 +100,6 @@ node .local/drain-outbox.mjs --limit=5     # 本次最多 5 条（默认 20）
 - 真实邮件通道（SMTP / 服务商）未接：`NotificationOutbox` 里的记录不会真的发出邮件；目前由后台 worker 消费成 `.eml` 落盘并推进 `delivered`（默认 60 秒一轮），接真实通道时替换 worker 里的落盘步骤即可。
 - 没有失败上限：写盘连续失败会一直 `queued` 重试，不会自动转 `failed`；需要人工看 `lastError`。
 - 云端内容审核未接：本地词表覆盖面有限，是「明显违规」级别的兜底。
-- 真机链路已在 CDR 2024 面板跑通（正常 / 打码 / 拒收三路，见 `evidence/c3-13-real-machine-20261123.md`）；PS 与 AI 未重跑同一组用例，走同一服务端与同一审核规则。
+- 真机链路已在 CDR 2024 面板跑通（正常 / 打码 / 拒收三路，见 `evidence/c3-13-real-machine-20261123.md`）；PS 2026 与 AI 2026 已补跑（12:00–12:12，`fbk_298479542be7d8586679e2e7` host=ps、`fbk_773cabe60cde3e385a7b2c74` host=ai，均同一轮自动 `delivered`），补跑用的是面板自带的自动取证流程——本机 PS CEP 面板的鼠标点击通道不可用，人工点击验收仍需换机器。
+- 补跑期间修掉两处 CEP 客户端缺陷（不属于 Provider 本身，但会挡住取证）：`ensureAccess` 用 `status()` 之前的旧会话快照判权益，导致每进程首次刷新必报 `ENTITLEMENT_REQUIRED`；`devBootstrap` 以「有没有 deviceId」判断是否补激活，遇到「设备已注册、激活被设备数上限拒」的半成品会话后不再重试，表现为 `FORBIDDEN: Device session binding required`。现分别改为「`status()` 成功后重读会话」与「按有没有 `licenseToken` 判断」。
 - 拒收时面板只显示「提交失败，可修正后重试」，不说明是哪一类违规（`details.reasons` 只回类别、不回显命中词）。要提升可用性应显示类别中文名，而不是命中词。

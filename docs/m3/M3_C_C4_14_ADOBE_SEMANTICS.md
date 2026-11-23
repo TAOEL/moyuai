@@ -268,3 +268,22 @@ host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=画板 1 layer=图�
 注意：面板重启后**不会自动弹出**，需从菜单手动打开——这是 CEP 记住"面板关闭"状态，不是缺陷；开发版此前"自动出现"是会话记忆，不是代码行为。
 
 未在本步骤处理（已更新）：`server/src/main.ts` 的 CORS 已由"全放行"收窄为"空 Origin / `null`（CEP `file://`）/ 本机 `127.0.0.1`·`localhost` 放行，其余域名拒绝"，并用 OPTIONS 预检实测（`Origin: null` 与 `http://127.0.0.1:8080` 都返回对应 ACAO，`https://evil.example` 被拒且无 ACAO）；CEP 面板刷新后授权与权益显示正常。真实鼠标人工验收、CDR 2025/2026 隔离冒烟、`tsc --noEmit` 仍未执行。
+
+步骤 9 — hostVersion 三段口径核对（2026-11-23，只读结论，不改代码）：
+
+背景：PS 2026 面板实测显示版本 `27.9.1`（三段），安装包自身版本是 `27.9.1.1`（四段）。此前把它记成 C4 遗留，怀疑"上报少了 build 位"。
+
+结论：**三段上报是正确取舍，不是缺陷**，本轮不修改任何代码。
+
+依据（全部为只读核对）：
+
+- 客户端上报源：`src/DesignStudio.AdobeCep/jsx/DesignStudioBridge.jsx:120` 用 `HostVersion: String(app.version)`，而 Photoshop 的 `app.version` 本身只给三段（`27.9.1`），第四段只存在于安装包/构建号，宿主 API 不暴露。
+- 同一口径的第二处：`js/app.js:131` `window.__dsHostVersion = String(info.version || "")`，供 `js/cloud.js:564`/`:594` 在查询发布清单时随请求带上 `hostVersion`。两处同源，不存在"一个三一个四"的不一致。
+- 服务端契约：`server/src/admin/admin-ops.dto.ts` 对 `minHostVersion` 使用 `@Matches(/^\d+\.\d+\.\d+$/)`，**只接受三段**。
+- 服务端比较：`server/src/ops/releases.service.ts` 的 `compareVersions` 按 `.` 分段、逐段 `Number.parseInt`、缺位补 0，因此 `27.9.1` 可安全与 `27.9.1`/`27.9.2` 比较。
+
+推导：若把上报改成四段（`27.9.1.1`），`minHostVersion` 会因三段正则无法表达同构阈值，发布过滤（`compareVersions(row.minHostVersion, query.hostVersion) <= 0`）反而失去可配置性。
+
+后续若真需要按 build 区分灰度，正确做法是**扩大契约**：先放开 `minHostVersion` 到 1–4 段并同步 `compareVersions`、DTO 校验与 `server/test/admin-ops.e2e-spec.ts` 的用例，再改上报；不要单改客户端。
+
+已知限制（记录，不修）：同一主版本内不同 build（如 `27.9.1` 与 `27.9.1.1`）在当前口径下不可区分。本次真机证据见 `evidence/c3-13-ps-panel-authorized-20261123.png`（面板显示 `Adobe Photoshop 2026 / 27.9.1`）。

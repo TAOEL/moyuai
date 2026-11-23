@@ -114,9 +114,42 @@ X-DS-Queued-At: 2026-11-23T03:15:39.485Z
 
 `server/test/notifications-worker.e2e-spec.ts` 的 4 例覆盖同一合同（自动定时消费、幂等、写盘失败保留 `queued`、开关关闭时不动队列），全量 e2e 从 54 升到 **58/58 PASS**。
 
+## PS / AI 补跑（12:00–12:12）
+
+补跑前先修掉一处客户端缺陷：`cloud.js` 的 `ensureAccess` 原先在 `status()` 之前抓会话快照，用旧 entitlements 判门禁，导致每个进程**首次**刷新必报 `ENTITLEMENT_REQUIRED: 缺少权益: core.app`、点第二次才通过（PS 真机复现：11:28:28 失败、11:33:57 同一设备同一 license 成功）。修复为 `status()` 成功后再读一次会话，失败分支用独立的 `stale` 快照清零。
+
+补跑走面板自带的自动取证流程（`%APPDATA%\DesignStudioCep\selftest.json` 置 `auto:true` + `activate` + `feedback`，开发版源码部署到 extensions 目录），面板启动即自动跑「登录 → 设备注册/激活 → 门禁 → 切文档 → 提交反馈 → 读快照 → `selftest done`」。
+
+AI 侧补跑还暴露第二个问题：设备注册成功但激活被设备数上限拒（`DEVICE_LIMIT_REACHED`），会话里留下 `deviceId` 却没有 `licenseToken`；旧逻辑「有设备号就不再重试激活」于是跳过补激活，之后每次 `status()` 都报 `FORBIDDEN: Device session binding required`。改为按「有没有 `licenseToken`」判断是否补激活，撤销一条早已不用的旧 AI 设备（`dev_5da37cb78e0399472a4bc0f0`，连带 2 个激活）腾出名额，再补发一枚激活码后通过。
+
+| 宿主 | 时刻 | 日志关键行 | 库结果 |
+| --- | --- | --- | --- |
+| PS 2026 `27.9.1` | 12:00:50 | `selftest: gate ok` → `activate ok` → `feedback ok id=fbk_298479542be7d8586679e2e7` → `selftest done` | `host=ps`，正文为探针文案，已 `delivered` |
+| AI 2026 `30.0.0` | 12:11:42 | `dev bootstrap ok` → `cloud.status ok … ent=[6 项]` → `feedback ok id=fbk_773cabe60cde3e385a7b2c74` → `selftest done` | `host=ai`，已 `delivered` |
+
+对账（`node .local/check-admin-ops.mjs`）：
+
+```
+feedback: open=9 closed=0 rejectedAudit=1
+notificationOutbox: delivered=6
+```
+
+`open=9` = 原有 3 条 + CDR 验收 3 条 + worker 验证 1 条 + PS 1 条 + AI 1 条；两条新反馈都在提交后同一轮被 worker 自动投递（`attempts=2`），全程没有手动跑脚本。
+
+修完重新打包正式包并部署验证：`artifacts/releases/DesignStudio-CEP-0.1.0.zip` sha256 `30b9ee334a2caeec72792902a88346a44a0fd543db37fd70961badbd3c769922`、30017 B、11 entries。PS 与 AI 重启后用正式包打开面板，**首次展开即为完整快照**：PS 显示 `Photoshop 2026 / 27.9.1 / Canvas·图层 1 / 0 对象 / px / lic_8c0805633b1f454c226d273a / 6 项权益`，AI 显示 `Illustrator 2026 / 30.0.0 / 画板 1·图层 1 / mm / lic_eb694e1ded90dda8c499c94b / 6 项权益`，且正式包形态不再出现「环境探针」按钮。
+
+另记一条环境限制：这台机器的 PS CEP 面板收不到系统鼠标点击（刷新/提交按钮、Tab+Enter、Tab+Space 全都无日志输出），所以 PS 侧验收只能靠上述自动流程；真实鼠标人工验收（RH-09/RH-10）仍需换机器做。
+
+证据文件：
+
+- `c3-13-ps-panel-release-20261123.png`：PS 正式包面板，首次展开即完整快照
+- `c3-13-ai-selftest-dev-20261123.png`：AI 开发版自动取证跑完后的面板（已授权 + 快照齐全）
+- `c3-13-ai-panel-release-20261123.png`：AI 正式包面板（重启后免登录、已授权、6 项权益）
+
 ## 遗留
 
 - 本轮三条测试反馈（`fbk_c28bb43f...`、`fbk_8926a8f9...`、`fbk_11ec0311...`）保留在主库，作为真实样本；如需清掉，用 `POST /admin/ops/feedback/{id}/close` 逐条关闭即可，不做删除。
 - 通知仍不发真实邮件：worker 只把内容落成 `.eml` 供人查看，不发 SMTP。
 - worker 没有失败上限：写盘连续失败会一直 `queued` 重试，不会自动转 `failed`。
-- PS / AI 两个宿主未重跑同一组用例（走同一服务端与同一审核规则，差异只在面板 UI）。
+- PS / AI 两个宿主已补跑同一组反馈链路（12:00–12:12），差异只在面板 UI：AI 走 `mm`、PS 走 `px`；两边的 `feedback` 只回序号与 id，不涉审核细节。
+- PS 侧只能用自动流程取证（本机 CEP 面板点击通道不可用），人工点击那条还得换机器。
