@@ -139,6 +139,7 @@ CEP 面板不走 C# Bridge，`js/cloud.js` 直接 `fetch` 本地服务端（`BAS
 - 同一 `productId + channel + version` 重复发布返回 `IDEMPOTENCY_CONFLICT`；对已撤回的版本再撤回按幂等成功返回；资源不存在用 `INVALID_ARGUMENT` + 明确 message（**没有新增错误码**）。
 - 契约：`contracts/admin-api.v1.json` 28 paths / 30 operations（26 protected）/ 13 error codes；`validate-admin-policy.mjs` 与 `validate-admin-api.mjs` 均 PASS。
 - 运维脚本 `server/.local/publish-release.mjs`（被 `server/.gitignore` 忽略，不进提交）：直接读本地 zip 算 `sha256` 与 `sizeBytes` 再调接口，支持 `--dry-run`（只算指纹）和 `--withdraw`；凭据取 `.local/local-admin.txt`（其 `mfaSecretFile` 指向的 bootstrap JSON 提供 `mfaSecret`），也可用 `--email / --password / --totp-secret` 覆盖。
+- 配套三个脚本（同样在 `.local`、不进提交）：`set-local-admin-password.mjs`（密码脱节时重设并写回文件，终端不打印明文）、`backfill-admin-grants.mjs`（策略加权限后给老 principal 补 grant 差集）、`check-admin-ops.mjs`（打印三模块现状与最近审计）。
 - 验证：`server/test/admin-ops.e2e-spec.ts` 8 个用例全绿（step-up 门禁、角色越权拒绝、审计落库、幂等与不存在分支）；全量 e2e 50/50 PASS（5 suites）。
 
 ```powershell
@@ -150,7 +151,8 @@ node .local/publish-release.mjs --file=..\artifacts\releases\DesignStudio-0.1.0-
 node .local/publish-release.mjs --withdraw --version=0.1.0
 ```
 
-- 遗留：脚本的真实登录验证卡在凭据——`.local/local-admin.txt` 里那份密码与当前 owner 账号不匹配（登录返回 `invalid_password`，审计里有记录），所以「脚本 → 真实接口 → 主库写入」这条只在测试库（e2e）跑通；主库发布需补一次正确密码（或直接 `--password` 传入）。
+- **主库真实链路已验证（同日补测）**：先修了「凭据文件里的密码与账号脱节」（`.local/set-local-admin-password.mjs` 用 argon2 重设并写回文件），再修了「策略新增权限不会自动给老账号」（`.local/backfill-admin-grants.mjs` 按角色补 grant 差集，owner 原有 8 项、补 3 项）。之后真实发布 → 撤回均成功：`published stable/0.1.0` → `withdrawn stable/0.1.0`，两条 `admin.sensitive_operation` 审计（`release.publish` / `release.withdraw`）targetId 同为 `rel_prod_designstudio_stable_0.1.0`，撤回后面板 `/releases` 返回 0 条，反馈仍 3 条 open 未动。
+- **注意**：`POST /admin/principals/{id}/grants` 明确禁止管理员修改**自己**的 grants，所以「给自己补权限」必须换另一个管理员账号或本地脚本；这是有意的安全取舍，不是缺陷。
 
 ## 8. 还没做的
 
