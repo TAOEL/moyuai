@@ -38,3 +38,25 @@ release(填 version 后) -> error="还不能提交：SHA256 必须是 64 位小�
 announcement(缺 reason) -> error="还不能提交：操作原因必填（审计要用）"
 release(字段补齐) -> fetchCount=2（正常发出请求，说明预校验没有误伤合法表单）
 默认值 -> minHostVersion=25.0.0, minBridgeVersion=0.1.0
+
+九、补充（2026-11-23）：撤回/下架人工验收 + 反馈工作台
+  1) 用户人工点击的落库证据
+     release 0.1.5 → status=withdrawn at 2026-11-23T06:29:11Z reason=版本错误；审计 release.withdraw
+     announcement ann_fd7f551d-49fd-4e5e-8b74-593228e43bd9 → status=retired at 06:29:40Z reason=测试下架；审计 announcement.retire
+     现网状态：唯一 published = 0.1.4；active 公告 0 条
+  2) 反馈工作台（纯前端，未改后端与契约）
+     index.html 新增 宿主筛选 / 关键词搜索 / 导出 CSV / 统计行
+     app.js 新增 feedbackState、visibleFeedback、renderFeedback、feedbackRow、toggleMessage、copyMessage、exportFeedbackCsv
+     styles.css 新增 两行截断(.clamp)、.table-meta、button.link
+     理由：状态/分类服务端已支持；宿主与关键词只在已加载集合内过滤（默认 50、上限 200，当前 11 条），
+           为纯展示性筛选改契约与三份校验脚本不划算；达上限时统计行提示收窄。
+  3) Playwright 实测（已登录 Admin 台）
+     默认：已加载 8 条，筛出 8 条（status=open）
+     宿主=ps：筛出 2 条；关键词 automatic probe：筛出 1 条；无命中词：0 条 + “当前筛选条件下没有匹配的反馈”
+     清空筛选：回到 8 条
+     展开按钮 5 个（正文>60 字），点击后按钮变“收起”、.clamp.open=1
+     导出真实下载 feedback-2026-11-23-06-38-54.csv：1673 B、含 UTF-8 BOM、表头 10 列、共 9 行（1+8），toast“已导出 8 条反馈”
+     截图 admin-feedback-filtered-20261123.png（46956 B）、admin-feedback-expanded-20261123.png（94182 B）
+  4) 语法与安全
+     node --check public/admin-console/app.js → OK
+     验收时临时把登录凭据放到 public/admin-console/_ui-cred.json 供页面读取，读取后立即 Remove-Item，未提交入库
