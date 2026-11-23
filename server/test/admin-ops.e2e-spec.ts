@@ -337,6 +337,8 @@ describe("C3-A2 admin ops: feedback", () => {
     expect(filtered.body.items).toHaveLength(1);
     expect(filtered.body.items[0].feedbackId).toBe(bugId);
 
+    // 关闭反馈已定为敏感写操作，必须先验 TOTP，否则会被 Guard 拦成 403。
+    await stepUp(auditor);
     const closed = await api(`/admin/ops/feedback/${bugId}/close`, {
       method: "POST",
       token: auditor.token,
@@ -355,8 +357,33 @@ describe("C3-A2 admin ops: feedback", () => {
     expect(afterClose.body.openCount).toBe(1);
   });
 
+  it("requires step-up before closing feedback", async () => {
+    const auditor = await createAdmin("auditor");
+    const itemId = await seedFeedback("bug", "没验 TOTP 就不该能关");
+
+    // 新会话 stepUpAt 为空：同样的权限、同样的 body，只是没验 TOTP，就必须被拦。
+    const denied = await api(`/admin/ops/feedback/${itemId}/close`, {
+      method: "POST",
+      token: auditor.token,
+      body: { reason: "no step-up yet" },
+    });
+    expect(denied.status).toBe(403);
+    expect(denied.body.error.code).toBe("FORBIDDEN");
+    expect(await prisma.feedback.count({ where: { id: itemId, status: "open" } })).toBe(1);
+
+    await stepUp(auditor);
+    const allowed = await api(`/admin/ops/feedback/${itemId}/close`, {
+      method: "POST",
+      token: auditor.token,
+      body: { reason: "verified then closed" },
+    });
+    expect(allowed.status).toBe(200);
+    expect(allowed.body.status).toBe("closed");
+  });
+
   it("rejects an unknown feedback id and an invalid status filter", async () => {
     const auditor = await createAdmin("auditor");
+    await stepUp(auditor);
 
     const missing = await api("/admin/ops/feedback/fbk_missing/close", {
       method: "POST",

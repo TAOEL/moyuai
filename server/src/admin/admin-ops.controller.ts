@@ -45,7 +45,9 @@ export class AdminOpsController {
 
   @Post("feedback/:feedbackId/close")
   @HttpCode(200)
-  @RequireAdminPermission("feedback.read")
+  // 关闭反馈会改动用户提交的处理状态且不可逆（只能再改回 open），按"敏感写操作"要求当场验 TOTP；
+  // 只读列表仍留在上面的 listFeedback，不付这个代价。
+  @RequireAdminPermission("feedback.read", true)
   closeFeedback(
     @Param("feedbackId") feedbackId: string,
     @Body() body: AdminFeedbackCloseDto,

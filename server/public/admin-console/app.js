@@ -511,7 +511,11 @@ async function closeFeedback(feedbackId) {
     return;
   }
   try {
-    await api("POST", "/admin/ops/feedback/" + encodeURIComponent(feedbackId) + "/close", { reason });
+    // 服务端把关闭反馈当敏感写操作（要求 5 分钟内验过 TOTP），这里必须走 withStepUp，
+    // 否则第一次点只会看到 403，用户还得自己想办法重新验证。
+    await withStepUp(() =>
+      api("POST", "/admin/ops/feedback/" + encodeURIComponent(feedbackId) + "/close", { reason }),
+    );
     toast("已关闭反馈");
     await loadFeedback();
   } catch (failure) {

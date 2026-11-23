@@ -2681,7 +2681,7 @@
           }
         ],
         "x-admin-permission": "feedback.read",
-        "x-admin-step-up": false,
+        "x-admin-step-up": true,
         "parameters": [
           {
             "name": "feedbackId",
