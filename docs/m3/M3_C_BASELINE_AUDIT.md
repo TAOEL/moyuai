@@ -259,7 +259,7 @@ C1-8 必须产出独立决策文档和旧客户端迁移矩阵后才能改契约
 | C1-10 Host Entitlement | 按 `host.cdr` / `host.photoshop` / `host.illustrator` 独立判定；服务端和客户端都不以“宿主存在”代替授权 | **Decided**：见 `M3_C_C1_10_HOST_ENTITLEMENT.md`；运行时属 C2–C4 |
 | C1-11 会话绑定/解绑 | 注册时显式绑定，设备接口校验绑定，解绑事务撤销 Session/Access/Refresh | **Closed**：见 `M3_C_C1_11_SESSION_DEVICE_BINDING.md` |
 | C2-12 Admin 权限目录 | 首期拆分只读审计与写操作权限，写操作逐项授权 | **Decided（policy v1）**：`contracts/admin-policy.v1.json`；代码化属 C2 |
-| C3-13 内容安全/限流 | 统一文本长度、控制字符/HTML 处理、每用户与 IP 限流默认值；存储与渲染分层 | **限流部分 Closed**；邮件/内容安全 Provider 仍 Pending |
+| C3-13 内容安全/限流 | 统一文本长度、控制字符/HTML 处理、每用户与 IP 限流默认值；存储与渲染分层 | **限流部分 Closed**；通知与内容安全已落本地 Provider（`M3_C_C3_13_PROVIDERS.md`），真实邮件通道与云端审核 Pending |
 | C4-14 Adobe 坐标/单位 | 保留 CDR，显式文档单位、中心点和 y 轴规则，JSX 内转换；真实宿主验证 | **Pending** |
 
 ## 9. 文件改动计划与依赖

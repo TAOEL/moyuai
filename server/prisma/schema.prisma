@@ -319,6 +319,31 @@ model Feedback {
   @@index([userId, createdAt])
 }
 
+// 通知落库队列（C3-13 本地 Provider）。
+// 真实邮件通道未接时，本地 Provider 把消息写进这张表 + 一份 JSONL，
+// 状态停在 queued，等换真 Provider 时按同一张表补投。
+model NotificationOutbox {
+  id            String    @id
+  channel       String    @default("email")
+  event         String
+  recipient     String
+  subject       String
+  body          String    @db.Text
+  status        String    @default("queued")
+  attempts      Int       @default(0)
+  lastAttemptAt DateTime?
+  lastError     String?
+  targetType    String?
+  targetId      String?
+  correlationId String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@index([event, createdAt])
+}
+
 model IdempotencyRecord {
   id          String   @id
   scope       String

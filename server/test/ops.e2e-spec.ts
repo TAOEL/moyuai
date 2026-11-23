@@ -1,9 +1,14 @@
 import { createHash, generateKeyPairSync, sign as cryptoSign, type KeyObject } from "node:crypto";
+import fs from "node:fs";
 import type { AddressInfo } from "node:net";
+import os from "node:os";
+import path from "node:path";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { AppModule } from "../src/app.module";
 import { CloudExceptionFilter } from "../src/common/cloud-exception.filter";
+import { TokenService } from "../src/common/token.service";
+import { LocalOutboxProvider } from "../src/notifications/local-outbox.provider";
 import { EmailService } from "../src/auth/email.service";
 import { PrismaService } from "../src/prisma/prisma.service";
 
@@ -11,6 +16,8 @@ const PRODUCT_ID = "prod_designstudio";
 const PRODUCT_CODE = "designstudio";
 const ACCESS_CODE = "ACT-OPS-ONLY";
 const PASSWORD = "Example-Password-123";
+// 通知的 JSONL 副本落到临时目录，避免污染仓库；provider 在应用启动时读这个环境变量。
+const OUTBOX_DIR = path.join(os.tmpdir(), "ds-outbox-e2e");
 
 interface ApiResult {
   status: number;
@@ -139,6 +146,7 @@ async function boundSession(): Promise<{ accessToken: string; userId: string }> 
 }
 
 beforeAll(async () => {
+  process.env.DS_OUTBOX_DIR = OUTBOX_DIR;
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
@@ -153,7 +161,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "Feedback","Announcement","Release","KeyIdRecord","RateLimitBucket","AuditEvent","IdempotencyRecord","ActivationCode","Entitlement","LicenseTokenRecord","LicenseActivation","License","Product","DeviceChallenge","Device","PasswordResetToken","EmailVerificationToken","AccessToken","RefreshToken","Session","AdminApproval","AdminGrant","AdminPrincipal","AdminBootstrapToken","UserProfile","User" CASCADE',
+    'TRUNCATE TABLE "NotificationOutbox","Feedback","Announcement","Release","KeyIdRecord","RateLimitBucket","AuditEvent","IdempotencyRecord","ActivationCode","Entitlement","LicenseTokenRecord","LicenseActivation","License","Product","DeviceChallenge","Device","PasswordResetToken","EmailVerificationToken","AccessToken","RefreshToken","Session","AdminApproval","AdminGrant","AdminPrincipal","AdminBootstrapToken","UserProfile","User" CASCADE',
   );
   await prisma.product.create({
     data: {
@@ -358,5 +366,106 @@ describe("C3-A2 release/announcement/feedback", () => {
     expect(seen.has("release.read")).toBe(true);
     expect(seen.has("announcement.read")).toBe(true);
     expect(seen.has("feedback.submitted")).toBe(true);
+  });
+});
+
+describe("C3-13 notification outbox and content safety", () => {
+  it("queues a feedback notification while keeping the submission result intact", async () => {
+    const session = await boundSession();
+    const created = await api("/feedback", {
+      method: "POST",
+      token: session.accessToken,
+      headers: { "Idempotency-Key": next("feedback-key") },
+      body: {
+        category: "bug",
+        message: "CDR 2024 切换文档之后快照不再刷新，需要手动重连一次才恢复。",
+        host: "cdr",
+        hostVersion: "25.0.0.230",
+        appVersion: "0.1.0",
+      },
+    });
+    expect(created.status).toBe(201);
+
+    const outbox = await prisma.notificationOutbox.findMany();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0].event).toBe("feedback.submitted");
+    expect(outbox[0].status).toBe("queued");
+    expect(outbox[0].targetId).toBe(created.body.feedbackId);
+    // 通知只带摘要，不复制用户原文。
+    expect(outbox[0].body).not.toContain("快照不再刷新");
+
+    const files = fs.existsSync(OUTBOX_DIR) ? fs.readdirSync(OUTBOX_DIR) : [];
+    expect(files.some((name) => name.startsWith("notifications-"))).toBe(true);
+  });
+
+  it("masks phone numbers before storing and records the reason in the audit", async () => {
+    const session = await boundSession();
+    const created = await api("/feedback", {
+      method: "POST",
+      token: session.accessToken,
+      headers: { "Idempotency-Key": next("feedback-key") },
+      body: {
+        category: "other",
+        message: "导出文件头里带出了测试号码 13800138000，麻烦确认一下是不是模板问题。",
+        host: "ps",
+      },
+    });
+    expect(created.status).toBe(201);
+
+    const row = await prisma.feedback.findUnique({ where: { id: created.body.feedbackId } });
+    expect(row?.message).toContain("138****8000");
+    expect(row?.message).not.toContain("13800138000");
+
+    const audit = await prisma.auditEvent.findFirst({
+      where: { action: "feedback.submitted", targetId: created.body.feedbackId },
+    });
+    expect((audit?.metadataRedacted as Record<string, unknown>)?.masked).toBe(true);
+    expect((audit?.metadataRedacted as Record<string, unknown>)?.reasons).toBe("pii:phone");
+  });
+
+  it("rejects prohibited content before writing feedback, idempotency or notifications", async () => {
+    const session = await boundSession();
+    const response = await api("/feedback", {
+      method: "POST",
+      token: session.accessToken,
+      headers: { "Idempotency-Key": next("feedback-key") },
+      body: {
+        category: "other",
+        message: "有人在评论区让我加他，说可以刷单返利，这条应该被拦下来。",
+      },
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("INVALID_ARGUMENT");
+    expect(response.body.error.details?.reasons).toEqual(["prohibited:fraud"]);
+
+    expect(await prisma.feedback.count()).toBe(0);
+    expect(await prisma.idempotencyRecord.count({ where: { scope: "feedback" } })).toBe(0);
+    expect(await prisma.notificationOutbox.count()).toBe(0);
+
+    const rejected = await prisma.auditEvent.findFirst({ where: { action: "feedback.rejected" } });
+    expect(rejected).toBeTruthy();
+    expect((rejected?.metadataRedacted as Record<string, unknown>)?.reasons).toBe("prohibited:fraud");
+  });
+
+  it("still queues the record when the JSONL copy cannot be written", async () => {
+    // 补充证据：outbox 表是主通道，JSONL 只是副本；副本写不进也得把记录留在库里。
+    const blocker = path.join(os.tmpdir(), "ds-outbox-blocker");
+    fs.writeFileSync(blocker, "not a directory", "utf8");
+    process.env.DS_OUTBOX_DIR = path.join(blocker, "nested");
+
+    const provider = new LocalOutboxProvider(prisma, app.get(TokenService));
+    const delivery = await provider.send({
+      channel: "email",
+      event: "feedback.submitted",
+      recipient: "internal:admin-owner",
+      subject: "[DESIGN STUDIO] 新反馈（bug）",
+      body: "副本写入失败场景",
+      targetType: "feedback",
+      targetId: "fbk_jsonl_failure",
+      correlationId: "corr-jsonl-failure",
+    });
+
+    expect(delivery.status).toBe("queued");
+    expect(await prisma.notificationOutbox.count({ where: { targetId: "fbk_jsonl_failure" } })).toBe(1);
   });
 });

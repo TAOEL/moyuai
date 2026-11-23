@@ -157,5 +157,5 @@ node .local/publish-release.mjs --withdraw --version=0.1.0
 ## 8. 还没做的
 
 - **Admin 管理面**：接口层已有（见第 7 节），但没有网页界面；管理员得用脚本或 HTTP 调用，Admin UI 整体仍是 DEFERRED。
-- **邮件与内容安全 Provider**（C3-13）：反馈只落库，不外发通知、不做敏感内容审核。
+- **邮件与内容安全 Provider**：已接**本地版**（见 `M3_C_C3_13_PROVIDERS.md`）——反馈入库后写一条 `queued` 通知到 `NotificationOutbox`，提交前跑本地内容安全规则（违规拒收、手机号/身份证打码）。真实邮件通道与云端审核仍未接。
 - **版本发布流程**：脚本解决了「构建产物 → 登记 release」，但「上传 CDN / 改下载地址」仍靠人工；面板也不做自动下载和安装（安全取舍：安装必须由用户手动完成）。

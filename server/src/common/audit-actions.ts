@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = {
   releaseRead: "release.read",
   announcementRead: "announcement.read",
   feedbackSubmitted: "feedback.submitted",
+  feedbackRejected: "feedback.rejected",
   onlineKeyRotated: "key.online.rotated",
   adminSensitiveReserved: "admin.sensitive_operation",
   adminAuthLogin: "admin.auth.login",
