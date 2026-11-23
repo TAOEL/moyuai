@@ -44,9 +44,17 @@ C3-14 真实邮件通道（SMTP）验收记录
   用 DS_NOTIFY_ADMIN_EMAIL 指向的邮箱注册：201，userId=usr_7e5367f8e2b1450708a43c7f，emailVerified=false
   NotificationOutbox：event=auth.verification status=delivered attempts=2 lastError=null
   注册 05:56:42Z，worker 05:57:38Z 发出（约 56 秒，符合 60 秒轮询）
-  说明：SMTP 服务器已接受并返回 messageId；邮件是否进收件箱需用户到邮箱确认（QQ 邮箱可能进垃圾箱）
+  用户已确认收信邮箱收到自检邮件（2026-11-23 13:58）
 
-七、未完成
+七、验证闭环（2026-11-23 13:59）
+  POST /auth/verify-email（用邮件正文里的 evt_ 令牌）→ 204
+  User.emailVerifiedAt = 2026-11-23T05:59:29.843Z，status=active
+  EmailVerificationToken 已消费 1 条
+  审计 auth.email_verified target=usr_7e5367f8e2b1450708a43c7f
+  POST /auth/login（同一账号）→ 200，user.emailVerified=true
+  说明：验证邮件是否进收件箱未单独询问；SMTP 已接受（messageId 返回），自检邮件已确认到达。
+
+八、未完成
   邮件点击落地页（/verify-email）未做，当前正文给验证码文本；
   SPF/DKIM、退信处理、发信频率限制未做；
-  测试账号 usr_7e5367f8e2b1450708a43c7f 留在主库（emailVerified=false），等用户决定保留或验证。
+  测试账号 usr_7e5367f8e2b1450708a43c7f 已在主库并验证通过，密码 Test1234（验收用），等用户决定保留或改密。

@@ -72,11 +72,12 @@ local 行为保持不变是为了不推翻 C3-13 的验收（`notifications-work
 - 实机降级验证：`DS_NOTIFY_PROVIDER=smtp` 且 `.env` 无 SMTP 配置 → 启动日志 `WARN … 已降级为 local`，服务正常监听。
 - `node .local/smtp-check.mjs` 当前输出"缺少配置 …，exit=2"——如实反映 `.env` 尚未填 SMTP（见第 7 节）。
 - 2026-11-23 13:56 配置补齐后复测：`smtp-check` 输出"连接与登录 OK / 发信 OK（收件人 52***@qq.com）"；切成 `DS_NOTIFY_PROVIDER=smtp` 重启，启动日志"SMTP 连接自检通过"，无降级告警。
-- 2026-11-23 13:56 用收信邮箱真实注册：201，`emailVerified=false`；`NotificationOutbox` 的 `auth.verification` 在 56 秒后由 worker 投递，`status=delivered attempts=2 lastError=null`。SMTP 已接受该邮件（messageId 返回），是否进收件箱待用户确认（QQ 邮箱可能归入垃圾箱）。
+- 2026-11-23 13:56 用收信邮箱真实注册：201，`emailVerified=false`；`NotificationOutbox` 的 `auth.verification` 在 56 秒后由 worker 投递，`status=delivered attempts=2 lastError=null`。SMTP 已接受该邮件（messageId 返回），用户已确认自检邮件到达收信邮箱。
+- 2026-11-23 13:59 闭环：用邮件正文的 `evt_` 令牌 `POST /auth/verify-email` → 204；`User.emailVerifiedAt=2026-11-23T05:59:29.843Z`，令牌已消费；审计 `auth.email_verified`；同账号 `POST /auth/login` → 200 且 `user.emailVerified=true`。
 
 ## 7. 待办（按顺序）
 
 1. **用户填 SMTP 配置**：已完成（2026-11-23）。`node .local/smtp-check.mjs` 输出"① 连接与登录：OK / ② 发信：OK"。
-2. **切 `smtp` 并注册实测**：已完成投递验证（见第 6 节）。待用户到收信邮箱确认收到验证码，并用它完成一次 `POST /auth/verify-email`，把 `emailVerified` 变 true，形成完整闭环证据。
+2. **切 `smtp` 并注册实测**：已完成闭环（见第 6 节）——注册 201 → 邮件 delivered → `verify-email` 204 → `emailVerified=true` → 登录返回 `emailVerified: true`。
 3. 邮件里的点击链接（`APP_BASE_URL/verify-email?token=…`）需要一个落地页；当前只给验证码文本，落地页排在下一步。
 4. 生产送达率：SPF/DKIM/DMARC、退信（bounce）处理、发信频率限制（QQ/163 有每日上限）。
