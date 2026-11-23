@@ -81,6 +81,24 @@
       "description": "Change product entitlement policy"
     },
     {
+      "key": "release.write",
+      "category": "release",
+      "risk": "medium",
+      "description": "Publish or withdraw a plugin release record"
+    },
+    {
+      "key": "announcement.write",
+      "category": "announcement",
+      "risk": "medium",
+      "description": "Publish or retire a panel announcement"
+    },
+    {
+      "key": "feedback.read",
+      "category": "feedback",
+      "risk": "low",
+      "description": "Read and close user feedback tickets"
+    },
+    {
       "key": "key.online.rotate.request",
       "category": "key",
       "risk": "critical",
@@ -104,6 +122,9 @@
         "device.read",
         "product.read",
         "product.write",
+        "release.write",
+        "announcement.write",
+        "feedback.read",
         "key.online.rotate.approve"
       ]
     },
@@ -117,6 +138,7 @@
         "device.read",
         "device.unbind",
         "product.read",
+        "feedback.read",
         "audit.read"
       ]
     },
@@ -138,7 +160,8 @@
         "audit.export",
         "license.read",
         "device.read",
-        "product.read"
+        "product.read",
+        "feedback.read"
       ]
     }
   ],
@@ -175,6 +198,27 @@
       "operation": "product.write",
       "permission": "product.write",
       "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "release.publish",
+      "permission": "release.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "announcement.publish",
+      "permission": "announcement.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "feedback.close",
+      "permission": "feedback.read",
+      "stepUp": "none",
       "dualControl": false,
       "reasonRequired": true
     },

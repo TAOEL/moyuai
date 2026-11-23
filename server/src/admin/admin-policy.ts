@@ -6,6 +6,9 @@ export const ADMIN_ROLES = {
     "device.read",
     "product.read",
     "product.write",
+    "release.write",
+    "announcement.write",
+    "feedback.read",
     "key.online.rotate.approve",
   ],
   ops: [
@@ -15,6 +18,7 @@ export const ADMIN_ROLES = {
     "device.read",
     "device.unbind",
     "product.read",
+    "feedback.read",
     "audit.read",
   ],
   secops: [
@@ -23,7 +27,7 @@ export const ADMIN_ROLES = {
     "audit.export",
     "product.read",
   ],
-  auditor: ["audit.read", "audit.export", "license.read", "device.read", "product.read"],
+  auditor: ["audit.read", "audit.export", "license.read", "device.read", "product.read", "feedback.read"],
 } as const;
 
 export type AdminRole = keyof typeof ADMIN_ROLES;
@@ -39,6 +43,9 @@ export const ADMIN_PERMISSIONS = [
   "device.unbind",
   "product.read",
   "product.write",
+  "release.write",
+  "announcement.write",
+  "feedback.read",
   "key.online.rotate.request",
   "key.online.rotate.approve",
 ] as const;
@@ -51,6 +58,8 @@ export const SENSITIVE_OPERATIONS = [
   "license.extend",
   "device.unbind",
   "product.write",
+  "release.write",
+  "announcement.write",
   "audit.export",
   "key.online.rotate",
 ] as const;

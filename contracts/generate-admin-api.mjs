@@ -9,7 +9,7 @@ const policy = JSON.parse(
 const permissions = policy.permissions.map((item) => item.key ?? item);
 const roles = policy.roles.map((item) => item.key ?? item);
 
-if (roles.length !== 4 || permissions.length !== 12) {
+if (roles.length !== 4 || permissions.length !== 15) {
   throw new Error("admin-policy.v1.json shape changed; review the generator");
 }
 
@@ -88,6 +88,36 @@ const params = {
     in: "query",
     required: false,
     schema: { type: "string" },
+  },
+  FeedbackId: {
+    name: "feedbackId",
+    in: "path",
+    required: true,
+    schema: { type: "string" },
+  },
+  AnnouncementId: {
+    name: "announcementId",
+    in: "path",
+    required: true,
+    schema: { type: "string" },
+  },
+  VersionPath: {
+    name: "version",
+    in: "path",
+    required: true,
+    schema: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+$" },
+  },
+  CategoryQuery: {
+    name: "category",
+    in: "query",
+    required: false,
+    schema: { type: "string", enum: ["bug", "suggestion", "other"] },
+  },
+  ChannelQuery: {
+    name: "channel",
+    in: "query",
+    required: false,
+    schema: { type: "string", enum: ["stable", "beta"] },
   },
   CsrfToken: {
     name: "x-csrf-token",
@@ -189,6 +219,12 @@ const protectedRoutes = [
   ["post", "/admin/auth/logout", "adminLogout", "Auth", "Log out the current Admin session", null, 204, null, false, []],
   ["get", "/admin/me", "adminMe", "Auth", "Read the current Admin principal", null, 200, "AdminMeResponse", false, []],
   ["post", "/admin/bff/logout", "adminBffLogout", "BFF", "Clear Admin BFF cookies and revoke the session", null, 204, null, false, []],
+  ["get", "/admin/ops/feedback", "adminOpsFeedbackList", "Ops", "List user feedback for triage", "feedback.read", 200, "AdminList", false, [params.StatusQuery, params.CategoryQuery, params.LimitQuery]],
+  ["post", "/admin/ops/feedback/{feedbackId}/close", "adminOpsFeedbackClose", "Ops", "Close a feedback item", "feedback.read", 200, "AdminObject", false, [params.FeedbackId], "AdminFeedbackCloseRequest"],
+  ["post", "/admin/ops/releases", "adminOpsReleasePublish", "Ops", "Publish a release for a channel", "release.write", 201, "AdminObject", true, [], "AdminReleasePublishRequest"],
+  ["post", "/admin/ops/releases/{version}/withdraw", "adminOpsReleaseWithdraw", "Ops", "Withdraw a published release", "release.write", 200, "AdminObject", true, [params.VersionPath], "AdminReleaseWithdrawRequest"],
+  ["post", "/admin/ops/announcements", "adminOpsAnnouncementPublish", "Ops", "Publish a panel announcement", "announcement.write", 201, "AdminObject", true, [], "AdminAnnouncementPublishRequest"],
+  ["post", "/admin/ops/announcements/{announcementId}/retire", "adminOpsAnnouncementRetire", "Ops", "Retire a panel announcement", "announcement.write", 200, "AdminObject", true, [params.AnnouncementId], "AdminAnnouncementRetireRequest"],
 ];
 
 for (const route of protectedRoutes) {
@@ -281,6 +317,11 @@ const document = {
     { name: "Audit", description: "Audit read and export." },
     { name: "Products", description: "Product entitlement policy." },
     { name: "KeyRotation", description: "Online key rotation request and approval." },
+    {
+      name: "Ops",
+      description:
+        "C3-A2 operational channels: releases, panel announcements and user feedback. No Admin Web screens; CLI and scripts only.",
+    },
   ],
   paths,
   components: {
@@ -417,6 +458,84 @@ const document = {
               kid: { type: "string", pattern: "^license-\\d{4}-\\d{2}$" },
               publicKeyPem: { type: "string", minLength: 1 },
             },
+          },
+        ],
+      },
+      AdminReleasePublishRequest: {
+        allOf: [
+          { $ref: "#/components/schemas/AdminReasonRequest" },
+          {
+            type: "object",
+            required: [
+              "productId",
+              "version",
+              "minHostVersion",
+              "minBridgeVersion",
+              "sha256",
+              "sizeBytes",
+              "downloadUrl",
+            ],
+            properties: {
+              productId: { type: "string", minLength: 1 },
+              version: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+$" },
+              channel: { type: "string", enum: ["stable", "beta"], default: "stable" },
+              minHostVersion: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+$" },
+              minBridgeVersion: { type: "string", minLength: 1 },
+              sha256: { type: "string", pattern: "^[a-f0-9]{64}$" },
+              sizeBytes: { type: "integer", minimum: 1, maximum: 2000000000 },
+              downloadUrl: { type: "string", minLength: 8, maxLength: 512 },
+              notes: { type: "string", maxLength: 4000 },
+            },
+          },
+        ],
+      },
+      AdminReleaseWithdrawRequest: {
+        allOf: [
+          { $ref: "#/components/schemas/AdminReasonRequest" },
+          {
+            type: "object",
+            required: ["productId"],
+            properties: {
+              productId: { type: "string", minLength: 1 },
+              channel: { type: "string", enum: ["stable", "beta"], default: "stable" },
+            },
+          },
+        ],
+      },
+      AdminAnnouncementPublishRequest: {
+        allOf: [
+          { $ref: "#/components/schemas/AdminReasonRequest" },
+          {
+            type: "object",
+            required: ["productId", "title", "body", "level"],
+            properties: {
+              productId: { type: "string", minLength: 1 },
+              title: { type: "string", minLength: 1, maxLength: 200 },
+              body: { type: "string", minLength: 1, maxLength: 4000 },
+              level: { type: "string", enum: ["info", "warning", "critical"] },
+              dismissible: { type: "boolean", default: true },
+              startsAt: { type: "string", format: "date-time" },
+              endsAt: { type: "string", format: "date-time" },
+            },
+          },
+        ],
+      },
+      AdminAnnouncementRetireRequest: {
+        allOf: [
+          { $ref: "#/components/schemas/AdminReasonRequest" },
+          {
+            type: "object",
+            required: ["productId"],
+            properties: { productId: { type: "string", minLength: 1 } },
+          },
+        ],
+      },
+      AdminFeedbackCloseRequest: {
+        allOf: [
+          { $ref: "#/components/schemas/AdminReasonRequest" },
+          {
+            type: "object",
+            properties: { status: { type: "string", enum: ["open", "closed"], default: "closed" } },
           },
         ],
       },

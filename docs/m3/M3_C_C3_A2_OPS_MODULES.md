@@ -121,8 +121,39 @@ CEP 面板不走 C# Bridge，`js/cloud.js` 直接 `fetch` 本地服务端（`BAS
 
 **重启掉授权已修复（2026-11-23）**：当时观察到的 `SESSION_REUSE_DETECTED` 不是时序偶然，而是面板启动时 `loadAnnouncements()` 与 `refreshNow()` 并发续期，两条请求带同一旧 refreshToken、不同幂等键，服务端按「令牌被窃用」撤销整个会话族。现已改为单飞续期 + 幂等键由 refreshToken 派生，并在临时 120 秒 TTL 下连做两轮「到期前关面板再开」，会话始终未撤销、令牌只轮换一次。详见 `docs/m3/evidence/c3a2-cep-refresh-fix-20261123.md`。
 
-## 7. 还没做的
+## 7. Admin 运维接口（2026-11-23）
 
-- **Admin 管理面**：没有发公告、发版本、处理反馈的后台界面（Admin UI 整体 DEFERRED）。当前 `Release`/`Announcement` 只能人工写库。
+面板侧能看、能提交之后，管理侧补上了「发版本 / 发公告 / 查反馈」三条通道。**Admin 网页界面仍然不做**，这一批只有 HTTP 接口和本地脚本。
+
+| 端点 | 权限 | step-up | 作用 |
+| :--- | :--- | :--- | :--- |
+| `GET /admin/ops/feedback` | `feedback.read` | 否 | 按 status / category / limit 列出反馈，附 `openCount` |
+| `POST /admin/ops/feedback/{feedbackId}/close` | `feedback.read` | 否 | 关闭反馈（`status=open` 可重开） |
+| `POST /admin/ops/releases` | `release.write` | 是 | 发布 stable / beta 版本 |
+| `POST /admin/ops/releases/{version}/withdraw` | `release.write` | 是 | 撤回版本，插件侧 `/releases` 不再返回 |
+| `POST /admin/ops/announcements` | `announcement.write` | 是 | 发公告（level / 可关闭 / startsAt / endsAt） |
+| `POST /admin/ops/announcements/{announcementId}/retire` | `announcement.write` | 是 | 下架公告 |
+
+- 权限从 12 项增至 15 项（新增 `release.write`（medium）、`announcement.write`（medium）、`feedback.read`（low））：owner 得三项，ops 与 auditor 只加 `feedback.read`，secops 不变。
+- 发布 / 撤回 / 下架都写 `admin.sensitive_operation` 审计（`release.publish`、`release.withdraw`、`announcement.publish`、`announcement.retire`，均要求 `reason`），可在 `/admin/audit` 追。
+- 同一 `productId + channel + version` 重复发布返回 `IDEMPOTENCY_CONFLICT`；对已撤回的版本再撤回按幂等成功返回；资源不存在用 `INVALID_ARGUMENT` + 明确 message（**没有新增错误码**）。
+- 契约：`contracts/admin-api.v1.json` 28 paths / 30 operations（26 protected）/ 13 error codes；`validate-admin-policy.mjs` 与 `validate-admin-api.mjs` 均 PASS。
+- 运维脚本 `server/.local/publish-release.mjs`（被 `server/.gitignore` 忽略，不进提交）：直接读本地 zip 算 `sha256` 与 `sizeBytes` 再调接口，支持 `--dry-run`（只算指纹）和 `--withdraw`；凭据取 `.local/local-admin.txt`（其 `mfaSecretFile` 指向的 bootstrap JSON 提供 `mfaSecret`），也可用 `--email / --password / --totp-secret` 覆盖。
+- 验证：`server/test/admin-ops.e2e-spec.ts` 8 个用例全绿（step-up 门禁、角色越权拒绝、审计落库、幂等与不存在分支）；全量 e2e 50/50 PASS（5 suites）。
+
+```powershell
+# 在 server 目录下：先算指纹不发布
+node .local/publish-release.mjs --file=..\artifacts\releases\DesignStudio-0.1.0-portable.zip --version=0.1.0 --dry-run
+# 真正发布（需要本机 owner 凭据）
+node .local/publish-release.mjs --file=..\artifacts\releases\DesignStudio-0.1.0-portable.zip --version=0.1.0 --download-url=https://example.test/DesignStudio-0.1.0-portable.zip
+# 撤回
+node .local/publish-release.mjs --withdraw --version=0.1.0
+```
+
+- 遗留：脚本的真实登录验证卡在凭据——`.local/local-admin.txt` 里那份密码与当前 owner 账号不匹配（登录返回 `invalid_password`，审计里有记录），所以「脚本 → 真实接口 → 主库写入」这条只在测试库（e2e）跑通；主库发布需补一次正确密码（或直接 `--password` 传入）。
+
+## 8. 还没做的
+
+- **Admin 管理面**：接口层已有（见第 7 节），但没有网页界面；管理员得用脚本或 HTTP 调用，Admin UI 整体仍是 DEFERRED。
 - **邮件与内容安全 Provider**（C3-13）：反馈只落库，不外发通知、不做敏感内容审核。
-- **版本发布流程**：没有“构建产物 → 登记 release”的自动化；面板也不做自动下载和安装（安全取舍：安装必须由用户手动完成）。
+- **版本发布流程**：脚本解决了「构建产物 → 登记 release」，但「上传 CDN / 改下载地址」仍靠人工；面板也不做自动下载和安装（安全取舍：安装必须由用户手动完成）。
