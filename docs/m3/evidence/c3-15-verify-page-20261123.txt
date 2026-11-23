@@ -1,0 +1,36 @@
+C3-15 邮箱验证落地页验收记录
+日期：2026-11-23
+设计见：docs/m3/M3_C_C3_15_VERIFY_PAGE.md
+
+一、改动
+  新增 server/public/verify-email/index.html        单文件落地页（内联 CSS/JS，零依赖）
+  改   server/src/main.ts                            静态挂载 /verify-email（单独 prefix）
+  改   server/src/auth/email.service.ts              邮件正文加 ${APP_BASE_URL}/verify-email?token=…，保留可粘贴验证码
+  改   server/test/unit/email-queue.spec.ts          新增“链接主机取 APP_BASE_URL、无多余斜杠”用例
+
+二、构建与测试
+  npm run build                                   PASS
+  npx jest test/unit --runInBand                  5 suites / 20 tests PASS
+  npx jest --config ./test/jest-e2e.json --runInBand
+                                                  6 suites / 61 tests PASS
+
+三、浏览器实测（Playwright，http://127.0.0.1:3000）
+  1) 有效链接（验收账号 verify-page-140456@example.test，token 取自 NotificationOutbox）
+     结果：标题「邮箱已验证」，class="card is-ok"
+     地址栏：token 已被 replaceState 清除，只剩 /verify-email/
+     数据库：该账号 emailVerifiedAt=2026-11-23T06:05:12.149Z
+     截图：docs/m3/evidence/verify-email-success-20261123.png（79562 B）
+  2) 同一链接再点一次（一次性语义）
+     结果：标题「链接无效或已过期」，class="card is-bad"
+     提示：请回到客户端重新发起验证邮件
+     截图：docs/m3/evidence/verify-email-invalid-20261123.png（82879 B）
+
+四、辅助操作
+  验收期间为不让 example.test 收信，主服务临时以 DS_NOTIFY_WORKER_ENABLED=false 启动；
+  据此产生的 1 条 queued 验证邮件用 .local/drain-outbox.mjs 落盘为 delivered（ntf_136b5e31f9680a3f7405fd55）。
+  之后主服务恢复默认（worker 启用），pid 46504，health 200。
+
+五、未完成
+  重置密码暂无落地页（邮件仍只给验证码）；
+  APP_BASE_URL 仍为本机地址，上外网前需改 https 域名；
+  未在真机手机截图验收移动端排版。

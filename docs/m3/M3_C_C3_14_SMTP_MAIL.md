@@ -79,5 +79,5 @@ local 行为保持不变是为了不推翻 C3-13 的验收（`notifications-work
 
 1. **用户填 SMTP 配置**：已完成（2026-11-23）。`node .local/smtp-check.mjs` 输出"① 连接与登录：OK / ② 发信：OK"。
 2. **切 `smtp` 并注册实测**：已完成闭环（见第 6 节）——注册 201 → 邮件 delivered → `verify-email` 204 → `emailVerified=true` → 登录返回 `emailVerified: true`。
-3. 邮件里的点击链接（`APP_BASE_URL/verify-email?token=…`）需要一个落地页；当前只给验证码文本，落地页排在下一步。
+3. 邮件点击落地页已完成：`/verify-email`，见 `M3_C_C3_15_VERIFY_PAGE.md`（2026-11-23）。
 4. 生产送达率：SPF/DKIM/DMARC、退信（bounce）处理、发信频率限制（QQ/163 有每日上限）。
