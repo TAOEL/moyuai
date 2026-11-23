@@ -37,6 +37,16 @@ C3-14 真实邮件通道（SMTP）验收记录
 五、主服务
   重建并重启 127.0.0.1:3000，pid 4592，GET /health = 200；当前仍是 DS_NOTIFY_PROVIDER 未设置 → local 模式。
 
-六、未完成
-  真实发信未实测（缺 SMTP 凭据）；邮件点击落地页（/verify-email）未做，当前正文给验证码文本；
-  SPF/DKIM、退信处理、发信频率限制未做。
+六、真实发信实测（2026-11-23 13:56–13:58）
+  .env 的 DS_NOTIFY_PROVIDER 由 local 改为 smtp（改前备份 .env.bak-smtp-<时间戳>）
+  临时实例日志：SMTP 连接自检通过：smtp.qq.com:465 secure=true from=ni***@qq.com（无降级告警）
+  正式服务重启 pid 37872，GET /health = 200
+  用 DS_NOTIFY_ADMIN_EMAIL 指向的邮箱注册：201，userId=usr_7e5367f8e2b1450708a43c7f，emailVerified=false
+  NotificationOutbox：event=auth.verification status=delivered attempts=2 lastError=null
+  注册 05:56:42Z，worker 05:57:38Z 发出（约 56 秒，符合 60 秒轮询）
+  说明：SMTP 服务器已接受并返回 messageId；邮件是否进收件箱需用户到邮箱确认（QQ 邮箱可能进垃圾箱）
+
+七、未完成
+  邮件点击落地页（/verify-email）未做，当前正文给验证码文本；
+  SPF/DKIM、退信处理、发信频率限制未做；
+  测试账号 usr_7e5367f8e2b1450708a43c7f 留在主库（emailVerified=false），等用户决定保留或验证。
