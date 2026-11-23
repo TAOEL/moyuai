@@ -114,6 +114,11 @@
           "host.bridge",
           "host.cdr"
         ],
+        "moyu-cdr": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ],
         "photoshop": [
           "core.app",
           "host.bridge",
@@ -215,6 +220,176 @@
           "host.cdr"
         ],
         "objectLimitEntitlement": "max.objects"
+      }
+    },
+    "moyu-cdr": {
+      "detectConvertText": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "convertText": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "centerObjects": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "cleanupRedundant": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "normalizeSize": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "batchExport": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "batchExportReadDocumentInfo": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "batchLayout": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "batchLayoutBindSelection": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "batchLayoutCaptureTemplate": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "bannerBatchMake": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "fontManagerReadDocumentFonts": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "fontManagerReadAvailableFonts": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "fontManagerReadSelectionText": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "fontManagerApplyFont": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "batchReplaceFontCreateDocumentList": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "smartTranslateReadSelectionText": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "smartTranslateCaptureSelectionImage": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "smartTranslateRun": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "smartTranslateApplyText": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
+      },
+      "smartTranslateInsertText": {
+        "status": "active",
+        "requires": [
+          "core.app",
+          "host.bridge",
+          "host.cdr"
+        ]
       }
     },
     "photoshop": {

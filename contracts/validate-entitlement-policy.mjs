@@ -76,16 +76,19 @@ for (const key of licenseSet) {
 }
 assert(!licenseSet.has("admin"), "admin must never be issued in a client license");
 
+const hostNames = ["cdr", "photoshop", "illustrator", "moyu-cdr"];
 const hostBindings = product.hostBindings ?? {};
 assert(
-  sameSet(new Set(Object.keys(hostBindings)), new Set(["cdr", "photoshop", "illustrator"])),
-  "all three host bindings are required",
+  sameSet(new Set(Object.keys(hostBindings)), new Set(hostNames)),
+  "all host bindings are required",
 );
-for (const host of ["cdr", "photoshop", "illustrator"]) {
+for (const host of hostNames) {
   const required = hostBindings[host];
+  // Moyu.Cdr 是 CorelDRAW 宿主，沿用 host.cdr 权益；其余宿主按同名权益绑定。
+  const bindingEntitlement = host === "moyu-cdr" ? "host.cdr" : `host.${host}`;
   assert(Array.isArray(required) && required.length >= 3, `host binding required for ${host}`);
   assert(required.includes("core.app") && required.includes("host.bridge"), `${host} must require core.app and host.bridge`);
-  assert(required.includes(`host.${host}`), `${host} must require host.${host}`);
+  assert(required.includes(bindingEntitlement), `${host} must require ${bindingEntitlement}`);
   for (const key of required) assert(entitlementByKey.has(key), `${host} binding contains unknown entitlement ${key}`);
 }
 
@@ -96,18 +99,21 @@ assert(Number.isInteger(product.maxObjectsHardCap) && product.maxObjectsHardCap 
 assert(product.maxObjectsHardCap === 200, "approved host hard cap is 200 objects");
 
 const hosts = policy.hostCapabilities ?? {};
-assert(Object.keys(hosts).length === 3, "three host capability tables are required");
+assert(sameSet(new Set(Object.keys(hosts)), new Set(hostNames)), "host capability tables are required");
 let capabilityCount = 0;
-for (const host of ["cdr", "photoshop", "illustrator"]) {
+for (const host of hostNames) {
   const table = hosts[host];
   assert(table && typeof table === "object", `missing capability table for ${host}`);
+  const bindingEntitlement = host === "moyu-cdr" ? "host.cdr" : `host.${host}`;
   for (const [capability, definition] of Object.entries(table)) {
     capabilityCount += 1;
-    assert(/^host\.[A-Za-z]+$|^events\.[A-Za-z]+$|^font\.[A-Za-z]+$|^text\.[A-Za-z]+$/.test(capability),
-      "invalid capability name " + capability);
+    assert(
+      /^host\.[A-Za-z]+$|^events\.[A-Za-z]+$|^font\.[A-Za-z]+$|^text\.[A-Za-z]+$|^[a-z][A-Za-z0-9]+$/.test(capability),
+      "invalid capability name " + capability,
+    );
     assert(["active", "planned-c4"].includes(definition.status), `invalid status for ${host}:${capability}`);
     assert(Array.isArray(definition.requires) && definition.requires.length >= 3, `requires missing for ${host}:${capability}`);
-    assert(definition.requires.includes(`host.${host}`), `${host}:${capability} must require host.${host}`);
+    assert(definition.requires.includes(bindingEntitlement), `${host}:${capability} must require ${bindingEntitlement}`);
     for (const key of definition.requires) {
       assert(entitlementByKey.has(key), `${host}:${capability} requires unknown entitlement ${key}`);
       assert(licenseSet.has(key), `${host}:${capability} requires entitlement outside the product license ${key}`);

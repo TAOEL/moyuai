@@ -8,24 +8,48 @@
 //   node contracts/generate-entitlement-policy-cs.mjs --check  # fail on drift
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const policyPath = join(here, "entitlement-policy.v1.json");
-const outputPath = join(repoRoot, "src", "DesignStudio.Cdr2024", "Cloud", "EntitlementPolicy.g.cs");
+
+// 参数化目标宿主：默认保持供体（cdr）输出不变；Moyu.Cdr 用
+// --host moyu-cdr --namespace Moyu.Cdr.Cloud --out <目标路径> 生成同一策略的镜像。
+function parseArgs(argv) {
+  const parsed = {
+    host: "cdr",
+    namespace: "DesignStudio.Cdr2024.Cloud",
+    out: null,
+    check: false,
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--check") parsed.check = true;
+    else if (arg === "--host") parsed.host = argv[++index];
+    else if (arg === "--namespace") parsed.namespace = argv[++index];
+    else if (arg === "--out") parsed.out = argv[++index];
+  }
+  return parsed;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const outputPath = args.out
+  ? resolve(repoRoot, args.out)
+  : join(repoRoot, "src", "DesignStudio.Cdr2024", "Cloud", "EntitlementPolicy.g.cs");
 
 const policy = JSON.parse(readFileSync(policyPath, "utf8"));
 const product = policy.productPolicies.prod_moyu;
 if (!product) throw new Error("prod_moyu policy missing");
-const cdr = policy.hostCapabilities.cdr;
-if (!cdr) throw new Error("cdr host capabilities missing");
+const table = policy.hostCapabilities[args.host];
+if (!table) throw new Error(`${args.host} host capabilities missing`);
 
-const hostRequired = product.hostBindings.cdr;
+const hostRequired = product.hostBindings[args.host];
+if (!hostRequired) throw new Error(`${args.host} host binding missing`);
 const hardCap = product.maxObjectsHardCap;
 const maxObjectsKey = product.maxObjectsEntitlement;
 
-const activeCommands = Object.entries(cdr).filter(([, def]) => def.status === "active");
+const activeCommands = Object.entries(table).filter(([, def]) => def.status === "active");
 
 function csArray(values) {
   return values.map((v) => `"${v}"`).join(", ");
@@ -40,7 +64,7 @@ lines.push("// </auto-generated>");
 lines.push("using System;");
 lines.push("using System.Collections.Generic;");
 lines.push("");
-lines.push("namespace DesignStudio.Cdr2024.Cloud");
+lines.push(`namespace ${args.namespace}`);
 lines.push("{");
 lines.push("    // Read-only mirror of the approved entitlement policy for the CDR host.");
 lines.push("    // Entitlements grant commercial rights; capabilities enable local commands;");
@@ -162,15 +186,15 @@ const content = lines.join("\n");
 const check = process.argv.includes("--check");
 if (check) {
   if (!existsSync(outputPath)) {
-    console.error("FAIL EntitlementPolicy.g.cs missing; run generate-entitlement-policy-cs.mjs");
+    console.error(`FAIL EntitlementPolicy.g.cs missing at ${outputPath}; run generate-entitlement-policy-cs.mjs`);
     process.exit(1);
   }
   const existing = readFileSync(outputPath, "utf8");
   if (existing !== content) {
-    console.error("FAIL EntitlementPolicy.g.cs drifted from entitlement-policy.v1.json; regenerate");
+    console.error(`FAIL EntitlementPolicy.g.cs drifted from entitlement-policy.v1.json (host ${args.host}); regenerate`);
     process.exit(1);
   }
-  console.log("PASS EntitlementPolicy.g.cs matches entitlement-policy.v1.json");
+  console.log(`PASS EntitlementPolicy.g.cs matches entitlement-policy.v1.json (host ${args.host})`);
 } else {
   writeFileSync(outputPath, content, "utf8");
   console.log(`Generated ${outputPath} (${activeCommands.length} active commands, hard cap ${hardCap})`);
