@@ -69,3 +69,10 @@
 - `M3_C_OPEN_ITEMS.md`：第 10/11 项（Admin 缺 UI/未进包）改为"由复用 POC 承接"；决策表新增本决议。
 - `M3_C_TASK_STATUS.md`：头部加注方向决议；C3 未完项不再按原顺序直推。
 - 01–08 号文档中与"先建平台后做功能"相关的排期表述，以本文件为准；正文不逐处改写，避免大面积改文档。
+
+## 9. 补充决议（2026-11-23 晚，用户"同意"）
+
+- **CDR 端主体 = 旧项目 QiTuCDR**（`C:\Users\Administrator\Desktop\DEo\codex\CDRWFP`，8 个设计工具、271 测试通过）；现项目 CDR 插件降为云授权供体，移植后退役。整合方案、更名映射与风险见 `docs/10_RENAME_MAP.md`。
+- **商业化前全量更名"墨鱼 AI"**：品牌层 + 技术标识层统一 `moyu` 系；品牌定稿见根目录 `BRAND.md`；历史证据文档不回改。
+- QiTuCDR 快照已提交：其仓库分支 `feat/moyu-integration`，提交 `0d35ea3`（main 未动）。
+- Admin Refine POC 仍有效，排在更名阶段一之后（避免在旧名上建 Admin 再改一遍）。

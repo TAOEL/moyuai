@@ -1,0 +1,108 @@
+# 10 墨鱼 AI 全量更名映射表（待你过目，未动代码）
+
+日期：2026-11-23 ｜ 状态：**映射表待确认，代码零改动** ｜ 依据：用户"同意"（CDR 主体=QiTuCDR 方案 A + 全量更名方案 B）
+
+## 0. 已完成的前置动作
+
+- QiTuCDR 仓库已在新分支 `feat/moyu-integration` 提交完整工作区快照 `0d35ea3`（2714 文件，含全部未提交的新工具代码；排除 `.agents/.codex/.playwright-cli` 工具缓存；密钥扫描无命中）。**回退点 = 该提交；main 分支未动。**
+- 品牌定稿已落 `BRAND.md`（根目录）。
+
+## 1. 总原则
+
+1. 技术标识词根统一 `moyu`；对外品牌统一"墨鱼 AI"（见 BRAND.md）。
+2. **历史证据不改**：`docs/m0~m3/evidence`、CHANGELOG 历史条目、验收记录里的旧名是历史事实（约 304 处），保留。
+3. 每阶段独立提交、独立回归，任一阶段可单独回退。
+4. 不删任何文件：旧扩展目录、退役代码一律**移动备份**。
+5. COM 注册 **GUID 保持不变**（改了 GUID 等于换了一个插件，宿主注册全断）；只改显示名/ProgID。
+
+## 2. 阶段一：刀仓库（服务端 + CEP + 契约 + 脚本 + 数据库）
+
+### 2.1 服务端（server/）
+
+| 类别 | 旧 | 新 | 连带影响 |
+| :--- | :--- | :--- | :--- |
+| 包名 | `designstudio-cloud` | `moyu-cloud` | package.json、/health 返回的 service 名 |
+| JWT 签发方 iss | `designstudio-cloud` | `moyu-cloud` | 客户端验签同步改；本地旧 token 全部失效→重新登录 |
+| JWT 受众 aud | `designstudio-plugin` | `moyu-plugin` | 同上 |
+| 产品 ID / code | `prod_designstudio` / `designstudio` | `prod_moyu` / `moyu` | .env.example、dev:local-setup 种子、契约 fixture、e2e beforeEach |
+| 数据库名 | `designstudio_local` / `designstudio_test` / `designstudio_bench` | `moyu_local` / `moyu_test` / `moyu_bench` | `ALTER DATABASE ... RENAME TO`（可逆，数据不动） |
+| 数据库用户 | `designstudio` | `moyu` | `ALTER USER ... RENAME TO`（密码不变） |
+| `.env` 连接串 | 旧库名/用户 | 新库名/用户 | **脚本原位替换，不打印文件内容**（守密钥红线） |
+| 邮件品牌 | EmailService 主题/正文旧名 | `墨鱼 AI · ...` | 验证/重置邮件 |
+| 落地页/后台标题 | verify-email、reset-password、admin-console 旧名 | 墨鱼 AI | 页面 title 与页头 |
+
+### 2.2 CEP 面板（src/DesignStudio.AdobeCep/）
+
+| 类别 | 旧 | 新 | 连带影响 |
+| :--- | :--- | :--- | :--- |
+| 扩展 ID | `com.designstudio.cep` / `.panel` | `com.moyu.cep` / `.panel` | manifest、CSXS、安装脚本目标目录；**旧扩展目录移动到备份**（不删） |
+| 扩展显示名 | DESIGN STUDIO | 墨鱼 AI（面板内按宿主显示 墨鱼 for PS / AI） | manifest ExtensionBundleName、index.html |
+| 本地存储键 | `ds.cloud.session.v1` 等 3 个 | `moyu.cloud.*` | 旧会话失效→重新登录（无真实用户，可接受） |
+| 产品 ID 常量 | `prod_designstudio` | `prod_moyu` | js/cloud.js |
+| 发布包 | `DesignStudio-CEP-0.1.0.zip` | `Moyu-CEP-0.1.0.zip` | Build-AdobeCepRelease.ps1、契约校验器期望名 |
+| 源码目录名 | `src/DesignStudio.AdobeCep` | `src/Moyu.AdobeCep` | 脚本引用路径同步 |
+
+### 2.3 契约与脚本
+
+- `contracts/`（26 文件/54 处）：标题、示例域名 `api.designstudio.example → api.moyu.example`、fixture 里的产品 ID/iss/aud；改完跑 `test-admin-api-contract.mjs` 与 `test-adobe-cep-release.mjs`。
+- `scripts/`（9 文件/69 处）：CEP 构建/安装/校验脚本改名与路径；CDR 相关脚本（Build-Cdr2024 等）随供体退役（见 §4）。
+- `server/test/setup-env.ts`、bench 脚本连接串同步新库名。
+
+### 2.4 阶段一验收
+
+`npm run build` 0 错；unit 30/30；e2e 66/66（新库 `moyu_test`）；`/health` 返回 `moyu-cloud`；注册→登录→激活冒烟；CEP 新包契约 PASS 并部署（旧扩展移备份）；PS/AI 面板重登验证。
+
+## 3. 阶段二：QiTuCDR 仓库（CDR 主体更名）
+
+| 类别 | 旧 | 新 | 备注 |
+| :--- | :--- | :--- | :--- |
+| 解决方案 | `QiTuCDR.sln` | `Moyu.Cdr.sln` | |
+| 命名空间/项目 | `QiTuCDR.{Shared,Bridge,Infrastructure,Core,Host,AddonShell,Tests,HostHarness}` | `Moyu.Cdr.*` | 267 文件/1052 处 + 小写 33 文件/92 处，机械替换 |
+| 程序集 | `QiTuCDR.Host.dll` / `QiTuCDR.AddonShell.dll` | `Moyu.Cdr.Host.dll` / `Moyu.Cdr.AddonShell.dll` | Addons 挂载名同步 |
+| AddIn 入口类 | `QiTuCdrAddIn` | `MoyuCdrAddIn` | **COM GUID 不变**，ProgID/显示名改 |
+| 构建/工具脚本 | `Invoke-QiTu*.ps1` 等约 20 个 | `Invoke-Moyu*.ps1` | 脚本互引与 docs 引用同步 |
+| 安装器 | `QiTuCDR.nsi`、`Install-QiTuCDR.ps1` | `MoyuCdr.nsi`、`Install-MoyuCdr.ps1` | 安装界面文案=墨鱼 for CDR；旧安装先卸载再装新（注册名变了） |
+| 发布包前缀 | `qitucdr-v0.1.0-*` | `moyu-cdr-v0.1.0-*` | |
+| 日志/配置目录 | `%LOCALAPPDATA%\QiTuCDR`（以 FileLogger/PluginConfig 实际值为准） | `%LOCALAPPDATA%\Moyu` | 首次启动迁移旧 settings.json（复制不删） |
+| web 前端 | package name、占位页旧名 | moyu / 墨鱼 AI | |
+| 品牌文案 | 主面板/Dock/启动台"QiTuCDR" | 墨鱼 AI / 墨鱼 for CDR | 按 BRAND.md |
+
+**阶段二验收**：`dotnet build` 0 警告 0 错误；`dotnet test` 271/271；`Invoke-MoyuBuild.ps1 -ReleasePipeline` 全流水线 OK；包内容校验 OK。真机挂载冒烟（CDR 2024/2025）。
+
+## 4. 供体代码处置（刀仓库 src/DesignStudio.Cdr2024/）
+
+- 定位：**云授权供体**。`Cloud/`（1632 行）+ `Licensing/`（392 行）在阶段三移植进 `Moyu.Cdr.Cloud` / `Moyu.Cdr.Licensing`（移植时改命名空间）。
+- 移植完成并真机验证后，供体整体**移动到 `legacy/`**（不删除），刀仓库 CDR 构建/安装脚本一并退役。
+- 供体本身**不做单独更名**（避免改完就退役的浪费）——此为映射表中唯一的"旧名暂留"，退役后自然消失。
+
+## 5. 阶段三：云授权移植（整合核心）
+
+1. `Cloud/` + `Licensing/` → `Moyu.Cdr.Cloud/Licensing`，对接阶段一的新 iss/aud/产品 ID。
+2. Bridge 收口：QiTuCDR 的 `RequestDto/ResponseDto` 协议保留，云能力以新增 action 接入（`cloud.login` / `cloud.activate` / `cloud.ensure` 等），不改它现有工具协议。
+3. 授权门：`ICloudAccessGate` 接入工具入口（未授权拦截），沿用现项目"授权失败不碰画布"语义。
+4. **规则冲突修订**：QiTuCDR `AGENTS.md` 现有红线"禁止引入云服务、账号系统、外网 AI API"与本决议冲突（其智能翻译实际已接外网 AI）。阶段三同步修订该文件为"云授权与 AI 能力按墨鱼 AI 决议接入，COM 安全红线不变"。
+5. 验收：真机 CDR 登录→激活→批量排版/转曲受权执行→拒授权拦截；服务端 e2e 不回归。
+
+## 6. 阶段四：视觉统一（另需你拍板视觉方向）
+
+- DESIGN.md v2：墨鱼 AI 品牌视觉（tokens/图标/组件规格/交互范式），CDR 端基准=WPF 原生，PS/AI=CEP，Admin/官网=Web。
+- 大肥墨 IP 素材（加载/空态/成功态）。
+- 此阶段不阻塞阶段一~三。
+
+## 7. 风险与回退总表
+
+| 风险 | 对策 |
+| :--- | :--- |
+| 旧 token/会话失效 | 无真实用户；重新登录即可；文档明示 |
+| DB 改名 | RENAME 可逆，数据不动；改前确认无其他进程连库 |
+| CEP 新旧扩展并存 | 旧目录移备份（**需你点头的移动项**） |
+| COM 注册断裂 | GUID 不变；旧版先卸载再装新版 |
+| QiTuCDR 配置丢失 | 首启迁移旧 settings.json |
+| 任一阶段改坏 | 独立提交，`git revert` 回退；QiTuCDR 有快照 0d35ea3 |
+
+## 8. 需要你逐项点头的动作（执行到对应阶段时再确认，不提前做）
+
+1. 移动旧 CEP 扩展目录到备份（阶段一部署时）。
+2. `ALTER DATABASE/USER RENAME`（阶段一，可逆）。
+3. 供体代码移入 `legacy/`（阶段三完成后）。
+4. QiTuCDR AGENTS.md 禁云红线修订（阶段三）。
