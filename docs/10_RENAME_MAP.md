@@ -83,6 +83,15 @@
 4. **规则冲突修订**：QiTuCDR `AGENTS.md` 现有红线"禁止引入云服务、账号系统、外网 AI API"与本决议冲突（其智能翻译实际已接外网 AI）。阶段三同步修订该文件为"云授权与 AI 能力按墨鱼 AI 决议接入，COM 安全红线不变"。
 5. 验收：真机 CDR 登录→激活→批量排版/转曲受权执行→拒授权拦截；服务端 e2e 不回归。
 
+### 5.1 执行记录（2026-11-23）
+
+- **M3-1 策略契约**：刀仓库 `contracts/entitlement-policy.v1.json` 增加 `moyu-cdr` 宿主绑定与 21 个业务动作；生成器参数化并生成 `CDRWFP/src/Cloud/EntitlementPolicy.g.cs`。提交 `89d7dc5`（刀）、`96e9a27`（CDRWFP）。
+- **M3-2 Cloud+Licensing 移植**：新建 `Moyu.Cdr.Cloud` 项目，DPAPI 盐与路径改为墨鱼系并首启迁移旧 `DesignStudio` 会话/设备密钥；新增 14 例回归，总测试 307/307。提交 `ddebc75`。
+- **M3-3 Bridge 收口与授权门**：新增 5 个 `cloud.*` 命令；`BridgeDispatcher` 在状态机与业务命令前执行在线授权门，21 个业务动作需三项宿主权益，免费动作直通；两个组合根共享 `CloudRuntime`。新增授权门 7 例，总测试 314/314。提交 `9c549fd`、`ae756fc`（文档/修复）。
+- **M3-4 原生账号面板**：新增 380px WPF“我的账号”面板，登录/激活/刷新/退出全部经 `cloud.*`；启动台与品牌“我的账号”页改真实入口；工具授权失败状态栏显示“去登录”；密码/激活码日志打码。新增账号面板契约 4 例，总测试 320/320。提交 `51dda90`（fix）、`3fdfb7d`（feat）、`8416b23`（test）、`0632e4f`（docs）。
+- **M3-5 配置段与红线**：`PluginConfig` 增加 `Cloud` 段（`BaseUrl` 默认 `http://127.0.0.1:3000`、`ProductId` 默认 `prod_moyu`），`CloudRuntime` 按“环境变量 > 配置 > 代码默认值”解析；`AGENTS.md` 禁云红线改为“云授权与 AI 能力按墨鱼 AI 决议接入，COM 安全红线不变”。总测试 321/321。提交 `eeb1d51`。
+- **M3-6 真机验收与供体退役**：待 CDR 2025 真机登录→激活→批量排版/转曲受权执行→登出/断网拦截取证后执行；供体代码 `src/DesignStudio.Cdr2024` 暂未移入 `legacy/`，旧三版 DLL 仍在 `artifacts` 备份中未删。
+
 ## 6. 阶段四：视觉统一（另需你拍板视觉方向）
 
 - DESIGN.md v2：墨鱼 AI 品牌视觉（tokens/图标/组件规格/交互范式），CDR 端基准=WPF 原生，PS/AI=CEP，Admin/官网=Web。
@@ -105,7 +114,7 @@
 1. 移动旧 CEP 扩展目录到备份（阶段一部署时）。
 2. `ALTER DATABASE/USER RENAME`（阶段一，可逆）。
 3. 供体代码移入 `legacy/`（阶段三完成后）。
-4. QiTuCDR AGENTS.md 禁云红线修订（阶段三）。
+4. QiTuCDR AGENTS.md 禁云红线修订（阶段三，已完成：`eeb1d51`）。
 
 ## 9. 阶段一执行记录（2026-11-23，用户"开始"后执行）
 
