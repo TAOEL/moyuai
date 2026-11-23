@@ -1,0 +1,190 @@
+{
+  "startedAt": "2026-11-23T07:22:01.153Z",
+  "scenarios": [
+    {
+      "scenario": "S1 跨实例共享限流",
+      "expected": "A 两次 202、B 一次 202、第 4 次 429（计数跨实例累加）",
+      "pass": true,
+      "results": [
+        {
+          "tag": "A-1",
+          "status": 202,
+          "code": null,
+          "body": null
+        },
+        {
+          "tag": "A-2",
+          "status": 202,
+          "code": null,
+          "body": null
+        },
+        {
+          "tag": "B-1",
+          "status": 202,
+          "code": null,
+          "body": null
+        },
+        {
+          "tag": "B-2",
+          "status": 429,
+          "code": "RATE_LIMITED",
+          "body": {
+            "code": "RATE_LIMITED",
+            "category": "protocol",
+            "message": "Too many requests",
+            "retryable": true,
+            "details": {
+              "retryAfterSeconds": 2279,
+              "limit": 3,
+              "windowSeconds": 3600
+            },
+            "correlationId": "corr-3b08fff7-2989-486c-bb51-971624a7b3c3"
+          }
+        }
+      ],
+      "buckets": [
+        {
+          "count": 4,
+          "windowStart": "2026-11-23T15:00:00.000Z"
+        }
+      ],
+      "note": "reset:email:ip 额度 3/3600s，第 4 次必须被任一实例拒绝"
+    },
+    {
+      "scenario": "S2 刷新令牌并发轮换（8 并发跨两实例）",
+      "expected": "恰好 1 个 200，其余 401 TOKEN_REVOKED；旧令牌重放必须被拒",
+      "pass": true,
+      "successCount": 1,
+      "codes": [
+        "200:OK",
+        "401:SESSION_REUSE_DETECTED",
+        "401:SESSION_REUSE_DETECTED",
+        "401:SESSION_REUSE_DETECTED",
+        "401:SESSION_REUSE_DETECTED",
+        "401:SESSION_REUSE_DETECTED",
+        "401:SESSION_REUSE_DETECTED",
+        "401:SESSION_REUSE_DETECTED"
+      ],
+      "replay": {
+        "status": 401,
+        "code": "SESSION_REUSE_DETECTED"
+      }
+    },
+    {
+      "scenario": "S3 同邮箱并发注册（3 并发跨两实例）",
+      "expected": "恰好 1 个 201，其余 409 EMAIL_TAKEN；库里只有 1 个用户",
+      "pass": true,
+      "createdCount": 1,
+      "usersInDb": 1,
+      "statuses": [
+        "500:INTERNAL_ERROR",
+        "201:OK",
+        "500:INTERNAL_ERROR"
+      ]
+    },
+    {
+      "scenario": "S3b 同幂等键并发注册（客户端重试语义）",
+      "expected": "只创建 1 个用户；两次响应要么同 userId，要么一个被幂等重放",
+      "pass": true,
+      "usersInDb": 1,
+      "distinctUserIds": 1,
+      "statuses": [
+        "409:CREDENTIAL_REPLAY_REJECTED",
+        "201:OK"
+      ],
+      "note": "本条主要观察，不作硬门槛：并发同键允许一个成功一个 409"
+    },
+    {
+      "scenario": "S4 多 worker 队列重复投递检测",
+      "expected": "20 条全部 delivered，eml 文件总数 20 且无重名，failed=0",
+      "pass": false,
+      "delivered": 20,
+      "statusBreakdown": [
+        {
+          "_count": {
+            "_all": 20
+          },
+          "status": "delivered"
+        }
+      ],
+      "perInstance": [
+        {
+          "dir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\ds-bench\\outbox-3201",
+          "eml": 22,
+          "names": [
+            "ntf_708fe10216714df974c432b4.eml",
+            "ntf_8bf0b95e204a69521da3b111.eml",
+            "ntf_bench_mwsxty7t_00.eml",
+            "ntf_bench_mwsxty7t_01.eml",
+            "ntf_bench_mwsxty7t_02.eml",
+            "ntf_bench_mwsxty7t_03.eml",
+            "ntf_bench_mwsxty7t_04.eml",
+            "ntf_bench_mwsxty7t_05.eml",
+            "ntf_bench_mwsxty7t_06.eml",
+            "ntf_bench_mwsxty7t_07.eml",
+            "ntf_bench_mwsxty7t_08.eml",
+            "ntf_bench_mwsxty7t_09.eml",
+            "ntf_bench_mwsxty7t_10.eml",
+            "ntf_bench_mwsxty7t_11.eml",
+            "ntf_bench_mwsxty7t_12.eml",
+            "ntf_bench_mwsxty7t_13.eml",
+            "ntf_bench_mwsxty7t_14.eml",
+            "ntf_bench_mwsxty7t_15.eml",
+            "ntf_bench_mwsxty7t_16.eml",
+            "ntf_bench_mwsxty7t_17.eml",
+            "ntf_bench_mwsxty7t_18.eml",
+            "ntf_bench_mwsxty7t_19.eml"
+          ]
+        },
+        {
+          "dir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\ds-bench\\outbox-3202",
+          "eml": 1,
+          "names": [
+            "ntf_bench_mwsxty7t_19.eml"
+          ]
+        }
+      ],
+      "duplicates": 1
+    },
+    {
+      "scenario": "S5 框架层吞吐（GET /health，限流关闭实例 3203/3204）",
+      "pass": true,
+      "requestCount": 300,
+      "concurrency": 50,
+      "wallMs": 118,
+      "qps": 2547,
+      "latency": {
+        "total": 150,
+        "ok": 150,
+        "failed": 0,
+        "p50": 31.351450000000114,
+        "p95": 46.382645,
+        "p99": 50.07658899999966,
+        "max": 50.662100000000464,
+        "slowestWallMs": 50.662100000000464
+      }
+    },
+    {
+      "scenario": "S5b 登录吞吐（150 次、30 并发、限流关闭；每次登录都写会话与令牌）",
+      "pass": true,
+      "requestCount": 150,
+      "concurrency": 30,
+      "wallMs": 1421,
+      "qps": 105.6,
+      "codes": {
+        "200": 150
+      },
+      "latency": {
+        "total": 150,
+        "ok": 150,
+        "failed": 0,
+        "p50": 81.14344999999867,
+        "p95": 933.3479099999985,
+        "p99": 1104.944254000001,
+        "max": 1204.1602000000003,
+        "slowestWallMs": 1204.1602000000003
+      }
+    }
+  ],
+  "finishedAt": "2026-11-23T07:22:10.401Z"
+}

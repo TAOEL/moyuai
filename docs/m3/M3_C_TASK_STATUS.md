@@ -25,7 +25,7 @@
 | C0 | 仓库/文档/契约/迁移/环境核对 | **Done** | `M3_C_BASELINE_AUDIT.md`；`evidence/c0-baseline-20261120.txt` | 无 Git 元数据，使用文件哈希快照 |
 | C0 | Bridge/Cloud/UI/Adobe/C#/Server 回归 | **Verified** | 12/28/23；C0 当时 19/18/31/28/16；UI PASS；Adobe 7 文件 PASS；C# 0/0；unit 2/2；e2e 6/6 | C0 PASS 不覆盖新增安全分支 |
 | C1-11 | Session/Device 可信绑定与解绑撤销 | **Done** | `M3_C_C1_11_SESSION_DEVICE_BINDING.md`；e2e 15/15；真实 Token 探针；迁移已应用 | 离线凭证无法远程擦除；见 C1-8 |
-| C1-11 | 并发：刷新/解绑/重激活/第 3 解绑 vs 第 4 激活 | **Done** | 5 类并发 E2E；最终 active≤3、无会话复活 | 生产多实例未压测 |
+| C1-11 | 并发：刷新/解绑/重激活/第 3 解绑 vs 第 4 激活 | **Done** | 5 类并发 E2E；最终 active≤3、无会话复活 | 生产多实例基线已建（F1/F2 待修） |
 | C1-11 | 解绑 AuditEvent | **Done（C1-3 已扩展到全局）** | 同事务 1 条，重复解绑不新增；全局审计事件 11 条/10 类探针 | 审计导出/保留期/Admin 查询未定义 |
 | C1-3 | 全局 AuditEvent | **Done（基础设施）** | 跨 Auth/Session/Device/License/Entitlement/Refresh 重放/Admin 预留；同事务回滚探针；metadata 清洗 | 保留期、导出、Admin 权限未定义 |
 | C1-4 | Online KeyProvider（Offline 已移除） | **Done（env 持久化）** | 仅在线密钥/kid/信任集；生产无密钥安全失败；在线轮换+审计；重启旧 Token 验签；启动时配置与持久 active 不一致拒绝启动 | KMS/HSM/文件保险库 DEFERRED；按受管文件基线；无 Admin 轮换入口 |
@@ -90,7 +90,7 @@
 - [x] 旧 LicenseToken revoked/epoch 检查。
 - [x] 全局 AuditEvent 业务接入。
 - [ ] 生产 RSA 密钥托管。
-- [ ] 生产多实例并发/限流压测。
+- [x] 生产多实例并发/限流压测已建基线（2026-11-23，4 实例 7 场景，见 `M3_C_C6_MULTI_INSTANCE_BENCH.md`）；R-02 限流跨实例闭合，R-03 队列因 F1 未闭合。
 - [x] C3-A C# Cloud 客户端与本地授权链路探针（登录/设备/激活/刷新/OfflineGrant）。
 - [x] CDR 面板真实联网同步（C3-B）。
 
@@ -186,7 +186,7 @@
 2. **C1-9/C1-10 已决定**：Admin 模型与 Host Entitlement 策略已落盘并通过 validator。
 3. **C2 服务端范围 CONDITIONAL PASS**：C2 必须按 `admin-policy.v1.json` 和 `entitlement-policy.v1.json` 执行，不得另造角色或权益规则；Admin UI 原为 `DEFERRED`，2026-11-23 已补最小可用运维网页台（见 `M3_C_A_ADMIN_CONSOLE.md`），仍不属 C2 验收范围；生产密钥按 `M3_C_DEPLOY_SECRETS_BASELINE.md` 受管文件基线执行，KMS/HSM `DEFERRED`。
 4. **M3-C 整体仍不通过**：C3 的 Release/Announcement/Feedback 已完成服务端与三宿主面板（C3-A2），Admin 运维接口与最小可用网页台已落地（见 `M3_C_A_ADMIN_CONSOLE.md`），真实邮件通道已接（SMTP，见 `M3_C_C3_14_SMTP_MAIL.md`）与两张落地页（`M3_C_C3_15_VERIFY_PAGE.md` / `M3_C_C3_16_RESET_PAGE.md`）；云端内容审核未接；生产化项未完成，R-02/R-03 仍 OPEN；C4 已完成（步骤 0-7）；R-01 降级为受管文件基线下的已接受风险，不等于生产级托管完成。
-5. 下一步顺序：**C3-B 已完成**（双重门禁 + LicenseToken 验签 + 真实 CDR 在线/断网/撤销验收，见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`）→ **C4 已完成**（Adobe 受控写入 + PS/AI 运行时双重校验与三步实机证据）→ **C3-A2 已完成服务端三模块**（见 `M3_C_C3_A2_OPS_MODULES.md`）→ **C3-A2 三宿主面板已接入**（CDR 公告条 / 版本与更新 / 意见反馈，真机 CDR 2024 验证通过；PS 2026 与 AI 2026 同三模块验证通过）→ **C3-A2 Admin 运维接口已落地**（发版本 / 发公告 / 查反馈 6 端点 + 2 个只读列表 + `publish-release.mjs`）→ **Admin 运维网页台最小可用版已完成**（登录、版本发布/撤回、公告发布/下架、反馈查看/关闭，见 `M3_C_A_ADMIN_CONSOLE.md`）→ **C3-14 已实测**（真实 SMTP 发信 + 验证闭环，`m3/M3_C_C3_14_SMTP_MAIL.md`）→ **C3-15/C3-16 已完成**（邮箱验证与重置密码落地页）→ 待办：云端内容审核、KMS/HSM、生产多实例压测、发信域名认证 SPF/DKIM（用户 2026-11-23 明确暂不做）；未完成项全量清单见 `M3_C_OPEN_ITEMS.md`（24 项，P0–P3 分级）。
+5. 下一步顺序：**C3-B 已完成**（双重门禁 + LicenseToken 验签 + 真实 CDR 在线/断网/撤销验收，见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`）→ **C4 已完成**（Adobe 受控写入 + PS/AI 运行时双重校验与三步实机证据）→ **C3-A2 已完成服务端三模块**（见 `M3_C_C3_A2_OPS_MODULES.md`）→ **C3-A2 三宿主面板已接入**（CDR 公告条 / 版本与更新 / 意见反馈，真机 CDR 2024 验证通过；PS 2026 与 AI 2026 同三模块验证通过）→ **C3-A2 Admin 运维接口已落地**（发版本 / 发公告 / 查反馈 6 端点 + 2 个只读列表 + `publish-release.mjs`）→ **Admin 运维网页台最小可用版已完成**（登录、版本发布/撤回、公告发布/下架、反馈查看/关闭，见 `M3_C_A_ADMIN_CONSOLE.md`）→ **C3-14 已实测**（真实 SMTP 发信 + 验证闭环，`m3/M3_C_C3_14_SMTP_MAIL.md`）→ **C3-15/C3-16 已完成**（邮箱验证与重置密码落地页）→ 待办：云端内容审核、KMS/HSM、发信域名认证 SPF/DKIM（用户 2026-11-23 明确暂不做）；**C6 多实例压测基线已完成**（2026-11-23，4 实例 7 场景：限流跨实例闭合并验证刷新/注册/队列并发，暴露 F1 队列重复投递与 F2 并发注册 500，见 `M3_C_C6_MULTI_INSTANCE_BENCH.md`）；未完成项全量清单见 `M3_C_OPEN_ITEMS.md`（24 项，P0–P3 分级）。
 6. CDR 面板到 Cloud 的真实请求/同步与命令门禁已在 C3-B 完成并真实宿主验收；C3 的 Release/Announcement/Feedback **服务端与三宿主面板均已实现（C3-A2）**，Admin 运维网页台最小可用版已落地（`M3_C_A_ADMIN_CONSOLE.md`），云端内容审核未接；真实邮件通道与邮件落地页已接（C3-14/15/16），不能写成 C3 全部完成。
 7. CEP OfflineGrant 已决定不做；若变更范围需另立任务。
 8. KMS/HSM/文件保险库与生产多实例压测未完成；当前不阻塞单机早期部署。
@@ -254,7 +254,7 @@
 - [ ] OfflineGrant 客户端面板已接线（C3）。
 - [ ] 生产密钥托管完成。
 - [ ] CDR 全链路完成。
-- [ ] 生产多实例压测完成。
+- [ ] 生产多实例压测完成（基线已建，但 F1 队列重复投递未修，不算完成）。
 - [ ] M3-C 全部通过。
 - [x] C1-11 设备解绑在线会话安全完成。
 - [x] C3-B entitlement+capability 双重门禁与 LicenseToken 客户端验签完成（含真实宿主在线/断网/撤销验收）。
