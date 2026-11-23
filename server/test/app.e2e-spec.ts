@@ -403,6 +403,70 @@ describe("M3-B cloud decisions", () => {
     expect(conflict.body.error.code).toBe("EMAIL_TAKEN");
   });
 
+  it("昵称内容校验：空白/纯 emoji/控制符/违禁词被拒，正常中文通过", async () => {
+    const cases: Array<{ name: string; reason: string }> = [
+      { name: "   ", reason: "empty" },
+      { name: "🐱", reason: "symbols-only" },
+      { name: "张三\n李四", reason: "control-character" },
+      { name: "刷单王", reason: "prohibited:fraud" },
+    ];
+    for (const item of cases) {
+      const rejected = await api("/auth/register", {
+        method: "POST",
+        headers: { "Idempotency-Key": next("nickname-reject") },
+        body: {
+          email: `nick-${next("m3b")}@example.test`,
+          password: PASSWORD,
+          displayName: item.name,
+        },
+      });
+      expect(rejected.status).toBe(400);
+      expect(rejected.body.error.code).toBe("INVALID_ARGUMENT");
+      expect(rejected.body.error.details.reasons).toContain(item.reason);
+    }
+
+    const accepted = await api("/auth/register", {
+      method: "POST",
+      headers: { "Idempotency-Key": next("nickname-accept") },
+      body: {
+        email: `nick-ok-${next("m3b")}@example.test`,
+        password: PASSWORD,
+        displayName: "  　设计小王  ",
+      },
+    });
+    expect(accepted.status).toBe(201);
+    expect(accepted.body.user.displayName).toBe("设计小王");
+  });
+
+  it("改昵称走同一套校验（PATCH /me）", async () => {
+    const user = await createVerifiedUser();
+    const device = await registerDevice(user.accessToken, "nickname-device");
+    const activation = await activateWithCode(
+      user.accessToken,
+      device,
+      C1_DEVICE_CODE,
+      next("nickname-activation"),
+    );
+    expect(activation.status).toBe(201);
+
+    const bad = await api("/me", {
+      method: "PATCH",
+      token: user.accessToken,
+      body: { displayName: "🐱" },
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.code).toBe("INVALID_ARGUMENT");
+    expect(bad.body.error.details.reasons).toContain("symbols-only");
+
+    const ok = await api("/me", {
+      method: "PATCH",
+      token: user.accessToken,
+      body: { displayName: "  改名成功  " },
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body.user.displayName).toBe("改名成功");
+  });
+
   it("D1/D6: issues opaque tokens, enforces password policy, rotates refresh and rejects replay/then reuse", async () => {
     // 密码门槛已放宽到 8 位：7 位仍应被拒绝
     const shortPassword = await api("/auth/register", {

@@ -9,6 +9,7 @@ import { PasswordService } from "../common/password.service";
 import { RateLimitService } from "../common/rate-limit.service";
 import { TokenService } from "../common/token.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { ContentSafetyService } from "../content-safety/content-safety.service";
 import { EmailService } from "./email.service";
 import { AuthResponseDto, ProfileResponseDto, UserProfileDto } from "./auth.types";
 
@@ -24,6 +25,7 @@ export class AuthService {
     private readonly rateLimit: RateLimitService,
     private readonly email: EmailService,
     private readonly audit: AuditService,
+    private readonly nicknames: ContentSafetyService,
   ) {}
 
   profileOf(user: UserWithProfile): UserProfileDto {
@@ -45,6 +47,16 @@ export class AuthService {
   ): Promise<AuthResponseDto> {
     await this.rateLimit.assert(`register:${ip}`, 3, 3600);
     const email = input.email.trim().toLowerCase();
+    /*
+     * 昵称校验放在幂等记录之前：违规请求不占用幂等键，
+     * 用户把昵称改合规后可以立刻用同一个 Idempotency-Key 重试。
+     */
+    const nickname = this.nicknames.validateNickname(input.displayName);
+    if (nickname.reasons.length > 0) {
+      throw new AppError("INVALID_ARGUMENT", "Nickname rejected by content policy", {
+        reasons: nickname.reasons,
+      });
+    }
     return this.idempotency.run({
       scope: `ip:${ip}`,
       endpoint: "auth.register",
@@ -65,7 +77,7 @@ export class AuthService {
                 id: this.tokens.id("usr"),
                 email,
                 passwordHash,
-                profile: { create: { displayName: input.displayName.trim() } },
+                profile: { create: { displayName: nickname.value } },
               },
               include: { profile: true },
             })
@@ -386,10 +398,17 @@ export class AuthService {
 
   async patchMe(userId: string, patch: { displayName?: string }, correlationId: string): Promise<ProfileResponseDto> {
     if (patch.displayName !== undefined) {
+      // 改昵称与注册走同一套规则：长度由 DTO 管，内容与清洗在这里管。
+      const nickname = this.nicknames.validateNickname(patch.displayName);
+      if (nickname.reasons.length > 0) {
+        throw new AppError("INVALID_ARGUMENT", "Nickname rejected by content policy", {
+          reasons: nickname.reasons,
+        });
+      }
       await this.prisma.userProfile.upsert({
         where: { userId },
-        create: { userId, displayName: patch.displayName },
-        update: { displayName: patch.displayName },
+        create: { userId, displayName: nickname.value },
+        update: { displayName: nickname.value },
       });
     }
     return this.me(userId, correlationId);

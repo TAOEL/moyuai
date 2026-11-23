@@ -26,8 +26,46 @@ const ID_CARD = /(?<!\d)\d{17}[\dXx](?!\d)/g;
 
 const MAX_LINKS = 3;
 
+export interface NicknameValidation {
+  /** 去掉首尾空白后、准备入库的昵称 */
+  value: string;
+  /** 命中类别；空数组表示通过。只给类别，不回显命中的违规词。 */
+  reasons: string[];
+}
+
+// 昵称至少要有一个"读得出"的字符：汉字 / 字母 / 数字。
+// 纯 emoji 或纯标点一律拒绝：Admin 台看反馈、日志时认不出人（产品口径 2026-11-23 已确认）。
+const NICKNAME_TEXT = /[\p{L}\p{N}]/u;
+// C0/C1 控制字符 + 零宽字符：会破坏渲染，也能用来伪造"看起来一样"的昵称。
+const NICKNAME_CONTROL = /[\u0000-\u001F\u007F-\u009F\u200B-\u200D\u2060\uFEFF]/u;
+// 首尾空白含全角空格：统一去掉，避免" 张三"和"张三 "被当成两个昵称。
+const EDGE_SPACE = /^[\s\u3000]+|[\s\u3000]+$/gu;
+
 @Injectable()
 export class ContentSafetyService {
+  /**
+   * 昵称校验：先清洗，再走与反馈同一套本地内容规则。
+   *
+   * 与反馈的差异：反馈命中手机号/身份证是"打码入库"，昵称直接拒绝——
+   * "138****0000"当昵称既难看也失去意义。
+   */
+  validateNickname(raw: string): NicknameValidation {
+    const value = raw.replace(EDGE_SPACE, "");
+    const reasons: string[] = [];
+    if (value.length === 0) return { value, reasons: ["empty"] };
+    if (NICKNAME_CONTROL.test(value)) reasons.push("control-character");
+    if (!NICKNAME_TEXT.test(value)) reasons.push("symbols-only");
+
+    // 复用同一套内容规则：违禁词、链接洪水、刷屏。
+    const safety = this.check(value);
+    if (safety.verdict === "reject") reasons.push(...safety.reasons);
+    if (safety.verdict === "mask") {
+      reasons.push(...safety.reasons.map((reason) => `nickname-${reason}`));
+    }
+
+    return { value, reasons };
+  }
+
   check(message: string): ContentSafetyResult {
     const reasons: string[] = [];
 

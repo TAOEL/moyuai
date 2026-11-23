@@ -72,3 +72,11 @@ export class PasswordResetConfirmDto {
   @Length(8, 128)
   newPassword!: string;
 }
+
+export class PatchProfileDto {
+  @IsOptional()
+  @IsString()
+  // 与注册一致：1–80，内容由 ContentSafetyService.validateNickname 统一校验
+  @Length(1, 80)
+  displayName?: string;
+}

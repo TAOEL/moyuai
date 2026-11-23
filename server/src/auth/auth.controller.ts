@@ -17,6 +17,7 @@ import { AuthService } from "./auth.service";
 import {
   LoginDto,
   LogoutDto,
+  PatchProfileDto,
   PasswordResetConfirmDto,
   PasswordResetRequestDto,
   RefreshDto,
@@ -119,7 +120,7 @@ export class MeController {
 
   @Patch()
   patchMe(
-    @Body() body: { displayName?: string },
+    @Body() body: PatchProfileDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: AuthenticatedRequest,
   ) {
