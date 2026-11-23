@@ -97,7 +97,7 @@ node .local/drain-outbox.mjs --limit=5     # 本次最多 5 条（默认 20）
 
 ## 未验证 / 遗留
 
-- 真实邮件通道（SMTP / 服务商）未接：`NotificationOutbox` 里的记录不会真的发出邮件；目前由后台 worker 消费成 `.eml` 落盘并推进 `delivered`（默认 60 秒一轮），接真实通道时替换 worker 里的落盘步骤即可。
+- 真实邮件通道（SMTP）已补代码与开关：2026-11-23 接入 `SmtpMailer`（nodemailer），认证邮件（验证/重置）改为入队后由 worker 投递，见 `M3_C_C3_14_SMTP_MAIL.md`；`DS_NOTIFY_PROVIDER` 默认 `local`，配好 SMTP 并切到 `smtp` 才真实发信。
 - 没有失败上限：写盘连续失败会一直 `queued` 重试，不会自动转 `failed`；需要人工看 `lastError`。
 - 云端内容审核未接：本地词表覆盖面有限，是「明显违规」级别的兜底。
 - 真机链路已在 CDR 2024 面板跑通（正常 / 打码 / 拒收三路，见 `evidence/c3-13-real-machine-20261123.md`）；PS 2026 与 AI 2026 已补跑（12:00–12:12，`fbk_298479542be7d8586679e2e7` host=ps、`fbk_773cabe60cde3e385a7b2c74` host=ai，均同一轮自动 `delivered`），补跑用的是面板自带的自动取证流程——本机 PS CEP 面板的鼠标点击通道不可用，人工点击验收仍需换机器。
