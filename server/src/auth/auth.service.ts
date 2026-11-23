@@ -59,15 +59,27 @@ export class AuthService {
 
         let verificationToken: string | null = null;
         const response = await this.prisma.$transaction(async (tx) => {
-          const user = await tx.user.create({
-            data: {
-              id: this.tokens.id("usr"),
-              email,
-              passwordHash,
-              profile: { create: { displayName: input.displayName.trim() } },
-            },
-            include: { profile: true },
-          });
+          const user = await tx.user
+            .create({
+              data: {
+                id: this.tokens.id("usr"),
+                email,
+                passwordHash,
+                profile: { create: { displayName: input.displayName.trim() } },
+              },
+              include: { profile: true },
+            })
+            .catch((error: unknown) => {
+              /*
+               * 并发注册时两个请求都会通过上面的"查不到"预检查，真正的唯一性由数据库兜底。
+               * 这里只包 user.create：唯一索引冲突说明邮箱已被抢先注册，翻译成业务错误，
+               * 否则客户端会把"邮箱已注册"当成 500 服务器故障去重试。
+               */
+              if ((error as { code?: string }).code === "P2002") {
+                throw new AppError("EMAIL_TAKEN", "Email already registered");
+              }
+              throw error;
+            });
           verificationToken = await this.createVerificationToken(user.id, tx);
           const tokens = await this.createSession(
             user.id,

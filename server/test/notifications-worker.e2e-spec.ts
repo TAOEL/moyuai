@@ -65,7 +65,9 @@ async function waitForDelivered(
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const row = await prisma.notificationOutbox.findUnique({ where: { id } });
-    if (row && row.status !== "queued") return row.status;
+    // 状态机有中间态 delivering（已被执行者抢占、正在产生副作用）。
+    // 只有 delivered / failed 才是终态，不能用「非 queued」糊弄，否则会把中间态当结果。
+    if (row && (row.status === "delivered" || row.status === "failed")) return row.status;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   const row = await prisma.notificationOutbox.findUnique({ where: { id } });
@@ -180,6 +182,69 @@ describe("通知投递 worker（失败与开关）", () => {
       });
       expect(row.status).toBe("queued");
       expect(row.attempts).toBe(1);
+    } finally {
+      await harness.app.close();
+    }
+  });
+});
+
+describe("通知投递 worker（多执行者竞争与回收）", () => {
+  it("两个执行者同时跑同一批：每条只被投递一次，副作用文件不重复", async () => {
+    const harness = await boot({ outboxDir: OUTBOX_DIR, enabled: false });
+    try {
+      await harness.prisma.$executeRawUnsafe('TRUNCATE TABLE "NotificationOutbox" CASCADE');
+      const ids = Array.from({ length: 8 }, (_, i) => `ntf_e2e_race_${i}`);
+      for (const id of ids) await seedQueued(harness.prisma, id, `fbk_e2e_race_${id}`);
+
+      // 第二个执行者与第一个共用同一个数据库连接：等价于同库两个实例同时消费。
+      const rival = new NotificationDeliveryWorker(harness.prisma);
+      const [left, right] = await Promise.all([harness.worker.tick(), rival.tick()]);
+
+      // 谁抢到多少不重要，重要的是合计恰好 8 条：没有一条被两个执行者同时投递。
+      expect(left.delivered + right.delivered).toBe(ids.length);
+
+      const rows = await harness.prisma.notificationOutbox.findMany({ where: { id: { in: ids } } });
+      expect(rows).toHaveLength(ids.length);
+      expect(rows.every((r) => r.status === "delivered")).toBe(true);
+      expect(rows.every((r) => r.attempts === 2)).toBe(true);
+
+      const found: string[] = [];
+      const walk = (dir: string): void => {
+        if (!fs.existsSync(dir)) return;
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (ids.includes(entry.name.replace(/\.eml$/, ""))) found.push(full);
+        }
+      };
+      walk(path.join(OUTBOX_DIR, "delivered"));
+      expect(found).toHaveLength(ids.length);
+    } finally {
+      await harness.app.close();
+    }
+  });
+
+  it("卡在 delivering 超过阈值的记录会被回收并重新投递", async () => {
+    const harness = await boot({ outboxDir: OUTBOX_DIR, enabled: false });
+    try {
+      await harness.prisma.$executeRawUnsafe('TRUNCATE TABLE "NotificationOutbox" CASCADE');
+      await seedQueued(harness.prisma, "ntf_e2e_stale", "fbk_e2e_stale");
+      // 模拟"执行者抢到后进程被杀"：状态 delivering、lastAttemptAt 在 10 分钟前。
+      await harness.prisma.notificationOutbox.update({
+        where: { id: "ntf_e2e_stale" },
+        data: { status: "delivering", lastAttemptAt: new Date(Date.now() - 10 * 60_000) },
+      });
+
+      const result = await harness.worker.tick();
+      expect(result.recovered).toBe(1);
+      expect(result.delivered).toBe(1);
+
+      const row = await harness.prisma.notificationOutbox.findUniqueOrThrow({
+        where: { id: "ntf_e2e_stale" },
+      });
+      expect(row.status).toBe("delivered");
+      expect(row.attempts).toBe(2);
+      expect(row.lastError).toBeNull();
     } finally {
       await harness.app.close();
     }

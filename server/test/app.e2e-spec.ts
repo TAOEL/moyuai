@@ -382,6 +382,27 @@ afterAll(async () => {
 });
 
 describe("M3-B cloud decisions", () => {
+  it("并发注册同邮箱：一个 201，另一个必须 409 EMAIL_TAKEN（不许 500）", async () => {
+    const email = `race-${next("m3b")}@example.test`;
+    const body = { email, password: PASSWORD, displayName: "Race Tester" };
+    const [first, second] = await Promise.all([
+      api("/auth/register", {
+        method: "POST",
+        headers: { "Idempotency-Key": next("race-register") },
+        body,
+      }),
+      api("/auth/register", {
+        method: "POST",
+        headers: { "Idempotency-Key": next("race-register") },
+        body,
+      }),
+    ]);
+    const statuses = [first.status, second.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([201, 409]);
+    const conflict = first.status === 409 ? first : second;
+    expect(conflict.body.error.code).toBe("EMAIL_TAKEN");
+  });
+
   it("D1/D6: issues opaque tokens, enforces password policy, rotates refresh and rejects replay/then reuse", async () => {
     // 密码门槛已放宽到 8 位：7 位仍应被拒绝
     const shortPassword = await api("/auth/register", {
