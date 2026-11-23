@@ -86,18 +86,23 @@ export class EmailService {
       this.logger.warn(`DEV password reset token for ${email}: ${token}`);
     }
     const ttl = readPositiveInt("PASSWORD_RESET_TOKEN_TTL_SECONDS", DEFAULT_RESET_TTL_SECONDS);
+    const link = `${appBaseUrl()}/reset-password?token=${encodeURIComponent(token)}`;
     void this.queue({
       email,
       event: "auth.password_reset",
-      subject: "[DESIGN STUDIO] 重置密码验证码",
+      subject: "[DESIGN STUDIO] 重置你的密码",
       body: [
         "你好，",
         "",
-        "我们收到了重置 DESIGN STUDIO 账号密码的请求，下面是本次验证码：",
+        "我们收到了重置 DESIGN STUDIO 账号密码的请求。点下面的链接就能直接设置新密码：",
+        "",
+        link,
+        "",
+        "链接打不开时，也可以把下面的验证码粘贴到客户端：",
         "",
         token,
         "",
-        `验证码一次性有效，${describeTtl(ttl)}内未使用会自动过期。`,
+        `设置成功后链接立刻失效；${describeTtl(ttl)}内未使用会自动过期。`,
         "如果不是你本人操作，请忽略本邮件；你的密码不会被修改。",
       ].join("\n"),
     });

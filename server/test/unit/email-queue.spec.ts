@@ -63,7 +63,7 @@ describe("EmailService 认证邮件入队", () => {
     }
   });
 
-  it("重置密码邮件写明不改密码，且同样带验证码", async () => {
+  it("重置密码邮件写明不改密码，且带可点链接与验证码", async () => {
     const prisma = new FakePrisma();
     const service = new EmailService(prisma as never, fakeTokens as never);
 
@@ -75,6 +75,8 @@ describe("EmailService 认证邮件入队", () => {
     expect(row.event).toBe("auth.password_reset");
     expect(row.body).toContain("reset-token-abc");
     expect(row.body).toContain("密码不会被修改");
+    // 重置链接必须指向 /reset-password，并且带 token（缺一个页面就只会说"链接不完整"）。
+    expect(row.body).toContain("/reset-password?token=reset-token-abc");
   });
 
   it("入队失败只留痕，不把异常抛回注册流程", async () => {

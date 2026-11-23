@@ -63,6 +63,14 @@ async function bootstrap(): Promise<void> {
   app.useStaticAssets(path.resolve(process.cwd(), "public", "verify-email"), {
     prefix: "/verify-email",
   });
+  /*
+   * 重置密码落地页（/reset-password）：和验证页同样的单文件形态。
+   * 两页共用一套视觉与"读完即抹 token"的做法，但分开挂载——
+   * 一个页面出问题不影响另一个能被访问。
+   */
+  app.useStaticAssets(path.resolve(process.cwd(), "public", "reset-password"), {
+    prefix: "/reset-password",
+  });
   app.enableShutdownHooks();
   await app.listen(config.port, config.host);
   new Logger("Bootstrap").log(`designstudio-cloud listening on ${config.host}:${config.port}`);
