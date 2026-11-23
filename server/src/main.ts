@@ -55,6 +55,14 @@ async function bootstrap(): Promise<void> {
   app.useStaticAssets(path.resolve(process.cwd(), "public", "admin-console"), {
     prefix: "/admin-console",
   });
+  /*
+   * 邮箱验证落地页（/verify-email）：用户点邮件里的链接就到这里。
+   * 单独挂一个 prefix，而不是把整个 public 目录暴露成根路径，
+   * 避免以后往 public 里放任何东西都自动变成公开资源。
+   */
+  app.useStaticAssets(path.resolve(process.cwd(), "public", "verify-email"), {
+    prefix: "/verify-email",
+  });
   app.enableShutdownHooks();
   await app.listen(config.port, config.host);
   new Logger("Bootstrap").log(`designstudio-cloud listening on ${config.host}:${config.port}`);

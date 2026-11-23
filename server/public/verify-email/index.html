@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>邮箱验证 · DESIGN STUDIO</title>
+    <style>
+      /* 零依赖、单文件：邮件链接点开时不能因为外链 CSS/字体被墙而白屏 */
+      :root {
+        color-scheme: dark;
+        --bg: #0f1115;
+        --card: #161a22;
+        --line: rgba(255, 255, 255, 0.08);
+        --text: #e8ecf3;
+        --muted: #9aa4b2;
+        --ok: #3ddc97;
+        --bad: #ff6b6b;
+        --warn: #f4c95d;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(1200px 600px at 50% -10%, #1b2331 0%, var(--bg) 60%);
+        color: var(--text);
+        font: 15px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      }
+      .card {
+        width: min(440px, 100%);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 28px 28px 24px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        text-align: center;
+      }
+      .brand {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .icon {
+        width: 56px;
+        height: 56px;
+        margin: 22px auto 14px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .icon svg { width: 26px; height: 26px; }
+      .spinner {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.18);
+        border-top-color: var(--text);
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner { animation-duration: 2.4s; }
+      }
+      h1 {
+        font-size: 20px;
+        line-height: 1.35;
+        margin: 0 0 8px;
+        font-weight: 600;
+      }
+      p { margin: 0; color: var(--muted); }
+      .hint {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--muted);
+        min-height: 0;
+      }
+      .hint:empty { display: none; }
+      .is-ok .icon { border-color: rgba(61, 220, 151, 0.4); background: rgba(61, 220, 151, 0.1); }
+      .is-ok h1 { color: var(--ok); }
+      .is-bad .icon { border-color: rgba(255, 107, 107, 0.4); background: rgba(255, 107, 107, 0.1); }
+      .is-bad h1 { color: var(--bad); }
+      .is-warn h1 { color: var(--warn); }
+    </style>
+  </head>
+  <body>
+    <main class="card" id="card" role="status" aria-live="polite">
+      <div class="brand">DESIGN STUDIO</div>
+      <div class="icon" id="icon"><div class="spinner" aria-hidden="true"></div></div>
+      <h1 id="title">正在验证…</h1>
+      <p id="detail">请稍候，正在确认这个验证链接。</p>
+      <p class="hint" id="hint"></p>
+    </main>
+    <script>
+      (function () {
+        var token = new URLSearchParams(location.search).get("token") || "";
+        /*
+         * 读完立刻把 token 从地址栏抹掉：
+         * 之后用户截屏、复制链接、浏览器历史都不会再带着这个一次性凭证。
+         */
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+
+        var card = document.getElementById("card");
+        var icon = document.getElementById("icon");
+        var title = document.getElementById("title");
+        var detail = document.getElementById("detail");
+        var hint = document.getElementById("hint");
+
+        function setState(kind, heading, text, extra) {
+          card.className = "card " + kind;
+          title.textContent = heading;
+          detail.textContent = text;
+          hint.textContent = extra || "";
+        }
+        function okIcon() {
+          icon.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 7"/></svg>';
+        }
+        function badIcon() {
+          icon.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg>';
+        }
+
+        if (!token) {
+          badIcon();
+          setState("is-bad", "链接不完整", "这个地址里没有验证参数，可能是复制时被截断了。", "请回到客户端重新发起验证邮件，或直接把邮件里的验证码粘贴进去。");
+          return;
+        }
+
+        fetch("/auth/verify-email", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ token: token }),
+        })
+          .then(function (res) {
+            if (res.status === 204) {
+              okIcon();
+              setState("is-ok", "邮箱已验证", "这个账号的邮箱已经确认，可以关闭此页面回到客户端登录。", "验证码是一次性的，本链接已经失效。");
+              return;
+            }
+            return res
+              .json()
+              .catch(function () { return null; })
+              .then(function (body) {
+                var code = body && body.error ? body.error.code : "";
+                badIcon();
+                if (code === "VERIFICATION_INVALID") {
+                  setState("is-bad", "链接无效或已过期", "这个验证链接已经用过，或者超过了有效期。", "请回到客户端重新发起验证邮件；如果刚点过一次并看到成功，请直接登录。");
+                } else if (code === "RATE_LIMITED") {
+                  setState("is-warn", "请求太频繁", "同一网络短时间内验证次数过多，请稍后再试。", "等待几分钟后重新打开邮件里的链接。");
+                } else {
+                  setState("is-bad", "验证失败", "服务端没有接受这次验证，请稍后重试。", "如果多次失败，请回到客户端重新发起验证邮件。");
+                }
+              });
+          })
+          .catch(function () {
+            badIcon();
+            setState("is-bad", "网络不通", "没能连上验证服务，请检查网络后重试。", "本地开发时请确认服务端已启动，且 APP_BASE_URL 指向正确地址。");
+          });
+      })();
+    </script>
+  </body>
+</html>

@@ -43,6 +43,24 @@ describe("EmailService 认证邮件入队", () => {
     expect(row.body).toContain("verify-token-xyz");
     expect(row.body).toContain("邮箱验证");
     expect(row.body).toContain("一次性");
+    // 落地页链接必须带 token，否则用户点开只能看到"链接不完整"。
+    expect(row.body).toContain("/verify-email?token=verify-token-xyz");
+  });
+
+  it("链接主机取 APP_BASE_URL，并去掉末尾多余斜杠", async () => {
+    const prisma = new FakePrisma();
+    const service = new EmailService(prisma as never, fakeTokens as never);
+    process.env.APP_BASE_URL = "https://console.example.test/";
+    try {
+      service.sendVerification("user@example.test", "verify-token-abc");
+      await flush();
+      expect(prisma.rows[0].body).toContain(
+        "https://console.example.test/verify-email?token=verify-token-abc",
+      );
+      expect(prisma.rows[0].body).not.toContain("test//verify-email");
+    } finally {
+      delete process.env.APP_BASE_URL;
+    }
   });
 
   it("重置密码邮件写明不改密码，且同样带验证码", async () => {

@@ -32,6 +32,16 @@ function describeTtl(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 60))} 分钟`;
 }
 
+/**
+ * 邮件里的站点地址。运行时读 env（config.ts 是模块顶层求值，loadEnv 之前读不到 .env）。
+ * 末尾斜杠要去掉，否则拼出 //verify-email。
+ */
+function appBaseUrl(): string {
+  const raw = (process.env.APP_BASE_URL ?? "").trim();
+  const base = raw === "" ? "http://127.0.0.1:3000" : raw;
+  return base.replace(/\/+$/, "");
+}
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
@@ -48,6 +58,7 @@ export class EmailService {
       this.logger.warn(`DEV verification token for ${email}: ${token}`);
     }
     const ttl = readPositiveInt("EMAIL_TOKEN_TTL_SECONDS", DEFAULT_VERIFY_TTL_SECONDS);
+    const link = `${appBaseUrl()}/verify-email?token=${encodeURIComponent(token)}`;
     void this.queue({
       email,
       event: "auth.verification",
@@ -55,7 +66,11 @@ export class EmailService {
       body: [
         "你好，",
         "",
-        "请完成 DESIGN STUDIO 账号的邮箱验证，下面是本次验证码：",
+        "请点击下面的链接完成 DESIGN STUDIO 账号的邮箱验证：",
+        "",
+        link,
+        "",
+        "链接打不开时，也可以把下面的验证码粘贴到客户端：",
         "",
         token,
         "",
