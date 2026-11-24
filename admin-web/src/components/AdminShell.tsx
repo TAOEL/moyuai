@@ -1,0 +1,110 @@
+import {
+  LogoutOutlined,
+  MenuOutlined,
+  SafetyCertificateOutlined,
+  ShoppingCartOutlined,
+} from "@ant-design/icons";
+import { Avatar, Button, Layout, Menu, Space, Tag, Typography } from "antd";
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import type { AdminPrincipal } from "../api/types";
+
+const { Header, Sider, Content } = Layout;
+
+export function AdminShell({
+  session,
+  onLogout,
+  children,
+}: {
+  session: AdminPrincipal;
+  onLogout: () => void;
+  children?: ReactNode;
+}) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(false);
+
+  return (
+    <Layout className="admin-layout">
+      <Sider
+        className="admin-sider"
+        width={232}
+        breakpoint="lg"
+        collapsedWidth={0}
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
+        trigger={null}
+      >
+        <div className="brand-block">
+          <div className="brand-mark">墨</div>
+          <div>
+            <div className="brand-name">墨鱼 AI</div>
+            <div className="brand-sub">运营后台 · POC</div>
+          </div>
+        </div>
+
+        <Menu
+          theme="dark"
+          selectedKeys={[location.pathname.startsWith("/orders") ? "orders" : ""]}
+          items={[
+            {
+              key: "orders",
+              icon: <ShoppingCartOutlined />,
+              label: "订单",
+              onClick: () => navigate("/orders"),
+            },
+          ]}
+        />
+
+        <div className="sider-foot">
+          <SafetyCertificateOutlined />
+          <span>Cookie 会话 · TOTP · 审计</span>
+        </div>
+      </Sider>
+
+      <Layout>
+        <Header className="admin-header">
+          <Space size={12}>
+            <Button
+              type="text"
+              icon={<MenuOutlined />}
+              className="mobile-menu"
+              onClick={() => setCollapsed((value) => !value)}
+              aria-label="展开或收起菜单"
+            />
+            <Typography.Title level={4} className="header-title">
+              订单运营
+            </Typography.Title>
+            <Tag color="gold" className="poc-tag">
+              POC
+            </Tag>
+          </Space>
+
+          <Space size={14}>
+            <Tag className="permission-tag" color="cyan">
+              commerce.manage
+            </Tag>
+            <Avatar size={32} className="user-avatar">
+              {session.displayName.slice(0, 1).toUpperCase()}
+            </Avatar>
+            <div className="user-block">
+              <div className="user-name">{session.displayName}</div>
+              <div className="user-email">{session.email}</div>
+            </div>
+            <Button
+              type="text"
+              icon={<LogoutOutlined />}
+              onClick={onLogout}
+              className="logout-button"
+            >
+              退出
+            </Button>
+          </Space>
+        </Header>
+
+        <Content className="admin-content">{children ?? <Outlet />}</Content>
+      </Layout>
+    </Layout>
+  );
+}

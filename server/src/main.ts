@@ -2,6 +2,7 @@ import path from "node:path";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe, Logger } from "@nestjs/common";
+import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
 import { CloudExceptionFilter } from "./common/cloud-exception.filter";
 import { config, loadEnv } from "./config";
@@ -55,6 +56,20 @@ async function bootstrap(): Promise<void> {
   app.useStaticAssets(path.resolve(process.cwd(), "public", "admin-console"), {
     prefix: "/admin-console",
   });
+  /*
+   * Admin Refine POC 与旧台并存：新台独立构建、同源挂在 /admin-next，旧台保持原路径回退。
+   * 静态资源之外的 /admin-next/* GET 交给前端路由，避免刷新 /admin-next/orders 时 404。
+   */
+  const adminNextDist = path.resolve(process.cwd(), "..", "admin-web", "dist");
+  app.useStaticAssets(adminNextDist, { prefix: "/admin-next" });
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .use("/admin-next", (request: Request, response: Response, next: NextFunction) => {
+      if (request.method !== "GET" && request.method !== "HEAD") return next();
+      if (path.extname(request.path)) return next();
+      response.sendFile(path.join(adminNextDist, "index.html"));
+    });
   /*
    * 邮箱验证落地页（/verify-email）：用户点邮件里的链接就到这里。
    * 单独挂一个 prefix，而不是把整个 public 目录暴露成根路径，

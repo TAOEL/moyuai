@@ -210,6 +210,19 @@ describe("C2 admin authentication and isolation", () => {
     await expect(bootstrap.consumeToken(token.token, user.email)).rejects.toThrow();
   });
 
+  it("rejects an invalid admin TOTP with a generic credential error", async () => {
+    const owner = await createAdminUser("owner");
+    const valid = totp.code(owner.secret);
+    const wrong = valid === "000000" ? "111111" : "000000";
+    const login = await api("/admin/auth/login", {
+      method: "POST",
+      body: { email: owner.email, password: PASSWORD, totp: wrong },
+    });
+    expect(login.status).toBe(401);
+    expect(login.body.error.code).toBe("INVALID_CREDENTIALS");
+    expect(login.body.error.message).toContain("credentials");
+  });
+
   it("rejects admin access tokens on end-user routes and plugin tokens on admin routes", async () => {
     const owner = await createAdminUser("owner");
     const login = await adminLogin(owner);
@@ -370,6 +383,12 @@ describe("C2 explicit permissions, step-up and audited sensitive operations", ()
       { method: "GET", path: "/admin/licenses", permission: "license.read" },
       {
         method: "POST",
+        path: "/admin/commerce/orders/missing/confirm",
+        permission: "commerce.manage",
+        body: { reason: "matrix" },
+      },
+      {
+        method: "POST",
         path: "/admin/licenses/missing/revoke",
         permission: "license.revoke",
         body: { reason: "matrix" },
@@ -485,6 +504,71 @@ describe("C2 explicit permissions, step-up and audited sensitive operations", ()
       body: { reason: "ops must not export" },
     });
     expect(denied.status).toBe(403);
+  });
+
+  it("confirms a pending order once, requires step-up, and records the reason in audit", async () => {
+    const owner = await createAdminUser("owner");
+    const user = await createUser();
+    const planId = next("plan");
+    const orderId = next("ord");
+    await prisma.plan.create({
+      data: {
+        id: planId,
+        code: next("poc-plan"),
+        name: "POC 验证套餐",
+        status: "active",
+        priceCents: 0,
+        periodDays: 30,
+      },
+    });
+    await prisma.order.create({
+      data: {
+        id: orderId,
+        userId: user.userId,
+        planId,
+        status: "pending",
+        amountCents: 0,
+        currency: "CNY",
+        source: "admin-e2e",
+      },
+    });
+
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+    const withoutStepUp = await api(`/admin/commerce/orders/${orderId}/confirm`, {
+      method: "POST",
+      token: login.body.tokens.accessToken,
+      body: { reason: "e2e order confirm" },
+    });
+    expect(withoutStepUp.status).toBe(403);
+    expect(withoutStepUp.body.error.message).toContain("step-up");
+
+    const stepped = await stepUp(login.body.tokens.accessToken, owner.secret);
+    expect(stepped.status).toBe(200);
+    const confirmed = await api(`/admin/commerce/orders/${orderId}/confirm`, {
+      method: "POST",
+      token: login.body.tokens.accessToken,
+      body: { reason: "e2e order confirm" },
+    });
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body.alreadyPaid).toBe(false);
+    expect(confirmed.body.subscriptionId).toBeTruthy();
+
+    const repeated = await api(`/admin/commerce/orders/${orderId}/confirm`, {
+      method: "POST",
+      token: login.body.tokens.accessToken,
+      body: { reason: "e2e order confirm again" },
+    });
+    expect(repeated.status).toBe(200);
+    expect(repeated.body.alreadyPaid).toBe(true);
+
+    const subscriptions = await prisma.subscription.count({ where: { sourceRef: orderId } });
+    expect(subscriptions).toBe(1);
+    const audit = await prisma.auditEvent.findFirst({
+      where: { action: "admin.sensitive_operation", targetId: orderId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audit?.metadataRedacted).toMatchObject({ operation: "order.confirm" });
   });
 
   it("requires step-up before revoking a license and writes an admin audit event", async () => {

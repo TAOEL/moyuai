@@ -51,7 +51,7 @@ export class AdminCommerceController {
 
   @Post("orders/:orderId/confirm")
   @HttpCode(200)
-  @RequireAdminPermission("license.extend", true)
+  @RequireAdminPermission("commerce.manage", true)
   confirmOrder(
     @Param("orderId") orderId: string,
     @Body() body: { reason: string },

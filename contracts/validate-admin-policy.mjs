@@ -16,7 +16,7 @@ function assert(condition, message) {
 const policy = JSON.parse(fs.readFileSync(policyPath, "utf8"));
 
 assert(policy.policyId === "moyu-admin-v1", "policyId must be moyu-admin-v1");
-assert(policy.version === "1", "version must be 1");
+assert(policy.version === "2", "version must be 2");
 assert(policy.status === "approved-for-c2", "status must be approved-for-c2");
 assert(policy.defaultEffect === "deny", "default effect must be deny");
 
@@ -113,5 +113,5 @@ assert(bootstrap.defaultAdminAccountAllowed === false, "default admin account is
 assert(Array.isArray(policy.boundaries) && policy.boundaries.length >= 4, "boundaries must be documented");
 
 console.log(
-  `PASS AdminPolicy v1: ${permissionKeys.size} permissions, ${roleKeys.size} roles, ${operationKeys.size} sensitive operations`,
+  `PASS AdminPolicy v2: ${permissionKeys.size} permissions, ${roleKeys.size} roles, ${operationKeys.size} sensitive operations`,
 );

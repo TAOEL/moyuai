@@ -1,6 +1,6 @@
 {
   "policyId": "moyu-admin-v1",
-  "version": "1",
+  "version": "2",
   "status": "approved-for-c2",
   "effectiveDate": "2026-11-20",
   "defaultEffect": "deny",
@@ -55,6 +55,12 @@
       "category": "license",
       "risk": "high",
       "description": "Extend a license validity window"
+    },
+    {
+      "key": "commerce.manage",
+      "category": "commerce",
+      "risk": "high",
+      "description": "Confirm pending orders and activate paid subscriptions"
     },
     {
       "key": "device.read",
@@ -119,6 +125,7 @@
         "admin.principal.manage",
         "audit.read",
         "license.read",
+        "commerce.manage",
         "device.read",
         "product.read",
         "product.write",
@@ -135,6 +142,7 @@
         "license.read",
         "license.revoke",
         "license.extend",
+        "commerce.manage",
         "device.read",
         "device.unbind",
         "product.read",
@@ -183,6 +191,13 @@
     {
       "operation": "license.extend",
       "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "order.confirm",
+      "permission": "commerce.manage",
       "stepUp": "required",
       "dualControl": false,
       "reasonRequired": true

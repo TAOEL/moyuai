@@ -1,0 +1,192 @@
+import type {
+  AdminErrorPayload,
+  AdminOrder,
+  AdminPrincipal,
+  ConfirmOrderResult,
+} from "./types";
+
+const ADMIN_CSRF_HEADER = "x-csrf-token";
+
+let csrfToken: string | null = null;
+
+export class AdminApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly correlationId?: string;
+
+  constructor(input: {
+    message: string;
+    status: number;
+    code: string;
+    correlationId?: string;
+  }) {
+    super(input.message);
+    this.name = "AdminApiError";
+    this.status = input.status;
+    this.code = input.code;
+    this.correlationId = input.correlationId;
+  }
+}
+
+interface BffIdentityResponse {
+  principal: AdminPrincipal;
+  csrfToken: string;
+  correlationId: string;
+}
+
+interface MeResponse {
+  principal: Omit<AdminPrincipal, "permissions"> & { status?: string };
+  permissions: string[];
+  correlationId: string;
+}
+
+function correlationId(): string {
+  return `admin-web-${crypto.randomUUID()}`;
+}
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  tokenOverride?: string | null,
+): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  headers.set("x-correlation-id", correlationId());
+  if (init.body) headers.set("Content-Type", "application/json");
+
+  const method = (init.method ?? "GET").toUpperCase();
+  const token = tokenOverride === undefined ? csrfToken : tokenOverride;
+  if (method !== "GET" && method !== "HEAD" && token) {
+    headers.set(ADMIN_CSRF_HEADER, token);
+  }
+
+  const response = await fetch(path, {
+    ...init,
+    headers,
+    credentials: "include",
+    mode: "same-origin",
+  });
+
+  const text = await response.text();
+  let payload: unknown = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = null;
+    }
+  }
+
+  if (!response.ok) {
+    const error = (payload as AdminErrorPayload | null)?.error;
+    throw new AdminApiError({
+      message: error?.message ?? `请求失败（HTTP ${response.status}）`,
+      status: response.status,
+      code: error?.code ?? "HTTP_ERROR",
+      correlationId: error?.correlationId,
+    });
+  }
+
+  return payload as T;
+}
+
+/** 登录成功后把 CSRF 只保存在内存里；页面刷新时由 refresh 重新领取。 */
+export async function login(input: {
+  email: string;
+  password: string;
+  totp: string;
+}): Promise<AdminPrincipal> {
+  const response = await request<BffIdentityResponse>(
+    "/admin/bff/login",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    null,
+  );
+  csrfToken = response.csrfToken;
+  return response.principal;
+}
+
+/** 页面刷新后重新领取 CSRF 与管理员身份；不把任何 Token 写进 localStorage。 */
+export async function bootstrapSession(): Promise<AdminPrincipal | null> {
+  if (csrfToken) {
+    try {
+      const me = await fetchMe();
+      return me;
+    } catch (error) {
+      if (!(error instanceof AdminApiError) || error.status !== 401) throw error;
+    }
+  }
+
+  try {
+    const response = await request<BffIdentityResponse>("/admin/bff/refresh", {
+      method: "POST",
+    });
+    csrfToken = response.csrfToken;
+    return response.principal;
+  } catch (error) {
+    if (error instanceof AdminApiError && error.status === 401) {
+      csrfToken = null;
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function fetchMe(): Promise<AdminPrincipal> {
+  const response = await request<MeResponse>("/admin/me");
+  return {
+    ...response.principal,
+    permissions: response.permissions,
+  };
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await request<void>("/admin/bff/logout", { method: "POST" });
+  } finally {
+    csrfToken = null;
+  }
+}
+
+export async function stepUp(totp: string): Promise<{ stepUpUntil: string }> {
+  return request<{ stepUpUntil: string }>("/admin/auth/step-up", {
+    method: "POST",
+    body: JSON.stringify({ totp }),
+  });
+}
+
+export async function listOrders(status?: string): Promise<AdminOrder[]> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  return request<AdminOrder[]>(`/admin/commerce/orders${query}`);
+}
+
+export async function confirmOrder(
+  orderId: string,
+  reason: string,
+): Promise<ConfirmOrderResult> {
+  return request<ConfirmOrderResult>(
+    `/admin/commerce/orders/${encodeURIComponent(orderId)}/confirm`,
+    {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    },
+  );
+}
+
+export function isStepUpRequired(error: unknown): boolean {
+  return (
+    error instanceof AdminApiError &&
+    error.status === 403 &&
+    /step-up/i.test(error.message)
+  );
+}
+
+export function isPermissionDenied(error: unknown): boolean {
+  return (
+    error instanceof AdminApiError &&
+    error.status === 403 &&
+    /permission/i.test(error.message)
+  );
+}
