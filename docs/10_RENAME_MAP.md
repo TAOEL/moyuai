@@ -72,7 +72,8 @@
 ## 4. 供体代码处置（刀仓库 src/DesignStudio.Cdr2024/）
 
 - 定位：**云授权供体**。`Cloud/`（1632 行）+ `Licensing/`（392 行）在阶段三移植进 `Moyu.Cdr.Cloud` / `Moyu.Cdr.Licensing`（移植时改命名空间）。
-- 移植完成并真机验证后，供体整体**移动到 `legacy/`**（不删除），刀仓库 CDR 构建/安装脚本一并退役。
+- **已执行（2026-11-24）**：供体整体移入 `legacy/src/DesignStudio.Cdr2024/`，`DesignStudio.sln`、旧 `tools/DesignStudio.BridgeTestStub`、`tools/DesignStudio.LicensingProbe`、5 个 CDR 构建/安装/冒烟脚本与 `scripts/portable`、`scripts/smoke` 同步移入 `legacy/`；不删除。`legacy/README.md` 标记为冻结历史，禁止再从该目录构建或安装。
+- 退役后 `contracts/validate.mjs`、`contracts/test-ui-capabilities.mjs`、`contracts/test-ui-behavior.mjs` 改为读取 `legacy/` 快照；`contracts/generate-entitlement-policy-cs.mjs` 默认目标改为活动的 `CDRWFP/src/Cloud/EntitlementPolicy.g.cs`（host `moyu-cdr`、namespace `Moyu.Cdr.Cloud`），仍支持 `--out` 覆盖。
 - 供体本身**不做单独更名**（避免改完就退役的浪费）——此为映射表中唯一的"旧名暂留"，退役后自然消失。
 
 ## 5. 阶段三：云授权移植（整合核心）
@@ -90,7 +91,15 @@
 - **M3-3 Bridge 收口与授权门**：新增 5 个 `cloud.*` 命令；`BridgeDispatcher` 在状态机与业务命令前执行在线授权门，21 个业务动作需三项宿主权益，免费动作直通；两个组合根共享 `CloudRuntime`。新增授权门 7 例，总测试 314/314。提交 `9c549fd`、`ae756fc`（文档/修复）。
 - **M3-4 原生账号面板**：新增 380px WPF“我的账号”面板，登录/激活/刷新/退出全部经 `cloud.*`；启动台与品牌“我的账号”页改真实入口；工具授权失败状态栏显示“去登录”；密码/激活码日志打码。新增账号面板契约 4 例，总测试 320/320。提交 `51dda90`（fix）、`3fdfb7d`（feat）、`8416b23`（test）、`0632e4f`（docs）。
 - **M3-5 配置段与红线**：`PluginConfig` 增加 `Cloud` 段（`BaseUrl` 默认 `http://127.0.0.1:3000`、`ProductId` 默认 `prod_moyu`），`CloudRuntime` 按“环境变量 > 配置 > 代码默认值”解析；`AGENTS.md` 禁云红线改为“云授权与 AI 能力按墨鱼 AI 决议接入，COM 安全红线不变”。总测试 321/321。提交 `eeb1d51`。
-- **M3-6 真机验收与供体退役**：待 CDR 2025 真机登录→激活→批量排版/转曲受权执行→登出/断网拦截取证后执行；供体代码 `src/DesignStudio.Cdr2024` 暂未移入 `legacy/`，旧三版 DLL 仍在 `artifacts` 备份中未删。
+- **M3-6 真机验收与供体退役（2026-11-24 完成）**：
+  - 真实 CDR 2025 宿主：`local-admin` 登录→输入 `MOYU-M3-ACCEPT-20261123` 激活→“授权有效”；执行“尺寸规整”成功，证明 `normalizeSize` 过授权门并实际改文档。证据 `docs/m3/evidence/m3-6-real-host-normalize-success-20261123.png`。
+  - 登出后执行“一键居中”被授权门拦截，底部出现“去登录”；业务命令未进入执行层。证据 `.../m3-6-real-host-logout-block-20261123.png`。
+  - 测试账号 `m3accept-20261123@example.test` + QA 码 `MOYU-M3-OFFLINE-20261123`：激活成功（授权 `lic_eb55...1737`），执行“一键居中”成功。证据 `.../m3-6-real-host-test-account-activated-20261123.png`、`.../m3-6-real-host-test-account-center-success-20261123.png`。
+  - 断网：停云服务后执行“一键居中”，日志 `Cloud gate denied centerObjects: CLOUD_UNAVAILABLE`，界面显示“联网授权校验失败；离线不可用，请检查网络后重试”；恢复服务后同一动作成功。证据 `.../m3-6-real-host-offline-block-20261123.png`、`.../m3-6-real-host-offline-recovered-20261123.png`、`.../m3-6-real-host-offline-gate-20261123.log`。
+  - 全流水线：`Invoke-MoyuBuild.ps1 -Configuration Release -ReleasePipeline -SmokeCorelVersionIdentifier 26` 全绿；Release 构建 0 警告 0 错误、单测 321/321、包校验 2569 文件/2567 校验项、install smoke `Status=OK`、real host readiness `READY_FOR_MANUAL_HOST_VALIDATION`。包 `moyu-cdr-v0.1.0-20261124-074557.zip`。
+  - 服务端：unit 30/30、e2e 6 suites/66 tests PASS；`npm run build` PASS。刀仓库 8 个契约校验器全部 PASS（22 命令/28 fixtures/26 错误码、12 entitlements/37 host capabilities、23 operations/22 paths/38 schemas、28 admin paths/32 operations、15 permissions/4 roles、10 bindings、10 capabilities、行为测试 PASS）。
+  - 供体退役：见 §4；`legacy/` 已建立，活动树无旧供体引用（`git grep` 无命中）。
+  - **遗留（如实记账）**：21 个业务动作仅实测 `normalizeSize`、`centerObjects` 两项代表动作，其余 19 项授权门覆盖为静态策略 + 单元测试证据；登出/断网提示会被 runtime heartbeat 约 1 秒后重置为“就绪”，文案 UX 待优化；首次打开账号面板曾出现一次 `cloud.status=SIGNATURE_INVALID`，随后激活成功，原因未定位；`npm audit` 因 npmmirror 镜像不支持 audit 接口被跳过，需官方 registry 补做。
 
 ## 6. 阶段四：视觉统一（另需你拍板视觉方向）
 
@@ -113,7 +122,7 @@
 
 1. 移动旧 CEP 扩展目录到备份（阶段一部署时）。
 2. `ALTER DATABASE/USER RENAME`（阶段一，可逆）。
-3. 供体代码移入 `legacy/`（阶段三完成后）。
+3. 供体代码移入 `legacy/`（阶段三完成后；已完成 2026-11-24，见 §4）。
 4. QiTuCDR AGENTS.md 禁云红线修订（阶段三，已完成：`eeb1d51`）。
 
 ## 9. 阶段一执行记录（2026-11-23，用户"开始"后执行）

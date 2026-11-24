@@ -1,0 +1,5 @@
+2026-11-23T20:43:19.8758217+08:00 [INFO] Native tool command dispatch: centerObjects payload={"mode":"page"}
+2026-11-23T20:43:19.8768203+08:00 [WARN] Cloud gate denied centerObjects: UNAUTHORIZED
+2026-11-23T20:52:28.3391848+08:00 [INFO] Native tool command dispatch: centerObjects payload={"mode":"page"}
+2026-11-23T20:53:22.1224965+08:00 [INFO] Native tool command dispatch: centerObjects payload={"mode":"page"}
+2026-11-23T20:53:24.1746442+08:00 [WARN] Cloud gate denied centerObjects: CLOUD_UNAVAILABLE
