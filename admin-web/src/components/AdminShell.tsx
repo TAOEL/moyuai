@@ -82,9 +82,13 @@ export function AdminShell({
           </Space>
 
           <Space size={14}>
-            <Tag className="permission-tag" color="cyan">
-              commerce.manage
-            </Tag>
+            {session.permissions.includes("commerce.manage") ? (
+              <Tag className="permission-tag" color="cyan">
+                commerce.manage
+              </Tag>
+            ) : (
+              <Tag className="permission-tag">只读</Tag>
+            )}
             <Avatar size={32} className="user-avatar">
               {session.displayName.slice(0, 1).toUpperCase()}
             </Avatar>

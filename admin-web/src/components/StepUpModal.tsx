@@ -32,7 +32,7 @@ export function StepUpModal({
     try {
       await stepUp(values.totp.trim());
       form.resetFields();
-      message.success("安全验证已通过，正在重试确认订单…");
+      message.success("安全验证已通过，正在重试当前操作…");
       await onVerified();
     } catch (nextError) {
       setError(friendlyStepUpError(nextError));
@@ -65,7 +65,7 @@ export function StepUpModal({
           <SafetyCertificateOutlined />
         </div>
         <Typography.Paragraph className="stepup-copy">
-          订单确认属于敏感操作。请输入管理员 TOTP 动态验证码，验证通过后会重试本次确认。
+          订单读取与确认属于敏感操作。请输入管理员 TOTP 动态验证码，验证通过后会重试当前操作。
         </Typography.Paragraph>
 
         {error ? (
