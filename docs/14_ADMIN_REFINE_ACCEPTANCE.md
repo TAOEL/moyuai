@@ -5,7 +5,7 @@
 - 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）
 - 边界基线：`BB-ADMIN-REFINE-2026-11-24-v1`（`docs/13_ADMIN_REFINE_BASELINE.md`）
 - 验收档：验证档
-- 判定：**核心 POC 通过（本地）**；真实 CDR 面板刷新本轮未重跑，已单独列为未完成项
+- 判定：**核心 POC 通过（本地，含真实 CDR 面板刷新）**；原生账号面板 UI 登录输入焦点问题另列风险
 
 ## 逐条验收
 
@@ -22,7 +22,7 @@
 | AC-02-03 | 有权限账号确认 pending 订单成功 | 通过 | 真实 Chrome 打开确认抽屉、填写原因、点击“确认并发放”；`admin-refine-confirm-success-20261124.png`；`confirmSuccess=true`、`confirmedRowRemoved=true` |
 | AC-02-04 | 重复确认幂等，不重复生成订阅 | 通过 | e2e “confirms a pending order once”：第二次确认返回 `alreadyPaid=true`；`subscription.count({sourceRef: orderId}) == 1` |
 | AC-02-05 | 无权限账号看不到确认按钮且接口 403 | 通过 | e2e 权限矩阵覆盖 owner/ops/secops/auditor × `commerce.manage` 订单确认，无权限全部 403；前端按 `commerce.manage` 决定按钮显示。UI 未单独截图 auditor 视图 |
-| AC-02-06 | CDR 刷新后对应模块变为已订阅 | **本轮未重跑** | 服务端 DB 证据：订单 `paid`；订阅 `sub_mwu65x99_lvzumtw5`（`source=order`，`sourceRef=ord_mwu65fex_juppwh7l`）；该订阅生成 1 条模块授权（`order-db-check-20261124.json`）。M4 既有真机已验收“订阅后刷新面板显示已订阅”；本轮未再启动 CDR 面板 |
+| AC-02-06 | CDR 刷新后对应模块变为已订阅 | 通过（会话由真实 API 预置；UI 登录另有焦点风险） | `ac-02-06-cdr-refresh-subscribed-panel-20261124.png`：新账号 `cdr-refresh-1795494235087@example.test`、订单 `ord_mwu6wqm9_vlbkpnz6`（`paid`）、订阅 `sub_mwu6wqu0_wfxvgc5w`；原生账号面板显示“账号已同步”，License `lic_78542a0433cddc0737eccc88`，设备 `dev_3a71d379696f901b6315e1a3`；“AI 智能文字识别”显示“已订阅 11/24/2027”，其余模块“未订阅”。`cdr-refresh-check-20261124.json` 记录解密会话与模块 `module.ai.translate` 状态 |
 | AC-02-07 | 确认动作有审计记录 | 通过 | `order-db-check-20261124.json`：`admin.sensitive_operation`，`operation=order.confirm`，`targetId=ord_mwu65fex_juppwh7l`，原因字段落库 |
 | AC-03-01 | 新台静态产物可访问 | 通过 | `GET /admin-next/` 与 `/admin-next/orders` 均 200；真实浏览器加载 |
 | AC-03-02 | 旧台入口仍返回 200 | 通过 | `admin-refine-legacy-console-20261124.png`：旧 `/admin-console/` 登录页可打开 |
@@ -43,6 +43,7 @@
 
 - 环境：Windows 本地；NestJS `http://127.0.0.1:3000`；Chrome 真实渲染（headless，真实浏览器进程）
 - 操作：登录 → 刷新 → 首次列表收到 403 step-up → TOTP 验证 → 列表出现 → 刷新仍保持会话 → 打开确认抽屉 → 填写原因确认 → 列表移除 → 退出 → 打开旧台
+- CDR 刷新复核（2026-11-24）：新验收账号的订单经 Admin 确认后，真实云 API 完成登录、设备注册、设备挑战签名与 `licenses/ensure`，写入客户端同一 DPAPI `session.dat`；关闭并重启 CorelDRAW 2025，打开原生账号面板显示“账号已同步”，`module.ai.translate`（AI 智能文字识别）为 `subscribed`、到期 `2027-11-24T04:23:55Z`，其余模块 `locked`。
 - 截图/日志：
   - `docs/admin-refine/evidence/admin-refine-login-20261124.png`
   - `docs/admin-refine/evidence/admin-refine-refresh-session-20261124.png`
@@ -59,6 +60,9 @@
   - `docs/admin-refine/evidence/redirect-check-20261124.json`
   - `docs/admin-refine/evidence/invalid-totp-check-20261124.json`
   - `docs/admin-refine/evidence/order-db-check-20261124.json`
+  - `docs/admin-refine/evidence/ac-02-06-cdr-refresh-subscribed-20261124.png`
+  - `docs/admin-refine/evidence/ac-02-06-cdr-refresh-subscribed-panel-20261124.png`
+  - `docs/admin-refine/evidence/cdr-refresh-check-20261124.json`
 
 ## 变更与回滚
 
@@ -73,7 +77,7 @@
 
 ## 未完成与风险
 
-- **AC-02-06 未在本轮重跑真实 CDR 面板**：服务端已生成订阅与模块授权；需要在下一轮打开 CDR 2025 刷新账号面板复核“已订阅”。
+- **原生账号面板登录输入焦点未通过**：退出登录后，邮箱/密码输入框无法通过合成鼠标点击、三击、`Ctrl+A`、`Shift+Tab` 获得键盘焦点；点击“登录”提示“请先填写邮箱和密码”。本轮 AC-02-06 改用真实 API 登录/设备证明/`licenses/ensure` 预置同一 DPAPI 会话后重启 CDR 验收，证明“刷新后模块已订阅”，但**不等同于 UI 登录流程通过**。若要求 UI 全链路，需先修 WPF 焦点问题再重跑。
 - `admin-web/dist` 被 `.gitignore` 忽略：部署前必须显式执行 `cd admin-web && npm run build`；服务端静态路径按 `server` 工作目录解析，换工作目录会找不到。
 - `admin-web` 单 chunk 1.317 MB，仅告警；后续按 Refine 路由做代码分割。
 - `crypto.randomUUID()` 依赖 secure context；本机 localhost 可用，非 HTTPS 远端部署前需复核。

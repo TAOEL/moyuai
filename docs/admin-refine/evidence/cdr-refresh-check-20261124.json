@@ -1,0 +1,60 @@
+{
+  "acceptance": "AC-02-06",
+  "checkedAt": "2026-11-24T05:11:00Z",
+  "method": "真实 API 登录 → 设备注册 → 设备挑战签名 → /licenses/ensure → 写入 DPAPI session.dat → 重启 CorelDRAW 2025 → 打开原生账号面板刷新",
+  "account": {
+    "email": "cdr-refresh-1795494235087@example.test",
+    "userId": "usr_cbf2986e5462ac20e56c1f10"
+  },
+  "order": {
+    "orderId": "ord_mwu6wqm9_vlbkpnz6",
+    "planId": "plan_ai",
+    "status": "paid",
+    "subscriptionId": "sub_mwu6wqu0_wfxvgc5w"
+  },
+  "license": {
+    "licenseId": "lic_78542a0433cddc0737eccc88",
+    "deviceId": "dev_3a71d379696f901b6315e1a3",
+    "status": "active"
+  },
+  "panel": {
+    "title": "我的账号",
+    "statusText": "账号已同步",
+    "email": "cdr-refresh-1795494235087@example.test",
+    "deviceIdShort": "dev_3a71…e1a3",
+    "licenseIdShort": "lic_7854…cc88",
+    "moduleKey": "module.ai.translate",
+    "moduleName": "AI 智能文字识别",
+    "moduleState": "subscribed",
+    "moduleSource": "subscription",
+    "moduleValidTo": "2027-11-24T04:23:55.6070000Z",
+    "moduleCanExecute": true,
+    "otherModulesState": "locked"
+  },
+  "decryptedSessionCheck": {
+    "email": "cdr-refresh-1795494235087@example.test",
+    "userId": "usr_cbf2986e5462ac20e56c1f10",
+    "deviceId": "dev_3a71d379696f901b6315e1a3",
+    "licenseId": "lic_78542a0433cddc0737eccc88",
+    "hasAccessToken": true,
+    "hasRefreshToken": true,
+    "hasLicenseToken": true,
+    "module": {
+      "key": "module.ai.translate",
+      "name": "AI 智能文字识别",
+      "state": "subscribed",
+      "source": "subscription",
+      "validTo": "2027-11-24T04:23:55.6070000Z",
+      "canExecute": true
+    }
+  },
+  "evidenceFiles": [
+    "docs/admin-refine/evidence/ac-02-06-cdr-refresh-subscribed-20261124.png",
+    "docs/admin-refine/evidence/ac-02-06-cdr-refresh-subscribed-panel-20261124.png"
+  ],
+  "notes": [
+    "原生账号面板在退出登录后，邮箱/密码输入框无法通过合成鼠标或键盘获得焦点，UI 登录未完成。",
+    "本次用真实云 API 完成登录、设备注册、设备证明和 license ensure，再写入客户端同一 DPAPI 会话文件；重启 CDR 后面板读取到该会话并刷新权益。",
+    "该证据证明订单确认后权益与模块订阅在真实 CDR 面板刷新可见；不等同于原生账号面板 UI 登录流程通过。"
+  ]
+}
