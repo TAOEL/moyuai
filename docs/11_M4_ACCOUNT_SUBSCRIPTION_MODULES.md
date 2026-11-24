@@ -30,6 +30,7 @@
 | 后台单模块 | `POST /admin/commerce/modules/grant` | `license.extend` + 敏感审计 |
 | 后台确认订单 | `POST /admin/commerce/orders/:orderId/confirm` | `license.extend` + 敏感审计；按 `Plan.periodDays` 生成订阅 |
 | 后台订单列表 | `GET /admin/commerce/orders?status=` | `license.read` |
+| 后台订阅列表 | `GET /admin/commerce/subscriptions?status=` | `license.read` + step-up；只读，返回用户、套餐、模块 key、来源、状态、起止时间 |
 | 后台发布模块 | `POST /admin/modules/releases` | `product.write`；校验 SHA-256 与签名格式 |
 
 数据模型新增：`Plan`、`Module`、`PlanModule`、`Subscription`、`ModuleGrant`、`Order`、`PaymentEvent`、`ModuleRelease`、`SyncRecord`；`License.origin` 区分 `activation/account`。
@@ -64,7 +65,8 @@
   - 再次 `ensure` 复用同一 License，没有重复开户。
 - CDR 客户端 `dotnet build Moyu.Cdr.sln -c Debug`：0 警告 0 错误；`dotnet test` 322/322 PASS。
 - `contracts/validate-entitlement-policy.mjs` PASS：19 entitlements、37 host capabilities。
-- 服务端回归：`npm test` 6 suites / 30 tests PASS；`npm run test:e2e` 6 suites / 66 tests PASS。
+- 后台订阅台账（2026-11-24）：新增 `GET /admin/commerce/subscriptions?status=`（`license.read` + step-up）和 `/admin-next/subscriptions` 只读页；真实管理员会话验证未 step-up 返回 403、step-up 后返回 8 条本地订阅；`admin.e2e-spec.ts` 新增 1 例，完整 e2e 69/69 PASS；截图 `docs/m4/evidence/m4-subscriptions-ledger-20261124.png`。
+- 服务端回归：`npm test` 6 suites / 30 tests PASS；`npm run test:e2e` 6 suites / 69 tests PASS。
 - 真机 CorelDRAW 2025（suite26）补充验收：
   - 账号面板内容改为 `ScrollViewer`，模块多/套餐多时可滚动，不再被窗口底部裁掉。
   - 修复套餐字段解析：`CloudPlanInfo` 序列化为 `moduleKeys` 字符串数组，面板原按 `modules` 对象数组读取，导致套餐行全部被过滤；现已兼容两种结构。
@@ -97,7 +99,7 @@
 
 ## 9. 剩余风险
 
-1. 后台套餐/订单/模块授予/模块发布仍只有 API，没有 Admin UI；本地 owner 也没有 `license.extend`，订单确认需 `ops` 角色账号。
+1. 后台套餐/订单/模块授予/模块发布仍没有完整 Admin UI；当前 `/admin-next` 已有订单确认页和**订阅只读列表页**，但套餐列表、模块授予、模块发布仍只有 API。本地 owner 也没有 `license.extend`，订单确认需 `ops` 角色账号。
 2. `Plan.deviceLimit` 尚未参与设备额度计算；当前仍用全局 `maxActiveDevicesPerProduct=3`。
 3. 模块发布签名未接真实密钥，不能防篡改。
 4. 客户端模块热加载/下载器/回滚未实现。

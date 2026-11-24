@@ -2,7 +2,7 @@
 
 - 卡号：`T-ADMIN-01` / `T-ADMIN-02` / `T-ADMIN-03`
 - 分支：`feat/admin-refine`
-- 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）
+- 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）；订阅只读页见当前分支最新提交
 - 边界基线：`BB-ADMIN-REFINE-2026-11-24-v1`（`docs/13_ADMIN_REFINE_BASELINE.md`）
 - 验收档：验证档
 - 判定：**核心 POC 通过（本地，含真实 CDR 面板刷新）**；原生账号面板 UI 登录输入焦点问题另列风险
@@ -11,7 +11,7 @@
 
 | 编号 | 检查项 | 是否通过 | 证据 |
 |---|---|---|---|
-| AC-01-01 | `admin-web` 构建通过 | 通过 | `admin-web` 执行 `npm run build`：`tsc --noEmit` + Vite，3304 modules，产物 `dist/assets/index-M7O2E1p3.css` / `dist/assets/index-DMMNv5fP.js` |
+| AC-01-01 | `admin-web` 构建通过 | 通过 | `admin-web` 执行 `npm run build`：`tsc --noEmit` + Vite，3305 modules，产物 `dist/assets/index-DcqmqsQh.css` / `dist/assets/index-SerLzs2C.js` |
 | AC-01-02 | 登录成功；Cookie HttpOnly；Token 不落 localStorage | 通过 | 真实 Chrome 登录成功（`ui-smoke-20261124.json`：`loginSuccess=true`）；e2e `admin.e2e-spec.ts` 断言两个 Set-Cookie 均 `HttpOnly` + `SameSite=Strict`；`admin-web/src` 无 `localStorage`/`sessionStorage` 写入（仅一处注释） |
 | AC-01-03 | 错误 TOTP 有明确提示 | 通过 | `admin-refine-login-invalid-totp-20261124.png`；界面显示“邮箱、密码或动态验证码不正确。请核对后重试。”；服务端 e2e 断言错误 TOTP 返回 `401 INVALID_CREDENTIALS`（不泄露具体字段） |
 | AC-01-04 | 未登录访问受保护路由被跳转 | 通过 | `admin-refine-unauthenticated-redirect-20261124.png`；`/admin-next/orders` → `/admin-next/login`；`redirect-check-20261124.json` |
@@ -29,15 +29,20 @@
 | AC-03-03 | 新台不覆盖旧台文件 | 通过 | 旧 `server/public/admin-console/*` 未修改；只新增静态挂载与 `admin-web/` |
 | AC-03-04 | 回退步骤可执行 | 通过（未做破坏性演练） | 旧台始终保留；新台 `dist` 被忽略，停用新入口只需删除/注释 `/admin-next` 静态挂载或不发布 `admin-web/dist`；不触碰订单数据与旧台 |
 | AC-03-05 | 没有生产环境改动、没有 push | 通过 | 仅本地 `127.0.0.1:3000`；本次未 push、未合并、未发版 |
+| AC-04-01 | 订阅只读接口要求 `license.read` + step-up | 通过 | e2e `lists subscriptions only after step-up...`：未 step-up 返回 403，step-up 后返回 200；真实 HTTP 复核同样为 403/200 |
+| AC-04-02 | 订阅台账字段与接口一致 | 通过 | 表格列：订阅号、用户、套餐、模块 key、来源、状态、开始时间、到期时间；真实接口返回用户邮箱、套餐 code/name、模块 key、source、startsAt/endsAt |
+| AC-04-03 | 菜单入口与路由可用 | 通过 | `/admin-next/subscriptions` 真实浏览器加载；左侧菜单“订阅”选中，页头显示“订阅运营” |
+| AC-04-04 | step-up 后列表自动重试并显示数据 | 通过 | 安全验证弹窗输入 TOTP 后自动刷新，显示 8 条本地订阅；截图 `docs/m4/evidence/m4-subscriptions-ledger-20261124.png` |
+| AC-04-05 | 只读边界成立 | 通过 | 页面无退款/撤销/手工开通按钮；来源为 `order/admin/verify`，模块 key 仅展示；到期时间已过但状态 active 显示“已到期” |
 
 ## 自动化检查
 
 - `server` → `npm run build`：PASS
 - `server` → `npm test -- --runInBand`：30/30 PASS
-- `server` → `npm run test:e2e`：68/68 PASS（新增错误 TOTP 与订单确认幂等/审计 2 例）
+- `server` → `npm run test:e2e`：69/69 PASS（新增订阅台账 step-up 读取 1 例）
 - 仓库根 → `node contracts/validate-admin-policy.mjs`：`PASS AdminPolicy v2: 16 permissions, 4 roles, 11 sensitive operations`
-- `admin-web` → `npm run build`：PASS；单 chunk 1,317.94 kB（gzip 420.84 kB），Vite 仅告警未失败
-- 真实 Chrome（Python Playwright 1.48.0）：登录、刷新恢复、step-up 门禁、列表、确认抽屉、确认成功、退出、旧台入口，全部通过；`ui-smoke-20261124.json` 中 `pageErrors=[]`、`failedRequests=[]`。控制台仍有预期的 401（登录前刷新探测）、404（favicon）、403（列表 step-up 重试）噪声，不是业务失败。
+- `admin-web` → `npm run build`：PASS；单 chunk 1,324.01 kB（gzip 422.14 kB），Vite 仅告警未失败
+- 真实 Chrome（Playwright 内置无头浏览器）：登录、首次读取 403 step-up 门禁、TOTP 验证、订阅台账显示、菜单选中全部通过；截图见 `docs/m4/evidence/m4-subscriptions-ledger-20261124.png`。控制台仍有预期的 401（登录前刷新探测）、404（favicon）、403（列表 step-up 重试）噪声，不是业务失败。
 - 权限视图补测（2026-11-24）：auditor 与 owner 各用独立浏览器上下文登录；auditor 无 `commerce.manage`，确认按钮 0 个、显示“无确认权限”和“只读”标签；owner 确认按钮 1 个、显示 `commerce.manage` 标签。两次均无页面脚本错误和失败请求。
 
 ## 真实运行
@@ -76,10 +81,10 @@
 ## 变更与回滚
 
 - 变更文件：
-  - 服务端：`server/src/admin/admin-policy.ts`、`admin-commerce.controller.ts`、`server/src/main.ts`、`server/test/admin.e2e-spec.ts`
+  - 服务端：`server/src/admin/admin-policy.ts`、`admin-commerce.controller.ts`、`admin-commerce.service.ts`、`server/src/commerce/commerce.service.ts`、`server/src/main.ts`、`server/test/admin.e2e-spec.ts`
   - 契约：`contracts/admin-policy.v1.json`（v2）、`contracts/validate-admin-policy.mjs`
-  - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）；本轮收口修改 `admin-web/src/components/AdminShell.tsx`（权限标签）与 `admin-web/src/components/StepUpModal.tsx`（通用文案）
-  - 截图链路：`scripts/Invoke-TabbitBrowser.ps1`、`scripts/Capture-TabbitPage.ps1`、`scripts/Capture-Page.ps1`；`scripts/Capture-EgoPage.ps1` 增加 `-ClearInputs`，`scripts/Invoke-EgoBrowser.ps1` 增加 `-Quiet`
+  - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）；本次新增 `admin-web/src/pages/SubscriptionsPage.tsx`，修改 `App.tsx`、`components/AdminShell.tsx`、`components/StepUpModal.tsx`、`api/client.ts`、`api/types.ts`、`providers/data-provider.ts`、`styles.css`
+- 截图链路：`scripts/Invoke-TabbitBrowser.ps1`、`scripts/Capture-TabbitPage.ps1`、`scripts/Capture-Page.ps1`；`scripts/Capture-EgoPage.ps1` 增加 `-ClearInputs`，`scripts/Invoke-EgoBrowser.ps1` 增加 `-Quiet`
 - 回滚方式：
   - 日常回退：继续使用旧 `/admin-console`，不发布 `admin-web/dist`、不把默认入口指向 `/admin-next`。
   - 代码回退：`git revert b8af71b`（会同时撤销 `/admin-next` 静态入口与 `commerce.manage`；订单数据与旧台文件不受影响）。

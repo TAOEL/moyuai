@@ -60,7 +60,7 @@
 
 > 早期“版本/公告/反馈四块能力等价”的 POC 口径已被 2026-11-24 需求卡替代；以 `docs/13_ADMIN_REFINE_BASELINE.md` 为准。
 
-- **目标**：验证 Refine + Ant Design 5 能否安全承接登录与订单确认；POC 只做登录壳、订单列表、订单确认，不迁移版本/公告/反馈。
+- **目标**：验证 Refine + Ant Design 5 能否安全承接登录与订单确认；POC 只做登录壳、订单列表、订单确认，不迁移版本/公告/反馈。2026-11-24 追加**订阅只读列表页**（用户、套餐、模块、来源、状态、起止时间），仍不做退款、撤销、手动开通和真实支付。
 - **装什么/装哪**：新建 `admin-web/` 独立前端工程，安装 `@refinedev/core`、`@refinedev/antd`、`antd`、`react` 等（全部 MIT）；不动 `server/package.json` 的前端依赖。
 - **服务端最小改动**：新增 `commerce.manage` 权限（owner/ops），订单确认改用它；新增 `/admin-next` 静态入口；旧 `/admin-console` 原样保留。
 - **怎么接**：自定义 dataProvider 对接现有 `/admin/*` REST API；认证走 `/admin/bff/*` 的 HttpOnly Cookie，写操作走 CSRF + step-up。
