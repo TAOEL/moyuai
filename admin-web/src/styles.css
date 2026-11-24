@@ -386,6 +386,19 @@ a {
   margin-inline-end: 0;
 }
 
+/* 订阅表格里的模块 key/来源标签：用小号等宽字，方便 ops 快速扫读。 */
+.module-tag,
+.source-tag {
+  margin-inline-end: 0;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.subscriptions-note {
+  margin-top: 16px;
+  border-radius: 12px;
+}
+
 /* ---------- 确认抽屉 ---------- */
 
 .drawer-body {

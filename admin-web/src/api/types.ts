@@ -27,6 +27,28 @@ export interface AdminOrder {
   };
 }
 
+export interface AdminSubscription {
+  [key: string]: unknown;
+  id: string;
+  userId: string;
+  planId: string;
+  status: "active" | "expired" | "cancelled" | string;
+  source: string;
+  sourceRef: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  createdAt: string;
+  plan: {
+    code: string;
+    name: string;
+    periodDays: number | null;
+    modules: Array<{ moduleKey: string }>;
+  };
+  user: {
+    email: string;
+  };
+}
+
 export interface ConfirmOrderResult {
   orderId: string;
   alreadyPaid?: boolean;

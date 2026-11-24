@@ -10,6 +10,7 @@ import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
 import { LoginPage } from "./pages/LoginPage";
 import { OrdersPage } from "./pages/OrdersPage";
+import { SubscriptionsPage } from "./pages/SubscriptionsPage";
 import { dataProvider } from "./providers/data-provider";
 import "./styles.css";
 
@@ -142,6 +143,10 @@ function App() {
                 }
               >
                 <Route path="/orders" element={<OrdersPage session={session!} />} />
+                <Route
+                  path="/subscriptions"
+                  element={<SubscriptionsPage session={session!} />}
+                />
               </Route>
               <Route
                 path="*"

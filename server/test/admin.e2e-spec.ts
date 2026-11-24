@@ -571,6 +571,79 @@ describe("C2 explicit permissions, step-up and audited sensitive operations", ()
     expect(audit?.metadataRedacted).toMatchObject({ operation: "order.confirm" });
   });
 
+  it("lists subscriptions only after step-up and returns the plan module keys", async () => {
+    const owner = await createAdminUser("owner");
+    const user = await createUser();
+    const planId = next("plan");
+    const planCode = next("subscription-plan");
+    const subscriptionId = next("sub");
+    const planModuleKey = next("module");
+    await prisma.module.create({
+      data: {
+        key: planModuleKey,
+        name: "台账测试模块",
+        host: "cdr",
+        commandsJson: {},
+      },
+    });
+    await prisma.plan.create({
+      data: {
+        id: planId,
+        code: planCode,
+        name: "订阅台账套餐",
+        status: "active",
+        priceCents: 0,
+        periodDays: 30,
+        modules: {
+          create: {
+            moduleKey: planModuleKey,
+          },
+        },
+      },
+    });
+    await prisma.subscription.create({
+      data: {
+        id: subscriptionId,
+        userId: user.userId,
+        planId,
+        status: "active",
+        source: "admin-e2e",
+        sourceRef: "e2e-subscription-ledger",
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 30 * 86400_000),
+      },
+    });
+
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+
+    // 订阅台账和订单列表一样是敏感读取，没有 step-up 只能拿到 403。
+    const withoutStepUp = await api("/admin/commerce/subscriptions", {
+      token: login.body.tokens.accessToken,
+    });
+    expect(withoutStepUp.status).toBe(403);
+    expect(withoutStepUp.body.error.message).toContain("step-up");
+
+    const stepped = await stepUp(login.body.tokens.accessToken, owner.secret);
+    expect(stepped.status).toBe(200);
+    const listed = await api("/admin/commerce/subscriptions?status=active", {
+      token: login.body.tokens.accessToken,
+    });
+    expect(listed.status).toBe(200);
+    const entry = listed.body.find(
+      (item: { id: string }) => item.id === subscriptionId,
+    );
+    expect(entry).toMatchObject({
+      userId: user.userId,
+      planId,
+      status: "active",
+      source: "admin-e2e",
+      user: { email: user.email },
+      plan: { code: planCode, name: "订阅台账套餐" },
+    });
+    expect(entry.plan.modules).toEqual([{ moduleKey: planModuleKey }]);
+  });
+
   it("requires step-up before revoking a license and writes an admin audit event", async () => {
     const ops = await createAdminUser("ops");
     const login = await adminLogin(ops);

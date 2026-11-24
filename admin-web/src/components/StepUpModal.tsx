@@ -65,7 +65,7 @@ export function StepUpModal({
           <SafetyCertificateOutlined />
         </div>
         <Typography.Paragraph className="stepup-copy">
-          订单读取与确认属于敏感操作。请输入管理员 TOTP 动态验证码，验证通过后会重试当前操作。
+          敏感读取与操作需要二次验证。请输入管理员 TOTP 动态验证码，验证通过后会重试当前操作。
         </Typography.Paragraph>
 
         {error ? (

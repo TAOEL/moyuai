@@ -19,6 +19,12 @@ export class AdminCommerceController {
     return this.commerce.listOrders(status);
   }
 
+  @Get("subscriptions")
+  @RequireAdminPermission("license.read", true)
+  listSubscriptions(@Query("status") status?: string) {
+    return this.commerce.listSubscriptions(status);
+  }
+
   @Post("subscriptions/grant")
   @HttpCode(200)
   @RequireAdminPermission("license.extend", true)

@@ -1,4 +1,5 @@
 import {
+  CrownOutlined,
   LogoutOutlined,
   MenuOutlined,
   SafetyCertificateOutlined,
@@ -24,6 +25,9 @@ export function AdminShell({
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const isSubscriptions = location.pathname.startsWith("/subscriptions");
+  const sectionKey = isSubscriptions ? "subscriptions" : "orders";
+  const sectionTitle = isSubscriptions ? "订阅运营" : "订单运营";
 
   return (
     <Layout className="admin-layout">
@@ -46,13 +50,19 @@ export function AdminShell({
 
         <Menu
           theme="dark"
-          selectedKeys={[location.pathname.startsWith("/orders") ? "orders" : ""]}
+          selectedKeys={[sectionKey]}
           items={[
             {
               key: "orders",
               icon: <ShoppingCartOutlined />,
               label: "订单",
               onClick: () => navigate("/orders"),
+            },
+            {
+              key: "subscriptions",
+              icon: <CrownOutlined />,
+              label: "订阅",
+              onClick: () => navigate("/subscriptions"),
             },
           ]}
         />
@@ -74,7 +84,7 @@ export function AdminShell({
               aria-label="展开或收起菜单"
             />
             <Typography.Title level={4} className="header-title">
-              订单运营
+              {sectionTitle}
             </Typography.Title>
             <Tag color="gold" className="poc-tag">
               POC

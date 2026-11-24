@@ -71,6 +71,27 @@ export class CommerceService {
     });
   }
 
+  // 后台只读订阅台账：用套餐模块 key 帮助 ops 判断这笔订阅实际放了哪些权益。
+  // 这里不返回用户密码、设备或 Token，避免把敏感字段带进列表接口。
+  async listRecentSubscriptions(status?: string) {
+    return this.prisma.subscription.findMany({
+      where: status ? { status } : undefined,
+      include: {
+        plan: {
+          select: {
+            code: true,
+            name: true,
+            periodDays: true,
+            modules: { select: { moduleKey: true } },
+          },
+        },
+        user: { select: { email: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+  }
+
   // 当前没有真实支付渠道时，订单只能由后台确认；确认后走同一条订阅发放逻辑。
   async markOrderPaid(orderId: string, actorUserId: string, correlationId: string) {
     return this.prisma.$transaction(async (tx) => {

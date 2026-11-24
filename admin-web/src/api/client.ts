@@ -2,6 +2,7 @@ import type {
   AdminErrorPayload,
   AdminOrder,
   AdminPrincipal,
+  AdminSubscription,
   ConfirmOrderResult,
 } from "./types";
 
@@ -160,6 +161,13 @@ export async function stepUp(totp: string): Promise<{ stepUpUntil: string }> {
 export async function listOrders(status?: string): Promise<AdminOrder[]> {
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   return request<AdminOrder[]>(`/admin/commerce/orders${query}`);
+}
+
+export async function listSubscriptions(
+  status?: string,
+): Promise<AdminSubscription[]> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  return request<AdminSubscription[]>(`/admin/commerce/subscriptions${query}`);
 }
 
 export async function confirmOrder(

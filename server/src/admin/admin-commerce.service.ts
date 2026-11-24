@@ -49,6 +49,10 @@ export class AdminCommerceService {
     return this.commerce.listRecentOrders(status);
   }
 
+  async listSubscriptions(status?: string) {
+    return this.commerce.listRecentSubscriptions(status);
+  }
+
   async grantModule(input: {
     userId: string;
     moduleKey: string;
