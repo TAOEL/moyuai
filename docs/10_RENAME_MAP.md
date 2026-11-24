@@ -94,7 +94,7 @@
 - **M3-6 真机验收与供体退役（2026-11-24 完成）**：
   - 真实 CDR 2025 宿主：`local-admin` 登录→输入 `MOYU-M3-ACCEPT-20261123` 激活→“授权有效”；执行“尺寸规整”成功，证明 `normalizeSize` 过授权门并实际改文档。证据 `docs/m3/evidence/m3-6-real-host-normalize-success-20261123.png`。
   - 登出后执行“一键居中”被授权门拦截，底部出现“去登录”；业务命令未进入执行层。证据 `.../m3-6-real-host-logout-block-20261123.png`。
-  - 测试账号 `m3accept-20261123@example.test` + QA 码 `MOYU-M3-OFFLINE-20261123`：激活成功（授权 `lic_eb55...1737`），执行“一键居中”成功。证据 `.../m3-6-real-host-test-account-activated-20261123.png`、`.../m3-6-real-host-test-account-center-success-20261123.png`。
+  - 测试账号 `m3accept-20261123@example.test` + QA 码 `MOYU-M3-OFFLINE-20261123`：激活成功（授权 `lic_eb55...1737`），执行“一键居中”成功。证据 `.../m3-6-real-host-test-account-activated-20261123.png`、`.../m3-6-real-host-test-account-center-success-20261123.png`；收官复核 QA 码 DB 状态为 `redeemed`，绑定授权 `lic_eb55...1737`。
   - 断网：停云服务后执行“一键居中”，日志 `Cloud gate denied centerObjects: CLOUD_UNAVAILABLE`，界面显示“联网授权校验失败；离线不可用，请检查网络后重试”；恢复服务后同一动作成功。证据 `.../m3-6-real-host-offline-block-20261123.png`、`.../m3-6-real-host-offline-recovered-20261123.png`、`.../m3-6-real-host-offline-gate-20261123.log`。
   - 全流水线：`Invoke-MoyuBuild.ps1 -Configuration Release -ReleasePipeline -SmokeCorelVersionIdentifier 26` 全绿；Release 构建 0 警告 0 错误、单测 321/321、包校验 2569 文件/2567 校验项、install smoke `Status=OK`、real host readiness `READY_FOR_MANUAL_HOST_VALIDATION`。包 `moyu-cdr-v0.1.0-20261124-074557.zip`。
   - 服务端：unit 30/30、e2e 6 suites/66 tests PASS；`npm run build` PASS。刀仓库 8 个契约校验器全部 PASS（22 命令/28 fixtures/26 错误码、12 entitlements/37 host capabilities、23 operations/22 paths/38 schemas、28 admin paths/32 operations、15 permissions/4 roles、10 bindings、10 capabilities、行为测试 PASS）。
