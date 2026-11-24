@@ -104,7 +104,8 @@ export function SubscriptionsPage({ session }: { session: AdminPrincipal }) {
       ? [{ field: "status", operator: "eq", value: status }]
       : [],
     pagination: { mode: "off" },
-    queryOptions: { refetchOnWindowFocus: false },
+    // 没有 license.read 时直接禁用查询：既不发请求，也不渲染空表，避免出现“无权限 + 加载失败”双重误导。
+    queryOptions: { refetchOnWindowFocus: false, enabled: canRead },
   });
 
   const subscriptions = result.data;
@@ -194,13 +195,17 @@ export function SubscriptionsPage({ session }: { session: AdminPrincipal }) {
       title: "开始时间",
       key: "startsAt",
       width: 150,
-      render: (_, subscription) => formatDate(subscription.startsAt),
+      render: (_, subscription) => (
+        <span className="date-cell">{formatDate(subscription.startsAt)}</span>
+      ),
     },
     {
       title: "到期时间",
       key: "endsAt",
       width: 150,
-      render: (_, subscription) => formatDate(subscription.endsAt),
+      render: (_, subscription) => (
+        <span className="date-cell">{formatDate(subscription.endsAt)}</span>
+      ),
     },
   ];
 
@@ -229,99 +234,109 @@ export function SubscriptionsPage({ session }: { session: AdminPrincipal }) {
           message="当前账号没有 license.read 权限"
           description="订阅台账属于敏感读取操作。请联系 owner 补齐授权后再查看。"
         />
-      ) : null}
-
-      {stepUpRequiredForList ? (
-        <Alert
-          type="warning"
-          showIcon
-          className="page-alert"
-          message="订阅台账需要安全验证"
-          description="订阅列表属于敏感读取操作。完成 TOTP step-up 后，列表会自动加载。"
-          action={
-            <Button
-              size="small"
-              type="primary"
-              onClick={() => setStepUpOpen(true)}
-            >
-              安全验证
-            </Button>
-          }
-        />
-      ) : isError ? (
-        <Alert
-          type="error"
-          showIcon
-          className="page-alert"
-          message="订阅列表加载失败"
-          description={friendlyListError(error)}
-          action={
-            <Button size="small" onClick={() => void refetch()}>
-              重试
-            </Button>
-          }
-        />
-      ) : null}
-
-      <Card className="orders-card" bordered={false}>
-        <Flex className="orders-toolbar" justify="space-between" gap={12} wrap>
-          <Space size={10} wrap>
-            <Select
-              className="status-filter"
-              value={status}
-              allowClear
-              placeholder="全部状态"
-              options={[
-                { value: "active", label: "生效中" },
-                { value: "expired", label: "已到期" },
-                { value: "cancelled", label: "已取消" },
-              ]}
-              onChange={(value) => setStatus(value)}
+      ) : (
+        <>
+          {stepUpRequiredForList ? (
+            <Alert
+              type="warning"
+              showIcon
+              className="page-alert"
+              message="订阅台账需要安全验证"
+              description="订阅列表属于敏感读取操作。完成 TOTP step-up 后，列表会自动加载。"
+              action={
+                <Button
+                  size="small"
+                  type="primary"
+                  onClick={() => setStepUpOpen(true)}
+                >
+                  安全验证
+                </Button>
+              }
             />
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => void refetch()}
-              loading={isFetching}
-            >
-              刷新
-            </Button>
-          </Space>
+          ) : isError ? (
+            <Alert
+              type="error"
+              showIcon
+              className="page-alert"
+              message="订阅列表加载失败"
+              description={friendlyListError(error)}
+              action={
+                <Button size="small" onClick={() => void refetch()}>
+                  重试
+                </Button>
+              }
+            />
+          ) : null}
 
-          <Space size={6} className="orders-meta">
-            <SearchOutlined />
-            <span>服务端当前最多返回最近 50 条</span>
-          </Space>
-        </Flex>
+          <Card
+            className="orders-card subscriptions-filter-card"
+            variant="borderless"
+          >
+            <Flex className="orders-toolbar" justify="space-between" gap={12} wrap>
+              <Space size={10} wrap>
+                <Select
+                  className="status-filter"
+                  value={status}
+                  allowClear
+                  placeholder="全部状态"
+                  options={[
+                    { value: "active", label: "生效中" },
+                    { value: "expired", label: "已到期" },
+                    { value: "cancelled", label: "已取消" },
+                  ]}
+                  onChange={(value) => setStatus(value)}
+                />
+                <Button
+                  icon={<ReloadOutlined />}
+                  onClick={() => void refetch()}
+                  loading={isFetching}
+                >
+                  刷新
+                </Button>
+              </Space>
 
-        <Table<AdminSubscription>
-          rowKey="id"
-          columns={columns}
-          dataSource={subscriptions}
-          loading={isLoading}
-          pagination={false}
-          scroll={{ x: 1290 }}
-          locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  stepUpRequiredForList
-                    ? "完成安全验证后显示订阅"
-                    : status
-                      ? "当前筛选没有订阅"
-                      : "暂无订阅"
-                }
-              />
-            ),
-          }}
-          className="orders-table"
-        />
-      </Card>
+              <Space size={6} className="orders-meta">
+                <SearchOutlined />
+                <span>服务端当前最多返回最近 50 条</span>
+              </Space>
+            </Flex>
+          </Card>
 
-      <div className="drawer-security subscriptions-note">
-        <SafetyCertificateOutlined />
-        <span>到期时间已过但数据库状态仍为 active 的订阅，会在本页显示为“已到期”。</span>
-      </div>
+          <Card
+            className="orders-card subscriptions-table-card"
+            variant="borderless"
+          >
+            <Table<AdminSubscription>
+              rowKey="id"
+              columns={columns}
+              dataSource={subscriptions}
+              loading={isLoading}
+              pagination={false}
+              scroll={{ x: 1290 }}
+              locale={{
+                emptyText: (
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={
+                      stepUpRequiredForList
+                        ? "完成安全验证后显示订阅"
+                        : status
+                          ? "当前筛选没有订阅"
+                          : "暂无订阅"
+                    }
+                  />
+                ),
+              }}
+              className="orders-table"
+            />
+          </Card>
+
+          <div className="drawer-security subscriptions-note">
+            <SafetyCertificateOutlined />
+            <span>到期时间已过但数据库状态仍为 active 的订阅，会在本页显示为“已到期”。</span>
+          </div>
+        </>
+      )}
 
       <StepUpModal
         open={stepUpOpen}
