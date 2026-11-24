@@ -6,6 +6,8 @@
 
 兜底方案：先取当前视口尺寸，用 `Page.printToPDF` 生成同尺寸 PDF，再用本机 Ghostscript 10.03.1 转成 PNG。该方案不需要 ego agent 窗口可见或置前，已用于 admin 登录页验收。
 
+> 后续（2026-11-24）：Tabbit 1.23.15.0 原生 `page.screenshot()` 已验证可用；统一入口 `scripts/Capture-Page.ps1` 已默认优先 Tabbit，本文件的 ego 方案保留为失败兜底。Tabbit 验证见 `docs/admin-refine/evidence/tabbit-native-screenshot-20261124.md`。
+
 ## 验收结果
 
 | 项目 | 结果 |

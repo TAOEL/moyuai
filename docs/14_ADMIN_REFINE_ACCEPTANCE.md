@@ -46,6 +46,7 @@
 - 操作：登录 → 刷新 → 首次列表收到 403 step-up → TOTP 验证 → 列表出现 → 刷新仍保持会话 → 打开确认抽屉 → 填写原因确认 → 列表移除 → 退出 → 打开旧台
 - CDR 刷新复核（2026-11-24）：新验收账号的订单经 Admin 确认后，真实云 API 完成登录、设备注册、设备挑战签名与 `licenses/ensure`，写入客户端同一 DPAPI `session.dat`；关闭并重启 CorelDRAW 2025，打开原生账号面板显示“账号已同步”，`module.ai.translate`（AI 智能文字识别）为 `subscribed`、到期 `2027-11-24T04:23:55Z`，其余模块 `locked`。
 - Admin UI 收口（2026-11-24）：权限标签原先固定显示 `commerce.manage`，auditor 会看到与实际权限不符的标签；现改为按 `session.permissions` 显示，无该权限时只显示“只读”。step-up 弹窗文案从“订单确认”改为“订单读取与确认”，成功提示改为“正在重试当前操作”，避免列表读取场景被误写成确认订单。auditor 截图与 owner 回归均已重跑。
+- 截图链路切换（2026-11-24）：Tabbit 1.23.15.0 原生 `page.screenshot()` 已验证；`scripts/Capture-Page.ps1` 默认走 Tabbit，失败回退 `Capture-EgoPage.ps1`（printToPDF + Ghostscript）。admin 登录页原生截图 1000 × 818、333,097 B；`-FullPage` 返回 `capturedFullPage=true`；ego 兜底 1606 × 821、77,769 B。截图前用 `-ClearInputs` 清空输入；表单填写测试只使用测试假值，未真实登录。
 - 截图/日志：
   - `docs/admin-refine/evidence/admin-refine-login-20261124.png`
   - `docs/admin-refine/evidence/admin-refine-refresh-session-20261124.png`
@@ -69,6 +70,8 @@
   - `docs/admin-refine/evidence/auditor-ui-check-20261124.json`
   - `docs/admin-refine/evidence/owner-ui-regression-20261124.json`
   - `docs/admin-refine/evidence/auditor-cleanup-20261124.json`
+  - `docs/admin-refine/evidence/tabbit-native-admin-login-20261124.png`
+  - `docs/admin-refine/evidence/tabbit-native-screenshot-20261124.md`
 
 ## 变更与回滚
 
@@ -76,9 +79,11 @@
   - 服务端：`server/src/admin/admin-policy.ts`、`admin-commerce.controller.ts`、`server/src/main.ts`、`server/test/admin.e2e-spec.ts`
   - 契约：`contracts/admin-policy.v1.json`（v2）、`contracts/validate-admin-policy.mjs`
   - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）；本轮收口修改 `admin-web/src/components/AdminShell.tsx`（权限标签）与 `admin-web/src/components/StepUpModal.tsx`（通用文案）
+  - 截图链路：`scripts/Invoke-TabbitBrowser.ps1`、`scripts/Capture-TabbitPage.ps1`、`scripts/Capture-Page.ps1`；`scripts/Capture-EgoPage.ps1` 增加 `-ClearInputs`，`scripts/Invoke-EgoBrowser.ps1` 增加 `-Quiet`
 - 回滚方式：
   - 日常回退：继续使用旧 `/admin-console`，不发布 `admin-web/dist`、不把默认入口指向 `/admin-next`。
   - 代码回退：`git revert b8af71b`（会同时撤销 `/admin-next` 静态入口与 `commerce.manage`；订单数据与旧台文件不受影响）。
+  - 截图回退：`Capture-Page.ps1 -Browser Ego` 可强制走 ego 兜底；删除新增的 Tabbit 脚本即可恢复原先直接调用 ego 的流程。
   - 不删除旧台、不清库、不改生产。
 
 ## 未完成与风险
@@ -90,3 +95,4 @@
 - 旧台仍是默认可用入口；新台 `/admin-next` 尚未写入 README 导航，属于 POC 刻意保留。
 - auditor 验收用的 pending 订单 `ord_mwu8x6no_ubvueaw8` 仍留在本地测试库（0 元 `plan_ai`，未确认、未发放订阅），仅供后续 UI 回归；临时 auditor principal 已停用、其 MFA fixture 已脱敏，不随仓库提交。
 - 未接真实支付、退款/发票、模块下载器与热替换；仍属后续需求。
+- 截图链路：Tabbit 原生截图已通过，但“整个 Tabbit 最小化/隐藏”场景未单独验证；ego 兜底是 printToPDF 首屏静态图，不支持全页，固定元素/动画可能与屏幕不同。
