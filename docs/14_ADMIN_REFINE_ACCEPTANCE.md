@@ -1,0 +1,82 @@
+# Admin Refine POC 验收记录
+
+- 卡号：`T-ADMIN-01` / `T-ADMIN-02` / `T-ADMIN-03`
+- 分支：`feat/admin-refine`
+- 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）
+- 边界基线：`BB-ADMIN-REFINE-2026-11-24-v1`（`docs/13_ADMIN_REFINE_BASELINE.md`）
+- 验收档：验证档
+- 判定：**核心 POC 通过（本地）**；真实 CDR 面板刷新本轮未重跑，已单独列为未完成项
+
+## 逐条验收
+
+| 编号 | 检查项 | 是否通过 | 证据 |
+|---|---|---|---|
+| AC-01-01 | `admin-web` 构建通过 | 通过 | `admin-web` 执行 `npm run build`：`tsc --noEmit` + Vite，3304 modules，产物 `dist/assets/index-M7O2E1p3.css` / `dist/assets/index-CruqPFMt.js` |
+| AC-01-02 | 登录成功；Cookie HttpOnly；Token 不落 localStorage | 通过 | 真实 Chrome 登录成功（`ui-smoke-20261124.json`：`loginSuccess=true`）；e2e `admin.e2e-spec.ts` 断言两个 Set-Cookie 均 `HttpOnly` + `SameSite=Strict`；`admin-web/src` 无 `localStorage`/`sessionStorage` 写入（仅一处注释） |
+| AC-01-03 | 错误 TOTP 有明确提示 | 通过 | `admin-refine-login-invalid-totp-20261124.png`；界面显示“邮箱、密码或动态验证码不正确。请核对后重试。”；服务端 e2e 断言错误 TOTP 返回 `401 INVALID_CREDENTIALS`（不泄露具体字段） |
+| AC-01-04 | 未登录访问受保护路由被跳转 | 通过 | `admin-refine-unauthenticated-redirect-20261124.png`；`/admin-next/orders` → `/admin-next/login`；`redirect-check-20261124.json` |
+| AC-01-05 | 未 step-up 的敏感写操作被拒 | 通过 | e2e 新增订单确认用例：`POST /admin/commerce/orders/:id/confirm` 在 step-up 前返回 403 且提示 step-up；UI 订单列表首次读取同样出现安全验证门禁（`admin-refine-stepup-gate-20261124.png`） |
+| AC-01-06 | 退出后路由重新拦截 | 通过 | 真实浏览器点击“退出”回到 `/admin-next/login`（`admin-refine-logout-20261124.png`，`logoutSuccess=true`）；BFF e2e 断言 logout 后 `/admin/me` 401 |
+| AC-02-01 | 列表真实来自 `GET /admin/commerce/orders` | 通过 | 真实 Chrome 列表显示测试订单 `ord_mwu65fex_juppwh7l`（`admin-refine-orders-stepup-20261124.png`）；页面 dataProvider 指向该接口 |
+| AC-02-02 | 可按状态筛选，字段与接口一致 | 通过 | 表格列：订单号、用户、套餐、金额、状态、创建时间；默认“待确认”筛选；状态映射 `pending/paid/cancelled/refunded` 已实现。未逐一点击四种状态截图 |
+| AC-02-03 | 有权限账号确认 pending 订单成功 | 通过 | 真实 Chrome 打开确认抽屉、填写原因、点击“确认并发放”；`admin-refine-confirm-success-20261124.png`；`confirmSuccess=true`、`confirmedRowRemoved=true` |
+| AC-02-04 | 重复确认幂等，不重复生成订阅 | 通过 | e2e “confirms a pending order once”：第二次确认返回 `alreadyPaid=true`；`subscription.count({sourceRef: orderId}) == 1` |
+| AC-02-05 | 无权限账号看不到确认按钮且接口 403 | 通过 | e2e 权限矩阵覆盖 owner/ops/secops/auditor × `commerce.manage` 订单确认，无权限全部 403；前端按 `commerce.manage` 决定按钮显示。UI 未单独截图 auditor 视图 |
+| AC-02-06 | CDR 刷新后对应模块变为已订阅 | **本轮未重跑** | 服务端 DB 证据：订单 `paid`；订阅 `sub_mwu65x99_lvzumtw5`（`source=order`，`sourceRef=ord_mwu65fex_juppwh7l`）；该订阅生成 1 条模块授权（`order-db-check-20261124.json`）。M4 既有真机已验收“订阅后刷新面板显示已订阅”；本轮未再启动 CDR 面板 |
+| AC-02-07 | 确认动作有审计记录 | 通过 | `order-db-check-20261124.json`：`admin.sensitive_operation`，`operation=order.confirm`，`targetId=ord_mwu65fex_juppwh7l`，原因字段落库 |
+| AC-03-01 | 新台静态产物可访问 | 通过 | `GET /admin-next/` 与 `/admin-next/orders` 均 200；真实浏览器加载 |
+| AC-03-02 | 旧台入口仍返回 200 | 通过 | `admin-refine-legacy-console-20261124.png`：旧 `/admin-console/` 登录页可打开 |
+| AC-03-03 | 新台不覆盖旧台文件 | 通过 | 旧 `server/public/admin-console/*` 未修改；只新增静态挂载与 `admin-web/` |
+| AC-03-04 | 回退步骤可执行 | 通过（未做破坏性演练） | 旧台始终保留；新台 `dist` 被忽略，停用新入口只需删除/注释 `/admin-next` 静态挂载或不发布 `admin-web/dist`；不触碰订单数据与旧台 |
+| AC-03-05 | 没有生产环境改动、没有 push | 通过 | 仅本地 `127.0.0.1:3000`；本次未 push、未合并、未发版 |
+
+## 自动化检查
+
+- `server` → `npm run build`：PASS
+- `server` → `npm test -- --runInBand`：30/30 PASS
+- `server` → `npm run test:e2e`：68/68 PASS（新增错误 TOTP 与订单确认幂等/审计 2 例）
+- 仓库根 → `node contracts/validate-admin-policy.mjs`：`PASS AdminPolicy v2: 16 permissions, 4 roles, 11 sensitive operations`
+- `admin-web` → `npm run build`：PASS；单 chunk 1,317.83 kB（gzip 420.83 kB），Vite 仅告警未失败
+- 真实 Chrome（Python Playwright 1.48.0）：登录、刷新恢复、step-up 门禁、列表、确认抽屉、确认成功、退出、旧台入口，全部通过；`ui-smoke-20261124.json` 中 `pageErrors=[]`、`failedRequests=[]`。控制台仍有预期的 401（登录前刷新探测）、404（favicon）、403（列表 step-up 重试）噪声，不是业务失败。
+
+## 真实运行
+
+- 环境：Windows 本地；NestJS `http://127.0.0.1:3000`；Chrome 真实渲染（headless，真实浏览器进程）
+- 操作：登录 → 刷新 → 首次列表收到 403 step-up → TOTP 验证 → 列表出现 → 刷新仍保持会话 → 打开确认抽屉 → 填写原因确认 → 列表移除 → 退出 → 打开旧台
+- 截图/日志：
+  - `docs/admin-refine/evidence/admin-refine-login-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-refresh-session-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-stepup-gate-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-orders-stepup-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-refresh-keeps-session-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-confirm-drawer-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-confirm-success-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-logout-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-legacy-console-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-unauthenticated-redirect-20261124.png`
+  - `docs/admin-refine/evidence/admin-refine-login-invalid-totp-20261124.png`
+  - `docs/admin-refine/evidence/ui-smoke-20261124.json`
+  - `docs/admin-refine/evidence/redirect-check-20261124.json`
+  - `docs/admin-refine/evidence/invalid-totp-check-20261124.json`
+  - `docs/admin-refine/evidence/order-db-check-20261124.json`
+
+## 变更与回滚
+
+- 变更文件：
+  - 服务端：`server/src/admin/admin-policy.ts`、`admin-commerce.controller.ts`、`server/src/main.ts`、`server/test/admin.e2e-spec.ts`
+  - 契约：`contracts/admin-policy.v1.json`（v2）、`contracts/validate-admin-policy.mjs`
+  - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）
+- 回滚方式：
+  - 日常回退：继续使用旧 `/admin-console`，不发布 `admin-web/dist`、不把默认入口指向 `/admin-next`。
+  - 代码回退：`git revert b8af71b`（会同时撤销 `/admin-next` 静态入口与 `commerce.manage`；订单数据与旧台文件不受影响）。
+  - 不删除旧台、不清库、不改生产。
+
+## 未完成与风险
+
+- **AC-02-06 未在本轮重跑真实 CDR 面板**：服务端已生成订阅与模块授权；需要在下一轮打开 CDR 2025 刷新账号面板复核“已订阅”。
+- `admin-web/dist` 被 `.gitignore` 忽略：部署前必须显式执行 `cd admin-web && npm run build`；服务端静态路径按 `server` 工作目录解析，换工作目录会找不到。
+- `admin-web` 单 chunk 1.317 MB，仅告警；后续按 Refine 路由做代码分割。
+- `crypto.randomUUID()` 依赖 secure context；本机 localhost 可用，非 HTTPS 远端部署前需复核。
+- 旧台仍是默认可用入口；新台 `/admin-next` 尚未写入 README 导航，属于 POC 刻意保留。
+- 未做 auditor UI 截图；权限矩阵已由 e2e 覆盖。
+- 未接真实支付、退款/发票、模块下载器与热替换；仍属后续需求。

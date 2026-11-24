@@ -1,0 +1,6 @@
+{
+  "requested": "http://127.0.0.1:3000/admin-next/orders",
+  "url": "http://127.0.0.1:3000/admin-next/login",
+  "redirected": true,
+  "screenshot": "admin-refine-unauthenticated-redirect-20261124.png"
+}

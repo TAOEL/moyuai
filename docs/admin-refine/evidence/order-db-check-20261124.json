@@ -1,0 +1,25 @@
+{
+  "order": {
+    "id": "ord_mwu65fex_juppwh7l",
+    "status": "paid",
+    "paidAt": "2026-11-24T04:03:04.220Z"
+  },
+  "subscription": {
+    "id": "sub_mwu65x99_lvzumtw5",
+    "planId": "plan_ai",
+    "status": "active",
+    "source": "order",
+    "sourceRef": "ord_mwu65fex_juppwh7l",
+    "startsAt": "2026-11-24T04:03:04.221Z",
+    "endsAt": "2027-11-24T04:03:04.221Z",
+    "moduleGrantCount": 1
+  },
+  "audit": {
+    "action": "admin.sensitive_operation",
+    "targetType": "license",
+    "targetId": "ord_mwu65fex_juppwh7l",
+    "operation": "order.confirm",
+    "reason": "POC 真机验收：微信收款已核对",
+    "createdAt": "2026-11-24T04:03:04.226Z"
+  }
+}

@@ -56,13 +56,17 @@
 
 > **复用优先**：新增任何通用基础设施（后台、用户中心、官网、认证、授权、计费、队列…）之前，必须先检索评估成熟开源项目，记录"直接采用 / 配置扩展 / Adapter 集成 / 确无合适才自研"四选一的结论与许可证检查；**不能因为已经写了自研版本就默认继续投入**。POC 限时（默认 ≤1 天），超时就停并汇报。
 
-## 7. 首个 POC 计划（待用户批准后执行）
+## 7. 首个 Admin Refine POC（已获批准并落地，2026-11-24）
 
-- **目标**：验证 Refine + Ant Design 5 能否替代手写 admin-console，且**不改动服务端**。
-- **装什么/装哪**：新建 `admin-web/` 独立前端工程，安装 `@refinedev/core`、`@refinedev/antd`、`antd`、`react` 等（全部 MIT）；不动 `server/` 依赖。
-- **怎么接**：自定义 dataProvider 对接现有 `/admin/*` REST API（Cookie/CSRF/step-up 原样走）。
-- **验收**：登录、版本发布/撤回、公告发布/下架、反馈查看/关闭四块能力等价；step-up 弹窗可用；审计记录不丢。
-- **回退**：POC 失败则保留现有最小台，`admin-web/` 整体不启用即可，零侵入。
+> 早期“版本/公告/反馈四块能力等价”的 POC 口径已被 2026-11-24 需求卡替代；以 `docs/13_ADMIN_REFINE_BASELINE.md` 为准。
+
+- **目标**：验证 Refine + Ant Design 5 能否安全承接登录与订单确认；POC 只做登录壳、订单列表、订单确认，不迁移版本/公告/反馈。
+- **装什么/装哪**：新建 `admin-web/` 独立前端工程，安装 `@refinedev/core`、`@refinedev/antd`、`antd`、`react` 等（全部 MIT）；不动 `server/package.json` 的前端依赖。
+- **服务端最小改动**：新增 `commerce.manage` 权限（owner/ops），订单确认改用它；新增 `/admin-next` 静态入口；旧 `/admin-console` 原样保留。
+- **怎么接**：自定义 dataProvider 对接现有 `/admin/*` REST API；认证走 `/admin/bff/*` 的 HttpOnly Cookie，写操作走 CSRF + step-up。
+- **验收**：登录/TOTP、刷新恢复会话、订单列表 step-up 门禁、状态筛选、确认原因必填、确认后订阅与审计、退出、新台入口、旧台回退入口；证据见 `docs/14_ADMIN_REFINE_ACCEPTANCE.md`。
+- **回退**：保留旧 `/admin-console`；不把 `/admin-next` 设为默认入口；必要时删除静态入口或停用 `admin-web`，服务端数据和订单逻辑不变。
+
 
 ## 8. 对既有文档的影响
 

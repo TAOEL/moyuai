@@ -1,0 +1,37 @@
+{
+  "orderId": "ord_mwu65fex_juppwh7l",
+  "loginPage": true,
+  "loginSuccess": true,
+  "refreshAfterLogin": true,
+  "stepUpGate": true,
+  "listLoaded": true,
+  "refreshKeepsSession": true,
+  "orderVisible": true,
+  "confirmDrawer": true,
+  "confirmSuccess": true,
+  "confirmedRowRemoved": true,
+  "logoutSuccess": true,
+  "legacyConsole": true,
+  "drawerWidth": 520,
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "pageErrors": [],
+  "failedRequests": [],
+  "screenshots": [
+    "admin-refine-login-20261124.png",
+    "admin-refine-refresh-session-20261124.png",
+    "admin-refine-stepup-gate-20261124.png",
+    "admin-refine-orders-stepup-20261124.png",
+    "admin-refine-refresh-keeps-session-20261124.png",
+    "admin-refine-confirm-drawer-20261124.png",
+    "admin-refine-confirm-success-20261124.png",
+    "admin-refine-logout-20261124.png",
+    "admin-refine-legacy-console-20261124.png"
+  ]
+}
