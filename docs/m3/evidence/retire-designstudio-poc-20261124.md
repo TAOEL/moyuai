@@ -23,7 +23,7 @@
 - 当前 suite 25/26/27 的 `Addons` 目录中，旧入口 GUID `4f8774cd-7d61-4f13-9813-e4f77e5d6a01` 与字符串 `DESIGN STUDIO 0.1.0` 的引用数均为 0。
 - suite 26 与 suite 27 的新 `Moyu.Cdr` 插件目录仍完整保留。
 - 初始回合未完成 CDR 2025 界面的二次开菜单验证（启动项误拉起 RunAsDate 包装）；后续已在独立虚拟桌面用真实启动方式补齐，见下文“2026-11-24 UI 验收”。
-- 机器可读记录：`docs/m3/evidence/retire-designstudio-poc-20261124.json`（suite 25/26）与 `docs/m3/evidence/retire-designstudio-poc-suite27-20261124.json`（suite 27）。
+- 机器可读记录：`docs/m3/evidence/retire-designstudio-poc-20261124.json`（suite 25/26/27 汇总）与 `docs/m3/evidence/retire-designstudio-poc-suite27-20261124.json`（suite 27 单独快照）。
 
 ## 2026-11-24 只读复核（继续推进）
 

@@ -228,7 +228,7 @@
 | Admin 控制台登录页截图 | `docs/m3/evidence/admin-console-login-20261123.png` |
 | Admin 控制台链路验收脚本 | `server/.local/verify-admin-console.ps1`（本地，gitignore） |
 | M3-6 旧入口退役记录 | `docs/m3/evidence/retire-designstudio-poc-20261124.md` |
-| M3-6 suite 25/26 机器可读退役记录 | `docs/m3/evidence/retire-designstudio-poc-20261124.json` |
+| M3-6 suite 25/26/27 机器可读退役记录 | `docs/m3/evidence/retire-designstudio-poc-20261124.json` |
 | M3-6 CDR 2025 泊坞窗截图 | `docs/m3/evidence/cdr2025-dockers-menu-20261124.png` |
 | M3-6 CDR 2024 泊坞窗截图 | `docs/m3/evidence/cdr2024-dockers-menu-20261124.png` |
 | M3-6 CDR 2025 新入口工具栏截图 | `docs/m3/evidence/cdr2025-moyu-toolbar-20261124.png` |
