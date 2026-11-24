@@ -3,7 +3,9 @@
 # 再用一行 -e 入口加载。这个脚本负责把本地路径转成 file:// URI，避免路径空格导致加载失败。
 param(
     [Parameter(Mandatory = $true)]
-    [string]$ScriptPath
+    [string]$ScriptPath,
+
+    [switch]$Quiet
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,5 +23,10 @@ if ([IO.Path]::GetExtension($resolved) -notin @('.mjs', '.js')) {
 $scriptUri = ([System.Uri]::new($resolved)).AbsoluteUri
 $entry = "await import('$scriptUri')"
 
-& ego-browser nodejs -e $entry
+if ($Quiet) {
+    & ego-browser nodejs -e $entry > $null
+}
+else {
+    & ego-browser nodejs -e $entry
+}
 exit $LASTEXITCODE

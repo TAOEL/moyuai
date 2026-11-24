@@ -11,6 +11,8 @@ param(
 
     [string]$TaskName = "ego screenshot",
 
+    [switch]$ClearInputs,
+
     [string]$GhostscriptPath
 )
 
@@ -46,11 +48,31 @@ $taskNameJson = ConvertTo-Json -InputObject $TaskName -Compress
 $urlJson = ConvertTo-Json -InputObject $Url -Compress
 $pdfPathJson = ConvertTo-Json -InputObject ($pdfPath.Replace('\', '/')) -Compress
 
+$clearInputsBlock = if ($ClearInputs) {
+    @'
+await page.evaluate(() => {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  for (const input of document.querySelectorAll('input')) {
+    const type = (input.getAttribute('type') || 'text').toLowerCase();
+    if (['text', 'password', 'email', 'tel', 'url', 'search', 'number'].includes(type)) {
+      setter.call(input, '');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+});
+'@
+}
+else {
+    ''
+}
+
 $taskScriptText = @"
 const task = await taskSpace($taskNameJson);
 const page = task.page('p1');
 await page.goto($urlJson, { timeout: 30000, waitUntil: 'load' });
 await page.waitForTimeout(500);
+$clearInputsBlock
 const info = await page.info();
 const widthIn = info.w / 96;
 const heightIn = info.h / 96;
@@ -67,19 +89,13 @@ const result = await page.cdp('Page.printToPDF', {
 if (!result?.data) throw new Error('printToPDF 没有返回数据');
 const fs = await import('node:fs/promises');
 await fs.writeFile($pdfPathJson, Buffer.from(result.data, 'base64'));
-console.log(JSON.stringify({
-  taskSpaceId: task.spaceId,
-  url: await page.url(),
-  title: await page.title(),
-  viewport: { width: info.w, height: info.h },
-}, null, 2));
 await task.finish({ keep: [] });
 "@
 
 [IO.File]::WriteAllText($taskScript, $taskScriptText, [Text.UTF8Encoding]::new($false))
 
 try {
-    & (Join-Path $PSScriptRoot 'Invoke-EgoBrowser.ps1') -ScriptPath $taskScript
+    & (Join-Path $PSScriptRoot 'Invoke-EgoBrowser.ps1') -ScriptPath $taskScript -Quiet | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "ego-browser 任务失败，退出码 $LASTEXITCODE" }
 
     if (-not (Test-Path -LiteralPath $pdfPath)) { throw "PDF 未生成: $pdfPath" }
