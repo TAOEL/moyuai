@@ -1,7 +1,7 @@
 # DESIGN STUDIO · M3-C 任务状态
 
-> 版本：2.2
-> 日期：2026-11-23
+> 版本：2.3
+> 日期：2026-11-24
 > 总状态：**PARTIAL / BLOCKED**
 > 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI 最小可用版已补，2026-11-23）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B VERIFIED（双重门禁 + LicenseToken 验签 + 真实宿主在线/断网/撤销验收）；C3-A2 服务端三模块 + 三宿主面板 DONE；C3-13 通知/内容安全本地 Provider DONE（PS/AI 补跑完成）；C4-14 方案 A 确认 + 三宿主实机探测 PASS；C4 实施完成（步骤 0-6 已提交 `612cd5e`；步骤 7 AI 2026 实机三步同值通过）；C3-14 真实 SMTP 邮件通道 Done；C3-15 邮箱验证落地页 Done；C3-16 重置密码落地页 Done（2026-11-23）；C3-17 昵称内容校验 Done（2026-11-23）；C3-18 拒收原因可视化 Done（2026-11-23）**
 > 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；C3-A 已完成 C# 客户端在线登录、设备注册、激活、刷新与 DPAPI 会话验证（见 `M3_C_C3_A_CLOUD_CLIENT.md`）；**离线授权已整体移除，所有 CDR 业务命令必须先在线校验（见 `M3_C_ONLINE_ONLY_AUTHORIZATION.md`）；C3-B 已完成 entitlement+capability 双重门禁、LicenseToken RS256 客户端验签（公钥信任集随包只读）与真实 CDR 2024 宿主在线/断网/撤销三段验收（见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`），交付 0.1.2-c3b 便携包；**Admin 运维网页台已落地最小可用版（同源静态托管、零新依赖，登录 + 版本发布/撤回 + 公告发布/下架 + 反馈查看/关闭，见 `M3_C_A_ADMIN_CONSOLE.md`）**；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现离线授权
@@ -56,7 +56,7 @@
 | C5 | Adobe CEP 正式交付包（生产化卫生） | **静态验收 + AI/PS 运行验收 PASS** | `scripts/Build-AdobeCepRelease.ps1` + `contracts/test-adobe-cep-release.mjs`；zip 11 个根级条目、25630 bytes、sha256 `5bacfb7995b61dec644e1342c98d76eeeed47a28d993e240229a6bda72c3f09d`；服务端地址与上报版本改由 `js/runtime-config.js` 注入（`-ApiBaseUrl` / `-AppVersion`），manifest 两版本字段、zip 名、上报版本强制同源；修掉 zip 多套一层目录导致 CEP 找不到 manifest 的真缺陷；AI 2026 显示宿主/授权/权益、PS 2026 `27.9.1` 刷新快照读到 `Canvas / 图层 1`、`0 个对象`、`px`；两侧均无环境探针按钮，`panel-diag.log` 不再增长；证据 `evidence/c5-cep-release-panel-20261122.png`、`c5-cep-ps-release-panel-20261122.png` | 真实鼠标人工验收、CDR 2025/2026 冒烟、`tsc --noEmit` 未执行；CORS 已收窄（空 Origin / `null` / 回环放行，外部域名拒绝，OPTIONS 实测通过） | PS 侧未用正式包重跑；真实鼠标人工验收、CDR 2025/2026 冒烟、`tsc --noEmit` 未执行；CORS 已收窄（空 Origin / `null` / 回环放行，外部域名拒绝，OPTIONS 实测通过） |
 
 | C6 | CDR 跨版本冒烟 + 授权续签 | **PARTIAL（按决定封版：2025 为准）** | 2025（26.2.0.170）：VS-01～VS-11 PASS；2024（25.0.0.230）：注入式自测最好 14/15，S6 选区事件已 PASS，文本用例被宿主启动“自动备份询问框”阻断（弹窗期间 ActiveDocument 为 null）；2026（27.0.0.121）：按用户决定暂缓。**2026-11-22 用户决定采用 C 方案：兼容结论以 2025 为准，2024 不再追全自动自测闭环**。新增 `scripts/Invoke-CdrVersionSmoke.ps1`（部署→启动→判定→归档）、`scripts/smoke/ds_panel_smoke.py`（pip 桌面驱动）、自测专用 `host.devCreateDocument` / `host.devCreateText` / `host.devWriteSelftestResult` 与 `selftest.flag` 开关；修 LicenseToken 到期后无法续签（客户端自动 refresh 一次，服务端 refresh 允许“签名有效但已过期”的旧令牌） | 2026 待用户释放实例；2024 若要补齐文本用例需人工点掉启动弹窗或换干净机；三版本共用日志 | 证据 `m1/evidence/version-smoke/`；口径见 `m1/CDR_VERSION_SMOKE_CHECKLIST.md` |
-| M3-6 | CDR 2024/2025 旧 DESIGN STUDIO 入口退役 | **Done（仅 25/26）** | `scripts/Retire-LegacyCdrAddon.ps1` 将带所有权标记的旧 Add-ons 移入 `%LOCALAPPDATA%\Moyu.Cdr\_retired-addons`，未删除；suite 25/26 目标目录不存在，`DESIGN STUDIO 0.1.0` 与旧 GUID 文本引用均为 0，隔离清单 SHA 与 JSON 一致；suite 26 的 `Moyu.Cdr` 保留 | suite 27 旧插件未触碰，等 2026 文档关闭后单独处理；没有在主桌面做新的 UI 二次开菜单验收，后续用独立虚拟桌面补 | `docs/m3/evidence/retire-designstudio-poc-20261124.md`、`retire-designstudio-poc-20261124.json` |
+| M3-6 | CDR 2024/2025 旧 DESIGN STUDIO 入口退役 | **Done（仅 25/26，旧入口 UI 已验）** | `scripts/Retire-LegacyCdrAddon.ps1` 将带所有权标记的旧 Add-ons 移入 `%LOCALAPPDATA%\Moyu.Cdr\_retired-addons`，未删除；suite 25/26 目标目录不存在，`DESIGN STUDIO 0.1.0` 与旧 GUID 文本引用均为 0，隔离清单 SHA 与 JSON 一致；suite 26 的 `Moyu.Cdr` 保留；在独立虚拟桌面 pip 用真实快捷方式启动 CDR 2025（PID 41388）与 CDR 2024（PID 47628），两者 `窗口 > 泊坞窗` 子菜单均未见 `DESIGN STUDIO`；截图 `docs/m3/evidence/cdr2025-dockers-menu-20261124.png`、`cdr2024-dockers-menu-20261124.png`；未使用 RunAsDate，CDR 2026 未触碰 | suite 27 旧插件未触碰，等 2026 文档关闭后单独处理；`Moyu.Cdr` 安装清单为 `ToolbarMount=StandardToolbarEnd`，按设计挂标准工具栏，不走 Dockers，因此 Dockers 未见新入口不代表新插件未加载；新入口需另在工具栏核查 | `docs/m3/evidence/retire-designstudio-poc-20261124.md`、`retire-designstudio-poc-20261124.json` |
 
 
 ## 3. C0 完成项
@@ -227,6 +227,9 @@
 | Admin 运维网页台（最小可用） | `docs/m3/M3_C_A_ADMIN_CONSOLE.md` |
 | Admin 控制台登录页截图 | `docs/m3/evidence/admin-console-login-20261123.png` |
 | Admin 控制台链路验收脚本 | `server/.local/verify-admin-console.ps1`（本地，gitignore） |
+| M3-6 旧入口退役记录 | `docs/m3/evidence/retire-designstudio-poc-20261124.md` |
+| M3-6 CDR 2025 泊坞窗截图 | `docs/m3/evidence/cdr2025-dockers-menu-20261124.png` |
+| M3-6 CDR 2024 泊坞窗截图 | `docs/m3/evidence/cdr2024-dockers-menu-20261124.png` |
 | C3-A Cloud 客户端说明 | `docs/m3/M3_C_C3_A_CLOUD_CLIENT.md` |
 | C3-A 本地链路证据 | `docs/m3/evidence/c3-a-cloud-client-20261121.txt` |
 | C3-B 门禁与验签说明 | `docs/m3/M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md` |
