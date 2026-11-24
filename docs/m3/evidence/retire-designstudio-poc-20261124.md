@@ -25,6 +25,16 @@
 - 本轮未做 CDR 2025 界面的二次开菜单验证（启动项未能拉起）；上述目录与 GUID 静态核对已完成，未影响宿主文件。
 - 机器可读记录：`docs/m3/evidence/retire-designstudio-poc-20261124.json`。
 
+## 2026-11-24 只读复核（继续推进）
+
+- suite 25：`Addons\DesignStudioPoc` 不存在；`Addons` 内 `DESIGN STUDIO 0.1.0` 文本引用 0、旧 GUID 引用 0；没有 `Moyu.Cdr`（2024 未部署新插件）。
+- suite 26：`Addons\DesignStudioPoc` 不存在；`Addons` 内 `DESIGN STUDIO 0.1.0` 文本引用 0、旧 GUID 引用 0；`Addons\Moyu.Cdr` 仍存在。
+- suite 27：`Addons\DesignStudioPoc` 仍存在，文本引用 1；按“只处理 25/26”的要求未触碰，等用户关闭正在编辑的 2026 文档后再单独处理。
+- 两个隔离副本的 `designstudio-poc-install-manifest.json` 均存在，SHA-256 与 `retire-designstudio-poc-20261124.json` 一致：
+  - suite 25：`ac93fbdd6f667de264d822c15e01cc8d371f60a9c6380555e50faadcca9fc817`
+  - suite 26：`8e9e8fd4d7f22b30605c52277e66f23810baac5416da0d5ae26812214ab19470`
+- 本轮没有在主桌面做新的宿主 UI 验收；此前误启动的测试实例已关闭，不作为正式验收证据。后续若要补 UI 验证，使用独立虚拟桌面并在启动前确认。
+
 ## 回退
 
 把对应隔离副本移回 `...\Programs64\Addons\DesignStudioPoc`，重启对应 CorelDRAW 版本即可。回退前必须确认宿主未运行。
@@ -32,5 +42,6 @@
 ## 后续
 
 - CorelDRAW 2026 的旧插件需在用户保存并关闭当前文档后处理。
+- 发布 / 公告 / 反馈已由新 `Moyu.Cdr` 面板和 Admin 运维台承接，不再依赖旧 `DESIGN STUDIO` 面板；证据见 `docs/m3/M3_C_C3_A2_OPS_MODULES.md` 与 `docs/14_ADMIN_REFINE_ACCEPTANCE.md`。
 - 旧 `/admin-console` 页面与路由尚未移除，等单独确认。
 - 旧代码仍归档在 `legacy/src/DesignStudio.Cdr2024`，运行时不再加载。
