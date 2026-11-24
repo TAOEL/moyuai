@@ -11,7 +11,7 @@
 
 | 编号 | 检查项 | 是否通过 | 证据 |
 |---|---|---|---|
-| AC-01-01 | `admin-web` 构建通过 | 通过 | `admin-web` 执行 `npm run build`：`tsc --noEmit` + Vite，3304 modules，产物 `dist/assets/index-M7O2E1p3.css` / `dist/assets/index-CruqPFMt.js` |
+| AC-01-01 | `admin-web` 构建通过 | 通过 | `admin-web` 执行 `npm run build`：`tsc --noEmit` + Vite，3304 modules，产物 `dist/assets/index-M7O2E1p3.css` / `dist/assets/index-DMMNv5fP.js` |
 | AC-01-02 | 登录成功；Cookie HttpOnly；Token 不落 localStorage | 通过 | 真实 Chrome 登录成功（`ui-smoke-20261124.json`：`loginSuccess=true`）；e2e `admin.e2e-spec.ts` 断言两个 Set-Cookie 均 `HttpOnly` + `SameSite=Strict`；`admin-web/src` 无 `localStorage`/`sessionStorage` 写入（仅一处注释） |
 | AC-01-03 | 错误 TOTP 有明确提示 | 通过 | `admin-refine-login-invalid-totp-20261124.png`；界面显示“邮箱、密码或动态验证码不正确。请核对后重试。”；服务端 e2e 断言错误 TOTP 返回 `401 INVALID_CREDENTIALS`（不泄露具体字段） |
 | AC-01-04 | 未登录访问受保护路由被跳转 | 通过 | `admin-refine-unauthenticated-redirect-20261124.png`；`/admin-next/orders` → `/admin-next/login`；`redirect-check-20261124.json` |
@@ -21,7 +21,7 @@
 | AC-02-02 | 可按状态筛选，字段与接口一致 | 通过 | 表格列：订单号、用户、套餐、金额、状态、创建时间；默认“待确认”筛选；状态映射 `pending/paid/cancelled/refunded` 已实现。未逐一点击四种状态截图 |
 | AC-02-03 | 有权限账号确认 pending 订单成功 | 通过 | 真实 Chrome 打开确认抽屉、填写原因、点击“确认并发放”；`admin-refine-confirm-success-20261124.png`；`confirmSuccess=true`、`confirmedRowRemoved=true` |
 | AC-02-04 | 重复确认幂等，不重复生成订阅 | 通过 | e2e “confirms a pending order once”：第二次确认返回 `alreadyPaid=true`；`subscription.count({sourceRef: orderId}) == 1` |
-| AC-02-05 | 无权限账号看不到确认按钮且接口 403 | 通过 | e2e 权限矩阵覆盖 owner/ops/secops/auditor × `commerce.manage` 订单确认，无权限全部 403；前端按 `commerce.manage` 决定按钮显示。UI 未单独截图 auditor 视图 |
+| AC-02-05 | 无权限账号看不到确认按钮且接口 403 | 通过 | e2e 权限矩阵覆盖 owner/ops/secops/auditor × `commerce.manage` 订单确认，无权限全部 403；真实 Chrome auditor 视图 `admin-refine-auditor-no-confirm-20261124.png`：`/admin/me` 权限列表无 `commerce.manage`，`confirmButtonCount=0`、`noPermissionTextCount=1`、`readonlyTagCount=1`；订单列表仍可见（`orderRowVisible=true`）。`auditor-ui-check-20261124.json` 记录 `pageErrors=[]`、`failedRequests=[]`；`owner-ui-regression-20261124.json` 证明 owner 仍有确认按钮。临时 auditor principal 验收后已停用（`auditor-cleanup-20261124.json`：`status=disabled`） |
 | AC-02-06 | CDR 刷新后对应模块变为已订阅 | 通过（会话由真实 API 预置；UI 登录另有焦点风险） | `ac-02-06-cdr-refresh-subscribed-panel-20261124.png`：新账号 `cdr-refresh-1795494235087@example.test`、订单 `ord_mwu6wqm9_vlbkpnz6`（`paid`）、订阅 `sub_mwu6wqu0_wfxvgc5w`；原生账号面板显示“账号已同步”，License `lic_78542a0433cddc0737eccc88`，设备 `dev_3a71d379696f901b6315e1a3`；“AI 智能文字识别”显示“已订阅 11/24/2027”，其余模块“未订阅”。`cdr-refresh-check-20261124.json` 记录解密会话与模块 `module.ai.translate` 状态 |
 | AC-02-07 | 确认动作有审计记录 | 通过 | `order-db-check-20261124.json`：`admin.sensitive_operation`，`operation=order.confirm`，`targetId=ord_mwu65fex_juppwh7l`，原因字段落库 |
 | AC-03-01 | 新台静态产物可访问 | 通过 | `GET /admin-next/` 与 `/admin-next/orders` 均 200；真实浏览器加载 |
@@ -36,14 +36,16 @@
 - `server` → `npm test -- --runInBand`：30/30 PASS
 - `server` → `npm run test:e2e`：68/68 PASS（新增错误 TOTP 与订单确认幂等/审计 2 例）
 - 仓库根 → `node contracts/validate-admin-policy.mjs`：`PASS AdminPolicy v2: 16 permissions, 4 roles, 11 sensitive operations`
-- `admin-web` → `npm run build`：PASS；单 chunk 1,317.83 kB（gzip 420.83 kB），Vite 仅告警未失败
+- `admin-web` → `npm run build`：PASS；单 chunk 1,317.94 kB（gzip 420.84 kB），Vite 仅告警未失败
 - 真实 Chrome（Python Playwright 1.48.0）：登录、刷新恢复、step-up 门禁、列表、确认抽屉、确认成功、退出、旧台入口，全部通过；`ui-smoke-20261124.json` 中 `pageErrors=[]`、`failedRequests=[]`。控制台仍有预期的 401（登录前刷新探测）、404（favicon）、403（列表 step-up 重试）噪声，不是业务失败。
+- 权限视图补测（2026-11-24）：auditor 与 owner 各用独立浏览器上下文登录；auditor 无 `commerce.manage`，确认按钮 0 个、显示“无确认权限”和“只读”标签；owner 确认按钮 1 个、显示 `commerce.manage` 标签。两次均无页面脚本错误和失败请求。
 
 ## 真实运行
 
 - 环境：Windows 本地；NestJS `http://127.0.0.1:3000`；Chrome 真实渲染（headless，真实浏览器进程）
 - 操作：登录 → 刷新 → 首次列表收到 403 step-up → TOTP 验证 → 列表出现 → 刷新仍保持会话 → 打开确认抽屉 → 填写原因确认 → 列表移除 → 退出 → 打开旧台
 - CDR 刷新复核（2026-11-24）：新验收账号的订单经 Admin 确认后，真实云 API 完成登录、设备注册、设备挑战签名与 `licenses/ensure`，写入客户端同一 DPAPI `session.dat`；关闭并重启 CorelDRAW 2025，打开原生账号面板显示“账号已同步”，`module.ai.translate`（AI 智能文字识别）为 `subscribed`、到期 `2027-11-24T04:23:55Z`，其余模块 `locked`。
+- Admin UI 收口（2026-11-24）：权限标签原先固定显示 `commerce.manage`，auditor 会看到与实际权限不符的标签；现改为按 `session.permissions` 显示，无该权限时只显示“只读”。step-up 弹窗文案从“订单确认”改为“订单读取与确认”，成功提示改为“正在重试当前操作”，避免列表读取场景被误写成确认订单。auditor 截图与 owner 回归均已重跑。
 - 截图/日志：
   - `docs/admin-refine/evidence/admin-refine-login-20261124.png`
   - `docs/admin-refine/evidence/admin-refine-refresh-session-20261124.png`
@@ -63,13 +65,17 @@
   - `docs/admin-refine/evidence/ac-02-06-cdr-refresh-subscribed-20261124.png`
   - `docs/admin-refine/evidence/ac-02-06-cdr-refresh-subscribed-panel-20261124.png`
   - `docs/admin-refine/evidence/cdr-refresh-check-20261124.json`
+  - `docs/admin-refine/evidence/admin-refine-auditor-no-confirm-20261124.png`
+  - `docs/admin-refine/evidence/auditor-ui-check-20261124.json`
+  - `docs/admin-refine/evidence/owner-ui-regression-20261124.json`
+  - `docs/admin-refine/evidence/auditor-cleanup-20261124.json`
 
 ## 变更与回滚
 
 - 变更文件：
   - 服务端：`server/src/admin/admin-policy.ts`、`admin-commerce.controller.ts`、`server/src/main.ts`、`server/test/admin.e2e-spec.ts`
   - 契约：`contracts/admin-policy.v1.json`（v2）、`contracts/validate-admin-policy.mjs`
-  - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）
+  - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）；本轮收口修改 `admin-web/src/components/AdminShell.tsx`（权限标签）与 `admin-web/src/components/StepUpModal.tsx`（通用文案）
 - 回滚方式：
   - 日常回退：继续使用旧 `/admin-console`，不发布 `admin-web/dist`、不把默认入口指向 `/admin-next`。
   - 代码回退：`git revert b8af71b`（会同时撤销 `/admin-next` 静态入口与 `commerce.manage`；订单数据与旧台文件不受影响）。
@@ -82,5 +88,5 @@
 - `admin-web` 单 chunk 1.317 MB，仅告警；后续按 Refine 路由做代码分割。
 - `crypto.randomUUID()` 依赖 secure context；本机 localhost 可用，非 HTTPS 远端部署前需复核。
 - 旧台仍是默认可用入口；新台 `/admin-next` 尚未写入 README 导航，属于 POC 刻意保留。
-- 未做 auditor UI 截图；权限矩阵已由 e2e 覆盖。
+- auditor 验收用的 pending 订单 `ord_mwu8x6no_ubvueaw8` 仍留在本地测试库（0 元 `plan_ai`，未确认、未发放订阅），仅供后续 UI 回归；临时 auditor principal 已停用、其 MFA fixture 已脱敏，不随仓库提交。
 - 未接真实支付、退款/发票、模块下载器与热替换；仍属后续需求。

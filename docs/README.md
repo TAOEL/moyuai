@@ -72,7 +72,7 @@
 | `m3/M3_C_C3_A2_OPS_MODULES.md` | Release / Announcement / Feedback 三模块的服务端实现、契约、CDR 面板接入与验证 | SERVER SCOPE DONE / CDR PANEL DONE / PS·AI PANEL NOT STARTED |
 | `m3/M3_C_TASK_STATUS.md` | M3-C 分阶段状态、阻塞项与证据索引 | PARTIAL / BLOCKED |
 | `13_ADMIN_REFINE_BASELINE.md` | Admin Refine 边界基线、决策、三张任务卡与后续需求池 | BASELINE LOCKED / IMPLEMENTED |
-| `14_ADMIN_REFINE_ACCEPTANCE.md` | Admin Refine POC 逐条验收、自动化结果、真实运行证据与未完成风险 | PASS (LOCAL POC) / CDR REFRESH PASS (SESSION-SEEDED) / UI LOGIN FOCUS OPEN |
+| `14_ADMIN_REFINE_ACCEPTANCE.md` | Admin Refine POC 逐条验收、自动化结果、真实运行证据与未完成风险 | PASS (LOCAL POC, AUDITOR UI) / CDR REFRESH PASS (SESSION-SEEDED) / UI LOGIN FOCUS OPEN |
 
 M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外声明兼容或商业可用。
 
