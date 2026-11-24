@@ -69,7 +69,7 @@
 
 **阶段二验收**：`dotnet build` 0 警告 0 错误；`dotnet test` 271/271；`Invoke-MoyuBuild.ps1 -ReleasePipeline` 全流水线 OK；包内容校验 OK。真机挂载冒烟（CDR 2024/2025）。
 
-## 4. 供体代码处置（刀仓库 src/DesignStudio.Cdr2024/）
+## 4. 供体代码处置（刀仓库旧 src/DesignStudio.Cdr2024，已退役）
 
 - 定位：**云授权供体**。`Cloud/`（1632 行）+ `Licensing/`（392 行）在阶段三移植进 `Moyu.Cdr.Cloud` / `Moyu.Cdr.Licensing`（移植时改命名空间）。
 - **已执行（2026-11-24）**：供体整体移入 `legacy/src/DesignStudio.Cdr2024/`，`DesignStudio.sln`、旧 `tools/DesignStudio.BridgeTestStub`、`tools/DesignStudio.LicensingProbe`、5 个 CDR 构建/安装/冒烟脚本与 `scripts/portable`、`scripts/smoke` 同步移入 `legacy/`；不删除。`legacy/README.md` 标记为冻结历史，禁止再从该目录构建或安装。
