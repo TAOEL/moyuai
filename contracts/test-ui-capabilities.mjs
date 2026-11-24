@@ -3,8 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const appPath = path.join(root, "src", "DesignStudio.Cdr2024", "UI", "app.js");
-const htmlPath = path.join(root, "src", "DesignStudio.Cdr2024", "UI", "index.html");
+// 旧 CDR 供体 UI 已退役到 legacy，仅保留为历史契约快照校验。
+const appPath = path.join(root, "legacy", "src", "DesignStudio.Cdr2024", "UI", "app.js");
+const htmlPath = path.join(root, "legacy", "src", "DesignStudio.Cdr2024", "UI", "index.html");
 const contractPath = path.join(root, "contracts", "bridge.v1.json");
 
 const failures = [];

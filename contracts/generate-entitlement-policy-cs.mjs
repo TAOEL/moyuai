@@ -14,12 +14,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const policyPath = join(here, "entitlement-policy.v1.json");
 
-// 参数化目标宿主：默认保持供体（cdr）输出不变；Moyu.Cdr 用
-// --host moyu-cdr --namespace Moyu.Cdr.Cloud --out <目标路径> 生成同一策略的镜像。
+// 旧 DesignStudio CDR 供体已退役；默认目标改为活动宿主 Moyu.Cdr。
+// 若仓库布局不同，可用 --out 或 MOYU_CDR_ENTITLEMENT_POLICY_OUT 显式指定。
 function parseArgs(argv) {
   const parsed = {
-    host: "cdr",
-    namespace: "DesignStudio.Cdr2024.Cloud",
+    host: "moyu-cdr",
+    namespace: "Moyu.Cdr.Cloud",
     out: null,
     check: false,
   };
@@ -34,9 +34,11 @@ function parseArgs(argv) {
 }
 
 const args = parseArgs(process.argv.slice(2));
+const defaultOut = process.env.MOYU_CDR_ENTITLEMENT_POLICY_OUT
+  || join(repoRoot, "..", "..", "codex", "CDRWFP", "src", "Cloud", "EntitlementPolicy.g.cs");
 const outputPath = args.out
   ? resolve(repoRoot, args.out)
-  : join(repoRoot, "src", "DesignStudio.Cdr2024", "Cloud", "EntitlementPolicy.g.cs");
+  : defaultOut;
 
 const policy = JSON.parse(readFileSync(policyPath, "utf8"));
 const product = policy.productPolicies.prod_moyu;

@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const contractPath = path.join(root, "contracts", "bridge.v1.json");
-const srcRoot = path.join(root, "src", "DesignStudio.Cdr2024");
+// 旧 DesignStudio CDR 供体已退役到 legacy；保留该校验器是为了在桥接契约
+// 变更时仍能核对历史实现，不参与墨鱼 CDR 的活动构建。
+const srcRoot = path.join(root, "legacy", "src", "DesignStudio.Cdr2024");
 const failures = [];
 
 function fail(message) {

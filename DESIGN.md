@@ -8,7 +8,7 @@
 
 | 端 | 运行时 | 界面实现 | 业务内容 |
 | :--- | :--- | :--- | :--- |
-| CDR 面板 | WPF Docker + WebView2（Chromium） | `src/DesignStudio.Cdr2024/UI/`（独立 HTML/CSS/JS） | 文本批量等 CDR 专属工具 |
+| CDR 面板 | WPF 原生工具窗（net48） | `CDRWFP/src/Host/NativePanels/`（WPF XAML + 原生控件） | 21 个 CDR 专属业务工具 |
 | PS / AI 面板 | Adobe CEP（CEF） | `src/Moyu.AdobeCep/`（独立 HTML/CSS/JS） | 按 Adobe 能力差异化规划 |
 | Admin 后台 | 浏览器（复用框架，见 `docs/09_DIRECTION_RESET.md`） | Refine/AntD 等现成框架 UI | 运营 CRUD |
 | 用户中心 / 营销前台 | 浏览器（复用现成项目） | 所选项目自带 UI | 账户 / 官网 |
