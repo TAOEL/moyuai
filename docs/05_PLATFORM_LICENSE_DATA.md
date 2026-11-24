@@ -1,6 +1,8 @@
 # 05｜平台、授权与数据模型（API / LICENSE / DATABASE）
 
 > **2026-11-21 更新：离线授权已退役。** 所有 CDR 业务命令必须联网并完成在线 License 校验。本文涉及 OfflineGrant、离线宽限或离线 allowlist 的内容为历史设计记录；当前口径见 `docs/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md`。
+>
+> **2026-11-24 更新：账号自动授权与模块权益已落地。** 登录后由 `POST /licenses/ensure` 自动开户，不再要求第二道激活码；Plans/Subscriptions/Orders/ModuleGrant/ModuleRelease/SyncRecord 已建表并接通最小闭环。离线授权仍退役；支付仍为后台人工确认。详见 `docs/11_M4_ACCOUNT_SUBSCRIPTION_MODULES.md`。
 
 
 ## Cloud API 模块
