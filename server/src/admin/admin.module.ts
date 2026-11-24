@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { ModuleCatalogModule } from "../catalog/module-catalog.module";
+import { CommerceModule } from "../commerce/commerce.module";
 import { LicensesModule } from "../licenses/licenses.module";
 import { AdminAccessService } from "./admin-access.service";
 import { AdminAuditController } from "./admin-audit.controller";
@@ -8,6 +10,9 @@ import { AdminAuthController, AdminMeController } from "./admin-auth.controller"
 import { AdminPermissionGuard, AdminTokenGuard } from "./admin-auth.guard";
 import { AdminAuthService } from "./admin-auth.service";
 import { AdminBootstrapService } from "./admin-bootstrap.service";
+import { AdminCatalogController } from "./admin-catalog.controller";
+import { AdminCommerceController } from "./admin-commerce.controller";
+import { AdminCommerceService } from "./admin-commerce.service";
 import { AdminDeviceController } from "./admin-device.controller";
 import { AdminDeviceService } from "./admin-device.service";
 import { AdminKeyRotationController } from "./admin-key-rotation.controller";
@@ -24,7 +29,7 @@ import { AdminSecretService } from "./admin-secret.service";
 import { AdminTotpService } from "./admin-totp.service";
 
 @Module({
-  imports: [LicensesModule],
+  imports: [LicensesModule, ModuleCatalogModule, CommerceModule],
   controllers: [
     AdminAuthController,
     AdminMeController,
@@ -36,6 +41,8 @@ import { AdminTotpService } from "./admin-totp.service";
     AdminProductController,
     AdminKeyRotationController,
     AdminOpsController,
+    AdminCatalogController,
+    AdminCommerceController,
   ],
   providers: [
     AdminTotpService,
@@ -50,6 +57,7 @@ import { AdminTotpService } from "./admin-totp.service";
     AdminProductService,
     AdminKeyRotationService,
     AdminOpsService,
+    AdminCommerceService,
     AdminTokenGuard,
     AdminPermissionGuard,
   ],

@@ -125,10 +125,19 @@ for (const host of hostNames) {
 }
 
 const seed = fs.readFileSync(seedPath, "utf8");
-const defaultBlock = seed.match(/defaultEntitlements:\s*\[([\s\S]*?)\],/);
+const defaultBlock =
+  seed.match(/DEFAULT_ENTITLEMENTS\s*=\s*\[([\s\S]*?)\];/) ||
+  seed.match(/defaultEntitlements:\s*\[([\s\S]*?)\],/);
 assert(defaultBlock, "cannot parse seed defaultEntitlements");
 const seedLicense = keySetFromBlock(defaultBlock[1]);
-assert(sameSet(seedLicense, licenseSet), "seed license entitlements drift from policy");
+// 产品允许的权益集合可以大于默认发放集合：付费模块由 Plan/ModuleGrant 在账号级发放，
+// 默认种子只放行宿主基础与免费模块（模块化之后不能再要求“默认全量”）。
+for (const key of seedLicense) {
+  assert(licenseSet.has(key), `seed default entitlement is not allowed by product license: ${key}`);
+}
+for (const key of ["core.app", "host.bridge", "host.cdr", "module.layout.basic"]) {
+  assert(seedLicense.has(key), `seed default must grant ${key}`);
+}
 
 assert(Array.isArray(policy.rules) && policy.rules.length >= 5, "policy rules must be documented");
 assert(Array.isArray(policy.boundaries) && policy.boundaries.length >= 3, "policy boundaries must be documented");

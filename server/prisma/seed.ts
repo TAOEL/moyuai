@@ -1,15 +1,84 @@
 import { createHash } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "../src/config";
+import { MODULE_SEED, PLAN_SEED } from "../src/catalog/module-catalog";
 
 loadEnv();
 
 const prisma = new PrismaClient();
 
+const DEFAULT_ENTITLEMENTS = [
+  { key: "core.app", value: true },
+  { key: "host.bridge", value: true },
+  { key: "host.cdr", value: true },
+  { key: "host.photoshop", value: true },
+  { key: "host.illustrator", value: true },
+  { key: "module.layout.basic", value: true },
+  { key: "max.objects", value: 1000 },
+];
+
 async function main(): Promise<void> {
   const productId = process.env.DEFAULT_PRODUCT_ID ?? "prod_moyu";
   const productCode = process.env.DEFAULT_PRODUCT_CODE ?? "moyu";
   const activationCode = process.env.SEED_ACTIVATION_CODE ?? "ACT-EXAMPLE-ONLY";
+
+  for (const module of MODULE_SEED) {
+    await prisma.module.upsert({
+      where: { key: module.key },
+      update: {
+        name: module.name,
+        host: module.host,
+        description: module.description,
+        free: module.free,
+        trialDays: module.trialDays,
+        commandsJson: module.commands,
+        status: "active",
+        sortOrder: module.sortOrder,
+      },
+      create: {
+        key: module.key,
+        name: module.name,
+        host: module.host,
+        description: module.description,
+        free: module.free,
+        trialDays: module.trialDays,
+        commandsJson: module.commands,
+        status: "active",
+        sortOrder: module.sortOrder,
+      },
+    });
+  }
+
+  for (const plan of PLAN_SEED) {
+    await prisma.plan.upsert({
+      where: { id: plan.id },
+      update: {
+        code: plan.code,
+        name: plan.name,
+        description: plan.description,
+        status: "active",
+        priceCents: plan.priceCents,
+        currency: plan.currency,
+        periodDays: plan.periodDays,
+        deviceLimit: plan.deviceLimit,
+      },
+      create: {
+        id: plan.id,
+        code: plan.code,
+        name: plan.name,
+        description: plan.description,
+        status: "active",
+        priceCents: plan.priceCents,
+        currency: plan.currency,
+        periodDays: plan.periodDays,
+        deviceLimit: plan.deviceLimit,
+      },
+    });
+    await prisma.planModule.deleteMany({ where: { planId: plan.id } });
+    await prisma.planModule.createMany({
+      data: plan.modules.map((moduleKey) => ({ planId: plan.id, moduleKey })),
+    });
+  }
 
   await prisma.product.upsert({
     where: { id: productId },
@@ -17,29 +86,15 @@ async function main(): Promise<void> {
       code: productCode,
       name: "墨鱼 AI",
       status: "active",
-      defaultEntitlements: [
-        { key: "core.app", value: true },
-        { key: "host.bridge", value: true },
-        { key: "host.cdr", value: true },
-        { key: "host.photoshop", value: true },
-        { key: "host.illustrator", value: true },
-        { key: "max.objects", value: 1000 },
-      ],
-      },
+      defaultEntitlements: DEFAULT_ENTITLEMENTS,
+    },
     create: {
       id: productId,
       code: productCode,
       name: "墨鱼 AI",
       status: "active",
-      defaultEntitlements: [
-        { key: "core.app", value: true },
-        { key: "host.bridge", value: true },
-        { key: "host.cdr", value: true },
-        { key: "host.photoshop", value: true },
-        { key: "host.illustrator", value: true },
-        { key: "max.objects", value: 1000 },
-      ],
-      },
+      defaultEntitlements: DEFAULT_ENTITLEMENTS,
+    },
   });
 
   const codeHash = createHash("sha256").update(activationCode, "utf8").digest("hex");

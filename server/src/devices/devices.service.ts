@@ -281,7 +281,7 @@ export class DevicesService {
     userId: string,
     sessionId: string,
     deviceId: string,
-    operation: "license.activate" | "license.refresh",
+    operation: "license.activate" | "license.refresh" | "license.ensure",
     correlationId: string,
   ) {
     await this.rateLimit.assert(`device-challenge:${deviceId}`, 10, 60);

@@ -1,0 +1,223 @@
+import { Injectable } from "@nestjs/common";
+import { AppError } from "../common/errors";
+import { PrismaService } from "../prisma/prisma.service";
+
+function makeId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+@Injectable()
+export class CommerceService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async listPlans() {
+    const plans = await this.prisma.plan.findMany({
+      where: { status: "active" },
+      include: { modules: { include: { module: true } } },
+      orderBy: { priceCents: "asc" },
+    });
+    return plans.map((plan) => ({
+      id: plan.id,
+      code: plan.code,
+      name: plan.name,
+      description: plan.description ?? "",
+      priceCents: plan.priceCents,
+      currency: plan.currency,
+      periodDays: plan.periodDays,
+      deviceLimit: plan.deviceLimit,
+      modules: plan.modules.map((item) => ({
+        key: item.module.key,
+        name: item.module.name,
+        host: item.module.host,
+      })),
+    }));
+  }
+
+  async createOrder(userId: string, planId: string, source: string) {
+    const plan = await this.prisma.plan.findUnique({ where: { id: planId } });
+    if (!plan || plan.status !== "active") throw new AppError("INVALID_ARGUMENT", "Plan not found");
+    return this.prisma.order.create({
+      data: {
+        id: makeId("ord"),
+        userId,
+        planId,
+        status: "pending",
+        amountCents: plan.priceCents,
+        currency: plan.currency,
+        provider: "manual",
+        source,
+      },
+    });
+  }
+
+  async listOrders(userId: string) {
+    return this.prisma.order.findMany({
+      where: { userId },
+      include: { plan: { select: { code: true, name: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
+  }
+
+  async listRecentOrders(status?: string) {
+    return this.prisma.order.findMany({
+      where: status ? { status } : undefined,
+      include: {
+        plan: { select: { code: true, name: true } },
+        user: { select: { email: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+  }
+
+  // 当前没有真实支付渠道时，订单只能由后台确认；确认后走同一条订阅发放逻辑。
+  async markOrderPaid(orderId: string, actorUserId: string, correlationId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) throw new AppError("INVALID_ARGUMENT", "Order not found");
+      if (order.status === "paid") {
+        return { orderId, alreadyPaid: true };
+      }
+      if (order.status !== "pending") throw new AppError("INVALID_ARGUMENT", "Order is not pending");
+      const plan = await tx.plan.findUnique({ where: { id: order.planId }, include: { modules: true } });
+      if (!plan) throw new AppError("INVALID_ARGUMENT", "Plan not found");
+      await tx.order.update({ where: { id: orderId }, data: { status: "paid", paidAt: new Date() } });
+      const now = new Date();
+      const endsAt = new Date(now.getTime() + (plan.periodDays ?? 365) * 86400_000);
+      const subscription = await tx.subscription.create({
+        data: {
+          id: makeId("sub"),
+          userId: order.userId,
+          planId: order.planId,
+          status: "active",
+          source: "order",
+          sourceRef: order.id,
+          startsAt: now,
+          endsAt,
+        },
+      });
+      for (const item of plan.modules) {
+        await tx.moduleGrant.upsert({
+          where: {
+            userId_productId_moduleKey_source_sourceId: {
+              userId: order.userId,
+              productId: "prod_moyu",
+              moduleKey: item.moduleKey,
+              source: "subscription",
+              sourceId: subscription.id,
+            },
+          },
+          update: { status: "active", validFrom: now, validTo: subscription.endsAt },
+          create: {
+            id: makeId("gr"),
+            userId: order.userId,
+            productId: "prod_moyu",
+            moduleKey: item.moduleKey,
+            source: "subscription",
+            sourceId: subscription.id,
+            status: "active",
+            validFrom: now,
+            validTo: subscription.endsAt,
+          },
+        });
+      }
+      return { orderId, subscriptionId: subscription.id, alreadyPaid: false, correlationId, actorUserId };
+    });
+  }
+
+  async grantPlan(
+    userId: string,
+    planId: string,
+    days: number,
+    source: string,
+    sourceRef: string,
+  ) {
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      throw new AppError("INVALID_ARGUMENT", "days must be 1..3650");
+    }
+    const plan = await this.prisma.plan.findUnique({ where: { id: planId }, include: { modules: true } });
+    if (!plan || plan.status !== "active") throw new AppError("INVALID_ARGUMENT", "Plan not found");
+    return this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const endsAt = new Date(now.getTime() + days * 86400_000);
+      const subscription = await tx.subscription.create({
+        data: {
+          id: makeId("sub"),
+          userId,
+          planId,
+          status: "active",
+          source,
+          sourceRef,
+          startsAt: now,
+          endsAt,
+        },
+      });
+      for (const item of plan.modules) {
+        await tx.moduleGrant.upsert({
+          where: {
+            userId_productId_moduleKey_source_sourceId: {
+              userId,
+              productId: "prod_moyu",
+              moduleKey: item.moduleKey,
+              source,
+              sourceId: subscription.id,
+            },
+          },
+          update: { status: "active", validFrom: now, validTo: endsAt },
+          create: {
+            id: makeId("gr"),
+            userId,
+            productId: "prod_moyu",
+            moduleKey: item.moduleKey,
+            source,
+            sourceId: subscription.id,
+            status: "active",
+            validFrom: now,
+            validTo: endsAt,
+          },
+        });
+      }
+      return { subscriptionId: subscription.id, endsAt };
+    });
+  }
+
+  async grantModule(
+    userId: string,
+    moduleKey: string,
+    days: number,
+    source: string,
+    sourceRef: string,
+  ) {
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      throw new AppError("INVALID_ARGUMENT", "days must be 1..3650");
+    }
+    const module = await this.prisma.module.findUnique({ where: { key: moduleKey } });
+    if (!module || module.status !== "active") throw new AppError("INVALID_ARGUMENT", "Module not found");
+    const now = new Date();
+    const validTo = new Date(now.getTime() + days * 86400_000);
+    return this.prisma.moduleGrant.upsert({
+      where: {
+        userId_productId_moduleKey_source_sourceId: {
+          userId,
+          productId: "prod_moyu",
+          moduleKey,
+          source,
+          sourceId: sourceRef,
+        },
+      },
+      update: { status: "active", validFrom: now, validTo },
+      create: {
+        id: makeId("gr"),
+        userId,
+        productId: "prod_moyu",
+        moduleKey,
+        source,
+        sourceId: sourceRef,
+        status: "active",
+        validFrom: now,
+        validTo,
+      },
+    });
+  }
+}

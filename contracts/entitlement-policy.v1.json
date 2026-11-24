@@ -88,6 +88,55 @@
       "onlineOnly": true,
       "inProductLicense": false,
       "description": "Cloud document sync; requires online access"
+    },
+    {
+      "key": "module.layout.basic",
+      "kind": "boolean",
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "版式基础 模块权益"
+    },
+    {
+      "key": "module.text.convert",
+      "kind": "boolean",
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "批量转曲 模块权益"
+    },
+    {
+      "key": "module.export.batch",
+      "kind": "boolean",
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "批量导出 模块权益"
+    },
+    {
+      "key": "module.layout.batch",
+      "kind": "boolean",
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "批量排版 模块权益"
+    },
+    {
+      "key": "module.banner.batch",
+      "kind": "boolean",
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "横幅批量制作 模块权益"
+    },
+    {
+      "key": "module.font.assistant",
+      "kind": "boolean",
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "字体助手 模块权益"
+    },
+    {
+      "key": "module.ai.translate",
+      "kind": "boolean",
+      "onlineOnly": false,
+      "inProductLicense": true,
+      "description": "AI 智能文字识别 模块权益"
     }
   ],
   "highRiskOnlineEntitlements": [
@@ -106,7 +155,14 @@
         "host.cdr",
         "host.photoshop",
         "host.illustrator",
-        "max.objects"
+        "max.objects",
+        "module.layout.basic",
+        "module.text.convert",
+        "module.export.batch",
+        "module.layout.batch",
+        "module.banner.batch",
+        "module.font.assistant",
+        "module.ai.translate"
       ],
       "hostBindings": {
         "cdr": [
@@ -228,7 +284,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.text.convert"
         ]
       },
       "convertText": {
@@ -236,7 +293,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.text.convert"
         ]
       },
       "centerObjects": {
@@ -244,7 +302,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.layout.basic"
         ]
       },
       "cleanupRedundant": {
@@ -252,7 +311,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.layout.basic"
         ]
       },
       "normalizeSize": {
@@ -260,7 +320,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.layout.basic"
         ]
       },
       "batchExport": {
@@ -268,7 +329,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.export.batch"
         ]
       },
       "batchExportReadDocumentInfo": {
@@ -276,7 +338,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.export.batch"
         ]
       },
       "batchLayout": {
@@ -284,7 +347,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.layout.batch"
         ]
       },
       "batchLayoutBindSelection": {
@@ -292,7 +356,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.layout.batch"
         ]
       },
       "batchLayoutCaptureTemplate": {
@@ -300,7 +365,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.layout.batch"
         ]
       },
       "bannerBatchMake": {
@@ -308,7 +374,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.banner.batch"
         ]
       },
       "fontManagerReadDocumentFonts": {
@@ -316,7 +383,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.font.assistant"
         ]
       },
       "fontManagerReadAvailableFonts": {
@@ -324,7 +392,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.font.assistant"
         ]
       },
       "fontManagerReadSelectionText": {
@@ -332,7 +401,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.font.assistant"
         ]
       },
       "fontManagerApplyFont": {
@@ -340,7 +410,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.font.assistant"
         ]
       },
       "batchReplaceFontCreateDocumentList": {
@@ -348,7 +419,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.font.assistant"
         ]
       },
       "smartTranslateReadSelectionText": {
@@ -356,7 +428,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.ai.translate"
         ]
       },
       "smartTranslateCaptureSelectionImage": {
@@ -364,7 +437,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.ai.translate"
         ]
       },
       "smartTranslateRun": {
@@ -372,7 +446,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.ai.translate"
         ]
       },
       "smartTranslateApplyText": {
@@ -380,7 +455,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.ai.translate"
         ]
       },
       "smartTranslateInsertText": {
@@ -388,7 +464,8 @@
         "requires": [
           "core.app",
           "host.bridge",
-          "host.cdr"
+          "host.cdr",
+          "module.ai.translate"
         ]
       }
     },
@@ -453,7 +530,8 @@
     "Effective permission requires both the entitlement and the enabled host capability",
     "Unknown entitlement keys are ignored; unknown capabilities are disabled",
     "max.objects is capped by the lower of the entitlement value and the 200-object host hard cap",
-    "C2, C3 and C4 must consume this policy and must not invent additional entitlement keys or host rules"
+    "C2, C3 and C4 must consume this policy and must not invent additional entitlement keys or host rules",
+    "Per-module entitlements gate each user-facing module; free modules are granted to every account"
   ],
   "boundaries": [
     "Server issues entitlements; only the client can observe host capability support",

@@ -1,15 +1,19 @@
 import { Module, MiddlewareConsumer, NestModule } from "@nestjs/common";
 import { AdminModule } from "./admin/admin.module";
 import { AuthModule } from "./auth/auth.module";
+import { CommerceModule } from "./commerce/commerce.module";
 import { CommonModule } from "./common/common.module";
 import { CorrelationMiddleware } from "./common/correlation.middleware";
 import { ContentSafetyModule } from "./content-safety/content-safety.module";
 import { DevicesModule } from "./devices/devices.module";
+import { EntitlementsModule } from "./entitlements/entitlements.module";
 import { HealthController } from "./health/health.controller";
 import { LicensesModule } from "./licenses/licenses.module";
+import { ModuleCatalogModule } from "./catalog/module-catalog.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { OpsModule } from "./ops/ops.module";
 import { PrismaModule } from "./prisma/prisma.module";
+import { SyncModule } from "./sync/sync.module";
 
 @Module({
   imports: [
@@ -19,6 +23,10 @@ import { PrismaModule } from "./prisma/prisma.module";
     ContentSafetyModule,
     AuthModule,
     DevicesModule,
+    EntitlementsModule,
+    CommerceModule,
+    ModuleCatalogModule,
+    SyncModule,
     LicensesModule,
     OpsModule,
     AdminModule,

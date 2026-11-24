@@ -28,6 +28,6 @@ export class DeviceRegisterDto {
 }
 
 export class DeviceChallengeQueryDto {
-  @IsIn(["license.activate", "license.refresh"])
-  operation!: "license.activate" | "license.refresh";
+  @IsIn(["license.activate", "license.refresh", "license.ensure"])
+  operation!: "license.activate" | "license.refresh" | "license.ensure";
 }

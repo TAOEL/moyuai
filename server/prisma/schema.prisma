@@ -26,6 +26,10 @@ model User {
   auditEvents    AuditEvent[]
   adminPrincipal AdminPrincipal?
   feedback       Feedback[]
+  subscriptions  Subscription[]
+  moduleGrants   ModuleGrant[]
+  orders         Order[]
+  syncRecords    SyncRecord[]
 }
 
 model UserProfile {
@@ -172,6 +176,7 @@ model Product {
   activationCodes ActivationCode[]
   releases        Release[]
   announcements   Announcement[]
+  moduleGrants    ModuleGrant[]
 }
 
 model License {
@@ -179,6 +184,7 @@ model License {
   userId          String
   productId       String
   status          String    @default("active")
+  origin          String    @default("activation")
   validFrom       DateTime  @default(now())
   validTo         DateTime?
   revocationEpoch Int       @default(0)
@@ -319,7 +325,184 @@ model Feedback {
   @@index([userId, createdAt])
 }
 
+// 商业权益层：Plan 是售卖套餐，Module 是用户可见的功能模块，
+// ModuleGrant 是当前账号在某个产品下对某个模块的有效授权记录。
+// License 继续承担设备绑定与短期通行证，不把订阅有效期塞进整张 License。
+model Plan {
+  id          String   @id
+  code        String   @unique
+  name        String
+  description String?  @db.Text
+  status      String   @default("active")
+  priceCents  Int      @default(0)
+  currency    String   @default("CNY")
+  periodDays  Int?
+  deviceLimit Int?
+  modules     PlanModule[]
+  subscriptions Subscription[]
+  orders      Order[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Module {
+  key          String   @id
+  name         String
+  host         String   @default("cdr")
+  description  String?  @db.Text
+  free         Boolean  @default(false)
+  trialDays    Int      @default(0)
+  commandsJson Json
+  status       String   @default("active")
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  planModules PlanModule[]
+  grants      ModuleGrant[]
+  releases    ModuleRelease[]
+
+  @@index([host, status, sortOrder])
+}
+
+model PlanModule {
+  planId    String
+  moduleKey String
+  plan      Plan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  module    Module @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+
+  @@id([planId, moduleKey])
+  @@index([moduleKey])
+}
+
+model Subscription {
+  id        String   @id
+  userId    String
+  planId    String
+  status    String   @default("active")
+  source    String   @default("admin")
+  sourceRef String?
+  startsAt  DateTime @default(now())
+  endsAt    DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status])
+  @@index([planId, status])
+  @@index([endsAt])
+}
+
+model ModuleGrant {
+  id         String   @id
+  userId     String
+  productId  String
+  moduleKey  String
+  source     String   @default("admin")
+  sourceId   String   @default("")
+  status     String   @default("active")
+  validFrom  DateTime @default(now())
+  validTo    DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  module  Module  @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+
+  @@unique([userId, productId, moduleKey, source, sourceId])
+  @@index([userId, productId, moduleKey, status])
+  @@index([validTo])
+}
+
+model Order {
+  id              String    @id
+  userId          String
+  planId          String
+  status          String    @default("pending")
+  amountCents     Int       @default(0)
+  currency        String    @default("CNY")
+  provider        String    @default("manual")
+  providerOrderId String    @default("")
+  source          String    @default("plugin")
+  createdAt       DateTime  @default(now())
+  paidAt          DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+  paymentEvents PaymentEvent[]
+
+  @@index([userId, status])
+  @@index([provider, providerOrderId])
+}
+
+model PaymentEvent {
+  id          String    @id
+  provider    String
+  eventId     String
+  type        String
+  payloadHash String
+  status      String    @default("received")
+  orderId     String?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, eventId])
+  @@index([status, createdAt])
+}
+
+model ModuleRelease {
+  id               String   @id
+  moduleKey        String
+  host             String   @default("cdr")
+  channel          String   @default("stable")
+  version          String
+  minHostVersion   String
+  minBridgeVersion String
+  sha256           String
+  sizeBytes        Int
+  downloadUrl      String   @db.Text
+  signature        String   @db.Text
+  signatureKeyId   String
+  notes            String?  @db.Text
+  status           String   @default("published")
+  publishedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  module Module @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+
+  @@unique([moduleKey, host, channel, version])
+  @@index([moduleKey, host, status, publishedAt])
+}
+
+// 只同步偏好、预设、收藏等非设计数据；设计文件默认不上云。
+model SyncRecord {
+  id        String   @id
+  userId    String
+  namespace String
+  key       String
+  valueJson Json
+  revision  Int      @default(1)
+  deviceId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, namespace, key])
+  @@index([userId, namespace, updatedAt])
+}
+
 // 通知落库队列（C3-13 本地 Provider）。
+
 // 真实邮件通道未接时，本地 Provider 把消息写进这张表 + 一份 JSONL，
 // 状态停在 queued，等换真 Provider 时按同一张表补投。
 model NotificationOutbox {

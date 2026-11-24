@@ -10,8 +10,9 @@ import { TokenService } from "../common/token.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { DeviceSignatureService } from "../devices/device-signature.service";
 import { DevicesService } from "../devices/devices.service";
+import { EntitlementsService } from "../entitlements/entitlements.service";
 import { LicenseKeyService } from "./license-key.service";
-import { LicenseActivateDto, LicenseRefreshDto, OfflineGrantRequestDto } from "./license.dto";
+import { LicenseActivateDto, LicenseEnsureDto, LicenseRefreshDto, OfflineGrantRequestDto } from "./license.dto";
 
 type EntitlementValue = { key: string; value: boolean | string | number };
 
@@ -50,6 +51,7 @@ export class LicensesService {
     private readonly tokens: TokenService,
     private readonly rateLimit: RateLimitService,
     private readonly audit: AuditService,
+    private readonly entitlementEngine: EntitlementsService,
   ) {}
 
   async activate(
@@ -226,10 +228,21 @@ export class LicensesService {
               });
             }
 
-            const entitlements = license.entitlements.map((item) => ({
-              key: item.key,
-              value: item.valueJson as EntitlementValue["value"],
-            }));
+            const effective = await this.entitlementEngine.effectiveForUser(userId, dto.productId, {
+              legacyLicense: license.origin === "activation",
+            });
+            await tx.entitlement.deleteMany({ where: { licenseId: license.id } });
+            if (effective.entitlements.length > 0) {
+              await tx.entitlement.createMany({
+                data: effective.entitlements.map((item) => ({
+                  id: `${this.tokens.id("ent")}`,
+                  licenseId: license.id,
+                  key: item.key,
+                  valueJson: item.value as Prisma.InputJsonValue,
+                })),
+              });
+            }
+            const entitlements = effective.entitlements;
             const signed = this.issueToken({
               userId,
               licenseId: license.id,
@@ -284,6 +297,197 @@ export class LicensesService {
         );
         return result;
       },
+    });
+  }
+
+  // 登录后的静默授权：账号侧只验证设备和会话，不再要求用户输入激活码。
+  // 若已有有效 License 就复用；没有就创建一张 origin=account 的账号 License。
+  // 免费模块、套餐和模块授予在这里汇合成短期 LicenseToken 快照。
+  async ensure(
+    userId: string,
+    emailVerified: boolean,
+    sessionId: string,
+    dto: LicenseEnsureDto,
+    correlationId: string,
+  ) {
+    if (!emailVerified) throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before using the product");
+    await this.rateLimit.assert(`license-ensure:${userId}`, 20, 60);
+    await this.assertBindableSession(userId, sessionId, dto.deviceId);
+
+    const device = await this.prisma.device.findUnique({ where: { id: dto.deviceId } });
+    if (!device) throw new AppError("DEVICE_NOT_REGISTERED", "Device not registered");
+    if (device.userId !== userId) throw new AppError("FORBIDDEN", "Device belongs to another user");
+    if (device.status !== "active") throw new AppError("DEVICE_REVOKED", "Device revoked");
+    const challenge = await this.devices.requireActiveChallenge(
+      dto.deviceId,
+      dto.challengeId,
+      "license.ensure",
+    );
+    const canonical = this.signatures.canonicalEnsure({
+      productId: dto.productId,
+      deviceId: dto.deviceId,
+      challengeId: dto.challengeId,
+      nonce: challenge.nonce,
+    });
+    if (!this.signatures.verify(device.publicKey, canonical, dto.signature)) {
+      throw new AppError("SIGNATURE_INVALID", "Device signature verification failed");
+    }
+
+    return this.serializableTransaction(async (tx) => {
+      await this.assertBindableSession(userId, sessionId, dto.deviceId, tx);
+      const activeDevice = await tx.device.findUnique({ where: { id: dto.deviceId } });
+      if (!activeDevice || activeDevice.userId !== userId) {
+        throw new AppError("DEVICE_NOT_REGISTERED", "Device not registered");
+      }
+      if (activeDevice.status !== "active") throw new AppError("DEVICE_REVOKED", "Device revoked");
+      const product = await tx.product.findUnique({ where: { id: dto.productId } });
+      if (!product || product.status !== "active") {
+        throw new AppError("LICENSE_NOT_FOUND", "Product is not available");
+      }
+      const consumedChallenge = await tx.deviceChallenge.updateMany({
+        where: { id: challenge.id, consumedAt: null },
+        data: { consumedAt: new Date() },
+      });
+      if (consumedChallenge.count !== 1) throw new AppError("CHALLENGE_EXPIRED", "Challenge already consumed");
+
+      const now = new Date();
+      let license = await tx.license.findFirst({
+        where: {
+          userId,
+          productId: dto.productId,
+          status: "active",
+          OR: [{ validTo: null }, { validTo: { gt: now } }],
+        },
+        include: { entitlements: true },
+        orderBy: { createdAt: "desc" },
+      });
+      if (!license) {
+        license = await tx.license.create({
+          data: {
+            id: this.tokens.id("lic"),
+            userId,
+            productId: dto.productId,
+            status: "active",
+            origin: "account",
+            validFrom: now,
+            validTo: null,
+          },
+          include: { entitlements: true },
+        });
+      }
+
+      const activeDevices = await tx.device.findMany({
+        where: {
+          userId,
+          status: "active",
+          activations: {
+            some: { status: "active", license: { productId: dto.productId, status: "active" } },
+          },
+        },
+        select: { id: true },
+      });
+      const activeDeviceIds = new Set(activeDevices.map((item) => item.id));
+      if (!activeDeviceIds.has(dto.deviceId) && activeDeviceIds.size >= config.maxActiveDevicesPerProduct) {
+        throw new AppError("DEVICE_LIMIT_REACHED", "Active device limit reached", {
+          limit: config.maxActiveDevicesPerProduct,
+          activeDevices: activeDeviceIds.size,
+        });
+      }
+
+      const existing = await tx.licenseActivation.findUnique({
+        where: { licenseId_deviceId: { licenseId: license.id, deviceId: dto.deviceId } },
+      });
+      let activation;
+      if (existing) {
+        if (existing.status === "revoked") {
+          throw new AppError("DEVICE_REVOKED", "Device activation was revoked");
+        }
+        activation = existing;
+      } else {
+        activation = await tx.licenseActivation.create({
+          data: {
+            id: this.tokens.id("act"),
+            licenseId: license.id,
+            deviceId: dto.deviceId,
+            status: "active",
+            revocationEpoch: license.revocationEpoch,
+          },
+        });
+      }
+
+      const effective = await this.entitlementEngine.effectiveForUser(userId, dto.productId, {
+        legacyLicense: license.origin === "activation",
+      });
+      await tx.entitlement.deleteMany({ where: { licenseId: license.id } });
+      if (effective.entitlements.length > 0) {
+        await tx.entitlement.createMany({
+          data: effective.entitlements.map((item) => ({
+            id: `${this.tokens.id("ent")}`,
+            licenseId: license.id,
+            key: item.key,
+            valueJson: item.value as Prisma.InputJsonValue,
+          })),
+        });
+      }
+      const updatedLicense = await tx.license.findUnique({
+        where: { id: license.id },
+        include: { entitlements: true },
+      });
+      if (!updatedLicense) throw new AppError("LICENSE_NOT_FOUND", "License disappeared during ensure");
+
+      const signed = this.issueToken({
+        userId,
+        licenseId: updatedLicense.id,
+        productId: dto.productId,
+        deviceId: dto.deviceId,
+        entitlements: effective.entitlements,
+        validTo: updatedLicense.validTo,
+        revocationEpoch: activation.revocationEpoch,
+      });
+      await tx.licenseTokenRecord.create({
+        data: {
+          jti: signed.jti,
+          licenseId: updatedLicense.id,
+          activationId: activation.id,
+          tokenHash: signed.tokenHash,
+          issuedAt: new Date(),
+          expiresAt: signed.expiresAt,
+        },
+      });
+      await this.bindSession(tx, userId, sessionId, dto.deviceId);
+      await this.audit.record(
+        {
+          actorId: userId,
+          action: AUDIT_ACTIONS.licenseActivated,
+          targetType: AUDIT_TARGET_TYPES.license,
+          targetId: updatedLicense.id,
+          correlationId,
+          metadata: {
+            productId: dto.productId,
+            deviceId: dto.deviceId,
+            activationId: activation.id,
+            automatic: true,
+            entitlementCount: effective.entitlements.length,
+            moduleCount: effective.modules.filter((module) => module.canExecute).length,
+            revocationEpoch: activation.revocationEpoch,
+          },
+        },
+        tx,
+      );
+
+      return {
+        license: {
+          licenseId: updatedLicense.id,
+          activationId: activation.id,
+          status: "active" as const,
+          licenseToken: signed.token,
+          tokenExpiresAt: signed.expiresAt.toISOString(),
+          revocationEpoch: activation.revocationEpoch,
+          entitlements: effective.entitlements,
+          modules: effective.modules,
+        },
+        correlationId,
+      };
     });
   }
 
@@ -389,10 +593,21 @@ export class LicensesService {
             });
             if (consumedChallenge.count !== 1) throw new AppError("CHALLENGE_EXPIRED", "Challenge already consumed");
 
-            const entitlements = license.entitlements.map((item) => ({
-              key: item.key,
-              value: item.valueJson as EntitlementValue["value"],
-            }));
+            const effective = await this.entitlementEngine.effectiveForUser(userId, dto.productId, {
+              legacyLicense: license.origin === "activation",
+            });
+            await tx.entitlement.deleteMany({ where: { licenseId: license.id } });
+            if (effective.entitlements.length > 0) {
+              await tx.entitlement.createMany({
+                data: effective.entitlements.map((item) => ({
+                  id: `${this.tokens.id("ent")}`,
+                  licenseId: license.id,
+                  key: item.key,
+                  valueJson: item.value as Prisma.InputJsonValue,
+                })),
+              });
+            }
+            const entitlements = effective.entitlements;
             const signed = this.issueToken({
               userId,
               licenseId: license.id,
@@ -504,13 +719,22 @@ export class LicensesService {
     const latest = license.tokenRecords
       .filter((record) => !record.revokedAt)
       .sort((left, right) => right.issuedAt.getTime() - left.issuedAt.getTime())[0];
+    const effective = await this.entitlementEngine.effectiveForUser(userId, productId, {
+      legacyLicense: license.origin === "activation",
+    });
     await this.audit.record({
       actorId: userId,
       action: AUDIT_ACTIONS.licenseStatusRead,
       targetType: AUDIT_TARGET_TYPES.license,
       targetId: license.id,
       correlationId,
-      metadata: { productId, deviceId, status },
+      metadata: {
+        productId,
+        deviceId,
+        status,
+        entitlementCount: effective.entitlements.length,
+        moduleCount: effective.modules.filter((module) => module.canExecute).length,
+      },
     });
     return {
       license: {
@@ -521,10 +745,8 @@ export class LicensesService {
         ...(latest ? { tokenExpiresAt: latest.expiresAt.toISOString() } : {}),
         ...(activation.lastRefreshAt ? { lastRefreshAt: activation.lastRefreshAt.toISOString() } : {}),
         revocationEpoch: license.revocationEpoch,
-        entitlements: license.entitlements.map((item) => ({
-          key: item.key,
-          value: item.valueJson as EntitlementValue["value"],
-        })),
+        entitlements: effective.entitlements,
+        modules: effective.modules,
       },
       correlationId,
     };
@@ -542,19 +764,20 @@ export class LicensesService {
     if (license.validTo && license.validTo <= new Date()) {
       throw new AppError("ENTITLEMENT_REQUIRED", "License expired");
     }
+    const effective = await this.entitlementEngine.effectiveForUser(userId, productId, {
+      legacyLicense: license.origin === "activation",
+    });
     await this.audit.record({
       actorId: userId,
       action: AUDIT_ACTIONS.entitlementRead,
       targetType: AUDIT_TARGET_TYPES.entitlement,
       targetId: license.id,
       correlationId,
-      metadata: { productId, entitlementCount: license.entitlements.length },
+      metadata: { productId, entitlementCount: effective.entitlements.length },
     });
     return {
-      items: license.entitlements.map((item) => ({
-        key: item.key,
-        value: item.valueJson as EntitlementValue["value"],
-      })),
+      items: effective.entitlements,
+      modules: effective.modules,
       correlationId,
     };
   }

@@ -5,6 +5,13 @@ export const ENTITLEMENT_KEYS = [
   "host.photoshop",
   "host.illustrator",
   "max.objects",
+  "module.layout.basic",
+  "module.text.convert",
+  "module.export.batch",
+  "module.layout.batch",
+  "module.banner.batch",
+  "module.font.assistant",
+  "module.ai.translate",
   "admin",
   "ai.generate",
   "ai.publish",
@@ -20,6 +27,13 @@ export const PRODUCT_LICENSE_ENTITLEMENTS = [
   "host.photoshop",
   "host.illustrator",
   "max.objects",
+  "module.layout.basic",
+  "module.text.convert",
+  "module.export.batch",
+  "module.layout.batch",
+  "module.banner.batch",
+  "module.font.assistant",
+  "module.ai.translate",
 ] as const;
 
 export const HIGH_RISK_ONLINE_ENTITLEMENTS = [

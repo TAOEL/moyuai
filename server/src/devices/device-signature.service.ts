@@ -89,4 +89,22 @@ export class DeviceSignatureService {
       input.licenseTokenJti,
     ].join("\n");
   }
+
+  // 自动开通只需要证明“这台设备持有私钥”，不再把激活码拼进签名；
+  // 这样登录后可以静默开户，而兑换码仍走原来的 license.activate。
+  canonicalEnsure(input: {
+    productId: string;
+    deviceId: string;
+    challengeId: string;
+    nonce: string;
+  }): string {
+    return [
+      "MOYU-DEVICE-PROOF-V1",
+      "license.ensure",
+      input.challengeId,
+      input.nonce,
+      input.deviceId,
+      input.productId,
+    ].join("\n");
+  }
 }

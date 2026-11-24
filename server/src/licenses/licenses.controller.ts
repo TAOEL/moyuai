@@ -13,7 +13,7 @@ import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-t
 import { AccessTokenGuard } from "../common/access-token.guard";
 import { DeviceSessionGuard } from "../common/device-session.guard";
 import { CurrentUser } from "../common/current-user.decorator";
-import { LicenseActivateDto, LicenseRefreshDto, LicenseStatusQueryDto, OfflineGrantRequestDto, ProductQueryDto } from "./license.dto";
+import { LicenseActivateDto, LicenseEnsureDto, LicenseRefreshDto, LicenseStatusQueryDto, OfflineGrantRequestDto, ProductQueryDto } from "./license.dto";
 import { LicensesService } from "./licenses.service";
 
 function correlationOf(request: AuthenticatedRequest): string {
@@ -40,6 +40,18 @@ export class LicensesController {
       idempotencyKey,
       correlationOf(request),
     );
+  }
+
+  @Post("licenses/ensure")
+  @HttpCode(200)
+  ensure(
+    @Body() body: LicenseEnsureDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+    @Headers("idempotency-key") idempotencyKey?: string,
+  ) {
+    void idempotencyKey;
+    return this.licenses.ensure(user.userId, user.emailVerified, user.sessionId, body, correlationOf(request));
   }
 
   @Post("licenses/refresh")
