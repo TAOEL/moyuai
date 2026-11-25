@@ -2,12 +2,14 @@ import { Injectable } from "@nestjs/common";
 import { AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
+import { CommerceLifecycleService } from "../commerce/commerce-lifecycle.service";
 import { CommerceService } from "../commerce/commerce.service";
 
 @Injectable()
 export class AdminCommerceService {
   constructor(
     private readonly commerce: CommerceService,
+    private readonly lifecycle: CommerceLifecycleService,
     private readonly audit: AuditService,
   ) {}
 
@@ -40,6 +42,39 @@ export class AdminCommerceService {
         userId: input.userId,
         planId: input.planId,
         days: input.days,
+      },
+    });
+    return result;
+  }
+
+  async renewSubscription(input: {
+    subscriptionId: string;
+    days?: number | null;
+    reason: string;
+    actorUserId: string;
+    correlationId: string;
+  }) {
+    if (!input.reason || input.reason.trim().length < 2) {
+      throw new AppError("INVALID_ARGUMENT", "reason is required");
+    }
+    const result = await this.lifecycle.renewSubscription({
+      subscriptionId: input.subscriptionId,
+      days: input.days,
+      actorUserId: input.actorUserId,
+      correlationId: input.correlationId,
+    });
+    await this.audit.recordAdminSensitive({
+      actorId: input.actorUserId,
+      operation: "subscription.renew",
+      targetType: AUDIT_TARGET_TYPES.subscription,
+      targetId: result.subscriptionId,
+      correlationId: input.correlationId,
+      metadata: {
+        reason: input.reason,
+        renewedFrom: result.renewedFrom,
+        startsAt: result.startsAt.toISOString(),
+        endsAt: result.endsAt?.toISOString() ?? null,
+        repeated: result.repeated,
       },
     });
     return result;

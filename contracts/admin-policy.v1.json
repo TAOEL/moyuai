@@ -329,6 +329,13 @@
       "stepUp": "required",
       "dualControl": false,
       "reasonRequired": true
+    },
+    {
+      "operation": "subscription.renew",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
     }
   ],
   "audit": {

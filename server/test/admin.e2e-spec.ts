@@ -1766,3 +1766,93 @@ describe("T-ADMIN-11 plans and grants", () => {
     expect(missing.body.error.message).toMatch(/unknown module/i);
   });
 });
+
+describe("P3-4 subscription renewal", () => {
+  it("AC-12-01 续费需 license.extend + step-up，从旧到期日顺延且重复调用不双发", async () => {
+    const suffix = next("renew");
+    const moduleKey = `mod-${suffix}`;
+    await prisma.module.create({
+      data: {
+        key: moduleKey,
+        name: "Renew Module",
+        host: "cdr",
+        free: false,
+        trialDays: 0,
+        commandsJson: [],
+        status: "active",
+      },
+    });
+    const planId = `plan_${suffix}`;
+    await prisma.plan.create({
+      data: {
+        id: planId,
+        code: suffix,
+        name: "续费套餐",
+        status: "active",
+        priceCents: 9900,
+        currency: "CNY",
+        periodDays: 30,
+        modules: { create: [{ moduleKey }] },
+      },
+    });
+    const target = await createUser();
+    const original = await app.get(CommerceService).grantPlan(target.userId, planId, 30, "admin", `seed:${suffix}`);
+
+    const owner = await createAdminUser("owner");
+    const ownerLogin = await adminLogin(owner);
+    const ownerAttempt = await api(`/admin/commerce/subscriptions/${original.subscriptionId}/renew`, {
+      method: "POST",
+      token: ownerLogin.body.tokens.accessToken as string,
+      body: { days: 30, reason: "越权续费" },
+    });
+    expect(ownerAttempt.status).toBe(403);
+
+    const ops = await createAdminUser("ops");
+    const opsLogin = await adminLogin(ops);
+    const opsToken = opsLogin.body.tokens.accessToken as string;
+    const noStepUp = await api(`/admin/commerce/subscriptions/${original.subscriptionId}/renew`, {
+      method: "POST",
+      token: opsToken,
+      body: { days: 30, reason: "验收续费" },
+    });
+    expect(noStepUp.status).toBe(403);
+    expect(noStepUp.body.error.message).toMatch(/step-up/i);
+
+    await stepUp(opsToken, ops.secret);
+    const renewed = await api(`/admin/commerce/subscriptions/${original.subscriptionId}/renew`, {
+      method: "POST",
+      token: opsToken,
+      body: { days: 30, reason: "验收续费" },
+    });
+    expect(renewed.status).toBe(200);
+    expect(renewed.body.repeated).toBe(false);
+    expect(new Date(renewed.body.startsAt).getTime()).toBe(original.endsAt.getTime());
+    expect(new Date(renewed.body.endsAt).getTime()).toBe(original.endsAt.getTime() + 30 * 86400_000);
+    const afterFirst = await prisma.subscription.count({
+      where: { source: "renewal", sourceRef: original.subscriptionId },
+    });
+    expect(afterFirst).toBe(1);
+
+    const repeated = await api(`/admin/commerce/subscriptions/${original.subscriptionId}/renew`, {
+      method: "POST",
+      token: opsToken,
+      body: { days: 30, reason: "重复续费" },
+    });
+    expect(repeated.status).toBe(200);
+    expect(repeated.body.repeated).toBe(true);
+    expect(await prisma.subscription.count({ where: { source: "renewal", sourceRef: original.subscriptionId } })).toBe(1);
+
+    const auditRows = await prisma.auditEvent.findMany({
+      where: { action: "admin.sensitive_operation", targetId: renewed.body.subscriptionId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(
+      auditRows.some(
+        (row) =>
+          (row.metadataRedacted as any)?.operation === "subscription.renew" &&
+          (row.metadataRedacted as any)?.renewedFrom === original.subscriptionId &&
+          (row.metadataRedacted as any)?.repeated === false,
+      ),
+    ).toBe(true);
+  });
+});

@@ -5679,6 +5679,89 @@
           }
         }
       }
+    },
+    "/admin/commerce/subscriptions/{subscriptionId}/renew": {
+      "post": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "Renew a subscription from its current end date",
+        "operationId": "adminRenewSubscription",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "license.extend",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "subscription.renew",
+        "parameters": [
+          {
+            "name": "subscriptionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRenewSubscriptionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renewed subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRenewSubscriptionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Subscription cannot be renewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing license.extend or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7771,6 +7854,56 @@
           "balance": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      },
+      "AdminRenewSubscriptionRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "AdminRenewSubscriptionResult": {
+        "type": "object",
+        "required": [
+          "subscriptionId",
+          "renewedFrom",
+          "startsAt",
+          "endsAt",
+          "repeated"
+        ],
+        "properties": {
+          "subscriptionId": {
+            "type": "string"
+          },
+          "renewedFrom": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "repeated": {
+            "type": "boolean"
           }
         }
       }

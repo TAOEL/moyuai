@@ -33,6 +33,7 @@ interface GrantView {
 
 interface SubscriptionView {
   planId: string;
+  startsAt: Date;
   endsAt: Date | null;
   moduleKeys: string[];
 }
@@ -107,13 +108,23 @@ export class EntitlementsService {
         validTo: grant.validTo,
       }));
     const expiredGrants = grants
-      .filter((grant) => grant.status === "active" && grant.validTo && grant.validTo.getTime() <= now.getTime())
+      .filter(
+        (grant) =>
+          (grant.status === "active" || grant.status === "expired") &&
+          grant.validTo &&
+          grant.validTo.getTime() <= now.getTime(),
+      )
       .sort((left, right) => right.validTo!.getTime() - left.validTo!.getTime());
 
     const subscriptionsView: SubscriptionView[] = subscriptions
-      .filter((subscription) => !subscription.endsAt || subscription.endsAt.getTime() > now.getTime())
+      .filter(
+        (subscription) =>
+          subscription.startsAt.getTime() <= now.getTime() &&
+          (!subscription.endsAt || subscription.endsAt.getTime() > now.getTime()),
+      )
       .map((subscription) => ({
         planId: subscription.planId,
+        startsAt: subscription.startsAt,
         endsAt: subscription.endsAt,
         moduleKeys: subscription.plan.modules.map((item) => item.moduleKey),
       }));

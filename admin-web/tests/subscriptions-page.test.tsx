@@ -128,6 +128,21 @@ describe("SubscriptionsPage", () => {
     expect(html).toContain("date-cell");
   });
 
+  it("续费订阅未到开始时间时，状态显示“待生效”", () => {
+    mockListState.data = [
+      subscriptionFixture({
+        source: "renewal",
+        status: "active",
+        startsAt: "2099-01-01T00:00:00+08:00",
+        endsAt: "2099-01-31T00:00:00+08:00",
+      }),
+    ];
+    const html = renderPage(ownerSession);
+
+    expect(html).toContain("待生效");
+    expect(html).toContain("续费");
+  });
+
   it("正常列表保留 8 列，模块超过两项显示 +N", () => {
     mockListState.data = [subscriptionFixture()];
     const html = renderPage(ownerSession);

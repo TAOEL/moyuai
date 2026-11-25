@@ -37,12 +37,20 @@ const STATUS_META: Record<
 const SOURCE_LABELS: Record<string, string> = {
   order: "订单确认",
   admin: "后台开通",
+  renewal: "续费",
 };
 
 function displayStatus(subscription: AdminSubscription): {
   label: string;
   color: string;
 } {
+  if (
+    subscription.status === "active" &&
+    subscription.startsAt &&
+    dayjs(subscription.startsAt).isAfter(dayjs())
+  ) {
+    return { label: "待生效", color: "blue" };
+  }
   if (
     subscription.status === "active" &&
     subscription.endsAt &&
@@ -333,7 +341,9 @@ export function SubscriptionsPage({ session }: { session: AdminPrincipal }) {
 
           <div className="drawer-security subscriptions-note">
             <SafetyCertificateOutlined />
-            <span>到期时间已过但数据库状态仍为 active 的订阅，会在本页显示为“已到期”。</span>
+            <span>
+              到期时间已过但数据库状态仍为 active 的订阅，会在本页显示为“已到期”；续费订阅从旧订阅到期日顺延，未到开始时间显示“待生效”。
+            </span>
           </div>
         </>
       )}

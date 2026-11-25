@@ -25,6 +25,24 @@ export class AdminCommerceController {
     return this.commerce.listSubscriptions(status);
   }
 
+  @Post("subscriptions/:subscriptionId/renew")
+  @HttpCode(200)
+  @RequireAdminPermission("license.extend", true)
+  renewSubscription(
+    @Param("subscriptionId") subscriptionId: string,
+    @Body() body: { days?: number | null; reason: string },
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Req() request: AdminRequest,
+  ) {
+    return this.commerce.renewSubscription({
+      subscriptionId,
+      days: body.days,
+      reason: body.reason,
+      actorUserId: admin.userId,
+      correlationId: correlationOf(request),
+    });
+  }
+
   @Post("subscriptions/grant")
   @HttpCode(200)
   @RequireAdminPermission("license.extend", true)

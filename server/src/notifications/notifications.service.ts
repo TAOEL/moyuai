@@ -58,4 +58,43 @@ export class NotificationsService {
       return { status: "failed", attempts: 0, error: (error as Error).message };
     }
   }
+
+  /*
+   * 订阅到期通知：只发摘要，不带支付凭证或设备信息。
+   * 通知失败不影响到期事实，ExpirationService 仍会把订阅置 expired。
+   */
+  async notifySubscriptionExpired(input: {
+    subscriptionId: string;
+    email: string;
+    planName: string;
+    endsAt: Date;
+    correlationId: string;
+  }): Promise<NotificationDelivery> {
+    const message: NotificationMessage = {
+      channel: "email",
+      event: "subscription.expired",
+      recipient: input.email,
+      subject: `[墨鱼 AI] ${input.planName} 已到期`,
+      body: [
+        `订阅编号：${input.subscriptionId}`,
+        `套餐：${input.planName}`,
+        `到期时间：${input.endsAt.toISOString()}`,
+        "",
+        "到期后相关模块权益会停止；core 与 host.bridge 仍按产品默认权益保留。",
+        "如需继续使用，可在网页账户或联系运营续费。",
+      ].join("\n"),
+      targetType: "subscription",
+      targetId: input.subscriptionId,
+      correlationId: input.correlationId,
+    };
+
+    try {
+      return await this.provider.send(message);
+    } catch (error) {
+      console.warn(
+        `[notifications] subscription.expired 入队失败 subscriptionId=${input.subscriptionId}：${(error as Error).message}`,
+      );
+      return { status: "failed", attempts: 0, error: (error as Error).message };
+    }
+  }
 }

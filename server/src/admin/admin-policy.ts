@@ -98,6 +98,7 @@ export const SENSITIVE_OPERATIONS = [
   "credit.adjust",
   "subscription.grant",
   "module.grant",
+  "subscription.renew",
 ] as const;
 
 /*
