@@ -56,6 +56,10 @@
       "description": "Product entitlement policy."
     },
     {
+      "name": "Users",
+      "description": "End-user directory (D8): read status/session summary, disable or enable accounts."
+    },
+    {
       "name": "KeyRotation",
       "description": "Online key rotation request and approval."
     },
@@ -65,6 +69,177 @@
     }
   ],
   "paths": {
+    "/admin/users": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "List end users by email/status (max 100)",
+        "operationId": "adminUserList",
+        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "x-admin-permission": "user.read",
+        "x-admin-step-up": false,
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 254 }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["active", "disabled"] }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User summaries without any token or MFA material",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserListResponse" } } }
+          },
+          "400": {
+            "description": "Invalid status or corrupt query",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          },
+          "403": {
+            "description": "Missing user.read or Admin session invalid",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          }
+        }
+      }
+    },
+    "/admin/users/{userId}": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "End-user detail with recent sessions, devices and licenses",
+        "operationId": "adminUserDetail",
+        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "x-admin-permission": "user.read",
+        "x-admin-step-up": false,
+        "parameters": [
+          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User detail",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserDetailResponse" } } }
+          },
+          "404": {
+            "description": "User not found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          },
+          "403": {
+            "description": "Missing user.read",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          }
+        }
+      }
+    },
+    "/admin/users/{userId}/disable": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Disable an end user and revoke all plugin/web/admin sessions",
+        "operationId": "adminUserDisable",
+        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "x-admin-permission": "user.manage",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "user.disable",
+        "parameters": [
+          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminReasonRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Disable result with revoked session/token counts",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserStatusResult" } } }
+          },
+          "400": {
+            "description": "Reason missing or too long",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          },
+          "403": {
+            "description": "Missing user.manage, step-up required, or self-disable forbidden",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          },
+          "404": {
+            "description": "User not found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          }
+        }
+      }
+    },
+    "/admin/users/{userId}/enable": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Enable an end user; revoked sessions stay revoked so the user logs in again",
+        "operationId": "adminUserEnable",
+        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "x-admin-permission": "user.manage",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "user.enable",
+        "parameters": [
+          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminReasonRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Enable result (restoredSessions is 0 by design)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserStatusResult" } } }
+          },
+          "400": {
+            "description": "Reason missing or too long",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          },
+          "403": {
+            "description": "Missing user.manage or step-up required",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          },
+          "404": {
+            "description": "User not found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+          }
+        }
+      }
+    },
     "/admin/principals": {
       "get": {
         "tags": [
@@ -4857,6 +5032,67 @@
       "AdminObject": {
         "type": "object",
         "additionalProperties": true
+      },
+      "AdminUserListResponse": {
+        "type": "array",
+        "description": "User summaries only; never contains password hash, MFA secret or tokens.",
+        "items": {
+          "type": "object",
+          "required": ["userId", "email", "status", "emailVerified", "activeSessions"],
+          "properties": {
+            "userId": { "type": "string" },
+            "email": { "type": "string", "format": "email" },
+            "displayName": { "type": ["string", "null"] },
+            "status": { "type": "string", "enum": ["active", "disabled"] },
+            "emailVerified": { "type": "boolean" },
+            "emailVerifiedAt": { "type": ["string", "null"], "format": "date-time" },
+            "isAdminPrincipal": { "type": "boolean" },
+            "activeSessions": {
+              "type": "object",
+              "properties": {
+                "plugin": { "type": "integer" },
+                "web": { "type": "integer" },
+                "admin": { "type": "integer" }
+              }
+            },
+            "deviceCount": { "type": "integer" },
+            "licenseCount": { "type": "integer" },
+            "createdAt": { "type": "string", "format": "date-time" }
+          }
+        }
+      },
+      "AdminUserDetailResponse": {
+        "type": "object",
+        "required": ["userId", "email", "status", "emailVerified", "sessions"],
+        "properties": {
+          "userId": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "displayName": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["active", "disabled"] },
+          "emailVerified": { "type": "boolean" },
+          "emailVerifiedAt": { "type": ["string", "null"], "format": "date-time" },
+          "isAdminPrincipal": { "type": "boolean" },
+          "adminPrincipalStatus": { "type": ["string", "null"] },
+          "sessions": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "devices": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "licenses": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AdminUserStatusResult": {
+        "type": "object",
+        "required": ["userId", "status"],
+        "properties": {
+          "userId": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "disabled"] },
+          "alreadyDisabled": { "type": "boolean" },
+          "alreadyActive": { "type": "boolean" },
+          "revokedSessions": { "type": "integer" },
+          "revokedAccessTokens": { "type": "integer" },
+          "revokedRefreshTokens": { "type": "integer" },
+          "restoredSessions": { "type": "integer" }
+        }
       },
       "AdminList": {
         "type": "array",

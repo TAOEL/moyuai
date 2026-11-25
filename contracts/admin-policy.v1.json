@@ -1,8 +1,8 @@
 {
   "policyId": "moyu-admin-v1",
-  "version": "2",
+  "version": "3",
   "status": "approved-for-c2",
-  "effectiveDate": "2026-11-20",
+  "effectiveDate": "2026-11-25",
   "defaultEffect": "deny",
   "authentication": {
     "identity": "opaque-access-token",
@@ -105,6 +105,18 @@
       "description": "Read and close user feedback tickets"
     },
     {
+      "key": "user.read",
+      "category": "user",
+      "risk": "medium",
+      "description": "Read end-user directory, status and session summary (owner/ops/auditor, D8)"
+    },
+    {
+      "key": "user.manage",
+      "category": "user",
+      "risk": "high",
+      "description": "Disable or enable an end-user account; revokes all plugin/web sessions (owner/ops, D8)"
+    },
+    {
       "key": "key.online.rotate.request",
       "category": "key",
       "risk": "critical",
@@ -132,6 +144,8 @@
         "release.write",
         "announcement.write",
         "feedback.read",
+        "user.read",
+        "user.manage",
         "key.online.rotate.approve"
       ]
     },
@@ -147,6 +161,8 @@
         "device.unbind",
         "product.read",
         "feedback.read",
+        "user.read",
+        "user.manage",
         "audit.read"
       ]
     },
@@ -169,7 +185,8 @@
         "license.read",
         "device.read",
         "product.read",
-        "feedback.read"
+        "feedback.read",
+        "user.read"
       ]
     }
   ],
@@ -243,6 +260,22 @@
       "stepUp": "required",
       "dualControl": false,
       "reasonRequired": true
+    },
+    {
+      "operation": "user.disable",
+      "permission": "user.manage",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true,
+      "sessionRule": "revoke-all-plugin-and-web-sessions-on-disable"
+    },
+    {
+      "operation": "user.enable",
+      "permission": "user.manage",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true,
+      "sessionRule": "revoked-sessions-stay-revoked-user-must-login-again"
     },
     {
       "operation": "key.online.rotate",

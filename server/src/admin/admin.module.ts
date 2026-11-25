@@ -29,6 +29,8 @@ import { AdminProductController } from "./admin-product.controller";
 import { AdminProductService } from "./admin-product.service";
 import { AdminSecretService } from "./admin-secret.service";
 import { AdminTotpService } from "./admin-totp.service";
+import { AdminUserController } from "./admin-user.controller";
+import { AdminUserService } from "./admin-user.service";
 
 @Module({
   imports: [LicensesModule, ModuleCatalogModule, CommerceModule],
@@ -46,6 +48,7 @@ import { AdminTotpService } from "./admin-totp.service";
     AdminCatalogController,
     AdminCommerceController,
     AdminPageConfigController,
+    AdminUserController,
   ],
   providers: [
     AdminTotpService,
@@ -62,6 +65,7 @@ import { AdminTotpService } from "./admin-totp.service";
     AdminOpsService,
     AdminCommerceService,
     AdminPageConfigService,
+    AdminUserService,
     AdminTokenGuard,
     AdminPermissionGuard,
   ],

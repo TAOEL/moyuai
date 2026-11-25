@@ -10,6 +10,8 @@ export const ADMIN_ROLES = {
     "release.write",
     "announcement.write",
     "feedback.read",
+    "user.read",
+    "user.manage",
     "key.online.rotate.approve",
   ],
   ops: [
@@ -21,6 +23,8 @@ export const ADMIN_ROLES = {
     "device.unbind",
     "product.read",
     "feedback.read",
+    "user.read",
+    "user.manage",
     "audit.read",
   ],
   secops: [
@@ -29,7 +33,15 @@ export const ADMIN_ROLES = {
     "audit.export",
     "product.read",
   ],
-  auditor: ["audit.read", "audit.export", "license.read", "device.read", "product.read", "feedback.read"],
+  auditor: [
+    "audit.read",
+    "audit.export",
+    "license.read",
+    "device.read",
+    "product.read",
+    "feedback.read",
+    "user.read",
+  ],
 } as const;
 
 export type AdminRole = keyof typeof ADMIN_ROLES;
@@ -49,6 +61,8 @@ export const ADMIN_PERMISSIONS = [
   "release.write",
   "announcement.write",
   "feedback.read",
+  "user.read",
+  "user.manage",
   "key.online.rotate.request",
   "key.online.rotate.approve",
 ] as const;
@@ -71,6 +85,8 @@ export const SENSITIVE_OPERATIONS = [
   "announcement.publish",
   "feedback.close",
   "audit.export",
+  "user.disable",
+  "user.enable",
   "key.online.rotate",
 ] as const;
 
@@ -89,6 +105,7 @@ export const ADMIN_STEP_UP_OPERATIONS = new Set<string>([
   "announcement.write",
   "feedback.read",
   "audit.export",
+  "user.manage",
   "key.online.rotate.request",
 ]);
 

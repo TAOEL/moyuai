@@ -46,18 +46,26 @@ async function api(
     method?: string;
     token?: string;
     body?: unknown;
+    cookie?: string;
+    headers?: Record<string, string>;
   } = {},
-): Promise<ApiResult> {
+): Promise<ApiResult & { setCookies: string[] }> {
   const response = await fetch(`${baseUrl}${path}`, {
     method: options.method ?? "GET",
     headers: {
       ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+      ...(options.cookie ? { Cookie: options.cookie } : {}),
+      ...(options.headers ?? {}),
     },
     ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
   const text = await response.text();
-  return { status: response.status, body: text ? JSON.parse(text) : undefined };
+  return {
+    status: response.status,
+    body: text ? JSON.parse(text) : undefined,
+    setCookies: response.headers.getSetCookie(),
+  };
 }
 
 async function createUser(): Promise<{ userId: string; email: string }> {
@@ -1065,5 +1073,224 @@ describe("C2 key rotation dual control", () => {
     });
     expect((executeAudit?.metadataRedacted as any).operation).toBe("key.online.rotate.execute");
     expect((executeAudit?.metadataRedacted as any).stage).toBe("executed");
+  });
+});
+
+describe("D8 admin user management", () => {
+  it("AC-08-01 user.read 授权边界：auditor 可读，secops 被拒且留痕", async () => {
+    const auditor = await createAdminUser("auditor");
+    const secops = await createAdminUser("secops");
+    const auditorToken = (await adminLogin(auditor)).body.tokens.accessToken;
+    const secopsToken = (await adminLogin(secops)).body.tokens.accessToken;
+    const target = await createUser();
+
+    const list = await api("/admin/users", { token: auditorToken });
+    expect(list.status).toBe(200);
+    expect(Array.isArray(list.body)).toBe(true);
+    expect(JSON.stringify(list.body)).not.toContain("passwordHash");
+    expect(JSON.stringify(list.body)).not.toContain("mfaSecret");
+
+    const detail = await api(`/admin/users/${target.userId}`, { token: auditorToken });
+    expect(detail.status).toBe(200);
+    expect(detail.body.email).toBe(target.email);
+    expect(detail.body.status).toBe("active");
+
+    const denied = await api("/admin/users", { token: secopsToken });
+    expect(denied.status).toBe(403);
+    const deniedAudit = await prisma.auditEvent.findFirst({
+      where: { action: "admin.permission_denied", actorId: secops.userId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect((deniedAudit?.metadataRedacted as any).permission).toBe("user.read");
+
+    /* secops 同时没有 user.manage：禁用请求在权限层就被拒（不是 step-up 层）。 */
+    const deniedManage = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token: secopsToken,
+      body: { reason: "越权尝试" },
+    });
+    expect(deniedManage.status).toBe(403);
+    expect(deniedManage.body.error.message).toContain("user.manage");
+
+    const missing = await api(`/admin/users/${randomUUID()}`, { token: auditorToken });
+    expect(missing.status).toBe(404);
+  });
+
+  it("AC-08-02 禁用必须 step-up + 原因，成功落敏感审计且幂等", async () => {
+    const owner = await createAdminUser("owner");
+    const token = (await adminLogin(owner)).body.tokens.accessToken;
+    const target = await createUser();
+
+    const noStepUp = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token,
+      body: { reason: "未二次验证尝试" },
+    });
+    expect(noStepUp.status).toBe(403);
+    expect(noStepUp.body.error.message).toMatch(/step-up/i);
+    const stepUpDeniedAudit = await prisma.auditEvent.findFirst({
+      where: { action: "admin.permission_denied", actorId: owner.userId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect((stepUpDeniedAudit?.metadataRedacted as any).reason).toBe("step_up_required");
+
+    const step = await stepUp(token, owner.secret);
+    expect(step.status).toBe(200);
+
+    const noReason = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token,
+      body: {},
+    });
+    expect(noReason.status).toBe(400);
+
+    const tooLong = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token,
+      body: { reason: "x".repeat(257) },
+    });
+    expect(tooLong.status).toBe(400);
+
+    const disabled = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token,
+      body: { reason: "用户账号发布违规内容，按流程停用" },
+    });
+    expect(disabled.status).toBe(200);
+    expect(disabled.body).toMatchObject({ userId: target.userId, status: "disabled", alreadyDisabled: false });
+
+    const audit = await prisma.auditEvent.findFirst({
+      where: { action: "admin.sensitive_operation", targetId: target.userId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect((audit?.metadataRedacted as any).operation).toBe("user.disable");
+    expect((audit?.metadataRedacted as any).reason).toBe("用户账号发布违规内容，按流程停用");
+    expect(audit?.actorId).toBe(owner.userId);
+
+    const again = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token,
+      body: { reason: "重复禁用不应再记敏感审计" },
+    });
+    expect(again.status).toBe(200);
+    expect(again.body.alreadyDisabled).toBe(true);
+
+    const selfDisable = await api(`/admin/users/${owner.userId}/disable`, {
+      method: "POST",
+      token,
+      body: { reason: "管理员自禁尝试" },
+    });
+    expect(selfDisable.status).toBe(403);
+
+    const filtered = await api("/admin/users?status=disabled", { token });
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.every((user: any) => user.status === "disabled")).toBe(true);
+    expect(filtered.body.some((user: any) => user.email === target.email)).toBe(true);
+
+    const byEmail = await api(`/admin/users?email=${encodeURIComponent(target.email)}`, { token });
+    expect(byEmail.status).toBe(200);
+    expect(byEmail.body).toHaveLength(1);
+    expect(byEmail.body[0].userId).toBe(target.userId);
+  });
+
+  it("AC-08-03 禁用后该用户 plugin 与 web 会话全部失效", async () => {
+    const owner = await createAdminUser("owner");
+    const token = (await adminLogin(owner)).body.tokens.accessToken;
+    expect((await stepUp(token, owner.secret)).status).toBe(200);
+    const target = await createUser();
+
+    const pluginLogin = await api("/auth/login", {
+      method: "POST",
+      body: { email: target.email, password: PASSWORD },
+    });
+    expect(pluginLogin.status).toBe(200);
+    const webLogin = await api("/web/bff/login", {
+      method: "POST",
+      body: { email: target.email, password: PASSWORD },
+    });
+    expect(webLogin.status).toBe(200);
+    const webCookie = webLogin.setCookies.map((cookie) => cookie.split(";")[0]).join("; ");
+
+    const before = await api(`/admin/users/${target.userId}`, { token });
+    expect(before.body.sessions.filter((session: any) => session.revokedAt === null).length).toBeGreaterThanOrEqual(2);
+
+    const disabled = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token,
+      body: { reason: "安全问题应急停用（会话撤销量复核）" },
+    });
+    expect(disabled.status).toBe(200);
+    expect(disabled.body.revokedSessions).toBeGreaterThanOrEqual(2);
+
+    const pluginRefresh = await api("/auth/refresh", {
+      method: "POST",
+      body: { refreshToken: pluginLogin.body.tokens.refreshToken },
+      headers: { "idempotency-key": randomUUID() },
+    });
+    expect([401, 403]).toContain(pluginRefresh.status);
+
+    const webMe = await api("/web/me", { cookie: webCookie });
+    expect([401, 403]).toContain(webMe.status);
+
+    const dbSessions = await prisma.session.findMany({ where: { userId: target.userId } });
+    expect(dbSessions.length).toBeGreaterThanOrEqual(2);
+    expect(dbSessions.every((session) => session.revokedAt !== null)).toBe(true);
+  });
+
+  it("AC-08-04 启用后可重新登录，旧会话不复活", async () => {
+    const owner = await createAdminUser("owner");
+    const token = (await adminLogin(owner)).body.tokens.accessToken;
+    expect((await stepUp(token, owner.secret)).status).toBe(200);
+    const target = await createUser();
+
+    const firstLogin = await api("/auth/login", {
+      method: "POST",
+      body: { email: target.email, password: PASSWORD },
+    });
+    expect(firstLogin.status).toBe(200);
+    const oldAccess = firstLogin.body.tokens.accessToken;
+
+    const disabled = await api(`/admin/users/${target.userId}/disable`, {
+      method: "POST",
+      token,
+      body: { reason: "临时停用验证重新登录能力" },
+    });
+    expect(disabled.status).toBe(200);
+
+    const oldTokenUse = await api("/licenses/status", { token: oldAccess });
+    expect([401, 403]).toContain(oldTokenUse.status);
+
+    const enabled = await api(`/admin/users/${target.userId}/enable`, {
+      method: "POST",
+      token,
+      body: { reason: "复核完成，恢复账号" },
+    });
+    expect(enabled.status).toBe(200);
+    expect(enabled.body).toMatchObject({ status: "active", alreadyActive: false, restoredSessions: 0 });
+
+    const enableAudit = await prisma.auditEvent.findFirst({
+      where: { action: "admin.sensitive_operation", targetId: target.userId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect((enableAudit?.metadataRedacted as any).operation).toBe("user.enable");
+
+    const newLogin = await api("/auth/login", {
+      method: "POST",
+      body: { email: target.email, password: PASSWORD },
+    });
+    expect(newLogin.status).toBe(200);
+    const newWebLogin = await api("/web/bff/login", {
+      method: "POST",
+      body: { email: target.email, password: PASSWORD },
+    });
+    expect(newWebLogin.status).toBe(200);
+
+    /* 旧 access token 不会因为启用而复活。 */
+    const oldAgain = await api("/licenses/status", { token: oldAccess });
+    expect([401, 403]).toContain(oldAgain.status);
+
+    const sessionsAfterEnable = await prisma.session.findMany({ where: { userId: target.userId } });
+    const stillRevoked = sessionsAfterEnable.filter((session) => session.revokedAt !== null);
+    expect(stillRevoked.length).toBeGreaterThanOrEqual(1);
   });
 });

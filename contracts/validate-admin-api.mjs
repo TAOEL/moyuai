@@ -34,7 +34,7 @@ assert(contract.paths && typeof contract.paths === "object", "paths must be an o
 const paths = Object.keys(contract.paths);
 // T-ADMIN-06/07 新增 /admin/page-config/pages 与 /admin/page-config/navigation 两条只读路径，
 // 契约已是 30 路径；校验器计数同步更新（2026-11-25 用户批准修复）。
-assert(paths.length === 30, `expected 30 paths, found ${paths.length}`);
+assert(paths.length === 34, `expected 34 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -87,8 +87,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 34, `expected 34 operations, found ${operationCount}`);
-assert(protectedCount === 30, `expected 30 protected operations, found ${protectedCount}`);
+assert(operationCount === 38, `expected 38 operations, found ${operationCount}`);
+assert(protectedCount === 34, `expected 34 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});
@@ -102,6 +102,9 @@ for (const required of [
   "AdminProductPolicyRequest",
   "AdminKeyRotationRequest",
   "AdminList",
+  "AdminUserListResponse",
+  "AdminUserDetailResponse",
+  "AdminUserStatusResult",
 ]) {
   assert(schemaNames.includes(required), `missing schema ${required}`);
 }
