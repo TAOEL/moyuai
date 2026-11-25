@@ -17,6 +17,9 @@
 8. `08_AI_AGENT_RULES_DECISIONS.md` AI 编码规则与决策记录
 9. `16_PHASE2_FINAL_REPORT.md` 阶段二最终收尾报告（Git/交付/AC/技术债/环境）
 10. `17_PHASE3_PLAN.md` 阶段三总体实施方案（功能市场、账户业务、积分、支付适配、最小 SDK）
+11. `18_RUNTIME_AND_DEPLOY_BASELINE.md` 本机运行脚本与生产部署基线（未执行部署）
+12. `19_PLATFORM_API_MATRIX.md` 平台 API 契约与能力矩阵（SDK v1）
+13. `20_PHASE3_FINAL_REPORT.md` 阶段三最终实施报告（19 卡提交、测试、证据、技术债、回退）
 11. `18_RUNTIME_AND_DEPLOY_BASELINE.md` 本机运行脚本与生产部署基线（未实际部署）
 
 核心原则：**一套产品、一套业务契约、一套 UI 规范、多套宿主兼容适配层。**
@@ -78,11 +81,16 @@
 | `14_ADMIN_REFINE_ACCEPTANCE.md` | Admin Refine POC 逐条验收、自动化结果、真实运行证据与未完成风险 | PASS (LOCAL POC, AUDITOR UI) / CDR REFRESH PASS (SESSION-SEEDED) / UI LOGIN FOCUS OPEN |
 | `15_PHASE2_USER_WEB_AUDIT_PLAN.md` | 阶段 2 用户端基础工程审计、决策记录（D1–D9）与任务卡 T-WEB-01…06 / T-ADMIN-08 | APPROVED / 已实施（2026-11-25） |
 | `16_PHASE2_FINAL_REPORT.md` | 阶段 2 最终收尾：Git/提交、AC 对账、技术债、环境遗留与退出判定 | CLOSED（可作阶段三基线；合并/push 待批） |
-| `17_PHASE3_PLAN.md` | 阶段 3 总体实施方案：市场、账户、积分、支付适配、最小 SDK、19 张任务卡与决策项 | PLANNED / 待用户确认 |
+| `17_PHASE3_PLAN.md` | 阶段 3 总体实施方案：市场、账户、积分、支付适配、最小 SDK、19 张任务卡与决策项 | IMPLEMENTED（2026-11-25，见 docs/20） |
 | `18_RUNTIME_AND_DEPLOY_BASELINE.md` | 本机四端启动/停止/健康检查脚本与同源部署基线 | IMPLEMENTED（本机）；生产部署未执行 |
+| `19_PLATFORM_API_MATRIX.md` | 平台 API 能力矩阵与 SDK v1 范围 | 38 能力 / 34 implemented / 2 deferred / 2 not-planned |
+| `20_PHASE3_FINAL_REPORT.md` | 阶段 3 最终实施报告：19 卡提交、API/模型/契约、测试、证据、技术债、回退 | PASS（未合并、未 push） |
+| `stage3/T-*.md、T-QA-01` | 阶段 3 逐卡验收卡与集成验收（含证据索引 `stage3/evidence/README.md`） | 全部 PASS |
 | `user-web/T-WEB-01…05、T-ADMIN-08、T-WEB-06` | 阶段 2 逐卡验收记录、证据索引与回退方式 | 全部 PASS（逐卡经用户确认） |
 
 阶段 2 新增工程：`user-web/`（手写最小 Next 16 骨架：首页 / 登录 / 注册 / 账户概览，会话 SDK + 服务端门禁 + noindex）、`admin-web/`（Vite + React + Ant Design 5 的 Admin POC，`/admin-next` 含订单/订阅/审计/用户/页面与导航）、`server/src/web`（网页会话 BFF 与 `/web/me`）、`server/src/public`（公开导航接口）、`server/src/admin/admin-user.*`（Admin 用户管理）。任务卡与证据见 `docs/user-web/`。
+
+阶段 3 新增（2026-11-25）：公开功能市场（`/public/modules`、`user-web /market`）、网页账户 BFF 与订单/订阅/设备/资料/积分页、Admin 市场内容/套餐/模块授予/积分调账/模块发布、支付适配层与订阅到期续费、C# 最小 SDK（`src/Moyu.Platform.Sdk`）。验收总表见 `docs/20_PHASE3_FINAL_REPORT.md`，逐卡见 `docs/stage3/`。
 
 M1 的 GO 只代表 POC 技术路径可继续，不代表可发布、可对外声明兼容或商业可用。
 

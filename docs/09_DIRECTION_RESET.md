@@ -110,6 +110,14 @@
 - **阶段三方向**：按 `docs/17_PHASE3_PLAN.md` 进入用户端业务功能，优先"功能市场（真实插件工具展示）→ 账户业务页（订单/订阅/积分/设备/资料）→ 商业化闭环（套餐/订单/支付适配/续费）→ 最小 Platform SDK"。明确只展示真实 7 个 CDR 模块，不虚构 PS/AI 商品；网页业务只走 `/web/*` BFF，不借插件 Token。
 - **已知前置**：`admin-api` 契约落后代码 6 个操作，阶段三 P0 先校准（T-ADMIN-10）；真实支付、网页设备解绑、Task/Asset SDK 均未具备条件，列入决策项而非实施项。
 
+## 7.5 阶段三实施完成（2026-11-25）
+
+- **授权与执行**：按用户《阶段三正式实施授权书》（D1–D12）连续实施 19 张卡；全部提交在 `feat/user-web-base`，未合并 `main`、未 push。
+- **结果**：功能市场（7 个真实 CDR 模块、公开 API、列表/详情、Admin 内容管理）、账户 BFF 与 5 个账户页、Admin 套餐/授予/模块发布/积分调账、积分钱包与流水、支付适配层与签名回调骨架、订阅到期与顺延续费、C# 最小 SDK（Auth/Device/License/Entitlement/Commerce）。
+- **验收**：server unit 30/30、e2e 132/132、user-web 35/35 + 构建、admin-web 构建、SDK 7/7、六份契约校验、四端健康检查均 PASS；证据与逐卡记录见 `docs/stage3/`，总报告见 `docs/20_PHASE3_FINAL_REPORT.md`。
+- **未实现（明确）**：真实支付渠道、网页设备解绑、积分任务扣减/冻结、Task/Asset SDK、生产部署、PS/AI 市场商品数据。
+- **已知债**：`/payments/webhook/{provider}` 未进 cloud 契约；模块发布签名未真实验签；测试库 e2e 会残留测试套餐并清空 Admin 表；admin-web 单 chunk 1453 kB。
+
 ## 8. 对既有文档的影响
 
 - `M3_C_OPEN_ITEMS.md`：第 10/11 项（Admin 缺 UI/未进包）改为"由复用 POC 承接"；决策表新增本决议。
