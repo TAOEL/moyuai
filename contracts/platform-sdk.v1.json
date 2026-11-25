@@ -394,9 +394,9 @@
       "code": [
         "server/src/catalog/module-catalog.controller.ts"
       ],
-      "sdkIncluded": false,
-      "sdkOperation": null,
-      "note": "模块目录与权益状态，插件宿主使用"
+      "sdkIncluded": true,
+      "sdkOperation": "modules.catalog",
+      "note": "模块目录与权益状态，SDK 用于查看可执行模块与最新发布"
     },
     {
       "id": "modules.release",

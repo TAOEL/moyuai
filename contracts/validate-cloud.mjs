@@ -421,7 +421,7 @@ assert(
   challengeOperation?.in === "query" &&
     challengeOperation?.required === true &&
     JSON.stringify(challengeOperation?.schema?.enum) ===
-      JSON.stringify(["license.activate", "license.refresh"]),
+      JSON.stringify(["license.activate", "license.refresh", "license.ensure"]),
   "Challenge operation query parameter must be required and enumerated"
 );
 assert(

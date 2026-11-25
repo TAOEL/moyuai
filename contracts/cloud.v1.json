@@ -689,7 +689,8 @@
               "type": "string",
               "enum": [
                 "license.activate",
-                "license.refresh"
+                "license.refresh",
+                "license.ensure"
               ]
             }
           }
@@ -2518,7 +2519,8 @@
             "type": "string",
             "enum": [
               "license.activate",
-              "license.refresh"
+              "license.refresh",
+              "license.ensure"
             ]
           },
           "expiresAt": {
@@ -3592,9 +3594,13 @@
             "pattern": "^[A-Z]{3}$"
           },
           "periodDays": {
-            "type": "integer",
+            "type": [
+              "integer",
+              "null"
+            ],
             "minimum": 1,
-            "maximum": 3650
+            "maximum": 3650,
+            "description": "Free plans have no billing period and return null"
           },
           "deviceLimit": {
             "type": "integer",
