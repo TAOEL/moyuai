@@ -57,8 +57,11 @@ cd ..\admin-web; $env:ADMIN_API_TARGET='http://127.0.0.1:3002'; npm run build
 
 ## 六、提交
 
-- `feat(contracts): cloud 契约补齐 M4 的 8 个已实现端点`
-- `docs: 阶段 2 总回归验收记录、证据归档与文档同步`
+- `c21d6f0` `feat(contracts): cloud 契约补齐 M4 的 8 个已实现端点`
+- `53c534f` `docs: 阶段 2 总回归验收记录、证据归档与文档同步`
+- `3f267b1` `fix(contracts): 去重 cloud 契约重复标签`（生成脚本跑了两遍导致 tags 重复，已去重并复验 PASS）
+
+补充说明：`docs/15` 工作区此前被编辑器改成转义/断行损坏的版本（`\=`、逐 token 换行），本卡用 `git checkout` 还原到提交版本后只补 AC-04-02 页数口径一处，不夹带格式化噪声。`contracts/cloud.v1.json` 因脚本重新序列化，diff 较大但内容等价（key 顺序与缩进一致、只新增 8 端点与 16 schema）。
 
 ## 七、仍待用户决定
 
