@@ -74,6 +74,50 @@ export interface AdminAuditExport {
   events: AdminAuditEvent[];
 }
 
+export interface AdminPageConfigSummary {
+  [key: string]: unknown;
+  id: string;
+  name: string;
+  area: "public" | "account" | string;
+  route: string;
+  status: "draft" | "published" | "offline" | string;
+  template: string;
+  navKey: string | null;
+  sortOrder: number;
+  blockCount: number;
+  enabledBlockCount: number;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+
+export interface AdminPageConfigBlock {
+  id: string;
+  blockKey: string;
+  label: string;
+  blockType: string;
+  enabled: boolean;
+  dataBound: boolean;
+  sortOrder: number;
+}
+
+export interface AdminPageConfigRelease {
+  id: string;
+  version: string;
+  status: string;
+  note: string | null;
+  publishedBy: string | null;
+  publishedAt: string;
+}
+
+export interface AdminPageConfigDetail extends AdminPageConfigSummary {
+  description: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  createdAt: string;
+  blocks: AdminPageConfigBlock[];
+  latestRelease: AdminPageConfigRelease | null;
+}
+
 export interface AdminErrorPayload {
   error?: {
     code?: string;

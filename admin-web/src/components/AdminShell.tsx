@@ -1,6 +1,7 @@
 import {
   AuditOutlined,
   CrownOutlined,
+  LayoutOutlined,
   LogoutOutlined,
   MenuOutlined,
   SafetyCertificateOutlined,
@@ -28,16 +29,21 @@ export function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const isSubscriptions = location.pathname.startsWith("/subscriptions");
   const isAudit = location.pathname.startsWith("/audit");
-  const sectionKey = isAudit
-    ? "audit"
-    : isSubscriptions
-      ? "subscriptions"
-      : "orders";
-  const sectionTitle = isAudit
-    ? "审计日志"
-    : isSubscriptions
-      ? "订阅运营"
-      : "订单运营";
+  const isPageConfig = location.pathname.startsWith("/page-config");
+  const sectionKey = isPageConfig
+    ? "page-config"
+    : isAudit
+      ? "audit"
+      : isSubscriptions
+        ? "subscriptions"
+        : "orders";
+  const sectionTitle = isPageConfig
+    ? "页面管理"
+    : isAudit
+      ? "审计日志"
+      : isSubscriptions
+        ? "订阅运营"
+        : "订单运营";
 
   return (
     <Layout className="admin-layout">
@@ -54,7 +60,7 @@ export function AdminShell({
           <div className="brand-mark">墨</div>
           <div>
             <div className="brand-name">墨鱼 AI</div>
-            <div className="brand-sub">运营后台 · POC</div>
+            <div className="brand-sub">产品生态控制台 · POC</div>
           </div>
         </div>
 
@@ -79,6 +85,12 @@ export function AdminShell({
               icon: <AuditOutlined />,
               label: "审计",
               onClick: () => navigate("/audit"),
+            },
+            {
+              key: "page-config",
+              icon: <LayoutOutlined />,
+              label: "页面管理",
+              onClick: () => navigate("/page-config"),
             },
           ]}
         />

@@ -4,6 +4,7 @@ import type { AdminAuditEvent, AdminOrder } from "../src/api/types";
 const clientMocks = vi.hoisted(() => ({
   listAuditEvents: vi.fn(),
   listOrders: vi.fn(),
+  listPageConfigPages: vi.fn(),
   listSubscriptions: vi.fn(),
 }));
 
@@ -52,6 +53,7 @@ function params(resource: string, field?: string, value?: string) {
 beforeEach(() => {
   clientMocks.listAuditEvents.mockReset();
   clientMocks.listOrders.mockReset();
+  clientMocks.listPageConfigPages.mockReset();
   clientMocks.listSubscriptions.mockReset();
 });
 
@@ -80,6 +82,25 @@ describe("admin data provider", () => {
     expect(clientMocks.listOrders).toHaveBeenCalledWith("pending");
     expect(result?.total).toBe(1);
     expect(clientMocks.listAuditEvents).not.toHaveBeenCalled();
+  });
+
+  it("页面库把 area/status 一起传给页面配置接口", async () => {
+    clientMocks.listPageConfigPages.mockResolvedValue([]);
+    const result = await dataProvider.getList?.({
+      ...params("page-config"),
+      filters: [
+        { field: "area", operator: "eq" as const, value: "account" },
+        { field: "status", operator: "eq" as const, value: "draft" },
+      ],
+      meta: {},
+    } as never);
+
+    expect(clientMocks.listPageConfigPages).toHaveBeenCalledWith({
+      area: "account",
+      status: "draft",
+    });
+    expect(result?.total).toBe(0);
+    expect(clientMocks.listOrders).not.toHaveBeenCalled();
   });
 
   it("未注册的资源继续拒绝，不误回落到审计列表", async () => {

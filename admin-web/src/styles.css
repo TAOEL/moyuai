@@ -342,6 +342,35 @@ a {
   margin-bottom: 16px;
 }
 
+/* 页面库与审计页同一节奏：筛选和表格拆卡，靠 16px 间距呼吸。 */
+.page-config-filter-card {
+  margin-bottom: 16px;
+}
+
+.page-config-route,
+.page-config-mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.page-config-route {
+  margin-top: 3px;
+  color: #6b7f7a;
+  font-size: 12px;
+}
+
+.page-config-mono {
+  font-size: 11px;
+}
+
+.page-config-drawer-title {
+  margin: 0 0 10px !important;
+}
+
+.page-config-drawer-loading {
+  padding: 48px 0;
+  text-align: center;
+}
+
 .audit-action-input {
   width: 320px;
 }

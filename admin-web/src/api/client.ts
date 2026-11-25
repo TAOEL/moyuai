@@ -3,6 +3,8 @@ import type {
   AdminAuditExport,
   AdminErrorPayload,
   AdminOrder,
+  AdminPageConfigDetail,
+  AdminPageConfigSummary,
   AdminPrincipal,
   AdminSubscription,
   ConfirmOrderResult,
@@ -170,6 +172,24 @@ export async function listSubscriptions(
 ): Promise<AdminSubscription[]> {
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   return request<AdminSubscription[]>(`/admin/commerce/subscriptions${query}`);
+}
+
+/** 页面库只读列表：area/status 由服务端过滤，前端不拉全表再筛。 */
+export async function listPageConfigPages(input: {
+  area?: string;
+  status?: string;
+} = {}): Promise<AdminPageConfigSummary[]> {
+  const query = new URLSearchParams({ limit: "100" });
+  if (input.area) query.set("area", input.area);
+  if (input.status) query.set("status", input.status);
+  return request<AdminPageConfigSummary[]>(`/admin/page-config/pages?${query.toString()}`);
+}
+
+/** 页面详情包含区块和最近一次发布快照，用于只读查看。 */
+export async function getPageConfigPage(id: string): Promise<AdminPageConfigDetail> {
+  return request<AdminPageConfigDetail>(
+    `/admin/page-config/pages/${encodeURIComponent(id)}`,
+  );
 }
 
 /** 审计列表只做只读查询；动作筛选由服务端精确匹配，避免把整表拉到前端再过滤。 */
