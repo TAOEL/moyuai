@@ -38,7 +38,7 @@ export function AdminShell({
         ? "subscriptions"
         : "orders";
   const sectionTitle = isPageConfig
-    ? "页面管理"
+    ? "页面与导航"
     : isAudit
       ? "审计日志"
       : isSubscriptions
@@ -89,7 +89,7 @@ export function AdminShell({
             {
               key: "page-config",
               icon: <LayoutOutlined />,
-              label: "页面管理",
+              label: "页面与导航",
               onClick: () => navigate("/page-config"),
             },
           ]}

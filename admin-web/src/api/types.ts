@@ -74,9 +74,19 @@ export interface AdminAuditExport {
   events: AdminAuditEvent[];
 }
 
+export interface AdminPageConfigNavItem {
+  id: string;
+  navKey: string;
+  groupKey: string;
+  label: string;
+  sortOrder: number;
+  visible: boolean;
+}
+
 export interface AdminPageConfigSummary {
   [key: string]: unknown;
   id: string;
+  pageKey: string | null;
   name: string;
   area: "public" | "account" | string;
   route: string;
@@ -84,6 +94,12 @@ export interface AdminPageConfigSummary {
   template: string;
   navKey: string | null;
   sortOrder: number;
+  pageType: "standard" | "data" | "app" | string;
+  enabled: boolean;
+  accessPolicy: "public" | "authenticated" | string;
+  registrationStatus: "unverified" | "registered" | "missing" | string;
+  registrySyncedAt: string | null;
+  navItems: AdminPageConfigNavItem[];
   blockCount: number;
   enabledBlockCount: number;
   publishedAt: string | null;

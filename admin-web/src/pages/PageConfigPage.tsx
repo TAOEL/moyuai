@@ -28,6 +28,7 @@ import { AdminApiError, getPageConfigPage, isPermissionDenied } from "../api/cli
 import type {
   AdminPageConfigBlock,
   AdminPageConfigDetail,
+  AdminPageConfigNavItem,
   AdminPageConfigSummary,
   AdminPrincipal,
 } from "../api/types";
@@ -53,6 +54,38 @@ function pageStatusColor(status: string): string {
   if (status === "published") return "green";
   if (status === "draft") return "gold";
   return "default";
+}
+
+export function pageTypeLabel(pageType: string): string {
+  const labels: Record<string, string> = {
+    standard: "普通展示",
+    data: "数据驱动",
+    app: "重型应用",
+  };
+  return labels[pageType] ?? pageType;
+}
+
+export function accessPolicyLabel(accessPolicy: string): string {
+  const labels: Record<string, string> = {
+    public: "公开访问",
+    authenticated: "需要登录",
+  };
+  return labels[accessPolicy] ?? accessPolicy;
+}
+
+export function registrationStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    unverified: "未核实",
+    registered: "已注册",
+    missing: "代码缺失",
+  };
+  return labels[status] ?? status;
+}
+
+function registrationStatusColor(status: string): string {
+  if (status === "registered") return "green";
+  if (status === "missing") return "red";
+  return "gold";
 }
 
 export function templateLabel(template: string): string {
@@ -146,10 +179,11 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
     {
       title: "页面",
       dataIndex: "name",
-      width: 220,
+      width: 240,
       render: (_, page) => (
         <div>
           <Typography.Text strong>{page.name}</Typography.Text>
+          <div className="page-config-mono">{page.pageKey ?? "未分配 pageKey"}</div>
           <div className="page-config-route">{page.route}</div>
         </div>
       ),
@@ -161,36 +195,47 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
       render: (area: string) => <Tag color={areaColor(area)}>{areaLabel(area)}</Tag>,
     },
     {
-      title: "状态",
-      dataIndex: "status",
+      title: "页面类型",
+      dataIndex: "pageType",
+      width: 110,
+      render: (pageType: string) => pageTypeLabel(pageType),
+    },
+    {
+      title: "运营启用",
+      dataIndex: "enabled",
       width: 100,
-      render: (status: string) => (
-        <Tag color={pageStatusColor(status)}>{pageStatusLabel(status)}</Tag>
+      render: (enabled: boolean) => (
+        <Tag color={enabled ? "green" : "default"}>{enabled ? "启用" : "停用"}</Tag>
       ),
     },
     {
-      title: "模板",
-      dataIndex: "template",
-      width: 130,
-      render: (template: string) => templateLabel(template),
+      title: "注册核实",
+      dataIndex: "registrationStatus",
+      width: 110,
+      render: (status: string) => (
+        <Tag color={registrationStatusColor(status)}>{registrationStatusLabel(status)}</Tag>
+      ),
     },
     {
-      title: "已启用区块",
-      dataIndex: "enabledBlockCount",
+      title: "访问策略",
+      dataIndex: "accessPolicy",
+      width: 110,
+      render: (accessPolicy: string) => accessPolicyLabel(accessPolicy),
+    },
+    {
+      title: "导航位置",
+      key: "navItems",
       width: 120,
       render: (_, page) => (
-        <span>
-          <strong>{page.enabledBlockCount}</strong>
-          <Typography.Text type="secondary"> / {page.blockCount}</Typography.Text>
-        </span>
+        <div>
+          <strong>{page.navItems.length}</strong> 个位置
+          <div>
+            <Typography.Text type="secondary">
+              {page.navItems.filter((item) => item.visible).length} 个显示
+            </Typography.Text>
+          </div>
+        </div>
       ),
-    },
-    {
-      title: "导航区",
-      dataIndex: "navKey",
-      width: 150,
-      render: (navKey: string | null) =>
-        navKey ? <span className="page-config-mono">{navKey}</span> : "—",
     },
     {
       title: "更新时间",
@@ -209,6 +254,21 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
         <Button type="link" size="small" onClick={() => void openPage(page.id)}>
           查看
         </Button>
+      ),
+    },
+  ];
+
+  const navColumns: ColumnsType<AdminPageConfigNavItem> = [
+    { title: "导航位置", dataIndex: "navKey", width: 170 },
+    { title: "分组", dataIndex: "groupKey", width: 100 },
+    { title: "导航名称", dataIndex: "label" },
+    { title: "排序", dataIndex: "sortOrder", width: 70 },
+    {
+      title: "显示",
+      dataIndex: "visible",
+      width: 80,
+      render: (visible: boolean) => (
+        <Tag color={visible ? "green" : "default"}>{visible ? "显示" : "隐藏"}</Tag>
       ),
     },
   ];
@@ -255,16 +315,16 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
           <Space size={10} align="center">
             <LayoutOutlined className="page-icon" />
             <Typography.Title level={2} className="page-title">
-              页面管理
+              页面与导航
             </Typography.Title>
           </Space>
           <Typography.Paragraph className="page-subtitle">
-            一套页面库同时管公开区和账户区；页面是数据，不是侧栏菜单。
+            页面代码与路由由 Next.js 注册；这里只读核对页面身份、访问策略和导航位置。
           </Typography.Paragraph>
         </div>
         {canRead ? (
           <Space size={8} wrap>
-            <Tag color="blue">只读 · 第一阶段</Tag>
+            <Tag color="blue">只读 · 注册与导航阶段 1</Tag>
             <Tag>公开区 {publicCount} 页</Tag>
             <Tag>账户区 {accountCount} 页</Tag>
           </Space>
@@ -287,8 +347,8 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
             type="info"
             showIcon
             className="page-alert"
-            message="本轮只接列表和详情"
-            description="PageConfig Core 已落库。编辑、区块开关、预览、保存草稿和发布属于下一阶段，本页暂不提供写入口。"
+            message="本阶段只读，所有旧页面均为未核实"
+            description="数据库记录不会自动创建 Next.js 路由。registrationStatus 只能由后续代码注册清单同步，Admin 不提供修改入口，也不提供页面编辑、区块开关或发布。"
           />
 
           {isError ? (
@@ -322,9 +382,9 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
                   value={statusFilter}
                   style={{ width: 132 }}
                   options={[
-                    { label: "全部状态", value: "all" },
-                    { label: "已发布", value: "published" },
-                    { label: "草稿", value: "draft" },
+                    { label: "全部遗留状态", value: "all" },
+                    { label: "已发布（遗留）", value: "published" },
+                    { label: "草稿（遗留）", value: "draft" },
                   ]}
                   onChange={setStatusFilter}
                 />
@@ -338,7 +398,7 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
               </Space>
               <Space size={6} className="orders-meta">
                 <SearchOutlined />
-                <span>服务端按区域和状态过滤，最多返回 100 页</span>
+                <span>服务端按区域和遗留状态过滤，最多返回 100 页</span>
               </Space>
             </Flex>
           </Card>
@@ -350,7 +410,7 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
               dataSource={pages}
               loading={isLoading}
               pagination={false}
-              scroll={{ x: 1120 }}
+              scroll={{ x: 1280 }}
               locale={{
                 emptyText: (
                   <Empty
@@ -370,7 +430,7 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
           <div className="drawer-security subscriptions-note">
             <AppstoreOutlined />
             <span>
-              账户区页面固定 noindex；页面配置只控制展示、文案和区块开关，不碰订单、订阅与真实权益数据。
+              隐藏导航不影响直接 URL；运营启用不替代身份鉴权；账户区页面固定 noindex。
             </span>
           </div>
         </>
@@ -405,12 +465,14 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
           <Space direction="vertical" size={18} className="drawer-body">
             <Space size={8} wrap>
               <Tag color={areaColor(detail.area)}>{areaLabel(detail.area)}</Tag>
-              <Tag color={pageStatusColor(detail.status)}>
-                {pageStatusLabel(detail.status)}
+              <Tag>{pageTypeLabel(detail.pageType)}</Tag>
+              <Tag color={detail.enabled ? "green" : "default"}>
+                {detail.enabled ? "运营启用" : "运营停用"}
               </Tag>
-              <Tag>
-                {detail.enabledBlockCount} / {detail.blockCount} 区块启用
+              <Tag color={registrationStatusColor(detail.registrationStatus)}>
+                {registrationStatusLabel(detail.registrationStatus)}
               </Tag>
+              <Tag>{accessPolicyLabel(detail.accessPolicy)}</Tag>
             </Space>
 
             <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
@@ -422,19 +484,33 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
               size="small"
               items={[
                 {
+                  key: "pageKey",
+                  label: "业务 pageKey",
+                  children: (
+                    <span className="page-config-mono">{detail.pageKey ?? "未分配"}</span>
+                  ),
+                },
+                {
                   key: "route",
-                  label: "路由",
+                  label: "代码路由",
                   children: <span className="page-config-mono">{detail.route}</span>,
                 },
                 {
                   key: "template",
-                  label: "模板",
+                  label: "代码模板",
                   children: templateLabel(detail.template),
                 },
                 {
-                  key: "navKey",
-                  label: "导航区",
-                  children: detail.navKey || "—",
+                  key: "accessPolicy",
+                  label: "访问策略",
+                  children: accessPolicyLabel(detail.accessPolicy),
+                },
+                {
+                  key: "registrySyncedAt",
+                  label: "清单同步时间",
+                  children: detail.registrySyncedAt
+                    ? dayjs(detail.registrySyncedAt).format("YYYY-MM-DD HH:mm")
+                    : "尚未同步",
                 },
                 {
                   key: "updatedAt",
@@ -455,7 +531,59 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
 
             <div>
               <Typography.Title level={5} className="page-config-drawer-title">
-                页面区块
+                导航位置（只读）
+              </Typography.Title>
+              <Table<AdminPageConfigNavItem>
+                rowKey="id"
+                size="small"
+                columns={navColumns}
+                dataSource={detail.navItems}
+                pagination={false}
+                scroll={{ x: 620 }}
+              />
+            </div>
+
+            <div>
+              <Typography.Title level={5} className="page-config-drawer-title">
+                第一阶段遗留字段
+              </Typography.Title>
+              <Descriptions
+                column={2}
+                size="small"
+                items={[
+                  {
+                    key: "legacyStatus",
+                    label: "旧发布状态",
+                    children: (
+                      <Tag color={pageStatusColor(detail.status)}>
+                        {pageStatusLabel(detail.status)}
+                      </Tag>
+                    ),
+                  },
+                  {
+                    key: "legacyPublishedAt",
+                    label: "旧发布时间",
+                    children: detail.publishedAt
+                      ? dayjs(detail.publishedAt).format("YYYY-MM-DD HH:mm")
+                      : "—",
+                  },
+                  {
+                    key: "legacyNavKey",
+                    label: "旧导航字段",
+                    children: detail.navKey || "—",
+                  },
+                  {
+                    key: "legacySortOrder",
+                    label: "旧排序字段",
+                    children: detail.sortOrder,
+                  },
+                ]}
+              />
+            </div>
+
+            <div>
+              <Typography.Title level={5} className="page-config-drawer-title">
+                历史信息 · 页面区块
               </Typography.Title>
               <Table<AdminPageConfigBlock>
                 rowKey="id"
@@ -469,7 +597,7 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
 
             <div>
               <Typography.Title level={5} className="page-config-drawer-title">
-                最近发布
+                历史信息 · 最近发布
               </Typography.Title>
               {detail.latestRelease ? (
                 <Descriptions
@@ -516,7 +644,7 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
               type="info"
               showIcon
               message="只读详情"
-              description="区块开关、页面设置、预览和发布下一阶段接入；本轮只用它核对数据库模型是否够用。"
+              description="本阶段只核对页面身份、注册状态与导航关系；不提供编辑、区块开关、保存草稿或发布。"
             />
           </Space>
         ) : null}

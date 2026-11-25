@@ -3795,6 +3795,85 @@
         }
       }
     },
+    "/admin/page-config/pages": {
+      "get": {
+        "tags": ["PageConfig"],
+        "summary": "List registered page metadata and navigation items read-only",
+        "operationId": "adminPageConfigList",
+        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "x-admin-permission": "product.read",
+        "x-admin-step-up": false,
+        "parameters": [
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["public", "account"] }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Legacy first-stage status filter; not the page enabled state.",
+            "schema": { "type": "string", "enum": ["draft", "published", "offline"] }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page registry summaries ordered public area before account area.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/PageConfigPageSummary" }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid filter", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } }
+        }
+      }
+    },
+    "/admin/page-config/pages/{id}": {
+      "get": {
+        "tags": ["PageConfig"],
+        "summary": "Get page registry detail by database id read-only",
+        "operationId": "adminPageConfigDetail",
+        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "x-admin-permission": "product.read",
+        "x-admin-step-up": false,
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Database primary key. This is not the business pageKey.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page metadata, navigation items, legacy blocks and latest legacy release.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PageConfigPageDetail" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
+          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
+          "404": { "description": "Page config not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } }
+        }
+      }
+    },
     "/admin/bff/refresh": {
       "post": {
         "tags": [
@@ -4037,6 +4116,89 @@
       }
     },
     "schemas": {
+      "PageConfigNavItem": {
+        "type": "object",
+        "required": ["id", "navKey", "groupKey", "label", "sortOrder", "visible"],
+        "properties": {
+          "id": { "type": "string" },
+          "navKey": { "type": "string" },
+          "groupKey": { "type": "string" },
+          "label": { "type": "string" },
+          "sortOrder": { "type": "integer" },
+          "visible": { "type": "boolean", "description": "Only controls this navigation placement; never direct URL access." }
+        }
+      },
+      "PageConfigPageSummary": {
+        "type": "object",
+        "required": [
+          "id", "pageKey", "name", "area", "route", "status", "template", "navKey",
+          "sortOrder", "pageType", "enabled", "accessPolicy", "registrationStatus",
+          "registrySyncedAt", "navItems", "blockCount", "enabledBlockCount", "publishedAt", "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "description": "Database primary key used by the detail route." },
+          "pageKey": { "type": "string", "nullable": true, "description": "Stable business key; nullable only for first-stage rollback compatibility." },
+          "name": { "type": "string" },
+          "area": { "type": "string", "enum": ["public", "account"] },
+          "route": { "type": "string" },
+          "status": { "type": "string", "enum": ["draft", "published", "offline"], "description": "Legacy first-stage status." },
+          "template": { "type": "string" },
+          "navKey": { "type": "string", "nullable": true, "description": "Legacy navigation field; use navItems for placements." },
+          "sortOrder": { "type": "integer", "description": "Legacy page-level sort field." },
+          "pageType": { "type": "string", "enum": ["standard", "data", "app"] },
+          "enabled": { "type": "boolean", "description": "Operational state; does not replace authentication." },
+          "accessPolicy": { "type": "string", "enum": ["public", "authenticated"], "description": "Code-owned policy enforced by the server." },
+          "registrationStatus": { "type": "string", "enum": ["unverified", "registered", "missing"], "description": "Only a future Next.js registry sync may change this." },
+          "registrySyncedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "navItems": { "type": "array", "items": { "$ref": "#/components/schemas/PageConfigNavItem" } },
+          "blockCount": { "type": "integer" },
+          "enabledBlockCount": { "type": "integer" },
+          "publishedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PageConfigBlock": {
+        "type": "object",
+        "required": ["id", "blockKey", "label", "blockType", "enabled", "dataBound", "sortOrder"],
+        "properties": {
+          "id": { "type": "string" },
+          "blockKey": { "type": "string" },
+          "label": { "type": "string" },
+          "blockType": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "dataBound": { "type": "boolean" },
+          "sortOrder": { "type": "integer" }
+        }
+      },
+      "PageConfigRelease": {
+        "type": "object",
+        "required": ["id", "version", "status", "note", "publishedBy", "publishedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "integer" },
+          "status": { "type": "string" },
+          "note": { "type": "string", "nullable": true },
+          "publishedBy": { "type": "string", "nullable": true },
+          "publishedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PageConfigPageDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PageConfigPageSummary" },
+          {
+            "type": "object",
+            "required": ["description", "seoTitle", "seoDescription", "createdAt", "blocks", "latestRelease"],
+            "properties": {
+              "description": { "type": "string", "nullable": true },
+              "seoTitle": { "type": "string", "nullable": true },
+              "seoDescription": { "type": "string", "nullable": true },
+              "createdAt": { "type": "string", "format": "date-time" },
+              "blocks": { "type": "array", "items": { "$ref": "#/components/schemas/PageConfigBlock" } },
+              "latestRelease": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/PageConfigRelease" }] }
+            }
+          }
+        ]
+      },
       "AdminError": {
         "type": "object",
         "required": [
