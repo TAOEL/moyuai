@@ -5,7 +5,7 @@
 - 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）；订阅只读页见当前分支最新提交；审计查询/导出见 `T-ADMIN-05` 提交
 - 边界基线：`BB-ADMIN-REFINE-2026-11-24-v1`（`docs/13_ADMIN_REFINE_BASELINE.md`）
 - 验收档：验证档
-- 判定：**核心 POC 通过（本地，含真实 CDR 面板刷新）**；审计页 AI 侧完成，导出角色真实 UI 待人工验收；原生账号面板 UI 登录输入焦点问题另列风险
+- 判定：**核心 POC 通过（本地，含真实 CDR 面板刷新）**；审计页已完成并通过导出角色真实验收（临时 auditor 已停用）；原生账号面板 UI 登录输入焦点问题另列风险
 
 ## 逐条验收
 
@@ -84,9 +84,10 @@
 - 详细卡与验收记录：`docs/admin-refine/T-ADMIN-05-audit-ui.md`、`docs/admin-refine/T-ADMIN-05-acceptance.md`。
 - 已完成：`/admin-next/audit` 页面、菜单、动作筛选、附加字段 Drawer、无权限提示、导出入口权限分支、导出原因校验、step-up 重试与 JSON 下载逻辑。
 - 真实浏览器已验证：owner 只读视图、动作筛选、Drawer、1000px 窄屏、订单页回归、旧 `/admin-console` 回归。
-- 待人工验收：用 `auditor` 或 `secops` 登录确认导出按钮、原因校验、TOTP 重试和 JSON 下载；无 `audit.read` 的真实账号视图未单独造号。
+- 导出角色已真实验收（2026-11-25）：临时 `auditor` 看到“可导出/导出审计”；1 字原因被拦；清除 step-up 后返回 403，TOTP 通过后自动重试并下载 JSON（`count=500`、`events=500`）；审计出现 `admin.sensitive_operation`，Drawer 显示导出原因与数量。验收后已停用 principal 和 user，清空凭据文件中的密码与 TOTP secret。
+- 无 `audit.read` 的真实账号视图仍由自动化覆盖，未单独造号。
 - 自动化结果：前端 12/12、服务端单测 30/30、e2e 69/69、Admin 构建通过。
-- 截图：`docs/admin-refine/evidence/tadmin05-*.png`（6 张）。
+- 截图：`docs/admin-refine/evidence/tadmin05-*.png`（9 张）。
 
 ## 变更与回滚
 

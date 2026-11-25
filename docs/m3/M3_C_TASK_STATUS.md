@@ -3,7 +3,7 @@
 > 版本：2.3
 > 日期：2026-11-24
 > 总状态：**PARTIAL / BLOCKED**
-> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI 最小可用版已补，2026-11-23）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B VERIFIED（双重门禁 + LicenseToken 验签 + 真实宿主在线/断网/撤销验收）；C3-A2 服务端三模块 + 三宿主面板 DONE；C3-13 通知/内容安全本地 Provider DONE（PS/AI 补跑完成）；C4-14 方案 A 确认 + 三宿主实机探测 PASS；C4 实施完成（步骤 0-6 已提交 `612cd5e`；步骤 7 AI 2026 实机三步同值通过）；C3-14 真实 SMTP 邮件通道 Done；C3-15 邮箱验证落地页 Done；C3-16 重置密码落地页 Done（2026-11-23）；C3-17 昵称内容校验 Done（2026-11-23）；C3-18 拒收原因可视化 Done（2026-11-23）；Admin Refine 审计查询/导出 UI Done（2026-11-25，导出角色真实 UI 待人工验收）**
+> 当前阶段：**C0 Done；C1-11 Done；C1 第二批 CONDITIONAL PASS / FROZEN；C1-9/C1-10 Decided；C2 SERVER SCOPE CONDITIONAL PASS（Admin UI 最小可用版已补，2026-11-23）；C2-local 本地服务端部署 VERIFIED；C3-A CDR Cloud 客户端探针 PARTIAL PASS；C3-B VERIFIED（双重门禁 + LicenseToken 验签 + 真实宿主在线/断网/撤销验收）；C3-A2 服务端三模块 + 三宿主面板 DONE；C3-13 通知/内容安全本地 Provider DONE（PS/AI 补跑完成）；C4-14 方案 A 确认 + 三宿主实机探测 PASS；C4 实施完成（步骤 0-6 已提交 `612cd5e`；步骤 7 AI 2026 实机三步同值通过）；C3-14 真实 SMTP 邮件通道 Done；C3-15 邮箱验证落地页 Done；C3-16 重置密码落地页 Done（2026-11-23）；C3-17 昵称内容校验 Done（2026-11-23）；C3-18 拒收原因可视化 Done（2026-11-23）；Admin Refine 审计查询/导出 UI Done（2026-11-25，导出角色真实验收通过，临时 auditor 已停用）**
 > 本轮边界：C2 Admin 服务端控制面已接通（认证、权限、Step-up、审计、产品策略、BFF Cookie/CSRF、Admin API 契约、MFA 密钥环/rekey、密钥轮换 request/approve/execute 仅 CLI）；Windows 单机本地部署已在 `127.0.0.1:3000` 实测（见 `M3_C_LOCAL_DEPLOY.md`）；C3-A 已完成 C# 客户端在线登录、设备注册、激活、刷新与 DPAPI 会话验证（见 `M3_C_C3_A_CLOUD_CLIENT.md`）；**离线授权已整体移除，所有 CDR 业务命令必须先在线校验（见 `M3_C_ONLINE_ONLY_AUTHORIZATION.md`）；C3-B 已完成 entitlement+capability 双重门禁、LicenseToken RS256 客户端验签（公钥信任集随包只读）与真实 CDR 2024 宿主在线/断网/撤销三段验收（见 `M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md`），交付 0.1.2-c3b 便携包；**Admin 运维网页台已落地最小可用版（同源静态托管、零新依赖，登录 + 版本发布/撤回 + 公告发布/下架 + 反馈查看/关闭，见 `M3_C_A_ADMIN_CONSOLE.md`）**；生产密钥按受管文件基线，KMS/HSM DEFERRED**；未修改 CDR 已通过 Bridge；CEP v1 不实现离线授权
 
 > **2026-11-21 最新决策：离线授权已退役。** 本文下方涉及 OfflineGrant、离线宽限、离线 allowlist、离线密钥轮换的完成项与勾选记录均为历史记录，不再代表当前能力；当前口径以 `M3_C_ONLINE_ONLY_AUTHORIZATION.md` 为准。
@@ -226,7 +226,7 @@
 | C2 Admin 实现与验证 | `docs/m3/M3_C_C2_ADMIN_IMPLEMENTATION.md` |
 | C2 Admin 验证证据 | `docs/m3/evidence/c2-admin-verification-20261120.txt` |
 | T-ADMIN-05 审计 UI 卡与验收 | `docs/admin-refine/T-ADMIN-05-audit-ui.md`、`docs/admin-refine/T-ADMIN-05-acceptance.md` |
-| T-ADMIN-05 审计 UI 截图 | `docs/admin-refine/evidence/tadmin05-*.png`（6 张） |
+| T-ADMIN-05 审计 UI 截图 | `docs/admin-refine/evidence/tadmin05-*.png`（9 张，含 auditor 导出、step-up、导出审计详情） |
 | Admin 运维网页台（最小可用） | `docs/m3/M3_C_A_ADMIN_CONSOLE.md` |
 | Admin 控制台登录页截图 | `docs/m3/evidence/admin-console-login-20261123.png` |
 | Admin 控制台链路验收脚本 | `server/.local/verify-admin-console.ps1`（本地，gitignore） |

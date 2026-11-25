@@ -11,7 +11,7 @@
 | 2 | Docker / 生产部署实测 | 本机 Docker 不可用，未跑过 | 交付形态只有"本机 + 便携包"，服务器上怎么起没验证过 | `M3_C_EXECUTION.md §10` |
 | 3 | 生产密钥轮换的"新私钥落地" | 运行时轮换与审计已实现，启动不一致会拒启；但轮换后新私钥自动写入部署环境/KMS 未做 | 轮换要人工搬文件，容易漏、容易停服 | `M3_C_EXECUTION.md §10` |
 | 4 | KMS/HSM 托管 | DEFERRED，现走"受管文件基线"（Web 根目录外、600 权限、离线备份） | 单机早期部署可接受；不等于生产级托管，不能对外宣称已完成 | `M3_C_DEPLOY_SECRETS_BASELINE.md`、`M3_C_C1_9 §10` |
-| 5 | 审计治理（保留期 / 导出策略 / Admin 查询） | Admin 审计查询与导出 UI 已完成（2026-11-25，`/admin-next/audit`，`T-ADMIN-05`）；保留期、导出策略、审计数据清理仍未定义 | 出事时能查能导出，但还没有按周期清理与保留策略；不能写成治理全部完成 | `M3_C_EXECUTION.md §10`、`M3_C_C1_9 §10`、`docs/admin-refine/T-ADMIN-05-acceptance.md` |
+| 5 | 审计治理（保留期 / 导出策略 / Admin 查询） | Admin 审计查询与导出 UI 已完成并通过导出角色真实验收（2026-11-25，`/admin-next/audit`，`T-ADMIN-05`，临时 auditor 已停用）；保留期、导出策略、审计数据清理仍未定义 | 出事时能查能导出，但还没有按周期清理与保留策略；不能写成治理全部完成 | `M3_C_EXECUTION.md §10`、`M3_C_C1_9 §10`、`docs/admin-refine/T-ADMIN-05-acceptance.md` |
 
 ## P1 · 功能缺口（用户能感知）
 
