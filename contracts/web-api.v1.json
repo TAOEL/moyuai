@@ -946,6 +946,238 @@
           }
         }
       }
+    },
+    "/web/me/resend-verification": {
+      "post": {
+        "tags": [
+          "WebProfile"
+        ],
+        "summary": "给当前登录邮箱重发验证邮件（CSRF）",
+        "operationId": "webResendVerification",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "已受理；已验证邮箱不会重复发送",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResendVerificationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF/来源校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "重发太频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/verify-email": {
+      "post": {
+        "tags": [
+          "WebPublicAuth"
+        ],
+        "summary": "邮件验证落地页提交 token（公开 + IP 限流）",
+        "operationId": "webVerifyEmail",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "验证成功"
+          },
+          "400": {
+            "description": "token 无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/password-reset/request": {
+      "post": {
+        "tags": [
+          "WebPublicAuth"
+        ],
+        "summary": "申请密码重置邮件（公开 + 邮箱/IP 限流）",
+        "operationId": "webRequestPasswordReset",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已受理；无论邮箱是否存在都同样返回",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "accepted"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "邮箱格式不对",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/password-reset/confirm": {
+      "post": {
+        "tags": [
+          "WebPublicAuth"
+        ],
+        "summary": "用邮件 token 确认新密码（公开 + IP 限流）",
+        "operationId": "webConfirmPasswordReset",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "重置成功，旧会话撤销"
+          },
+          "400": {
+            "description": "token 无效或已过期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1621,6 +1853,68 @@
           "planId": {
             "type": "string",
             "pattern": "^plan_[a-z0-9_-]{2,40}$"
+          }
+        }
+      },
+      "ResendVerificationResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted"
+            ]
+          }
+        }
+      },
+      "VerifyEmailRequest": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512
+          }
+        }
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      },
+      "PasswordResetConfirmRequest": {
+        "type": "object",
+        "required": [
+          "token",
+          "newPassword"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
           }
         }
       }

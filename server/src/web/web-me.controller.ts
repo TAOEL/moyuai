@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, UseGuards } from "@nestjs/common";
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
 import { CurrentUser } from "../common/current-user.decorator";
 import { PatchProfileDto } from "../auth/auth.dto";
@@ -31,5 +31,21 @@ export class WebMeController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.auth.patchMe(user.userId, body ?? {}, correlationOf(request));
+  }
+
+  /**
+   * T-WEB-10：只给当前登录邮箱重发验证邮件。
+   * 为什么不直接暴露 /auth/resend-verification：后者是公开接口，任何人都能填任意邮箱；
+   * 账户中心应在已登录 + CSRF 的前提下，由服务端取当前用户邮箱再发。
+   */
+  @Post("resend-verification")
+  @HttpCode(202)
+  async resendVerification(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const profile = await this.auth.me(user.userId, correlationOf(request));
+    await this.auth.resendVerification(profile.user.email, request.ip ?? "unknown", correlationOf(request));
+    return { status: "accepted" };
   }
 }

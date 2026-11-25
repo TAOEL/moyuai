@@ -3,6 +3,7 @@
  * 路由存在性、组件加载、访问控制由代码决定；数据库只存核实结果与导航展示配置。
  * 为什么放这里：服务端 sync CLI 通过导出 JSON 消费本清单，不反向 import 用户端代码。
  * D5（2026-11-25 已拍板）：login/register 入清单但默认不进导航（inNav=false），noindex 由路由 metadata 落实。
+ * T-WEB-10：verify-email/reset-password 同样公开、noindex、不进导航。
  */
 
 export interface PageRegistryEntry {
@@ -45,6 +46,28 @@ export const PAGE_REGISTRY: PageRegistryEntry[] = [
     pageKey: "register",
     route: "/register",
     name: "注册",
+    area: "public",
+    pageType: "standard",
+    accessPolicy: "public",
+    inNav: false,
+    navKey: null,
+    noindex: true,
+  },
+  {
+    pageKey: "verify-email",
+    route: "/verify-email",
+    name: "邮箱验证",
+    area: "public",
+    pageType: "standard",
+    accessPolicy: "public",
+    inNav: false,
+    navKey: null,
+    noindex: true,
+  },
+  {
+    pageKey: "reset-password",
+    route: "/reset-password",
+    name: "重置密码",
     area: "public",
     pageType: "standard",
     accessPolicy: "public",

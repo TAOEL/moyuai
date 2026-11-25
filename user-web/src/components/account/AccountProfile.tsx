@@ -1,0 +1,190 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { humanCopy, WebApiError, type UserProfile } from "@/lib/web-api";
+import { fetchMe, updateProfile } from "@/lib/web-session";
+import { resendVerification } from "@/lib/web-account-api";
+import { useWebSession } from "@/lib/use-web-session";
+import { StateRow } from "../auth/form-ui";
+
+const SESSION_DEAD = ["UNAUTHORIZED", "TOKEN_EXPIRED", "TOKEN_REVOKED", "FORBIDDEN"];
+
+export function AccountProfile() {
+  const router = useRouter();
+  const session = useWebSession();
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [displayName, setDisplayName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (session.status === "anonymous") router.replace("/login?next=/account/profile");
+  }, [session.status, router]);
+
+  useEffect(() => {
+    if (session.status !== "authenticated") return;
+    let alive = true;
+    setLoading(true);
+    fetchMe()
+      .then((profile) => {
+        if (!alive) return;
+        setUser(profile);
+        setDisplayName(profile.displayName);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        if (err instanceof WebApiError && SESSION_DEAD.includes(err.code)) {
+          router.replace("/login?next=/account/profile");
+        } else {
+          setError(humanCopy(err));
+        }
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [session.status, router]);
+
+  async function onSave(event: React.FormEvent) {
+    event.preventDefault();
+    if (!session.csrfToken) {
+      setError("页面安全令牌尚未就绪，请刷新后再试。");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await updateProfile(displayName.trim(), session.csrfToken);
+      setUser(updated);
+      setDisplayName(updated.displayName);
+      setNotice("昵称已更新。");
+    } catch (err) {
+      if (err instanceof WebApiError && SESSION_DEAD.includes(err.code)) {
+        router.replace("/login?next=/account/profile");
+      } else {
+        setError(humanCopy(err));
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onResend() {
+    if (!session.csrfToken) {
+      setError("页面安全令牌尚未就绪，请刷新后再试。");
+      return;
+    }
+    setResending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await resendVerification(session.csrfToken);
+      setNotice("验证邮件已重新发送，请检查收件箱（本地验证可看服务端日志）。");
+    } catch (err) {
+      setError(humanCopy(err));
+    } finally {
+      setResending(false);
+    }
+  }
+
+  if (session.status !== "authenticated" || (loading && !user)) {
+    return <p className="px-4 py-12 text-center text-[12px] text-muted">加载中…</p>;
+  }
+
+  return (
+    <div className="w-full max-w-lg">
+      <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">个人资料</h1>
+      <p className="mb-6 text-[12px] text-muted">昵称会出现在网页账户与后续通知里；邮箱用于登录和找回密码。</p>
+
+      {error ? (
+        <div className="mb-4">
+          <StateRow tone="error">{error}</StateRow>
+        </div>
+      ) : null}
+      {notice ? (
+        <div className="mb-4">
+          <StateRow tone="success">{notice}</StateRow>
+        </div>
+      ) : null}
+
+      {user ? (
+        <div className="mb-4 rounded-card border border-line bg-card p-4">
+          <div className="flex items-start justify-between border-b border-line/60 py-2">
+            <span className="text-[11px] text-muted">邮箱</span>
+            <span className="text-[12px] text-log-text">{user.email}</span>
+          </div>
+          <div className="flex items-start justify-between border-b border-line/60 py-2">
+            <span className="text-[11px] text-muted">邮箱验证</span>
+            {user.emailVerified ? (
+              <span className="rounded-badge border border-accent-dark bg-accent-dark/30 px-2 py-0.5 text-[11px] text-accent">
+                已验证
+              </span>
+            ) : (
+              <span className="flex flex-col items-end gap-2">
+                <span className="rounded-badge border border-warning/50 bg-warning/10 px-2 py-0.5 text-[11px] text-warning">
+                  未验证
+                </span>
+                <button
+                  type="button"
+                  onClick={onResend}
+                  disabled={resending}
+                  className="text-[11px] text-accent hover:underline disabled:cursor-wait disabled:opacity-45"
+                >
+                  {resending ? "发送中…" : "重新发送验证邮件"}
+                </button>
+              </span>
+            )}
+          </div>
+          <div className="flex items-start justify-between border-b border-line/60 py-2">
+            <span className="text-[11px] text-muted">账号状态</span>
+            <span className="text-[12px] text-log-text">
+              {user.status === "active" ? "正常" : "已停用"}
+            </span>
+          </div>
+          <div className="flex items-start justify-between py-2">
+            <span className="text-[11px] text-muted">密码</span>
+            <Link
+              href={`/reset-password?email=${encodeURIComponent(user.email)}`}
+              className="text-[12px] text-accent hover:underline"
+            >
+              重置密码 →
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
+      <form onSubmit={onSave} className="rounded-card border border-line bg-card p-4">
+        <label htmlFor="displayName" className="mb-1 block text-[11px] text-muted">
+          昵称
+        </label>
+        <input
+          id="displayName"
+          value={displayName}
+          onChange={(event) => setDisplayName(event.target.value)}
+          maxLength={40}
+          className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[13px] text-text transition-colors placeholder:text-muted/60"
+          placeholder="例如：墨鱼小工"
+        />
+        <p className="mt-1 text-[11px] text-muted">
+          2–20 个可读字符；不能含手机号、身份证号等个人信息。
+        </p>
+        <button
+          type="submit"
+          disabled={saving || displayName.trim() === user?.displayName}
+          className="mt-3 min-h-9 rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-[#06251f] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          {saving ? "保存中…" : "保存昵称"}
+        </button>
+      </form>
+    </div>
+  );
+}

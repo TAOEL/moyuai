@@ -80,6 +80,22 @@ export interface WebEntitlements {
   modules: WebEntitlementModule[];
 }
 
+export interface WebDevice {
+  deviceId: string;
+  deviceName: string;
+  platform: string;
+  host: string;
+  appVersion: string;
+  status: string;
+  createdAt: string;
+  lastSeenAt: string;
+}
+
+export interface WebDevicePage {
+  items: WebDevice[];
+  nextCursor: string | null;
+}
+
 async function readJson<T>(path: string): Promise<T> {
   let response: Response;
   try {
@@ -135,6 +151,58 @@ export function listSubscriptions(
 
 export function listEntitlements(): Promise<WebEntitlements> {
   return readJson<WebEntitlements>("/web/entitlements");
+}
+
+export function listDevices(cursor?: string): Promise<WebDevicePage> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return readJson<WebDevicePage>(`/web/devices${query}`);
+}
+
+async function postJson<T>(path: string, body?: unknown, csrfToken?: string): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        ...(body !== undefined ? { "content-type": "application/json" } : {}),
+        ...(csrfToken ? { "x-csrf-token": csrfToken } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new WebApiError("NETWORK", 0, true, "");
+  }
+  const text = await response.text();
+  let json: unknown = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  if (!response.ok) throw toError(response.status, json);
+  return json as T;
+}
+
+/** 重发验证邮件：服务端只使用当前网页会话的邮箱，不需要前端传 email。 */
+export function resendVerification(csrfToken: string): Promise<{ status: string }> {
+  return postJson<{ status: string }>("/web/me/resend-verification", undefined, csrfToken);
+}
+
+/** 密码重置申请：公开接口，走网页同源 BFF 到 AuthService。 */
+export function requestPasswordReset(email: string): Promise<unknown> {
+  return postJson("/web/password-reset/request", { email });
+}
+
+/** 密码重置确认：token 来自邮件链接；成功后旧会话由服务端撤销。 */
+export function confirmPasswordReset(token: string, newPassword: string): Promise<unknown> {
+  return postJson("/web/password-reset/confirm", { token, newPassword });
+}
+
+/** 邮箱验证：token 来自邮件链接。 */
+export function verifyEmail(token: string): Promise<unknown> {
+  return postJson("/web/verify-email", { token });
 }
 
 /** 下单：金额不由前端提交，服务端按套餐价建单；同一幂等键重复提交只返回同一张订单。 */

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { humanCopy, WebApiError, type UserProfile } from "@/lib/web-api";
@@ -83,7 +84,7 @@ export function AccountOverview() {
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-12">
       <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">账户概览</h1>
-      <p className="mb-6 text-[12px] text-muted">这里只放真实账号信息；订单、订阅与设备管理在后续阶段开放。</p>
+      <p className="mb-6 text-[12px] text-muted">这里只放真实账号信息；订单、订阅、设备与资料都从下方入口进入。</p>
       {error ? (
         <div className="mb-4">
           <StateRow tone="error">{error}</StateRow>
@@ -108,6 +109,22 @@ export function AccountOverview() {
           </Fact>
         </div>
       ) : null}
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {[
+          { href: "/account/orders", label: "我的订单" },
+          { href: "/account/subscriptions", label: "订阅与权益" },
+          { href: "/account/devices", label: "设备管理" },
+          { href: "/account/profile", label: "个人资料" },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="rounded-control border border-line bg-card px-3 py-2 text-center text-[12px] text-muted transition-colors hover:border-accent hover:text-text"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </div>
       <button
         type="button"
         onClick={onLogout}

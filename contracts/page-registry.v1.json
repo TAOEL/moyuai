@@ -36,6 +36,28 @@
       "noindex": true
     },
     {
+      "pageKey": "verify-email",
+      "route": "/verify-email",
+      "name": "邮箱验证",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "reset-password",
+      "route": "/reset-password",
+      "name": "重置密码",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
       "pageKey": "market",
       "route": "/market",
       "name": "功能市场",

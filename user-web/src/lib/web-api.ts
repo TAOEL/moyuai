@@ -74,6 +74,7 @@ const CODE_COPY: Record<string, string> = {
   FORBIDDEN: "当前登录态不允许这个操作，请重新登录后再试。",
   INVALID_ARGUMENT: "填写内容没通过校验：密码需 8–128 位且不能太常见，邮箱格式需正确。请修改后重试。",
   IDEMPOTENCY_CONFLICT: "这次提交与之前一次重复了，请刷新页面确认结果后再操作。",
+  VERIFICATION_INVALID: "验证链接已失效或过期，请重新申请一封邮件。",
   INTERNAL_ERROR: "服务器开了个小差，请稍后重试。",
   NETWORK: "连不上服务器，请检查网络后重试。",
 };

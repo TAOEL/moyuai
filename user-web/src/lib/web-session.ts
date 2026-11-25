@@ -159,3 +159,16 @@ export async function fetchMe(): Promise<UserProfile> {
     throw error;
   }
 }
+
+/** T-WEB-10：昵称修改后同步内存会话，页头账号名立即更新，不用刷新页面。 */
+export async function updateProfile(displayName: string, csrfToken: string): Promise<UserProfile> {
+  const { json } = await request(
+    "/web/me",
+    "PATCH",
+    { displayName },
+    { "x-csrf-token": csrfToken },
+  );
+  const user = (json as WebMeResponse).user;
+  publish({ ...state, user });
+  return user;
+}

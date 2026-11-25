@@ -63,7 +63,7 @@ function cookieValue(setCookies: string[], name: string): string {
   return decodeURIComponent(entry.split(";")[0].slice(name.length + 1));
 }
 
-async function createUser(): Promise<{ userId: string; email: string }> {
+async function createUser(verified = true): Promise<{ userId: string; email: string }> {
   const email = `${next("acct")}@example.com`;
   const userId = randomUUID();
   await prisma.user.create({
@@ -71,11 +71,24 @@ async function createUser(): Promise<{ userId: string; email: string }> {
       id: userId,
       email,
       passwordHash: await passwords.hash(PASSWORD),
-      emailVerifiedAt: new Date(),
+      emailVerifiedAt: verified ? new Date() : null,
       profile: { create: { displayName: "账户用户" } },
     },
   });
   return { userId, email };
+}
+
+async function tokenFromOutbox(email: string, event: string, prefix: string): Promise<string> {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const row = await prisma.notificationOutbox.findFirst({
+      where: { recipient: email, event },
+      orderBy: { createdAt: "desc" },
+    });
+    const match = row?.body.match(new RegExp(`\\b${prefix}_[A-Za-z0-9_-]+`));
+    if (match) return match[0];
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`No ${prefix} token in outbox for ${email}`);
 }
 
 async function loginState(email: string): Promise<{ cookie: string; csrf: string }> {
@@ -391,6 +404,63 @@ describe("T-WEB-08 account BFF", () => {
     const module = entitlements.body.modules.find((item: any) => item.key === "module.test");
     expect(module.canExecute).toBe(true);
     expect(module.state).toBe("subscribed");
+  });
+
+  it("AC-10-01 重发验证邮件需 CSRF，且只给当前登录邮箱发", async () => {
+    const user = await createUser(false);
+    const state = await loginState(user.email);
+    const noCsrf = await api("/web/me/resend-verification", {
+      method: "POST",
+      cookie: state.cookie,
+      origin: baseUrl,
+    });
+    expect(noCsrf.status).toBe(403);
+
+    const accepted = await api("/web/me/resend-verification", {
+      method: "POST",
+      cookie: state.cookie,
+      origin: baseUrl,
+      csrf: state.csrf,
+    });
+    expect(accepted.status).toBe(202);
+    expect(accepted.body.status).toBe("accepted");
+
+    const issued = await tokenFromOutbox(user.email, "auth.verification", "evt");
+    const verification = await api("/web/verify-email", {
+      method: "POST",
+      body: { token: issued },
+    });
+    expect(verification.status).toBe(204);
+    const me = await api("/web/me", { cookie: state.cookie });
+    expect(me.body.user.emailVerified).toBe(true);
+  });
+
+  it("AC-10-02 网页密码重置申请→确认→新密码登录，旧密码失效", async () => {
+    const user = await createUser();
+    const requested = await api("/web/password-reset/request", {
+      method: "POST",
+      body: { email: user.email },
+    });
+    expect(requested.status).toBe(202);
+    expect(requested.body.status).toBe("accepted");
+
+    const issued = await tokenFromOutbox(user.email, "auth.password_reset", "prt");
+    const confirmed = await api("/web/password-reset/confirm", {
+      method: "POST",
+      body: { token: issued, newPassword: "New-Password-456" },
+    });
+    expect(confirmed.status).toBe(204);
+
+    const oldLogin = await api("/web/bff/login", {
+      method: "POST",
+      body: { email: user.email, password: PASSWORD },
+    });
+    expect(oldLogin.status).toBe(401);
+    const newLogin = await api("/web/bff/login", {
+      method: "POST",
+      body: { email: user.email, password: "New-Password-456" },
+    });
+    expect(newLogin.status).toBe(200);
   });
 });
 
