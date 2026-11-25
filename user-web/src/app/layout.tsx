@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SessionProvider } from "@/components/SessionProvider";
 
 /* SEO 文案口径来自 BRAND.md（文案唯一信息源）；公开页可收录，账户区 noindex 在 T-WEB-03 落实。 */
 export const metadata: Metadata = {
@@ -15,9 +16,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN">
       <body className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <SessionProvider>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+        </SessionProvider>
       </body>
     </html>
   );
