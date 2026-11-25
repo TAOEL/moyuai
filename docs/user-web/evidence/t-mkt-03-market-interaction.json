@@ -1,0 +1,9 @@
+{
+  "capturedAt": "2026-11-25T21:00:00+08:00",
+  "browser": "egolite",
+  "url": "http://127.0.0.1:3012/market",
+  "initial": { "cards": 7, "countText": "7 个模块" },
+  "categoryText": { "cards": 1, "countText": "找到 1 个模块" },
+  "sortFree": { "cards": 1, "countText": "1 个模块" },
+  "searchEmpty": { "cards": 0, "empty": true, "countText": "找到 0 个模块" }
+}
