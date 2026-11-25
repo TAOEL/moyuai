@@ -29,7 +29,7 @@ assert(contract["x-session-type"] === "web", "contract must be scoped to web ses
 assert(contract.paths && typeof contract.paths === "object", "paths must be an object");
 
 const paths = Object.keys(contract.paths);
-assert(paths.length === 15, `expected 10 paths, found ${paths.length}`);
+assert(paths.length === 17, `expected 17 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -75,8 +75,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 17, `expected 11 operations, found ${operationCount}`);
-assert(protectedCount === 11, `expected 8 protected operations, found ${protectedCount}`);
+assert(operationCount === 19, `expected 19 operations, found ${operationCount}`);
+assert(protectedCount === 13, `expected 13 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});

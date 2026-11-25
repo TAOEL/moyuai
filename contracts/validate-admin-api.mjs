@@ -34,7 +34,7 @@ assert(contract.paths && typeof contract.paths === "object", "paths must be an o
 const paths = Object.keys(contract.paths);
 // T-ADMIN-06/07 新增 /admin/page-config/pages 与 /admin/page-config/navigation 两条只读路径，
 // 契约已是 30 路径；校验器计数同步更新（2026-11-25 用户批准修复）。
-assert(paths.length === 48, `expected 48 paths, found ${paths.length}`);
+assert(paths.length === 49, `expected 49 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -87,8 +87,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 54, `expected 54 operations, found ${operationCount}`);
-assert(protectedCount === 50, `expected 50 protected operations, found ${protectedCount}`);
+assert(operationCount === 55, `expected 55 operations, found ${operationCount}`);
+assert(protectedCount === 51, `expected 51 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});

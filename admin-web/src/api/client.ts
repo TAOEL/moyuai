@@ -1,6 +1,7 @@
 import type {
   AdminAuditEvent,
   AdminAuditExport,
+  AdminCreditAdjustResult,
   AdminErrorPayload,
   AdminMarketCategory,
   AdminMarketModule,
@@ -224,6 +225,24 @@ export async function grantModule(input: {
 }): Promise<{ id: string }> {
   return request<{ id: string }>("/admin/commerce/modules/grant", {
     method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+/* P3-1：积分调整必须带 Idempotency-Key；失败后重试要复用同一个键。 */
+export async function adjustCredits(
+  input: {
+    userId: string;
+    amount: number;
+    reason: string;
+    refType?: string | null;
+    refId?: string | null;
+  },
+  idempotencyKey: string,
+): Promise<AdminCreditAdjustResult> {
+  return request<AdminCreditAdjustResult>("/admin/credits/adjust", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify(input),
   });
 }

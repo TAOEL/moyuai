@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ModuleCatalogModule } from "../catalog/module-catalog.module";
 import { CommerceModule } from "../commerce/commerce.module";
+import { CreditsModule } from "../credits/credits.module";
 import { LicensesModule } from "../licenses/licenses.module";
 import { AdminAccessService } from "./admin-access.service";
 import { AdminAuditController } from "./admin-audit.controller";
@@ -13,6 +14,7 @@ import { AdminBootstrapService } from "./admin-bootstrap.service";
 import { AdminCatalogController } from "./admin-catalog.controller";
 import { AdminCommerceController } from "./admin-commerce.controller";
 import { AdminCommerceService } from "./admin-commerce.service";
+import { AdminCreditController } from "./admin-credit.controller";
 import { AdminDeviceController } from "./admin-device.controller";
 import { AdminDeviceService } from "./admin-device.service";
 import { AdminKeyRotationController } from "./admin-key-rotation.controller";
@@ -37,7 +39,7 @@ import { AdminUserController } from "./admin-user.controller";
 import { AdminUserService } from "./admin-user.service";
 
 @Module({
-  imports: [LicensesModule, ModuleCatalogModule, CommerceModule],
+  imports: [LicensesModule, ModuleCatalogModule, CommerceModule, CreditsModule],
   controllers: [
     AdminAuthController,
     AdminMeController,
@@ -51,6 +53,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminOpsController,
     AdminCatalogController,
     AdminCommerceController,
+    AdminCreditController,
     AdminMarketController,
     AdminPageConfigController,
     AdminPlanController,

@@ -72,4 +72,22 @@ export class WebAccountController {
   ) {
     return this.account.deviceList(user, request, { cursor });
   }
+
+  @Get("credits/balance")
+  creditBalance(@CurrentUser() user: AuthenticatedUser, @Req() request: AuthenticatedRequest) {
+    return this.account.creditBalance(user, request);
+  }
+
+  @Get("credits/ledger")
+  creditLedger(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+  ) {
+    return this.account.creditLedger(user, request, {
+      page: numberOf(page, 1),
+      limit: numberOf(limit, 20),
+    });
+  }
 }

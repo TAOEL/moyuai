@@ -30,6 +30,7 @@ model User {
   moduleGrants   ModuleGrant[]
   orders         Order[]
   syncRecords    SyncRecord[]
+  creditWallets  CreditWallet[]
 }
 
 model UserProfile {
@@ -397,6 +398,45 @@ model Subscription {
   @@index([userId, status])
   @@index([planId, status])
   @@index([endsAt])
+}
+
+// P3-1：积分钱包与不可变流水。余额只通过 ledger 调整事务推进，不提供扣减/冻结接口。
+model CreditWallet {
+  id        String   @id
+  userId    String
+  productId String   @default("prod_moyu")
+  unit      String   @default("credit")
+  balance   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ledgers CreditLedger[]
+
+  @@unique([userId, productId, unit])
+  @@index([productId, unit])
+}
+
+model CreditLedger {
+  id             String   @id
+  walletId       String
+  userId         String
+  productId      String   @default("prod_moyu")
+  unit           String   @default("credit")
+  amount         Int
+  balanceAfter   Int
+  reason         String
+  refType        String?
+  refId          String?
+  actorUserId    String?
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  wallet CreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  // 幂等键在同一钱包内唯一；后台接口还会用 IdempotencyService 做请求体哈希冲突校验。
+  @@unique([walletId, idempotencyKey])
+  @@index([userId, productId, unit, createdAt])
 }
 
 model ModuleGrant {

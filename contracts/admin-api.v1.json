@@ -5585,6 +5585,100 @@
           }
         }
       }
+    },
+    "/admin/credits/adjust": {
+      "post": {
+        "tags": [
+          "Credits"
+        ],
+        "summary": "Adjust a user credit wallet with idempotency and audit",
+        "operationId": "adminCreditAdjust",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "credit.adjust",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "credit.adjust",
+        "parameters": [
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "8-128 chars; replaying the same key with the same body returns the original result.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreditAdjustRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Adjusted wallet balance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCreditAdjustResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid amount, insufficient credits or unknown user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing credit.adjust or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Idempotency key reused with a different request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7609,6 +7703,74 @@
               "active",
               "inactive"
             ]
+          }
+        }
+      },
+      "AdminCreditAdjustRequest": {
+        "type": "object",
+        "required": [
+          "userId",
+          "amount",
+          "reason"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -1000000000,
+            "maximum": 1000000000,
+            "description": "Non-zero; positive increases, negative deducts and is rejected if the wallet would go below zero."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "refType": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "refId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          }
+        }
+      },
+      "AdminCreditAdjustResult": {
+        "type": "object",
+        "required": [
+          "walletId",
+          "ledgerId",
+          "productId",
+          "unit",
+          "balance"
+        ],
+        "properties": {
+          "walletId": {
+            "type": "string"
+          },
+          "ledgerId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       }

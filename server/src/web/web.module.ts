@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
 import { CommerceModule } from "../commerce/commerce.module";
+import { CreditsModule } from "../credits/credits.module";
 import { DevicesModule } from "../devices/devices.module";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { WebAccountController } from "./web-account.controller";
@@ -16,7 +17,7 @@ import { WebTokenGuard } from "./web-token.guard";
  * 但不复用它们的控制器，避免插件 Token 守卫与网页 Cookie 会话混淆。
  */
 @Module({
-  imports: [AuthModule, CommerceModule, EntitlementsModule, DevicesModule],
+  imports: [AuthModule, CommerceModule, CreditsModule, EntitlementsModule, DevicesModule],
   controllers: [WebBffController, WebMeController, WebAccountController, WebPublicAuthController],
   providers: [WebTokenGuard, WebSessionService, WebAccountService],
 })

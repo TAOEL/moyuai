@@ -11,6 +11,7 @@ import { AdminShell } from "./components/AdminShell";
 import { LoginPage } from "./pages/LoginPage";
 import { MarketPage } from "./pages/MarketPage";
 import { PlansPage } from "./pages/PlansPage";
+import { CreditsPage } from "./pages/CreditsPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { SubscriptionsPage } from "./pages/SubscriptionsPage";
 import { AuditPage } from "./pages/AuditPage";
@@ -156,6 +157,7 @@ function App() {
                 <Route path="/users" element={<UsersPage session={session!} />} />
                 <Route path="/market" element={<MarketPage session={session!} />} />
                 <Route path="/plans" element={<PlansPage session={session!} />} />
+                <Route path="/credits" element={<CreditsPage session={session!} />} />
                 <Route
                   path="/page-config"
                   element={<PageConfigPage session={session!} />}

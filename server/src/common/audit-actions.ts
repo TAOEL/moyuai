@@ -54,4 +54,5 @@ export const AUDIT_TARGET_TYPES = {
   module: "module",
   moduleCategory: "module_category",
   plan: "plan",
+  creditWallet: "credit_wallet",
 } as const;

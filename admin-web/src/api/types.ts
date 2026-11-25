@@ -278,3 +278,12 @@ export interface AdminGrantResult {
   id?: string;
   [key: string]: unknown;
 }
+
+/* P3-1：积分调整结果。余额由服务端在事务内推进，前端只展示返回的新余额。 */
+export interface AdminCreditAdjustResult {
+  walletId: string;
+  ledgerId: string;
+  productId: string;
+  unit: string;
+  balance: number;
+}

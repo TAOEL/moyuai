@@ -9,6 +9,7 @@ import {
   ShoppingCartOutlined,
   ShopOutlined,
   TeamOutlined,
+  WalletOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Layout, Menu, Space, Tag, Typography } from "antd";
 import { useState } from "react";
@@ -36,7 +37,10 @@ export function AdminShell({
   const isUsers = location.pathname.startsWith("/users");
   const isMarket = location.pathname.startsWith("/market");
   const isPlans = location.pathname.startsWith("/plans");
-  const sectionKey = isPlans
+  const isCredits = location.pathname.startsWith("/credits");
+  const sectionKey = isCredits
+    ? "credits"
+    : isPlans
     ? "plans"
     : isMarket
     ? "market"
@@ -49,7 +53,9 @@ export function AdminShell({
         : isSubscriptions
           ? "subscriptions"
           : "orders";
-  const sectionTitle = isPlans
+  const sectionTitle = isCredits
+    ? "积分调整"
+    : isPlans
     ? "套餐与授予"
     : isMarket
     ? "市场内容"
@@ -66,6 +72,7 @@ export function AdminShell({
   const canReadUsers = session.permissions.includes("user.read");
   const canManageMarket = session.permissions.includes("market.write");
   const canReadPlans = session.permissions.includes("product.read");
+  const canAdjustCredits = session.permissions.includes("credit.adjust");
 
   return (
     <Layout className="admin-layout">
@@ -109,6 +116,16 @@ export function AdminShell({
                     icon: <AppstoreOutlined />,
                     label: "套餐与授予",
                     onClick: () => navigate("/plans"),
+                  },
+                ]
+              : []),
+            ...(canAdjustCredits
+              ? [
+                  {
+                    key: "credits",
+                    icon: <WalletOutlined />,
+                    label: "积分调整",
+                    onClick: () => navigate("/credits"),
                   },
                 ]
               : []),

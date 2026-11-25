@@ -4,6 +4,7 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { AppModule } from "../src/app.module";
 import { CommerceService } from "../src/commerce/commerce.service";
+import { CreditsService } from "../src/credits/credits.service";
 import { CloudExceptionFilter } from "../src/common/cloud-exception.filter";
 import { PasswordService } from "../src/common/password.service";
 import { PrismaService } from "../src/prisma/prisma.service";
@@ -461,6 +462,57 @@ describe("T-WEB-08 account BFF", () => {
       body: { email: user.email, password: "New-Password-456" },
     });
     expect(newLogin.status).toBe(200);
+  });
+
+  it("AC-CREDIT-02 网页积分接口只读自己的余额/流水，未登录与插件 Token 均被拒", async () => {
+    const user = await createUser();
+    const credits = app.get(CreditsService);
+    await credits.adjust({
+      userId: user.userId,
+      amount: 120,
+      reason: "网页验收积分",
+      refType: "test",
+      refId: "web-credit-e2e",
+      idempotencyKey: "web-credit-setup-1",
+      actorUserId: user.userId,
+      correlationId: "corr-web-credit",
+    });
+
+    expect((await api("/web/credits/balance")).status).toBe(401);
+    expect((await api("/web/credits/ledger?limit=20")).status).toBe(401);
+
+    const plugin = await api("/auth/login", {
+      method: "POST",
+      body: { email: user.email, password: PASSWORD },
+    });
+    const pluginToken = plugin.body.tokens.accessToken as string;
+    const pluginBalance = await api("/web/credits/balance", { token: pluginToken });
+    expect(pluginBalance.status).toBe(403);
+
+    const state = await loginState(user.email);
+    const balance = await api("/web/credits/balance", { cookie: state.cookie });
+    expect(balance.status).toBe(200);
+    expect(balance.body).toMatchObject({ productId: PRODUCT_ID, unit: "credit", balance: 120 });
+
+    const ledger = await api("/web/credits/ledger?limit=20", { cookie: state.cookie });
+    expect(ledger.status).toBe(200);
+    expect(ledger.body.total).toBe(1);
+    expect(ledger.body.hasMore).toBe(false);
+    expect(ledger.body.items[0]).toMatchObject({
+      amount: 120,
+      balanceAfter: 120,
+      reason: "网页验收积分",
+      refType: "test",
+      refId: "web-credit-e2e",
+    });
+    expect(ledger.body.items[0].actorUserId).toBeUndefined();
+
+    const other = await createUser();
+    const otherState = await loginState(other.email);
+    const otherBalance = await api("/web/credits/balance", { cookie: otherState.cookie });
+    expect(otherBalance.body.balance).toBe(0);
+    const otherLedger = await api("/web/credits/ledger", { cookie: otherState.cookie });
+    expect(otherLedger.body.total).toBe(0);
   });
 });
 

@@ -4,6 +4,7 @@ import { AppError } from "../common/errors";
 import { IdempotencyService } from "../common/idempotency.service";
 import { RateLimitService } from "../common/rate-limit.service";
 import { CommerceService } from "../commerce/commerce.service";
+import { CreditsService } from "../credits/credits.service";
 import { DevicesService } from "../devices/devices.service";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -44,6 +45,7 @@ export class WebAccountService {
     private readonly entitlements: EntitlementsService,
     private readonly devices: DevicesService,
     private readonly commerce: CommerceService,
+    private readonly credits: CreditsService,
     private readonly idempotency: IdempotencyService,
     private readonly rateLimit: RateLimitService,
   ) {}
@@ -238,6 +240,20 @@ export class WebAccountService {
       items: result.items,
       nextCursor: result.nextCursor,
     };
+  }
+
+  async creditBalance(user: AuthenticatedUser, request: AuthenticatedRequest) {
+    await this.assertRate(user, request, "credits");
+    return this.credits.balance(user.userId);
+  }
+
+  async creditLedger(
+    user: AuthenticatedUser,
+    request: AuthenticatedRequest,
+    input: { page?: number; limit?: number } = {},
+  ) {
+    await this.assertRate(user, request, "credits");
+    return this.credits.ledger(user.userId, input);
   }
 
   private async assertRate(user: AuthenticatedUser, request: AuthenticatedRequest, scope: string) {

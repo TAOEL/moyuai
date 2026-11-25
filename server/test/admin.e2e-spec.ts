@@ -1449,6 +1449,129 @@ describe("T-ADMIN-09 market content management", () => {
   });
 });
 
+describe("P3-1 credit wallet and ledger", () => {
+  it("AC-CREDIT-01 调整需 step-up、幂等、余额不透支，并发不双花且审计可查", async () => {
+    const targetUser = await createUser();
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    const token = login.body.tokens.accessToken as string;
+
+    const body = {
+      userId: targetUser.userId,
+      amount: 100,
+      reason: "验收初始积分",
+      refType: "test",
+      refId: "credit-e2e-1",
+    };
+    const noStepUp = await api("/admin/credits/adjust", {
+      method: "POST",
+      token,
+      headers: { "Idempotency-Key": "credit-no-step-up-1" },
+      body,
+    });
+    expect(noStepUp.status).toBe(403);
+    expect(noStepUp.body.error.message).toMatch(/step-up/i);
+
+    await stepUp(token, owner.secret);
+
+    const first = await api("/admin/credits/adjust", {
+      method: "POST",
+      token,
+      headers: { "Idempotency-Key": "credit-key-1" },
+      body,
+    });
+    expect(first.status).toBe(200);
+    expect(first.body.balance).toBe(100);
+
+    const replay = await api("/admin/credits/adjust", {
+      method: "POST",
+      token,
+      headers: { "Idempotency-Key": "credit-key-1" },
+      body,
+    });
+    expect(replay.status).toBe(200);
+    expect(replay.body.balance).toBe(100);
+    expect(replay.body.ledgerId).toBe(first.body.ledgerId);
+
+    const conflict = await api("/admin/credits/adjust", {
+      method: "POST",
+      token,
+      headers: { "Idempotency-Key": "credit-key-1" },
+      body: { ...body, amount: 200 },
+    });
+    expect(conflict.status).toBe(409);
+    expect(conflict.body.error.code).toBe("IDEMPOTENCY_CONFLICT");
+
+    const negative = await api("/admin/credits/adjust", {
+      method: "POST",
+      token,
+      headers: { "Idempotency-Key": "credit-key-2" },
+      body: { userId: targetUser.userId, amount: -50, reason: "验收扣减积分" },
+    });
+    expect(negative.status).toBe(200);
+    expect(negative.body.balance).toBe(50);
+
+    const insufficient = await api("/admin/credits/adjust", {
+      method: "POST",
+      token,
+      headers: { "Idempotency-Key": "credit-key-3" },
+      body: { userId: targetUser.userId, amount: -100, reason: "验收余额不足" },
+    });
+    expect(insufficient.status).toBe(400);
+    expect(insufficient.body.error.message).toMatch(/insufficient/i);
+
+    const positiveKeys = ["p1", "p2", "p3", "p4", "p5"].map((suffix) => `credit-concurrent-${suffix}`);
+    const positiveResults = await Promise.all(
+      positiveKeys.map((key) =>
+        api("/admin/credits/adjust", {
+          method: "POST",
+          token,
+          headers: { "Idempotency-Key": key },
+          body: { userId: targetUser.userId, amount: 100, reason: "验收并发加积分" },
+        }),
+      ),
+    );
+    expect(positiveResults.every((result) => result.status === 200)).toBe(true);
+
+    const negativeKeys = Array.from({ length: 10 }, (_, index) => `credit-concurrent-minus-${index}`);
+    const negativeResults = await Promise.all(
+      negativeKeys.map((key) =>
+        api("/admin/credits/adjust", {
+          method: "POST",
+          token,
+          headers: { "Idempotency-Key": key },
+          body: { userId: targetUser.userId, amount: -100, reason: "验收并发扣积分" },
+        }),
+      ),
+    );
+    expect(negativeResults.filter((result) => result.status === 200)).toHaveLength(5);
+    expect(negativeResults.filter((result) => result.status === 400)).toHaveLength(5);
+
+    const wallet = await prisma.creditWallet.findUnique({
+      where: {
+        userId_productId_unit: {
+          userId: targetUser.userId,
+          productId: "prod_moyu",
+          unit: "credit",
+        },
+      },
+    });
+    expect(wallet?.balance).toBe(50);
+    const ledger = await prisma.creditLedger.findMany({
+      where: { userId: targetUser.userId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(ledger).toHaveLength(12);
+    expect(ledger.reduce((sum, row) => sum + row.amount, 0)).toBe(50);
+    expect(ledger[ledger.length - 1]?.balanceAfter).toBe(50);
+
+    const audits = await prisma.auditEvent.count({
+      where: { action: "admin.sensitive_operation", targetId: wallet?.id },
+    });
+    expect(audits).toBe(12);
+  });
+});
+
 describe("T-ADMIN-11 plans and grants", () => {
   it("AC-11-01 套餐可创建/改价/改模块，历史订单与订阅快照不随改价回写", async () => {
     const suffix = next("plan");
