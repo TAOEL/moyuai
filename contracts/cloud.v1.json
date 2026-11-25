@@ -47,18 +47,6 @@
     {
       "name": "Sync",
       "description": "Device-scoped preference sync"
-    },
-    {
-      "name": "Modules",
-      "description": "Module catalog and releases for the plugin host"
-    },
-    {
-      "name": "Commerce",
-      "description": "Plans and manual-confirmed orders"
-    },
-    {
-      "name": "Sync",
-      "description": "Device-scoped preference sync"
     }
   ],
   "paths": {
