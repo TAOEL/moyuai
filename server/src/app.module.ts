@@ -13,6 +13,7 @@ import { MarketModule } from "./market/market.module";
 import { ModuleCatalogModule } from "./catalog/module-catalog.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { OpsModule } from "./ops/ops.module";
+import { PaymentsModule } from "./payments/payments.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { PublicModule } from "./public/public.module";
 import { SyncModule } from "./sync/sync.module";
@@ -33,6 +34,7 @@ import { WebModule } from "./web/web.module";
     SyncModule,
     LicensesModule,
     OpsModule,
+    PaymentsModule,
     AdminModule,
     WebModule,
     PublicModule,

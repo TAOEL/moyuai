@@ -127,17 +127,28 @@ export class CommerceService {
   }
 
   // 当前没有真实支付渠道时，订单只能由后台确认；确认后走同一条订阅发放逻辑。
+  // 条件更新保证并发确认/重复回调只发一次订阅，不靠调用方自己防重。
   async markOrderPaid(orderId: string, actorUserId: string, correlationId: string) {
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) throw new AppError("INVALID_ARGUMENT", "Order not found");
       if (order.status === "paid") {
-        return { orderId, alreadyPaid: true };
+        return { orderId, orderStatus: "paid", alreadyPaid: true };
       }
       if (order.status !== "pending") throw new AppError("INVALID_ARGUMENT", "Order is not pending");
       const plan = await tx.plan.findUnique({ where: { id: order.planId }, include: { modules: true } });
       if (!plan) throw new AppError("INVALID_ARGUMENT", "Plan not found");
-      await tx.order.update({ where: { id: orderId }, data: { status: "paid", paidAt: new Date() } });
+      const claimed = await tx.order.updateMany({
+        where: { id: orderId, status: "pending" },
+        data: { status: "paid", paidAt: new Date() },
+      });
+      if (claimed.count !== 1) {
+        const latest = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } });
+        if (latest?.status === "paid") {
+          return { orderId, orderStatus: "paid", alreadyPaid: true };
+        }
+        throw new AppError("INVALID_ARGUMENT", "Order is not pending");
+      }
       const now = new Date();
       const endsAt = new Date(now.getTime() + (plan.periodDays ?? 365) * 86400_000);
       const subscription = await tx.subscription.create({
@@ -186,7 +197,37 @@ export class CommerceService {
           },
         });
       }
-      return { orderId, subscriptionId: subscription.id, alreadyPaid: false, correlationId, actorUserId };
+      return {
+        orderId,
+        orderStatus: "paid",
+        subscriptionId: subscription.id,
+        alreadyPaid: false,
+        correlationId,
+        actorUserId,
+      };
+    });
+  }
+
+  /**
+   * T-COMM-01：把 pending 订单终止为 failed/cancelled。
+   * 已 paid 的订单绝不回退；其他终态保持幂等，供乱序 webhook 安全忽略。
+   */
+  async markOrderTerminal(orderId: string, target: "failed" | "cancelled") {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } });
+      if (!order) throw new AppError("INVALID_ARGUMENT", "Order not found");
+      if (order.status !== "pending") {
+        return { orderId, orderStatus: order.status, ignored: true };
+      }
+      const claimed = await tx.order.updateMany({
+        where: { id: orderId, status: "pending" },
+        data: { status: target },
+      });
+      if (claimed.count !== 1) {
+        const latest = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } });
+        return { orderId, orderStatus: latest?.status ?? order.status, ignored: true };
+      }
+      return { orderId, orderStatus: target, ignored: false };
     });
   }
 
