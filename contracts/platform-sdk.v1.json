@@ -1,0 +1,593 @@
+{
+  "schemaVersion": "platform-sdk-matrix/v1",
+  "sdkVersion": "1.0.0",
+  "generatedFrom": "contracts/cloud.v1.json",
+  "errorContract": {
+    "shape": "{ error: { code, category, message, retryable, correlationId, details? } }",
+    "source": "server/src/common/errors.ts"
+  },
+  "sdkScope": {
+    "includedAreas": [
+      "Auth",
+      "Device",
+      "License",
+      "Entitlement",
+      "Commerce"
+    ],
+    "excluded": [
+      "Task",
+      "Asset",
+      "Credit"
+    ],
+    "commerceMode": "read-only",
+    "storesSecrets": false
+  },
+  "capabilities": [
+    {
+      "id": "auth.register",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/register",
+      "operationId": "authRegister",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "网页/客户端注册入口；SDK v1 不提供注册"
+    },
+    {
+      "id": "auth.login",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/login",
+      "operationId": "authLogin",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "auth.login",
+      "note": "插件登录，返回 access/refresh token"
+    },
+    {
+      "id": "auth.refresh",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/refresh",
+      "operationId": "authRefresh",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "auth.refresh",
+      "note": "刷新令牌，旧 refresh 轮换"
+    },
+    {
+      "id": "auth.logout",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/logout",
+      "operationId": "authLogout",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "auth.logout",
+      "note": "退出当前会话"
+    },
+    {
+      "id": "auth.verify-email",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/verify-email",
+      "operationId": "authVerifyEmail",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "邮件落地页使用；SDK 不处理邮件令牌"
+    },
+    {
+      "id": "auth.resend-verification",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/resend-verification",
+      "operationId": "authResendVerification",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "重发验证邮件"
+    },
+    {
+      "id": "auth.password-reset.request",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/password-reset/request",
+      "operationId": "authPasswordResetRequest",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "密码重置申请"
+    },
+    {
+      "id": "auth.password-reset.confirm",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/auth/password-reset/confirm",
+      "operationId": "authPasswordResetConfirm",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "密码重置确认"
+    },
+    {
+      "id": "me.get",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/me",
+      "operationId": "getMe",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "me.get",
+      "note": "读取当前用户资料"
+    },
+    {
+      "id": "me.patch",
+      "area": "Auth",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "PATCH",
+      "path": "/me",
+      "operationId": "patchMe",
+      "code": [
+        "server/src/auth/auth.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "修改昵称等资料；SDK v1 不需"
+    },
+    {
+      "id": "devices.register",
+      "area": "Device",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/devices/register",
+      "operationId": "devicesRegister",
+      "code": [
+        "server/src/devices/devices.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "devices.register",
+      "note": "设备注册并上报公钥"
+    },
+    {
+      "id": "devices.list",
+      "area": "Device",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/devices",
+      "operationId": "devicesList",
+      "code": [
+        "server/src/devices/devices.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "devices.list",
+      "note": "列出当前用户设备"
+    },
+    {
+      "id": "devices.unbind",
+      "area": "Device",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "DELETE",
+      "path": "/devices/{deviceId}",
+      "operationId": "devicesUnbind",
+      "code": [
+        "server/src/devices/devices.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "devices.unbind",
+      "note": "解绑设备"
+    },
+    {
+      "id": "devices.challenge",
+      "area": "Device",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/devices/{deviceId}/challenge",
+      "operationId": "devicesChallenge",
+      "code": [
+        "server/src/devices/devices.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "devices.challenge",
+      "note": "申请设备持有证明挑战"
+    },
+    {
+      "id": "licenses.activate",
+      "area": "License",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/licenses/activate",
+      "operationId": "licensesActivate",
+      "code": [
+        "server/src/licenses/licenses.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "licenses.activate",
+      "note": "插件会话激活授权"
+    },
+    {
+      "id": "licenses.refresh",
+      "area": "License",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/licenses/refresh",
+      "operationId": "licensesRefresh",
+      "code": [
+        "server/src/licenses/licenses.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "licenses.refresh",
+      "note": "设备会话刷新授权"
+    },
+    {
+      "id": "licenses.status",
+      "area": "License",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/licenses/status",
+      "operationId": "licensesStatus",
+      "code": [
+        "server/src/licenses/licenses.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "licenses.status",
+      "note": "查询授权状态"
+    },
+    {
+      "id": "licenses.offline-grant",
+      "area": "License",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/licenses/offline-grant",
+      "operationId": "licensesOfflineGrant",
+      "code": [
+        "server/src/licenses/licenses.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "licenses.offlineGrant",
+      "note": "申请离线授权包"
+    },
+    {
+      "id": "licenses.ensure",
+      "area": "License",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/licenses/ensure",
+      "operationId": "licensesEnsure",
+      "code": [
+        "server/src/licenses/licenses.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "licenses.ensure",
+      "note": "确保用户有可用授权（自动开户）"
+    },
+    {
+      "id": "entitlements.list",
+      "area": "Entitlement",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/entitlements",
+      "operationId": "entitlementsList",
+      "code": [
+        "server/src/licenses/licenses.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "entitlements.list",
+      "note": "读取模块与能力权益"
+    },
+    {
+      "id": "client-config.get",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/client-config",
+      "operationId": "clientConfigGet",
+      "code": [
+        "server/src/licenses/licenses.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "客户端配置；由宿主注入，SDK v1 不封装"
+    },
+    {
+      "id": "releases.list",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/releases",
+      "operationId": "releasesList",
+      "code": [
+        "server/src/ops/ops.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "产品发布清单，网页/旧台使用"
+    },
+    {
+      "id": "announcements.list",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/announcements",
+      "operationId": "announcementsList",
+      "code": [
+        "server/src/ops/ops.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "公告读取，网页/旧台使用"
+    },
+    {
+      "id": "feedback.create",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/feedback",
+      "operationId": "feedbackCreate",
+      "code": [
+        "server/src/ops/ops.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "反馈提交"
+    },
+    {
+      "id": "modules.catalog",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/modules/catalog",
+      "operationId": "modulesCatalog",
+      "code": [
+        "server/src/catalog/module-catalog.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "模块目录与权益状态，插件宿主使用"
+    },
+    {
+      "id": "modules.release",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/modules/release",
+      "operationId": "modulesRelease",
+      "code": [
+        "server/src/catalog/module-catalog.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "单模块发布详情，插件宿主使用"
+    },
+    {
+      "id": "commerce.plans",
+      "area": "Commerce",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/commerce/plans",
+      "operationId": "commercePlans",
+      "code": [
+        "server/src/commerce/commerce.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "commerce.plans",
+      "note": "读取在售套餐"
+    },
+    {
+      "id": "commerce.orders.list",
+      "area": "Commerce",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/commerce/orders",
+      "operationId": "commerceOrdersList",
+      "code": [
+        "server/src/commerce/commerce.controller.ts"
+      ],
+      "sdkIncluded": true,
+      "sdkOperation": "commerce.orders.list",
+      "note": "读取本人订单"
+    },
+    {
+      "id": "commerce.orders.create",
+      "area": "Commerce",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/commerce/orders",
+      "operationId": "commerceOrdersCreate",
+      "code": [
+        "server/src/commerce/commerce.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "创建订单；SDK v1 只读，不封装下单"
+    },
+    {
+      "id": "sync.pull",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/sync",
+      "operationId": "syncPull",
+      "code": [
+        "server/src/sync/sync.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "同步拉取；协议内部使用，SDK v1 不封装"
+    },
+    {
+      "id": "sync.push",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "POST",
+      "path": "/sync",
+      "operationId": "syncPush",
+      "code": [
+        "server/src/sync/sync.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "同步推送；协议内部使用，SDK v1 不封装"
+    },
+    {
+      "id": "public.modules.list",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/public/modules",
+      "operationId": "publicModulesList",
+      "code": [
+        "server/src/market/market.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "市场公开列表，游客使用"
+    },
+    {
+      "id": "public.modules.detail",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/public/modules/{moduleKey}",
+      "operationId": "publicModulesDetail",
+      "code": [
+        "server/src/market/market.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "市场公开详情，游客使用"
+    },
+    {
+      "id": "public.module-categories",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/public/module-categories",
+      "operationId": "publicModuleCategories",
+      "code": [
+        "server/src/market/market.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "市场公开分类，游客使用"
+    },
+    {
+      "id": "credit.balance",
+      "area": "Credit",
+      "status": "deferred",
+      "contract": "contracts/web-api.v1.json",
+      "method": "GET",
+      "path": "/web/credits/balance",
+      "operationId": "webCreditBalance",
+      "code": [
+        "server/src/web/web-account.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "网页只读余额已上线；插件/SDK v1 不开放积分读写"
+    },
+    {
+      "id": "credit.ledger",
+      "area": "Credit",
+      "status": "deferred",
+      "contract": "contracts/web-api.v1.json",
+      "method": "GET",
+      "path": "/web/credits/ledger",
+      "operationId": "webCreditLedger",
+      "code": [
+        "server/src/web/web-account.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "网页只读流水已上线；SDK v1 不开放积分读写"
+    },
+    {
+      "id": "task",
+      "area": "Task",
+      "status": "not-planned",
+      "contract": null,
+      "method": null,
+      "path": null,
+      "operationId": null,
+      "code": [],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "任务未实现，不提供 SDK"
+    },
+    {
+      "id": "asset",
+      "area": "Asset",
+      "status": "not-planned",
+      "contract": null,
+      "method": null,
+      "path": null,
+      "operationId": null,
+      "code": [],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "素材/资产未实现，不提供 SDK"
+    }
+  ]
+}
