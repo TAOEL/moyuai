@@ -36,9 +36,86 @@
       "noindex": true
     },
     {
+      "pageKey": "market",
+      "route": "/market",
+      "name": "功能市场",
+      "area": "public",
+      "pageType": "data",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "market-detail",
+      "route": "/market/[key]",
+      "name": "功能详情",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": false
+    },
+    {
       "pageKey": "account-overview",
       "route": "/account",
       "name": "账户概览",
+      "area": "account",
+      "pageType": "standard",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-orders",
+      "route": "/account/orders",
+      "name": "我的订单",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-subscriptions",
+      "route": "/account/subscriptions",
+      "name": "订阅与续费",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-credits",
+      "route": "/account/credits",
+      "name": "积分账户",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-devices",
+      "route": "/account/devices",
+      "name": "设备管理",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-profile",
+      "route": "/account/profile",
+      "name": "个人资料",
       "area": "account",
       "pageType": "standard",
       "accessPolicy": "authenticated",

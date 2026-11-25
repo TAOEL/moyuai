@@ -15,11 +15,18 @@ import {
 describe("registryNavItems", () => {
   it("返回清单中声明在该分区的页面（登录/注册不进导航）", () => {
     const header = registryNavItems("public_header");
-    expect(header.map((item) => item.route)).toEqual(["/"]);
-    expect(header.map((item) => item.label)).toEqual(["首页"]);
+    expect(header.map((item) => item.route)).toEqual(["/", "/market"]);
+    expect(header.map((item) => item.label)).toEqual(["首页", "功能市场"]);
 
     const sidebar = registryNavItems("account_sidebar");
-    expect(sidebar.map((item) => item.route)).toEqual(["/account"]);
+    expect(sidebar.map((item) => item.route)).toEqual([
+      "/account",
+      "/account/orders",
+      "/account/subscriptions",
+      "/account/credits",
+      "/account/devices",
+      "/account/profile",
+    ]);
     expect(sidebar[0].accessPolicy).toBe("authenticated");
   });
 });
@@ -78,12 +85,19 @@ describe("getNavItems", () => {
       throw new Error("connect ECONNREFUSED");
     }) as unknown as typeof fetch;
     const items = await getNavItems("public_header", { fetchImpl });
-    expect(items.map((entry) => entry.route)).toEqual(["/"]);
+    expect(items.map((entry) => entry.route)).toEqual(["/", "/market"]);
   });
 
   it("非 200 也回退代码清单", async () => {
     const fetchImpl = vi.fn(async () => new Response("bad", { status: 500 })) as unknown as typeof fetch;
     const items = await getNavItems("account_sidebar", { fetchImpl });
-    expect(items.map((entry) => entry.route)).toEqual(["/account"]);
+    expect(items.map((entry) => entry.route)).toEqual([
+      "/account",
+      "/account/orders",
+      "/account/subscriptions",
+      "/account/credits",
+      "/account/devices",
+      "/account/profile",
+    ]);
   });
 });
