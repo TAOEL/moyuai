@@ -63,8 +63,15 @@ cd ..\admin-web; $env:ADMIN_API_TARGET='http://127.0.0.1:3002'; npm run build
 
 补充说明：`docs/15` 工作区此前被编辑器改成转义/断行损坏的版本（`\=`、逐 token 换行），本卡用 `git checkout` 还原到提交版本后只补 AC-04-02 页数口径一处，不夹带格式化噪声。`contracts/cloud.v1.json` 因脚本重新序列化，diff 较大但内容等价（key 顺序与缩进一致、只新增 8 端点与 16 schema）。
 
-## 七、仍待用户决定
+## 七、用户确认后的环境收尾（2026-11-25）
 
-1. 常驻 3000（PID 20704，旧代码）是否在本次之后重启加载新构建；建议在用户确认本卡后统一重启并补一次冒烟。
-2. 验证环境是否把真实 SMTP 换成占位传输（当前 example.com 收件会退信，无实际危害）。
-3. 生产部署形态仍按"同源反向代理 + 显式 Origin 变量"落地，具体域名/证书等上线前另行确认。
+用户确认"可以"后，已完成常驻实例统一重启并冒烟：
+
+1. `server` 重新 `npm run build`，常驻 3000 以新构建启动（`WEB_BFF_ORIGIN=http://127.0.0.1:3001`），日志 `artifacts/logs/server-3000.log`；路由日志确认 `/web/bff/register|login|refresh|logout`、`/web/me GET|PATCH`、`/public/navigation` 全部 Mapped，Prisma/SMTP 自检正常。
+2. `user-web` 以 `API_PROXY_TARGET=http://127.0.0.1:3000` 重新构建并重启 3001，日志 `artifacts/logs/user-web-3001.log`。
+3. 冒烟结果：`/login` 200；`/account` 307 → `/login?next=/account`；`/web/me` 401 `UNAUTHORIZED`（3000 返回的 `Web access token required`），证明 3001 → 3000 代理链路生效，不再回落到旧代码。
+
+## 八、仍待用户决定
+
+1. 验证环境是否把真实 SMTP（smtp.qq.com）换成占位传输（当前 example.com 收件会退信，无实际危害）。当前仍为真实 SMTP。
+2. 生产部署形态仍按"同源反向代理 + 显式 Origin 变量"落地，具体域名/证书等上线前另行确认。
