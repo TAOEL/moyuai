@@ -13,7 +13,8 @@
   ],
   "tags": [
     { "name": "WebBff", "description": "网页会话注册/登录/刷新/注销（Cookie 下发）。" },
-    { "name": "WebProfile", "description": "网页版当前用户信息与昵称修改。" }
+    { "name": "WebProfile", "description": "网页版当前用户信息与昵称修改。" },
+    { "name": "PublicNavigation", "description": "公开只读导航（页面运营启用 + 导航位置可见，按 IP 限流）。" }
   ],
   "x-session-type": "web",
   "x-cookie-policy": {
@@ -149,6 +150,24 @@
           "403": { "description": "CSRF / Origin / 会话类型失败", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
         }
       }
+    },
+    "/public/navigation": {
+      "get": {
+        "tags": ["PublicNavigation"],
+        "summary": "公开导航项（页面 enabled + 导航项 visible，只返回公开字段）",
+        "operationId": "publicNavigation",
+        "security": [],
+        "x-rate-limit": "60/min/IP",
+        "parameters": [
+          { "$ref": "#/components/parameters/CorrelationId" },
+          { "name": "navKey", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" }, "description": "导航分区键，如 public_header / account_sidebar" }
+        ],
+        "responses": {
+          "200": { "description": "导航分组与条目（可为空数组）", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicNavigationResponse" } } } },
+          "400": { "description": "navKey 缺失或格式不合法", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "429": { "description": "限流", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+        }
+      }
     }
   },
   "components": {
@@ -231,6 +250,38 @@
         "properties": {
           "user": { "$ref": "#/components/schemas/UserProfile" },
           "correlationId": { "type": "string" }
+        }
+      },
+      "PublicNavigationResponse": {
+        "type": "object",
+        "required": ["navKey", "groups"],
+        "description": "只含公开渲染字段；不含页面 id、enabled、registrationStatus 等内部字段。",
+        "properties": {
+          "navKey": { "type": "string" },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["groupKey", "items"],
+              "properties": {
+                "groupKey": { "type": "string" },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["label", "route", "pageKey", "accessPolicy", "sortOrder"],
+                    "properties": {
+                      "label": { "type": "string" },
+                      "route": { "type": "string" },
+                      "pageKey": { "type": ["string", "null"] },
+                      "accessPolicy": { "type": "string", "enum": ["public", "authenticated"] },
+                      "sortOrder": { "type": "integer" }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

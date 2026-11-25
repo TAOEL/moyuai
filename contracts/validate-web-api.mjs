@@ -29,7 +29,7 @@ assert(contract["x-session-type"] === "web", "contract must be scoped to web ses
 assert(contract.paths && typeof contract.paths === "object", "paths must be an object");
 
 const paths = Object.keys(contract.paths);
-assert(paths.length === 5, `expected 5 paths, found ${paths.length}`);
+assert(paths.length === 6, `expected 6 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -75,7 +75,7 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 6, `expected 6 operations, found ${operationCount}`);
+assert(operationCount === 7, `expected 7 operations, found ${operationCount}`);
 assert(protectedCount === 4, `expected 4 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
@@ -88,6 +88,7 @@ for (const required of [
   "UserProfile",
   "WebAuthResponse",
   "WebMeResponse",
+  "PublicNavigationResponse",
 ]) {
   assert(schemaNames.includes(required), `missing schema ${required}`);
 }
@@ -100,7 +101,12 @@ assert(
 );
 
 const fixturesDir = path.join(root, "contracts", "fixtures", "web");
-for (const fixture of ["login.response.json", "me.response.json", "error.response.json"]) {
+for (const fixture of [
+  "login.response.json",
+  "me.response.json",
+  "error.response.json",
+  "navigation.response.json",
+]) {
   assert(fs.existsSync(path.join(fixturesDir, fixture)), `missing fixture ${fixture}`);
 }
 
@@ -115,7 +121,18 @@ const error = JSON.parse(fs.readFileSync(path.join(fixturesDir, "error.response.
 assert(error.error?.code === "FORBIDDEN", "error fixture code must be FORBIDDEN");
 assert(actualErrorCodes.has(error.error.code), "error fixture code is not a CloudErrorCode");
 
+const navigation = JSON.parse(
+  fs.readFileSync(path.join(fixturesDir, "navigation.response.json"), "utf8"),
+);
+assert(navigation.navKey === "public_header", "navigation fixture navKey must be public_header");
+const firstNavItem = navigation.groups?.[0]?.items?.[0];
+assert(firstNavItem?.route === "/" && firstNavItem?.pageKey === "home", "navigation fixture must contain home item");
+assert(
+  !JSON.stringify(navigation).includes("registrationStatus"),
+  "navigation fixture must not expose internal page fields",
+);
+
 console.log(
   `PASS WebApi v1: ${paths.length} paths, ${operationCount} operations, ` +
-    `${protectedCount} protected, ${contract["x-error-codes"].length} error codes, 3 fixtures`,
+    `${protectedCount} protected, ${contract["x-error-codes"].length} error codes, 4 fixtures`,
 );
