@@ -57,3 +57,5 @@ node scripts/dev-totp.mjs <bootstrap.json>               # 取当前 6 位 TOTP 
 ## 环境变量
 
 见 `.env.example`。生产必须提供 `LICENSE_JWT_PRIVATE_KEY` / `LICENSE_JWT_PUBLIC_KEY`、`ADMIN_MFA_ENCRYPTION_KEY`，并接真实邮件 Provider、Redis/网关限流；管理端写操作需配置 `ADMIN_BFF_ORIGIN`，用户端 BFF 需配置 `WEB_BFF_ORIGIN`。
+
+通知投递通道由 `DS_NOTIFY_PROVIDER` 决定：`local`（默认，验证码只落 `server/.local/outbox` 文件，不外发）或 `smtp`（需同时配齐 `DS_SMTP_HOST/PORT/SECURE/USER/PASS/FROM`，缺失会自动降级 `local` 并告警）。
