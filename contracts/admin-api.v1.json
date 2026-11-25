@@ -4836,7 +4836,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminObject"
+                  "$ref": "#/components/schemas/AdminModuleRelease"
                 }
               }
             }
@@ -4872,6 +4872,94 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "List module releases for the admin console",
+        "operationId": "adminModuleReleaseList",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "product.read",
+        "parameters": [
+          {
+            "name": "moduleKey",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "stable",
+                "beta"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "published",
+                "withdrawn"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Module releases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminModuleRelease"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing product.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        },
+        "x-admin-step-up": false
       }
     },
     "/admin/market/categories": {
@@ -5752,6 +5840,89 @@
           },
           "403": {
             "description": "Missing license.extend or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/modules/releases/{releaseId}/withdraw": {
+      "post": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Withdraw a published module release",
+        "operationId": "adminModuleReleaseWithdraw",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "product.write",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "release.withdraw",
+        "parameters": [
+          {
+            "name": "releaseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminModuleReleaseWithdrawRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Withdrawn module release",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminModuleRelease"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Release not found or invalid reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing product.write or step-up required",
             "content": {
               "application/json": {
                 "schema": {
@@ -7128,7 +7299,8 @@
           "sizeBytes",
           "downloadUrl",
           "signature",
-          "signatureKeyId"
+          "signatureKeyId",
+          "reason"
         ],
         "properties": {
           "moduleKey": {
@@ -7162,8 +7334,7 @@
           },
           "minBridgeVersion": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
           },
           "sha256": {
             "type": "string",
@@ -7172,26 +7343,34 @@
           "sizeBytes": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2000000000
+            "maximum": 536870912
           },
           "downloadUrl": {
             "type": "string",
             "minLength": 8,
-            "maxLength": 512
+            "maxLength": 2048,
+            "pattern": "^https://"
           },
           "signature": {
             "type": "string",
-            "minLength": 16,
-            "maxLength": 4096
+            "minLength": 40,
+            "maxLength": 8192
           },
           "signatureKeyId": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "pattern": "^[A-Za-z0-9._-]{3,64}$"
           },
           "notes": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "maxLength": 4000
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 256
           }
         }
       },
@@ -7899,6 +8078,117 @@
             "format": "date-time"
           },
           "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "repeated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminModuleReleaseWithdrawRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 256
+          }
+        }
+      },
+      "AdminModuleRelease": {
+        "type": "object",
+        "required": [
+          "id",
+          "moduleKey",
+          "host",
+          "channel",
+          "version",
+          "minHostVersion",
+          "minBridgeVersion",
+          "sha256",
+          "sizeBytes",
+          "downloadUrl",
+          "signature",
+          "signatureKeyId",
+          "status",
+          "publishedAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "moduleKey": {
+            "type": "string"
+          },
+          "moduleName": {
+            "type": "string"
+          },
+          "moduleStatus": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "beta"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "minHostVersion": {
+            "type": "string"
+          },
+          "minBridgeVersion": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "downloadUrl": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "signatureKeyId": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "withdrawn"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
             "type": "string",
             "format": "date-time"
           },

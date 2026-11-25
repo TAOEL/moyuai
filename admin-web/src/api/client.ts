@@ -6,6 +6,8 @@ import type {
   AdminMarketCategory,
   AdminMarketModule,
   AdminMarketModuleUpdate,
+  AdminModuleRelease,
+  AdminModuleReleaseInput,
   AdminOrder,
   AdminPageConfigDetail,
   AdminPageConfigSummary,
@@ -262,6 +264,38 @@ export async function listPageConfigPages(input: {
 export async function getPageConfigPage(id: string): Promise<AdminPageConfigDetail> {
   return request<AdminPageConfigDetail>(
     `/admin/page-config/pages/${encodeURIComponent(id)}`,
+  );
+}
+
+/* T-ADMIN-12：模块发布台账与发布/撤回。 */
+export async function listModuleReleases(input: {
+  moduleKey?: string;
+  channel?: string;
+  status?: string;
+} = {}): Promise<AdminModuleRelease[]> {
+  const query = new URLSearchParams({ limit: "100" });
+  if (input.moduleKey) query.set("moduleKey", input.moduleKey);
+  if (input.channel) query.set("channel", input.channel);
+  if (input.status) query.set("status", input.status);
+  return request<AdminModuleRelease[]>(`/admin/modules/releases?${query.toString()}`);
+}
+
+export async function publishModuleRelease(
+  input: AdminModuleReleaseInput,
+): Promise<AdminModuleRelease> {
+  return request<AdminModuleRelease>("/admin/modules/releases", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function withdrawModuleRelease(
+  releaseId: string,
+  reason: string,
+): Promise<AdminModuleRelease> {
+  return request<AdminModuleRelease>(
+    `/admin/modules/releases/${encodeURIComponent(releaseId)}/withdraw`,
+    { method: "POST", body: JSON.stringify({ reason }) },
   );
 }
 

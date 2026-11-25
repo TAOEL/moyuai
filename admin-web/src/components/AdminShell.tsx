@@ -1,6 +1,7 @@
 import {
   AppstoreOutlined,
   AuditOutlined,
+  CloudUploadOutlined,
   CrownOutlined,
   LayoutOutlined,
   LogoutOutlined,
@@ -37,9 +38,12 @@ export function AdminShell({
   const isUsers = location.pathname.startsWith("/users");
   const isMarket = location.pathname.startsWith("/market");
   const isPlans = location.pathname.startsWith("/plans");
+  const isModuleReleases = location.pathname.startsWith("/module-releases");
   const isCredits = location.pathname.startsWith("/credits");
   const sectionKey = isCredits
     ? "credits"
+    : isModuleReleases
+    ? "module-releases"
     : isPlans
     ? "plans"
     : isMarket
@@ -55,6 +59,8 @@ export function AdminShell({
           : "orders";
   const sectionTitle = isCredits
     ? "积分调整"
+    : isModuleReleases
+    ? "模块发布"
     : isPlans
     ? "套餐与授予"
     : isMarket
@@ -72,6 +78,7 @@ export function AdminShell({
   const canReadUsers = session.permissions.includes("user.read");
   const canManageMarket = session.permissions.includes("market.write");
   const canReadPlans = session.permissions.includes("product.read");
+  const canReadModuleReleases = session.permissions.includes("product.read");
   const canAdjustCredits = session.permissions.includes("credit.adjust");
 
   return (
@@ -116,6 +123,16 @@ export function AdminShell({
                     icon: <AppstoreOutlined />,
                     label: "套餐与授予",
                     onClick: () => navigate("/plans"),
+                  },
+                ]
+              : []),
+            ...(canReadModuleReleases
+              ? [
+                  {
+                    key: "module-releases",
+                    icon: <CloudUploadOutlined />,
+                    label: "模块发布",
+                    onClick: () => navigate("/module-releases"),
                   },
                 ]
               : []),

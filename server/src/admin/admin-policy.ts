@@ -88,6 +88,7 @@ export const SENSITIVE_OPERATIONS = [
   "device.unbind",
   "product.write",
   "release.publish",
+  "release.withdraw",
   "announcement.publish",
   "feedback.close",
   "audit.export",

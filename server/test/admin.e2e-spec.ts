@@ -11,6 +11,7 @@ import { AdminKeyRotationService } from "../src/admin/admin-key-rotation.service
 import { AuditService } from "../src/common/audit.service";
 import { CloudExceptionFilter } from "../src/common/cloud-exception.filter";
 import { CommerceService } from "../src/commerce/commerce.service";
+import { ModuleCatalogService } from "../src/catalog/module-catalog.service";
 import { PasswordService } from "../src/common/password.service";
 import { TokenService } from "../src/common/token.service";
 import { PrismaService } from "../src/prisma/prisma.service";
@@ -1854,5 +1855,161 @@ describe("P3-4 subscription renewal", () => {
           (row.metadataRedacted as any)?.repeated === false,
       ),
     ).toBe(true);
+  });
+});
+
+describe("T-ADMIN-12 module release management", () => {
+  it("AC-12-01 发布需 product.write + step-up，列表可筛，撤回后公开目录回退上一版", async () => {
+    const suffix = next("mrel");
+    const moduleKey = `mod-${suffix}`;
+    await prisma.module.create({
+      data: {
+        key: moduleKey,
+        name: "Release Module",
+        host: "cdr",
+        free: true,
+        trialDays: 0,
+        commandsJson: [],
+        status: "active",
+      },
+    });
+    const target = await createUser();
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    const token = login.body.tokens.accessToken as string;
+
+    function releaseBody(version: string, channel = "stable") {
+      return {
+        moduleKey,
+        host: "cdr",
+        channel,
+        version,
+        minHostVersion: "1.0.0",
+        minBridgeVersion: "1.0.0",
+        sha256: "a".repeat(64),
+        sizeBytes: 1024,
+        downloadUrl: `https://cdn.example.test/${moduleKey}/${version}.zip`,
+        signature: "A".repeat(64),
+        signatureKeyId: "test-key-01",
+        notes: "验收发布",
+        reason: "验收模块发布",
+      };
+    }
+
+    const noStepUp = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: releaseBody("1.0.0"),
+    });
+    expect(noStepUp.status).toBe(403);
+    expect(noStepUp.body.error.message).toMatch(/step-up/i);
+
+    await stepUp(token, owner.secret);
+    const v1 = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: releaseBody("1.0.0"),
+    });
+    expect(v1.status).toBe(200);
+    expect(v1.body.version).toBe("1.0.0");
+    expect(v1.body.status).toBe("published");
+
+    const beta = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: releaseBody("1.1.0", "beta"),
+    });
+    expect(beta.status).toBe(200);
+    const v2 = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: releaseBody("2.0.0"),
+    });
+    expect(v2.status).toBe(200);
+
+    const listed = await api(`/admin/modules/releases?moduleKey=${encodeURIComponent(moduleKey)}`, {
+      token,
+    });
+    expect(listed.status).toBe(200);
+    expect(listed.body).toHaveLength(3);
+    const stableOnly = await api(
+      `/admin/modules/releases?moduleKey=${encodeURIComponent(moduleKey)}&channel=stable`,
+      { token },
+    );
+    expect(stableOnly.body.map((item: any) => item.version)).toEqual(["2.0.0", "1.0.0"]);
+
+    const invalidSha = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: { ...releaseBody("2.1.0"), sha256: "not-a-sha" },
+    });
+    expect(invalidSha.status).toBe(400);
+    const invalidSignature = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: { ...releaseBody("2.1.0"), signature: "bad signature" },
+    });
+    expect(invalidSignature.status).toBe(400);
+    const invalidUrl = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: { ...releaseBody("2.1.0"), downloadUrl: "http://cdn.example.test/a.zip" },
+    });
+    expect(invalidUrl.status).toBe(400);
+
+    const auditor = await createAdminUser("auditor");
+    const auditorLogin = await adminLogin(auditor);
+    const auditorToken = auditorLogin.body.tokens.accessToken as string;
+    expect((await api(`/admin/modules/releases?moduleKey=${moduleKey}`, { token: auditorToken })).status).toBe(200);
+    expect(
+      (
+        await api("/admin/modules/releases", {
+          method: "POST",
+          token: auditorToken,
+          body: releaseBody("2.1.0"),
+        })
+      ).status,
+    ).toBe(403);
+
+    const catalog = await app.get(ModuleCatalogService).list(target.userId, PRODUCT_ID, "cdr");
+    const moduleView = catalog.modules.find((item) => item.key === moduleKey);
+    expect(moduleView?.latestRelease?.version).toBe("2.0.0");
+
+    const withdrawn = await api(`/admin/modules/releases/${v2.body.id}/withdraw`, {
+      method: "POST",
+      token,
+      body: { reason: "验收撤回" },
+    });
+    expect(withdrawn.status).toBe(200);
+    expect(withdrawn.body.status).toBe("withdrawn");
+    expect(withdrawn.body.repeated).toBe(false);
+
+    const withdrawnList = await api(
+      `/admin/modules/releases?moduleKey=${moduleKey}&status=withdrawn`,
+      { token },
+    );
+    expect(withdrawnList.body).toHaveLength(1);
+    expect(withdrawnList.body[0].version).toBe("2.0.0");
+
+    const catalogAfter = await app.get(ModuleCatalogService).list(target.userId, PRODUCT_ID, "cdr");
+    expect(catalogAfter.modules.find((item) => item.key === moduleKey)?.latestRelease?.version).toBe("1.0.0");
+
+    const repeatWithdraw = await api(`/admin/modules/releases/${v2.body.id}/withdraw`, {
+      method: "POST",
+      token,
+      body: { reason: "重复撤回" },
+    });
+    expect(repeatWithdraw.status).toBe(200);
+    expect(repeatWithdraw.body.repeated).toBe(true);
+
+    const audits = await prisma.auditEvent.findMany({
+      where: { action: "admin.sensitive_operation", targetId: v1.body.id },
+    });
+    expect(audits[0].metadataRedacted).toMatchObject({
+      operation: "release.publish",
+      reason: "验收模块发布",
+      moduleKey,
+      version: "1.0.0",
+    });
   });
 });

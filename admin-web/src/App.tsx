@@ -10,6 +10,7 @@ import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
 import { LoginPage } from "./pages/LoginPage";
 import { MarketPage } from "./pages/MarketPage";
+import { ModuleReleasesPage } from "./pages/ModuleReleasesPage";
 import { PlansPage } from "./pages/PlansPage";
 import { CreditsPage } from "./pages/CreditsPage";
 import { OrdersPage } from "./pages/OrdersPage";
@@ -156,6 +157,10 @@ function App() {
                 <Route path="/audit" element={<AuditPage session={session!} />} />
                 <Route path="/users" element={<UsersPage session={session!} />} />
                 <Route path="/market" element={<MarketPage session={session!} />} />
+                <Route
+                  path="/module-releases"
+                  element={<ModuleReleasesPage session={session!} />}
+                />
                 <Route path="/plans" element={<PlansPage session={session!} />} />
                 <Route path="/credits" element={<CreditsPage session={session!} />} />
                 <Route

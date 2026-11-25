@@ -287,3 +287,43 @@ export interface AdminCreditAdjustResult {
   unit: string;
   balance: number;
 }
+
+/* T-ADMIN-12：模块发布台账。签名只做格式校验，服务端不验证真实签名。 */
+export interface AdminModuleRelease {
+  id: string;
+  moduleKey: string;
+  moduleName?: string;
+  moduleStatus?: string;
+  host: string;
+  channel: "stable" | "beta" | string;
+  version: string;
+  minHostVersion: string;
+  minBridgeVersion: string;
+  sha256: string;
+  sizeBytes: number;
+  downloadUrl: string;
+  signature: string;
+  signatureKeyId: string;
+  notes: string | null;
+  status: "published" | "withdrawn" | string;
+  publishedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  repeated?: boolean;
+}
+
+export interface AdminModuleReleaseInput {
+  moduleKey: string;
+  host: string;
+  channel: "stable" | "beta";
+  version: string;
+  minHostVersion: string;
+  minBridgeVersion: string;
+  sha256: string;
+  sizeBytes: number;
+  downloadUrl: string;
+  signature: string;
+  signatureKeyId: string;
+  notes?: string;
+  reason: string;
+}

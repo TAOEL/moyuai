@@ -251,7 +251,14 @@
     },
     {
       "operation": "release.publish",
-      "permission": "release.write",
+      "permission": "product.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "release.withdraw",
+      "permission": "product.write",
       "stepUp": "required",
       "dualControl": false,
       "reasonRequired": true
