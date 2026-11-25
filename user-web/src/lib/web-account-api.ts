@@ -96,6 +96,32 @@ export interface WebDevicePage {
   nextCursor: string | null;
 }
 
+/* T-WEB-12：积分余额与只读流水；服务端只返回当前网页用户自己的数据。 */
+export interface WebCreditBalance {
+  productId: string;
+  unit: string;
+  balance: number;
+  updatedAt: string | null;
+}
+
+export interface WebCreditLedgerEntry {
+  id: string;
+  amount: number;
+  balanceAfter: number;
+  reason: string;
+  refType: string | null;
+  refId: string | null;
+  createdAt: string;
+}
+
+export interface WebCreditLedgerPage {
+  items: WebCreditLedgerEntry[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+}
+
 async function readJson<T>(path: string): Promise<T> {
   let response: Response;
   try {
@@ -156,6 +182,20 @@ export function listEntitlements(): Promise<WebEntitlements> {
 export function listDevices(cursor?: string): Promise<WebDevicePage> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
   return readJson<WebDevicePage>(`/web/devices${query}`);
+}
+
+export function getCreditBalance(): Promise<WebCreditBalance> {
+  return readJson<WebCreditBalance>("/web/credits/balance");
+}
+
+export function listCreditLedger(
+  params: { page?: number; limit?: number } = {},
+): Promise<WebCreditLedgerPage> {
+  const query = new URLSearchParams();
+  if (params.page) query.set("page", String(params.page));
+  if (params.limit) query.set("limit", String(params.limit));
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+  return readJson<WebCreditLedgerPage>(`/web/credits/ledger${suffix}`);
 }
 
 async function postJson<T>(path: string, body?: unknown, csrfToken?: string): Promise<T> {
@@ -249,6 +289,18 @@ export function formatDate(value: string | null): string {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+  }).format(date);
+}
+
+export function formatDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(date);
 }
 

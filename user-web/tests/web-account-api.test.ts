@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createOrder,
   formatDate,
+  formatDateTime,
   formatPrice,
+  getCreditBalance,
+  listCreditLedger,
   listDevices,
   listOrders,
   resendVerification,
@@ -107,6 +110,54 @@ describe("web-account-api", () => {
     expect(subscriptionStatusLabel("active", future)).toBe("生效中");
     expect(subscriptionStatusLabel("active", past)).toBe("已到期");
     expect(subscriptionStatusLabel("canceled", null)).toBe("已取消");
+  });
+
+  it("积分余额与流水分页走只读接口，参数编码正确", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        calls.push(url);
+        if (url === "/web/credits/balance") {
+          return new Response(
+            JSON.stringify({ productId: "prod_moyu", unit: "credit", balance: 60, updatedAt: "2026-11-25T14:30:00.000Z" }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "crl_1",
+                amount: 20,
+                balanceAfter: 60,
+                reason: "验收加积分",
+                refType: "admin.manual",
+                refId: null,
+                createdAt: "2026-11-25T14:30:00.000Z",
+              },
+            ],
+            page: 2,
+            pageSize: 10,
+            total: 12,
+            hasMore: false,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+    const balance = await getCreditBalance();
+    const page = await listCreditLedger({ page: 2, limit: 10 });
+    expect(balance.balance).toBe(60);
+    expect(page.items[0].amount).toBe(20);
+    expect(page.total).toBe(12);
+    expect(calls).toEqual(["/web/credits/balance", "/web/credits/ledger?page=2&limit=10"]);
+  });
+
+  it("流水时间带时分", () => {
+    const formatted = formatDateTime("2026-11-25T06:30:00.000Z");
+    expect(formatted).not.toBe("2026-11-25T06:30:00.000Z");
+    expect(formatted).toMatch(/\d{2}:\d{2}/);
   });
 });
 
