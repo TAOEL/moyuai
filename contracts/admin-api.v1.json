@@ -71,10 +71,19 @@
   "paths": {
     "/admin/users": {
       "get": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "List end users by email/status (max 100)",
         "operationId": "adminUserList",
-        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
         "x-admin-permission": "user.read",
         "x-admin-step-up": false,
         "parameters": [
@@ -82,160 +91,326 @@
             "name": "email",
             "in": "query",
             "required": false,
-            "schema": { "type": "string", "maxLength": 254 }
+            "schema": {
+              "type": "string",
+              "maxLength": 254
+            }
           },
           {
             "name": "status",
             "in": "query",
             "required": false,
-            "schema": { "type": "string", "enum": ["active", "disabled"] }
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            }
           },
           {
             "name": "limit",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
           },
           {
             "name": "x-csrf-token",
             "in": "header",
             "required": false,
             "description": "Required when the request authenticates with the Admin BFF cookie.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "User summaries without any token or MFA material",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserListResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserListResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid status or corrupt query",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           },
           "403": {
             "description": "Missing user.read or Admin session invalid",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           }
         }
       }
     },
     "/admin/users/{userId}": {
       "get": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "End-user detail with recent sessions, devices and licenses",
         "operationId": "adminUserDetail",
-        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
         "x-admin-permission": "user.read",
         "x-admin-step-up": false,
         "parameters": [
-          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "x-csrf-token",
             "in": "header",
             "required": false,
             "description": "Required when the request authenticates with the Admin BFF cookie.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "User detail",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserDetailResponse" } } }
-          },
-          "404": {
-            "description": "User not found",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetailResponse"
+                }
+              }
+            }
           },
           "403": {
             "description": "Missing user.read",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           }
         }
       }
     },
     "/admin/users/{userId}/disable": {
       "post": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Disable an end user and revoke all plugin/web/admin sessions",
         "operationId": "adminUserDisable",
-        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
         "x-admin-permission": "user.manage",
         "x-admin-step-up": true,
         "x-sensitive-operation": "user.disable",
         "parameters": [
-          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "x-csrf-token",
             "in": "header",
             "required": false,
             "description": "Required when the request authenticates with the Admin BFF cookie.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminReasonRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
             "description": "Disable result with revoked session/token counts",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserStatusResult" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserStatusResult"
+                }
+              }
+            }
           },
           "400": {
             "description": "Reason missing or too long",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           },
           "403": {
             "description": "Missing user.manage, step-up required, or self-disable forbidden",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           },
           "404": {
             "description": "User not found",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           }
         }
       }
     },
     "/admin/users/{userId}/enable": {
       "post": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Enable an end user; revoked sessions stay revoked so the user logs in again",
         "operationId": "adminUserEnable",
-        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
         "x-admin-permission": "user.manage",
         "x-admin-step-up": true,
         "x-sensitive-operation": "user.enable",
         "parameters": [
-          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "x-csrf-token",
             "in": "header",
             "required": false,
             "description": "Required when the request authenticates with the Admin BFF cookie.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminReasonRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
             "description": "Enable result (restoredSessions is 0 by design)",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUserStatusResult" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserStatusResult"
+                }
+              }
+            }
           },
           "400": {
             "description": "Reason missing or too long",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           },
           "403": {
             "description": "Missing user.manage or step-up required",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           },
           "404": {
             "description": "User not found",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
           }
         }
       }
@@ -3972,10 +4147,19 @@
     },
     "/admin/page-config/pages": {
       "get": {
-        "tags": ["PageConfig"],
+        "tags": [
+          "PageConfig"
+        ],
         "summary": "List registered page metadata and navigation items read-only",
         "operationId": "adminPageConfigList",
-        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
         "x-admin-permission": "product.read",
         "x-admin-step-up": false,
         "parameters": [
@@ -3983,20 +4167,38 @@
             "name": "area",
             "in": "query",
             "required": false,
-            "schema": { "type": "string", "enum": ["public", "account"] }
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "account"
+              ]
+            }
           },
           {
             "name": "status",
             "in": "query",
             "required": false,
             "description": "Legacy first-stage status filter; not the page enabled state.",
-            "schema": { "type": "string", "enum": ["draft", "published", "offline"] }
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published",
+                "offline"
+              ]
+            }
           },
           {
             "name": "limit",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
           }
         ],
         "responses": {
@@ -4006,23 +4208,61 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/PageConfigPageSummary" }
+                  "items": {
+                    "$ref": "#/components/schemas/PageConfigPageSummary"
+                  }
                 }
               }
             }
           },
-          "400": { "description": "Invalid filter", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
-          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
-          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } }
+          "400": {
+            "description": "Invalid filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/admin/page-config/pages/{id}": {
       "get": {
-        "tags": ["PageConfig"],
+        "tags": [
+          "PageConfig"
+        ],
         "summary": "Get page registry detail by database id read-only",
         "operationId": "adminPageConfigDetail",
-        "security": [{ "adminBearer": [] }, { "adminCookie": [] }],
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
         "x-admin-permission": "product.read",
         "x-admin-step-up": false,
         "parameters": [
@@ -4031,7 +4271,9 @@
             "in": "path",
             "required": true,
             "description": "Database primary key. This is not the business pageKey.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4039,13 +4281,42 @@
             "description": "Page metadata, navigation items, legacy blocks and latest legacy release.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/PageConfigPageDetail" }
+                "schema": {
+                  "$ref": "#/components/schemas/PageConfigPageDetail"
+                }
               }
             }
           },
-          "401": { "description": "Unauthorized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
-          "403": { "description": "Forbidden", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } },
-          "404": { "description": "Page config not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminError" } } } }
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Page config not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -4120,6 +4391,478 @@
           },
           "500": {
             "description": "Error 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/commerce/orders": {
+      "get": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "List recent orders for the admin console",
+        "operationId": "adminCommerceOrders",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "license.read",
+        "x-admin-step-up": true,
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "paid",
+                "refunded",
+                "failed",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing license.read or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/commerce/subscriptions": {
+      "get": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "List recent subscriptions for the admin console",
+        "operationId": "adminCommerceSubscriptions",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "license.read",
+        "x-admin-step-up": true,
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "expired",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent subscriptions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing license.read or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/commerce/subscriptions/grant": {
+      "post": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "Grant a plan subscription to an end user",
+        "operationId": "adminCommerceGrantSubscription",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "license.extend",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "subscription.grant",
+        "parameters": [
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSubscriptionGrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Subscription created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid user, plan, days or reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing license.extend or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User or plan not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/commerce/modules/grant": {
+      "post": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "Grant a single module to an end user",
+        "operationId": "adminCommerceGrantModule",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "license.extend",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "module.grant",
+        "parameters": [
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminModuleGrantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Module grant created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid user, module, days or reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing license.extend or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User or module not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/commerce/orders/{orderId}/confirm": {
+      "post": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "Confirm a pending manual order and activate its subscription",
+        "operationId": "adminCommerceConfirmOrder",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "commerce.manage",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "order.confirm",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid order state or reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing commerce.manage or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/modules/releases": {
+      "post": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Publish a module release for a plugin host",
+        "operationId": "adminModuleReleasePublish",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "product.write",
+        "x-admin-step-up": true,
+        "x-sensitive-operation": "release.publish",
+        "parameters": [
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "description": "Required when the request authenticates with the Admin BFF cookie.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminModuleReleasePublishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Module release published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid module, version, sha256 or signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing product.write or step-up required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Module not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -4293,83 +5036,275 @@
     "schemas": {
       "PageConfigNavItem": {
         "type": "object",
-        "required": ["id", "navKey", "groupKey", "label", "sortOrder", "visible"],
+        "required": [
+          "id",
+          "navKey",
+          "groupKey",
+          "label",
+          "sortOrder",
+          "visible"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "navKey": { "type": "string" },
-          "groupKey": { "type": "string" },
-          "label": { "type": "string" },
-          "sortOrder": { "type": "integer" },
-          "visible": { "type": "boolean", "description": "Only controls this navigation placement; never direct URL access." }
+          "id": {
+            "type": "string"
+          },
+          "navKey": {
+            "type": "string"
+          },
+          "groupKey": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Only controls this navigation placement; never direct URL access."
+          }
         }
       },
       "PageConfigPageSummary": {
         "type": "object",
         "required": [
-          "id", "pageKey", "name", "area", "route", "status", "template", "navKey",
-          "sortOrder", "pageType", "enabled", "accessPolicy", "registrationStatus",
-          "registrySyncedAt", "navItems", "blockCount", "enabledBlockCount", "publishedAt", "updatedAt"
+          "id",
+          "pageKey",
+          "name",
+          "area",
+          "route",
+          "status",
+          "template",
+          "navKey",
+          "sortOrder",
+          "pageType",
+          "enabled",
+          "accessPolicy",
+          "registrationStatus",
+          "registrySyncedAt",
+          "navItems",
+          "blockCount",
+          "enabledBlockCount",
+          "publishedAt",
+          "updatedAt"
         ],
         "properties": {
-          "id": { "type": "string", "description": "Database primary key used by the detail route." },
-          "pageKey": { "type": "string", "nullable": true, "description": "Stable business key; nullable only for first-stage rollback compatibility." },
-          "name": { "type": "string" },
-          "area": { "type": "string", "enum": ["public", "account"] },
-          "route": { "type": "string" },
-          "status": { "type": "string", "enum": ["draft", "published", "offline"], "description": "Legacy first-stage status." },
-          "template": { "type": "string" },
-          "navKey": { "type": "string", "nullable": true, "description": "Legacy navigation field; use navItems for placements." },
-          "sortOrder": { "type": "integer", "description": "Legacy page-level sort field." },
-          "pageType": { "type": "string", "enum": ["standard", "data", "app"] },
-          "enabled": { "type": "boolean", "description": "Operational state; does not replace authentication." },
-          "accessPolicy": { "type": "string", "enum": ["public", "authenticated"], "description": "Code-owned policy enforced by the server." },
-          "registrationStatus": { "type": "string", "enum": ["unverified", "registered", "missing"], "description": "Only a future Next.js registry sync may change this." },
-          "registrySyncedAt": { "type": "string", "format": "date-time", "nullable": true },
-          "navItems": { "type": "array", "items": { "$ref": "#/components/schemas/PageConfigNavItem" } },
-          "blockCount": { "type": "integer" },
-          "enabledBlockCount": { "type": "integer" },
-          "publishedAt": { "type": "string", "format": "date-time", "nullable": true },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string",
+            "description": "Database primary key used by the detail route."
+          },
+          "pageKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Stable business key; nullable only for first-stage rollback compatibility."
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "public",
+              "account"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "offline"
+            ],
+            "description": "Legacy first-stage status."
+          },
+          "template": {
+            "type": "string"
+          },
+          "navKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Legacy navigation field; use navItems for placements."
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Legacy page-level sort field."
+          },
+          "pageType": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "data",
+              "app"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Operational state; does not replace authentication."
+          },
+          "accessPolicy": {
+            "type": "string",
+            "enum": [
+              "public",
+              "authenticated"
+            ],
+            "description": "Code-owned policy enforced by the server."
+          },
+          "registrationStatus": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "registered",
+              "missing"
+            ],
+            "description": "Only a future Next.js registry sync may change this."
+          },
+          "registrySyncedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "navItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageConfigNavItem"
+            }
+          },
+          "blockCount": {
+            "type": "integer"
+          },
+          "enabledBlockCount": {
+            "type": "integer"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "PageConfigBlock": {
         "type": "object",
-        "required": ["id", "blockKey", "label", "blockType", "enabled", "dataBound", "sortOrder"],
+        "required": [
+          "id",
+          "blockKey",
+          "label",
+          "blockType",
+          "enabled",
+          "dataBound",
+          "sortOrder"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "blockKey": { "type": "string" },
-          "label": { "type": "string" },
-          "blockType": { "type": "string" },
-          "enabled": { "type": "boolean" },
-          "dataBound": { "type": "boolean" },
-          "sortOrder": { "type": "integer" }
+          "id": {
+            "type": "string"
+          },
+          "blockKey": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "blockType": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "dataBound": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer"
+          }
         }
       },
       "PageConfigRelease": {
         "type": "object",
-        "required": ["id", "version", "status", "note", "publishedBy", "publishedAt"],
+        "required": [
+          "id",
+          "version",
+          "status",
+          "note",
+          "publishedBy",
+          "publishedAt"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "version": { "type": "integer" },
-          "status": { "type": "string" },
-          "note": { "type": "string", "nullable": true },
-          "publishedBy": { "type": "string", "nullable": true },
-          "publishedAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "PageConfigPageDetail": {
         "allOf": [
-          { "$ref": "#/components/schemas/PageConfigPageSummary" },
+          {
+            "$ref": "#/components/schemas/PageConfigPageSummary"
+          },
           {
             "type": "object",
-            "required": ["description", "seoTitle", "seoDescription", "createdAt", "blocks", "latestRelease"],
+            "required": [
+              "description",
+              "seoTitle",
+              "seoDescription",
+              "createdAt",
+              "blocks",
+              "latestRelease"
+            ],
             "properties": {
-              "description": { "type": "string", "nullable": true },
-              "seoTitle": { "type": "string", "nullable": true },
-              "seoDescription": { "type": "string", "nullable": true },
-              "createdAt": { "type": "string", "format": "date-time" },
-              "blocks": { "type": "array", "items": { "$ref": "#/components/schemas/PageConfigBlock" } },
-              "latestRelease": { "nullable": true, "allOf": [{ "$ref": "#/components/schemas/PageConfigRelease" }] }
+              "description": {
+                "type": "string",
+                "nullable": true
+              },
+              "seoTitle": {
+                "type": "string",
+                "nullable": true
+              },
+              "seoDescription": {
+                "type": "string",
+                "nullable": true
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PageConfigBlock"
+                }
+              },
+              "latestRelease": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PageConfigRelease"
+                  }
+                ]
+              }
             }
           }
         ]
@@ -5038,60 +5973,189 @@
         "description": "User summaries only; never contains password hash, MFA secret or tokens.",
         "items": {
           "type": "object",
-          "required": ["userId", "email", "status", "emailVerified", "activeSessions"],
+          "required": [
+            "userId",
+            "email",
+            "status",
+            "emailVerified",
+            "activeSessions"
+          ],
           "properties": {
-            "userId": { "type": "string" },
-            "email": { "type": "string", "format": "email" },
-            "displayName": { "type": ["string", "null"] },
-            "status": { "type": "string", "enum": ["active", "disabled"] },
-            "emailVerified": { "type": "boolean" },
-            "emailVerifiedAt": { "type": ["string", "null"], "format": "date-time" },
-            "isAdminPrincipal": { "type": "boolean" },
+            "userId": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string",
+              "format": "email"
+            },
+            "displayName": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            },
+            "emailVerified": {
+              "type": "boolean"
+            },
+            "emailVerifiedAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "isAdminPrincipal": {
+              "type": "boolean"
+            },
             "activeSessions": {
               "type": "object",
               "properties": {
-                "plugin": { "type": "integer" },
-                "web": { "type": "integer" },
-                "admin": { "type": "integer" }
+                "plugin": {
+                  "type": "integer"
+                },
+                "web": {
+                  "type": "integer"
+                },
+                "admin": {
+                  "type": "integer"
+                }
               }
             },
-            "deviceCount": { "type": "integer" },
-            "licenseCount": { "type": "integer" },
-            "createdAt": { "type": "string", "format": "date-time" }
+            "deviceCount": {
+              "type": "integer"
+            },
+            "licenseCount": {
+              "type": "integer"
+            },
+            "createdAt": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         }
       },
       "AdminUserDetailResponse": {
         "type": "object",
-        "required": ["userId", "email", "status", "emailVerified", "sessions"],
+        "required": [
+          "userId",
+          "email",
+          "status",
+          "emailVerified",
+          "sessions"
+        ],
         "properties": {
-          "userId": { "type": "string" },
-          "email": { "type": "string", "format": "email" },
-          "displayName": { "type": ["string", "null"] },
-          "status": { "type": "string", "enum": ["active", "disabled"] },
-          "emailVerified": { "type": "boolean" },
-          "emailVerifiedAt": { "type": ["string", "null"], "format": "date-time" },
-          "isAdminPrincipal": { "type": "boolean" },
-          "adminPrincipalStatus": { "type": ["string", "null"] },
-          "sessions": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-          "devices": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-          "licenses": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "emailVerifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "isAdminPrincipal": {
+            "type": "boolean"
+          },
+          "adminPrincipalStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "licenses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "AdminUserStatusResult": {
         "type": "object",
-        "required": ["userId", "status"],
+        "required": [
+          "userId",
+          "status"
+        ],
         "properties": {
-          "userId": { "type": "string" },
-          "status": { "type": "string", "enum": ["active", "disabled"] },
-          "alreadyDisabled": { "type": "boolean" },
-          "alreadyActive": { "type": "boolean" },
-          "revokedSessions": { "type": "integer" },
-          "revokedAccessTokens": { "type": "integer" },
-          "revokedRefreshTokens": { "type": "integer" },
-          "restoredSessions": { "type": "integer" }
+          "userId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "alreadyDisabled": {
+            "type": "boolean"
+          },
+          "alreadyActive": {
+            "type": "boolean"
+          },
+          "revokedSessions": {
+            "type": "integer"
+          },
+          "revokedAccessTokens": {
+            "type": "integer"
+          },
+          "revokedRefreshTokens": {
+            "type": "integer"
+          },
+          "restoredSessions": {
+            "type": "integer"
+          }
         }
       },
       "AdminList": {
@@ -5099,6 +6163,147 @@
         "items": {
           "type": "object",
           "additionalProperties": true
+        }
+      },
+      "AdminSubscriptionGrantRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "planId",
+          "days",
+          "reason"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "planId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "AdminModuleGrantRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "moduleKey",
+          "days",
+          "reason"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "moduleKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "AdminModuleReleasePublishRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "moduleKey",
+          "host",
+          "version",
+          "minHostVersion",
+          "minBridgeVersion",
+          "sha256",
+          "sizeBytes",
+          "downloadUrl",
+          "signature",
+          "signatureKeyId"
+        ],
+        "properties": {
+          "moduleKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "host": {
+            "type": "string",
+            "enum": [
+              "cdr",
+              "ps",
+              "ai"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "stable",
+              "beta"
+            ],
+            "default": "stable"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "minHostVersion": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "minBridgeVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000000000
+          },
+          "downloadUrl": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 512
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096
+          },
+          "signatureKeyId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
         }
       }
     }

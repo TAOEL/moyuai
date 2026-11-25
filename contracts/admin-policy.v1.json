@@ -1,7 +1,7 @@
 {
   "policyId": "moyu-admin-v1",
-  "version": "3",
-  "status": "approved-for-c2",
+  "version": "4",
+  "status": "approved-for-c3",
   "effectiveDate": "2026-11-25",
   "defaultEffect": "deny",
   "authentication": {
@@ -63,6 +63,12 @@
       "description": "Confirm pending orders and activate paid subscriptions"
     },
     {
+      "key": "credit.adjust",
+      "category": "credit",
+      "risk": "high",
+      "description": "Adjust a user credit wallet with an immutable ledger (owner/ops, step-up + reason)"
+    },
+    {
       "key": "device.read",
       "category": "device",
       "risk": "low",
@@ -85,6 +91,12 @@
       "category": "product",
       "risk": "medium",
       "description": "Change product entitlement policy"
+    },
+    {
+      "key": "market.write",
+      "category": "market",
+      "risk": "medium",
+      "description": "Edit public module market categories/profiles and publish or unpublish them (owner/ops, step-up + reason)"
     },
     {
       "key": "release.write",
@@ -138,9 +150,11 @@
         "audit.read",
         "license.read",
         "commerce.manage",
+        "credit.adjust",
         "device.read",
         "product.read",
         "product.write",
+        "market.write",
         "release.write",
         "announcement.write",
         "feedback.read",
@@ -157,9 +171,11 @@
         "license.revoke",
         "license.extend",
         "commerce.manage",
+        "credit.adjust",
         "device.read",
         "device.unbind",
         "product.read",
+        "market.write",
         "feedback.read",
         "user.read",
         "user.manage",
@@ -284,6 +300,34 @@
       "stepUp": "required",
       "dualControl": true,
       "separatePrincipal": true,
+      "reasonRequired": true
+    },
+    {
+      "operation": "market.write",
+      "permission": "market.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "credit.adjust",
+      "permission": "credit.adjust",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "subscription.grant",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "module.grant",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
       "reasonRequired": true
     }
   ],
