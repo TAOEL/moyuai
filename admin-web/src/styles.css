@@ -611,3 +611,22 @@ a {
     display: none;
   }
 }
+
+/* D8 用户管理页：与页面库一致的密度与层级，不引入新的视觉语言。 */
+.page-loading {
+  padding: 32px 0;
+}
+
+.user-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-cell-sub {
+  font-size: 12px;
+}
+
+.user-search {
+  width: 220px;
+}

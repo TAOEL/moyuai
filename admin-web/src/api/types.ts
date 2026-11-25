@@ -141,3 +141,46 @@ export interface AdminErrorPayload {
     correlationId?: string;
   };
 }
+
+/* D8：Admin 用户管理（只读摘要 + 详情 + 禁用/启用结果），不含任何令牌或密钥字段。 */
+export interface AdminUserSession {
+  id: string;
+  sessionType: string;
+  createdAt: string;
+  lastSeenAt: string;
+  revokedAt: string | null;
+  deviceId: string | null;
+}
+
+export interface AdminUserSummary {
+  userId: string;
+  email: string;
+  displayName: string | null;
+  status: string;
+  emailVerified: boolean;
+  emailVerifiedAt: string | null;
+  isAdminPrincipal: boolean;
+  activeSessions: { plugin: number; web: number; admin: number };
+  deviceCount: number;
+  licenseCount: number;
+  createdAt: string;
+}
+
+export interface AdminUserDetail extends AdminUserSummary {
+  adminPrincipalStatus: string | null;
+  sessions: AdminUserSession[];
+  devices: Array<{ id: string; status: string; createdAt: string }>;
+  licenses: Array<{ id: string; status: string; validTo: string }>;
+  updatedAt: string;
+}
+
+export interface AdminUserStatusResult {
+  userId: string;
+  status: "active" | "disabled";
+  alreadyDisabled?: boolean;
+  alreadyActive?: boolean;
+  revokedSessions?: number;
+  revokedAccessTokens?: number;
+  revokedRefreshTokens?: number;
+  restoredSessions?: number;
+}

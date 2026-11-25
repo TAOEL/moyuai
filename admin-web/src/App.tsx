@@ -13,6 +13,7 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { SubscriptionsPage } from "./pages/SubscriptionsPage";
 import { AuditPage } from "./pages/AuditPage";
 import { PageConfigPage } from "./pages/PageConfigPage";
+import { UsersPage } from "./pages/UsersPage";
 import { dataProvider } from "./providers/data-provider";
 import "./styles.css";
 
@@ -150,6 +151,7 @@ function App() {
                   element={<SubscriptionsPage session={session!} />}
                 />
                 <Route path="/audit" element={<AuditPage session={session!} />} />
+                <Route path="/users" element={<UsersPage session={session!} />} />
                 <Route
                   path="/page-config"
                   element={<PageConfigPage session={session!} />}

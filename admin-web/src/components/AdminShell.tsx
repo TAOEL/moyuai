@@ -6,6 +6,7 @@ import {
   MenuOutlined,
   SafetyCertificateOutlined,
   ShoppingCartOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Layout, Menu, Space, Tag, Typography } from "antd";
 import { useState } from "react";
@@ -30,20 +31,27 @@ export function AdminShell({
   const isSubscriptions = location.pathname.startsWith("/subscriptions");
   const isAudit = location.pathname.startsWith("/audit");
   const isPageConfig = location.pathname.startsWith("/page-config");
-  const sectionKey = isPageConfig
-    ? "page-config"
-    : isAudit
-      ? "audit"
-      : isSubscriptions
-        ? "subscriptions"
-        : "orders";
-  const sectionTitle = isPageConfig
-    ? "页面与导航"
-    : isAudit
-      ? "审计日志"
-      : isSubscriptions
-        ? "订阅运营"
-        : "订单运营";
+  const isUsers = location.pathname.startsWith("/users");
+  const sectionKey = isUsers
+    ? "users"
+    : isPageConfig
+      ? "page-config"
+      : isAudit
+        ? "audit"
+        : isSubscriptions
+          ? "subscriptions"
+          : "orders";
+  const sectionTitle = isUsers
+    ? "用户管理"
+    : isPageConfig
+      ? "页面与导航"
+      : isAudit
+        ? "审计日志"
+        : isSubscriptions
+          ? "订阅运营"
+          : "订单运营";
+  /* D8：没有 user.read 的管理员不渲染用户入口，也不发起用户查询（AC-08-01）。 */
+  const canReadUsers = session.permissions.includes("user.read");
 
   return (
     <Layout className="admin-layout">
@@ -86,7 +94,16 @@ export function AdminShell({
               label: "审计",
               onClick: () => navigate("/audit"),
             },
-            {
+            ...(canReadUsers
+              ? [
+                  {
+                    key: "users",
+                    icon: <TeamOutlined />,
+                    label: "用户",
+                    onClick: () => navigate("/users"),
+                  },
+                ]
+              : []),            {
               key: "page-config",
               icon: <LayoutOutlined />,
               label: "页面与导航",

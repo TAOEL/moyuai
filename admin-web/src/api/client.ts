@@ -7,6 +7,9 @@ import type {
   AdminPageConfigSummary,
   AdminPrincipal,
   AdminSubscription,
+  AdminUserDetail,
+  AdminUserStatusResult,
+  AdminUserSummary,
   ConfirmOrderResult,
 } from "./types";
 
@@ -189,6 +192,43 @@ export async function listPageConfigPages(input: {
 export async function getPageConfigPage(id: string): Promise<AdminPageConfigDetail> {
   return request<AdminPageConfigDetail>(
     `/admin/page-config/pages/${encodeURIComponent(id)}`,
+  );
+}
+
+/** D8 用户列表：邮箱/状态由服务端过滤，最多 100 条。 */
+export async function listUsers(input: {
+  email?: string;
+  status?: string;
+  limit?: number;
+} = {}): Promise<AdminUserSummary[]> {
+  const query = new URLSearchParams({ limit: String(input.limit ?? 30) });
+  if (input.email) query.set("email", input.email);
+  if (input.status) query.set("status", input.status);
+  return request<AdminUserSummary[]>(`/admin/users?${query.toString()}`);
+}
+
+export async function getUser(userId: string): Promise<AdminUserDetail> {
+  return request<AdminUserDetail>(`/admin/users/${encodeURIComponent(userId)}`);
+}
+
+/** 禁用/启用属于敏感操作：服务端要求 step-up + 原因，原因会写入审计。 */
+export async function disableUser(
+  userId: string,
+  reason: string,
+): Promise<AdminUserStatusResult> {
+  return request<AdminUserStatusResult>(
+    `/admin/users/${encodeURIComponent(userId)}/disable`,
+    { method: "POST", body: JSON.stringify({ reason }) },
+  );
+}
+
+export async function enableUser(
+  userId: string,
+  reason: string,
+): Promise<AdminUserStatusResult> {
+  return request<AdminUserStatusResult>(
+    `/admin/users/${encodeURIComponent(userId)}/enable`,
+    { method: "POST", body: JSON.stringify({ reason }) },
   );
 }
 
