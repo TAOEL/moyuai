@@ -15,6 +15,8 @@
 6. `06_SECURITY_DISTRIBUTION.md` 安全、隐私与分发
 7. `07_TEST_RELEASE_PLAN.md` POC、测试与发布计划
 8. `08_AI_AGENT_RULES_DECISIONS.md` AI 编码规则与决策记录
+9. `16_PHASE2_FINAL_REPORT.md` 阶段二最终收尾报告（Git/交付/AC/技术债/环境）
+10. `17_PHASE3_PLAN.md` 阶段三总体实施方案（功能市场、账户业务、积分、支付适配、最小 SDK）
 
 核心原则：**一套产品、一套业务契约、一套 UI 规范、多套宿主兼容适配层。**
 
@@ -74,6 +76,8 @@
 | `13_ADMIN_REFINE_BASELINE.md` | Admin Refine 边界基线、决策、三张任务卡与后续需求池 | BASELINE LOCKED / IMPLEMENTED |
 | `14_ADMIN_REFINE_ACCEPTANCE.md` | Admin Refine POC 逐条验收、自动化结果、真实运行证据与未完成风险 | PASS (LOCAL POC, AUDITOR UI) / CDR REFRESH PASS (SESSION-SEEDED) / UI LOGIN FOCUS OPEN |
 | `15_PHASE2_USER_WEB_AUDIT_PLAN.md` | 阶段 2 用户端基础工程审计、决策记录（D1–D9）与任务卡 T-WEB-01…06 / T-ADMIN-08 | APPROVED / 已实施（2026-11-25） |
+| `16_PHASE2_FINAL_REPORT.md` | 阶段 2 最终收尾：Git/提交、AC 对账、技术债、环境遗留与退出判定 | CLOSED（可作阶段三基线；合并/push 待批） |
+| `17_PHASE3_PLAN.md` | 阶段 3 总体实施方案：市场、账户、积分、支付适配、最小 SDK、19 张任务卡与决策项 | PLANNED / 待用户确认 |
 | `user-web/T-WEB-01…05、T-ADMIN-08、T-WEB-06` | 阶段 2 逐卡验收记录、证据索引与回退方式 | 全部 PASS（逐卡经用户确认） |
 
 阶段 2 新增工程：`user-web/`（手写最小 Next 16 骨架：首页 / 登录 / 注册 / 账户概览，会话 SDK + 服务端门禁 + noindex）、`admin-web/`（Vite + React + Ant Design 5 的 Admin POC，`/admin-next` 含订单/订阅/审计/用户/页面与导航）、`server/src/web`（网页会话 BFF 与 `/web/me`）、`server/src/public`（公开导航接口）、`server/src/admin/admin-user.*`（Admin 用户管理）。任务卡与证据见 `docs/user-web/`。
