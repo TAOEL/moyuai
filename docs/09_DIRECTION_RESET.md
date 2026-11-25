@@ -40,7 +40,7 @@
 | 用户中心备选 | Logto | MPL-2.0 | TypeScript/Node + PostgreSQL，自带 account center | 云版 RBAC/MFA 是付费加项；自托管无此限制 |
 | 授权/订阅 | Keygate | AGPL-3.0 + §7(b) | Go+PG 单二进制；订阅/永久/试用/浮动、Ed25519 离线验签、Stripe、更新分发、客户门户 | 较新项目；界面须保留 "Powered by Keygate"；修改后对外提供须公开改动；Ed25519 需 .NET 第三方库。**商业化前限时 POC（≤1 天）** |
 | 计费 | Lago | AGPL-3.0 | 用量计费/订阅完整 | 额外服务+库+运维；**M4 之后再说** |
-| 营销前台 | Astro + MIT 主题模板 | MIT | 静态站，内容写 Markdown，部署便宜 | 几乎无；**禁止自研 CMS/官网框架** |
+| 营销前台 | Astro + MIT 主题模板 | MIT | 静态站，内容写 Markdown，部署便宜 | 几乎无；**不自研通用 CMS/官网框架**。产品端确实需要受控页面配置时，只允许轻量 PageConfig Core（页面/区块/发布快照），不重建可视化建站器 |
 | 邮件 | nodemailer + SMTP | 已在用 | 已验证真实发信 | 无（已完成，不重复造） |
 | 认证框架 | Better Auth | MIT | NestJS 集成为社区维护 | 我们 auth 已完工冻结，**暂不迁移**；若将来重做认证再评估 |
 
@@ -66,6 +66,16 @@
 - **怎么接**：自定义 dataProvider 对接现有 `/admin/*` REST API；认证走 `/admin/bff/*` 的 HttpOnly Cookie，写操作走 CSRF + step-up。
 - **验收**：登录/TOTP、刷新恢复会话、订单列表 step-up 门禁、状态筛选、确认原因必填、确认后订阅与审计、退出、新台入口、旧台回退入口；证据见 `docs/14_ADMIN_REFINE_ACCEPTANCE.md`。
 - **回退**：保留旧 `/admin-console`；不把 `/admin-next` 设为默认入口；必要时删除静态入口或停用 `admin-web`，服务端数据和订单逻辑不变。
+
+## 7.1 PageConfig Core（已获批准，2026-11-25）
+
+> 依据：用户把 Admin 定位为整个产品生态的统一控制台，并把营销官网与用户中心视为同一个面向用户的产品端。方案 A 已确认：做轻量页面配置，不做通用 CMS。
+
+- **口径**：页面是数据，不是菜单；一个产品端、一套主题、一套导航模型、一套页面库、一套发布体系，只用 `area=public|account` 区分运行时区域。
+- **边界**：CMS 只控制展示、文案、区块开关、字段可见性；不碰订单、订阅、权益、设备解绑等真实业务数据。
+- **第一阶段**：`PageConfigPage` / `PageConfigBlock` / `PageConfigRelease` 三个模型、10 页初始种子、`GET /admin/page-config/pages` 与 `GET /admin/page-config/pages/:id` 只读接口、`/admin-next/page-config` 只读页面库。
+- **权限**：第一阶段复用现有 `product.read`，不新增 `page.read/page.write/page.publish`；写操作和发布粒度到下一阶段再定。
+- **文档**：需求卡与验收见 `docs/admin-refine/T-ADMIN-06-page-config-core.md`；总验收见 `docs/14_ADMIN_REFINE_ACCEPTANCE.md`。
 
 
 ## 8. 对既有文档的影响

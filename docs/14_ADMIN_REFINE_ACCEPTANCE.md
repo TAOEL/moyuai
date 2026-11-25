@@ -89,6 +89,16 @@
 - 自动化结果：前端 12/12、服务端单测 30/30、e2e 69/69、Admin 构建通过。
 - 截图：`docs/admin-refine/evidence/tadmin05-*.png`（9 张）。
 
+## T-ADMIN-06 PageConfig Core（第一阶段）
+
+- 需求卡与验收：`docs/admin-refine/T-ADMIN-06-page-config-core.md`。
+- 已完成：`PageConfigPage` / `PageConfigBlock` / `PageConfigRelease` 模型与迁移、10 页种子、`GET /admin/page-config/pages` 与详情只读接口、`/admin-next/page-config` 页面库、菜单入口、权限提示、区域/状态筛选、区块与最近发布 Drawer。
+- 边界：公开区/账户区同一套页面模型，`area` 区分运行时；账户区固定 noindex；本轮不提供编辑、开关、预览、保存、发布。
+- 自动化结果：服务端单测 30/30、e2e 70/70、Admin 前端 17/17、两端构建通过。
+- 真实浏览器：1440 与 1024 均验收；公开区筛选、首页/账户概览 Drawer、SEO 分区正确。
+- 截图：`docs/admin-refine/evidence/tadmin06-page-config-*.png`（4 张）。
+- 临时验收账号 `tadmin06` 已在验收后停用，凭据文件不随仓库提交。
+
 ## 变更与回滚
 
 - 变更文件：
