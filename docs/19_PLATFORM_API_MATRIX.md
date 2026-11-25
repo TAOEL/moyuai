@@ -73,7 +73,7 @@
 | releases.list | `GET /releases` | `server/src/ops/ops.controller.ts` | 否 | 产品发布清单 |
 | announcements.list | `GET /announcements` | `server/src/ops/ops.controller.ts` | 否 | 公告读取 |
 | feedback.create | `POST /feedback` | `server/src/ops/ops.controller.ts` | 否 | 反馈提交 |
-| modules.catalog | `GET /modules/catalog` | `server/src/catalog/module-catalog.controller.ts` | 否 | 模块目录与权益状态，插件宿主使用 |
+| modules.catalog | `GET /modules/catalog` | `server/src/catalog/module-catalog.controller.ts` | `modules.catalog` | 模块目录与权益状态，SDK 用于查看可执行模块与最新发布 |
 | modules.release | `GET /modules/release` | `server/src/catalog/module-catalog.controller.ts` | 否 | 单模块发布详情，插件宿主使用 |
 | sync.pull | `GET /sync` | `server/src/sync/sync.controller.ts` | 否 | 同步拉取，协议内部使用 |
 | sync.push | `POST /sync` | `server/src/sync/sync.controller.ts` | 否 | 同步推送，协议内部使用 |
@@ -152,10 +152,10 @@
 
 ## 五、SDK v1 边界
 
-- 只覆盖 Auth、Device、License、Entitlement、Commerce 读取。
+- 只覆盖 Auth、Device、License、Entitlement、Commerce 读取和 Module Catalog。
 - 不封装 Task、Asset、Credit；不封装网页 BFF、Admin、支付回调。
 - 不替调用方保存密码、refresh token、私钥或设备密钥；只接收调用方传入的 token 与签名回调。
-- 不改变现有 CDR 插件行为；T-SDK-02 先做独立类库与示例，不一次性替换所有客户端。
+- 不改变现有 CDR 插件行为；T-SDK-02 已交付独立类库、示例与测试，不一次性替换所有客户端。
 
 ## 六、校验
 
