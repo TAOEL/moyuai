@@ -1,18 +1,22 @@
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
+import { CommerceModule } from "../commerce/commerce.module";
+import { DevicesModule } from "../devices/devices.module";
+import { EntitlementsModule } from "../entitlements/entitlements.module";
+import { WebAccountController } from "./web-account.controller";
+import { WebAccountService } from "./web-account.service";
 import { WebBffController } from "./web-bff.controller";
 import { WebMeController } from "./web-me.controller";
 import { WebSessionService } from "./web-session.service";
 import { WebTokenGuard } from "./web-token.guard";
 
 /**
- * T-WEB-01：用户端网页会话模块。只依赖 AuthModule 的服务层，
- * 不依赖 AdminModule/DevicesModule，保持三端边界清晰。
- * PrismaService/AuditService/TokenService 由全局模块提供。
+ * T-WEB-08：账户 BFF 复用 Commerce/Entitlements/Devices 的服务层，
+ * 但不复用它们的控制器，避免插件 Token 守卫与网页 Cookie 会话混淆。
  */
 @Module({
-  imports: [AuthModule],
-  controllers: [WebBffController, WebMeController],
-  providers: [WebTokenGuard, WebSessionService],
+  imports: [AuthModule, CommerceModule, EntitlementsModule, DevicesModule],
+  controllers: [WebBffController, WebMeController, WebAccountController],
+  providers: [WebTokenGuard, WebSessionService, WebAccountService],
 })
 export class WebModule {}

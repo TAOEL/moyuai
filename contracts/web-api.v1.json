@@ -12,14 +12,41 @@
     }
   ],
   "tags": [
-    { "name": "WebBff", "description": "网页会话注册/登录/刷新/注销（Cookie 下发）。" },
-    { "name": "WebProfile", "description": "网页版当前用户信息与昵称修改。" },
-    { "name": "PublicNavigation", "description": "公开只读导航（页面运营启用 + 导航位置可见，按 IP 限流）。" }
+    {
+      "name": "WebBff",
+      "description": "网页会话注册/登录/刷新/注销（Cookie 下发）。"
+    },
+    {
+      "name": "WebProfile",
+      "description": "网页版当前用户信息与昵称修改。"
+    },
+    {
+      "name": "PublicNavigation",
+      "description": "公开只读导航（页面运营启用 + 导航位置可见，按 IP 限流）。"
+    },
+    {
+      "name": "WebAccount",
+      "description": "网页账户只读数据（订单/订阅/权益/设备，字段白名单）。"
+    }
   ],
   "x-session-type": "web",
   "x-cookie-policy": {
-    "access": { "name": "moyu_web_at", "httpOnly": true, "sameSite": "lax", "path": "/", "secure": "production-only", "maxAgeSeconds": 900 },
-    "refresh": { "name": "moyu_web_rt", "httpOnly": true, "sameSite": "strict", "path": "/web/bff", "secure": "production-only", "maxAgeSeconds": 2592000 }
+    "access": {
+      "name": "moyu_web_at",
+      "httpOnly": true,
+      "sameSite": "lax",
+      "path": "/",
+      "secure": "production-only",
+      "maxAgeSeconds": 900
+    },
+    "refresh": {
+      "name": "moyu_web_rt",
+      "httpOnly": true,
+      "sameSite": "strict",
+      "path": "/web/bff",
+      "secure": "production-only",
+      "maxAgeSeconds": 2592000
+    }
   },
   "x-error-codes": [
     "INVALID_ARGUMENT",
@@ -39,248 +66,1282 @@
   "paths": {
     "/web/bff/register": {
       "post": {
-        "tags": ["WebBff"],
+        "tags": [
+          "WebBff"
+        ],
         "summary": "注册网页用户并下发会话 Cookie",
         "operationId": "webRegister",
         "security": [],
         "x-idempotency": "required",
         "x-rate-limit": "3/hour/IP",
         "parameters": [
-          { "$ref": "#/components/parameters/CorrelationId" },
-          { "$ref": "#/components/parameters/IdempotencyKey" }
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
         ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
         },
         "responses": {
           "201": {
             "description": "注册成功；Set-Cookie 下发 moyu_web_at 与 moyu_web_rt",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebAuthResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthResponse"
+                }
+              }
+            }
           },
-          "400": { "description": "参数/昵称内容策略/缺少幂等键", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "409": { "description": "邮箱已注册", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "429": { "description": "限流", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+          "400": {
+            "description": "参数/昵称内容策略/缺少幂等键",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "邮箱已注册",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/web/bff/login": {
       "post": {
-        "tags": ["WebBff"],
+        "tags": [
+          "WebBff"
+        ],
         "summary": "网页登录并下发会话 Cookie",
         "operationId": "webLogin",
         "security": [],
         "x-rate-limit": "5/15min/email+IP",
-        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
             "description": "登录成功；Set-Cookie 下发会话",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebAuthResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthResponse"
+                }
+              }
+            }
           },
-          "401": { "description": "凭证错误", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "429": { "description": "限流或账号停用", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+          "401": {
+            "description": "凭证错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流或账号停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/web/bff/refresh": {
       "post": {
-        "tags": ["WebBff"],
+        "tags": [
+          "WebBff"
+        ],
         "summary": "用 refresh Cookie 轮换会话（重放即撤销整个会话）",
         "operationId": "webRefresh",
-        "security": [{ "webRefreshCookie": [] }],
+        "security": [
+          {
+            "webRefreshCookie": []
+          }
+        ],
         "x-rate-limit": "10/min/IP",
-        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
         "responses": {
           "200": {
             "description": "轮换成功；Set-Cookie 下发新会话与新 CSRF",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebAuthResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAuthResponse"
+                }
+              }
+            }
           },
-          "401": { "description": "Cookie 缺失/过期/重放", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "403": { "description": "非 web 会话的 refresh token", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+          "401": {
+            "description": "Cookie 缺失/过期/重放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话的 refresh token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/web/bff/logout": {
       "post": {
-        "tags": ["WebBff"],
+        "tags": [
+          "WebBff"
+        ],
         "summary": "注销当前网页会话并清除 Cookie",
         "operationId": "webLogout",
-        "security": [{ "webCookie": [] }, { "webBearer": [] }],
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
         "x-csrf": "required-for-cookie-writes",
-        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
         "responses": {
-          "204": { "description": "注销成功；Set-Cookie 清除两个 Cookie" },
-          "401": { "description": "未认证", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "403": { "description": "非 web 会话 / CSRF / Origin 失败", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+          "204": {
+            "description": "注销成功；Set-Cookie 清除两个 Cookie"
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / CSRF / Origin 失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/web/me": {
       "get": {
-        "tags": ["WebProfile"],
+        "tags": [
+          "WebProfile"
+        ],
         "summary": "当前网页用户信息（不要求设备会话）",
         "operationId": "webMe",
-        "security": [{ "webCookie": [] }, { "webBearer": [] }],
-        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
         "responses": {
-          "200": { "description": "用户信息", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebMeResponse" } } } },
-          "401": { "description": "未认证", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "403": { "description": "非 web 会话 / 用户停用", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+          "200": {
+            "description": "用户信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebMeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / 用户停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
         }
       },
       "patch": {
-        "tags": ["WebProfile"],
+        "tags": [
+          "WebProfile"
+        ],
         "summary": "修改昵称（复用注册同一套内容安全规则）",
         "operationId": "webPatchMe",
-        "security": [{ "webCookie": [] }, { "webBearer": [] }],
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
         "x-csrf": "required-for-cookie-writes",
-        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PatchProfileRequest" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchProfileRequest"
+              }
+            }
+          }
         },
         "responses": {
-          "200": { "description": "修改后的用户信息", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebMeResponse" } } } },
-          "400": { "description": "昵称内容策略拒绝", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "401": { "description": "未认证", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "403": { "description": "CSRF / Origin / 会话类型失败", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+          "200": {
+            "description": "修改后的用户信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebMeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "昵称内容策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF / Origin / 会话类型失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
         }
       }
     },
     "/public/navigation": {
       "get": {
-        "tags": ["PublicNavigation"],
+        "tags": [
+          "PublicNavigation"
+        ],
         "summary": "公开导航项（页面 enabled + 导航项 visible，只返回公开字段）",
         "operationId": "publicNavigation",
         "security": [],
         "x-rate-limit": "60/min/IP",
         "parameters": [
-          { "$ref": "#/components/parameters/CorrelationId" },
-          { "name": "navKey", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$" }, "description": "导航分区键，如 public_header / account_sidebar" }
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "navKey",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,39}$"
+            },
+            "description": "导航分区键，如 public_header / account_sidebar"
+          }
         ],
         "responses": {
-          "200": { "description": "导航分组与条目（可为空数组）", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicNavigationResponse" } } } },
-          "400": { "description": "navKey 缺失或格式不合法", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
-          "429": { "description": "限流", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+          "200": {
+            "description": "导航分组与条目（可为空数组）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicNavigationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "navKey 缺失或格式不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/orders": {
+      "get": {
+        "tags": [
+          "WebAccount"
+        ],
+        "summary": "当前网页用户的订单（分页）",
+        "operationId": "webListOrders",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "只读账户数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebOrderListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / 用户停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "IP 或用户维度限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/subscriptions": {
+      "get": {
+        "tags": [
+          "WebAccount"
+        ],
+        "summary": "当前网页用户的订阅（分页）",
+        "operationId": "webListSubscriptions",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "只读账户数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebSubscriptionListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / 用户停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "IP 或用户维度限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/entitlements": {
+      "get": {
+        "tags": [
+          "WebAccount"
+        ],
+        "summary": "当前网页用户的有效权益（去除插件命令）",
+        "operationId": "webListEntitlements",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "只读账户数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebEntitlementsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / 用户停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "IP 或用户维度限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/devices": {
+      "get": {
+        "tags": [
+          "WebAccount"
+        ],
+        "summary": "当前网页用户的活跃设备（游标分页）",
+        "operationId": "webListDevices",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "只读账户数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebDeviceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / 用户停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "IP 或用户维度限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
         }
       }
     }
   },
   "components": {
     "securitySchemes": {
-      "webCookie": { "type": "apiKey", "in": "cookie", "name": "moyu_web_at" },
-      "webRefreshCookie": { "type": "apiKey", "in": "cookie", "name": "moyu_web_rt" },
-      "webBearer": { "type": "http", "scheme": "bearer" }
+      "webCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "moyu_web_at"
+      },
+      "webRefreshCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "moyu_web_rt"
+      },
+      "webBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
     },
     "parameters": {
-      "CorrelationId": { "name": "x-correlation-id", "in": "header", "required": false, "schema": { "type": "string" } },
-      "IdempotencyKey": { "name": "idempotency-key", "in": "header", "required": true, "schema": { "type": "string", "minLength": 8, "maxLength": 128 } }
+      "CorrelationId": {
+        "name": "x-correlation-id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "IdempotencyKey": {
+        "name": "idempotency-key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      }
     },
     "schemas": {
       "WebError": {
         "type": "object",
-        "required": ["error"],
+        "required": [
+          "error"
+        ],
         "properties": {
           "error": {
             "type": "object",
-            "required": ["code", "category", "message", "retryable", "correlationId"],
+            "required": [
+              "code",
+              "category",
+              "message",
+              "retryable",
+              "correlationId"
+            ],
             "properties": {
-              "code": { "type": "string" },
-              "category": { "type": "string", "enum": ["protocol", "cloud"] },
-              "message": { "type": "string" },
-              "retryable": { "type": "boolean" },
-              "details": { "type": "object" },
-              "correlationId": { "type": "string" }
+              "code": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "protocol",
+                  "cloud"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "details": {
+                "type": "object"
+              },
+              "correlationId": {
+                "type": "string"
+              }
             }
           }
         }
       },
       "RegisterRequest": {
         "type": "object",
-        "required": ["email", "password", "displayName"],
+        "required": [
+          "email",
+          "password",
+          "displayName"
+        ],
         "properties": {
-          "email": { "type": "string", "format": "email", "maxLength": 254 },
-          "password": { "type": "string", "minLength": 8, "maxLength": 128 },
-          "displayName": { "type": "string", "minLength": 1, "maxLength": 80 }
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
         }
       },
       "LoginRequest": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
-          "email": { "type": "string", "format": "email", "maxLength": 254 },
-          "password": { "type": "string", "minLength": 1, "maxLength": 128 }
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
         }
       },
       "PatchProfileRequest": {
         "type": "object",
         "properties": {
-          "displayName": { "type": "string", "minLength": 1, "maxLength": 80 }
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
         }
       },
       "UserProfile": {
         "type": "object",
-        "required": ["userId", "email", "displayName", "status", "emailVerified"],
+        "required": [
+          "userId",
+          "email",
+          "displayName",
+          "status",
+          "emailVerified"
+        ],
         "properties": {
-          "userId": { "type": "string" },
-          "email": { "type": "string" },
-          "displayName": { "type": "string" },
-          "status": { "type": "string", "enum": ["active", "disabled"] },
-          "emailVerified": { "type": "boolean" },
-          "emailVerifiedAt": { "type": "string", "format": "date-time" }
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "emailVerifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "WebAuthResponse": {
         "type": "object",
-        "required": ["user", "csrfToken", "correlationId"],
+        "required": [
+          "user",
+          "csrfToken",
+          "correlationId"
+        ],
         "description": "响应体不含任何 Token 明文；Token 仅通过 HttpOnly Cookie 下发。",
         "properties": {
-          "user": { "$ref": "#/components/schemas/UserProfile" },
-          "csrfToken": { "type": "string" },
-          "correlationId": { "type": "string" }
+          "user": {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          "csrfToken": {
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string"
+          }
         }
       },
       "WebMeResponse": {
         "type": "object",
-        "required": ["user", "correlationId"],
+        "required": [
+          "user",
+          "correlationId"
+        ],
         "properties": {
-          "user": { "$ref": "#/components/schemas/UserProfile" },
-          "correlationId": { "type": "string" }
+          "user": {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          "correlationId": {
+            "type": "string"
+          }
         }
       },
       "PublicNavigationResponse": {
         "type": "object",
-        "required": ["navKey", "groups"],
+        "required": [
+          "navKey",
+          "groups"
+        ],
         "description": "只含公开渲染字段；不含页面 id、enabled、registrationStatus 等内部字段。",
         "properties": {
-          "navKey": { "type": "string" },
+          "navKey": {
+            "type": "string"
+          },
           "groups": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["groupKey", "items"],
+              "required": [
+                "groupKey",
+                "items"
+              ],
               "properties": {
-                "groupKey": { "type": "string" },
+                "groupKey": {
+                  "type": "string"
+                },
                 "items": {
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "required": ["label", "route", "pageKey", "accessPolicy", "sortOrder"],
+                    "required": [
+                      "label",
+                      "route",
+                      "pageKey",
+                      "accessPolicy",
+                      "sortOrder"
+                    ],
                     "properties": {
-                      "label": { "type": "string" },
-                      "route": { "type": "string" },
-                      "pageKey": { "type": ["string", "null"] },
-                      "accessPolicy": { "type": "string", "enum": ["public", "authenticated"] },
-                      "sortOrder": { "type": "integer" }
+                      "label": {
+                        "type": "string"
+                      },
+                      "route": {
+                        "type": "string"
+                      },
+                      "pageKey": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "accessPolicy": {
+                        "type": "string",
+                        "enum": [
+                          "public",
+                          "authenticated"
+                        ]
+                      },
+                      "sortOrder": {
+                        "type": "integer"
+                      }
                     }
                   }
                 }
               }
             }
+          }
+        }
+      },
+      "WebOrderItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "planCode",
+          "planName",
+          "status",
+          "amountCents",
+          "currency",
+          "createdAt",
+          "paidAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "WebOrderListResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebOrderItem"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WebSubscriptionItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "planCode",
+          "planName",
+          "status",
+          "periodDays",
+          "moduleKeys",
+          "startsAt",
+          "endsAt",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "periodDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "moduleKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WebSubscriptionListResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebSubscriptionItem"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WebEntitlementsResponse": {
+        "type": "object",
+        "required": [
+          "productId",
+          "activeModuleKeys",
+          "modules"
+        ],
+        "description": "去除 commands 等插件执行细节，只给网页展示所需字段。",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "activeModuleKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "name",
+                "host",
+                "free",
+                "state",
+                "source",
+                "validTo",
+                "canExecute"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                },
+                "free": {
+                  "type": "boolean"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "trial",
+                    "subscribed",
+                    "expired",
+                    "locked"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                },
+                "validTo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "canExecute": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "WebDeviceItem": {
+        "type": "object",
+        "required": [
+          "deviceId",
+          "deviceName",
+          "platform",
+          "host",
+          "appVersion",
+          "status",
+          "createdAt",
+          "lastSeenAt"
+        ],
+        "description": "不含密钥、设备会话 Token、签名。",
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WebDeviceListResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebDeviceItem"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }
