@@ -90,6 +90,19 @@
 - **后续方向**：单一 Next.js 用户端、独立 admin-web、独立插件客户端；Web Session + BFF Cookie 只作为后续设计，不把现有插件 `sessionType=plugin` 当作网页会话。
 - **文档**：实施与验收见 `docs/admin-refine/T-ADMIN-07-page-registry-navigation.md`。
 
+## 7.3 阶段 2 用户端基础工程（2026-11-25 已实施）
+
+> 依据 `docs/15_PHASE2_USER_WEB_AUDIT_PLAN.md`（D1–D9 全部按推荐方案拍板）与四条补充约束：D3 插件专用路由、D5 登录/注册入页面注册但不进导航且 noindex、D8 用户管理查询/禁用/启用 + 权限 + 二次验证 + 审计 + 会话规则、生产同源反代为目标。
+
+- **用户端**：新建 `user-web/`（手写最小 Next 16 + React 19 + Tailwind 4 骨架），落地首页 / 登录 / 注册 / 账户概览四页；会话走 `server/src/web` 的 BFF + HttpOnly Cookie（网页会话 `sessionType=web`，与插件会话分离），服务端门禁 redirect、账户页 noindex、CSRF 双提交 + Origin 校验。
+- **页面注册**：`user-web/src/page-registry.ts` 为唯一事实源，导出 `contracts/page-registry.v1.json`，由 `server/scripts/sync-page-registry.ts` 单向同步进 `PageConfig`（只写 `registrationStatus/registrySyncedAt`，清单有库无则报错，库 registered 清单无则回置 unverified）。
+- **公开导航**：`GET /public/navigation`（只读、限流、字段白名单）驱动页头与账户侧栏，前端与代码清单取交集防死链，失败/超时回退代码清单。
+- **Admin 用户管理**：`user.read`（owner/ops/auditor）+ `user.manage`（owner/ops + step-up + 原因），`/admin/users` 查询/详情/禁用/启用；禁用事务内撤销全部插件与网页会话与令牌，启用不复活旧会话，均写审计；策略 v3（18 权限 / 4 角色 / 13 敏感操作）。
+- **契约**：`web-api.v1.json` 新增网页会话与公开导航；`admin-api.v1.json` 34 paths / 38 operations；`cloud.v1.json` 补齐 M4 的 8 个端点（31 operations / 28 paths / 54 schemas）。
+- **验证**：server unit 30/30、e2e 96/96；user-web 21/21 + 生产构建 PASS；admin-web `npm run build` PASS；五份契约校验 PASS；九步闭环与插件抽测真实浏览器/接口复演，证据见 `docs/user-web/evidence/`。
+- **明确不做**：页面可视化编辑器、通用 CMS、写接口、拖拽导航、真实支付、用户删除/改邮箱密码。
+- **回退**：不发布 `user-web`、不启用 `/admin-next/users` 菜单即回到阶段 1 形态；服务端保留 `web`/`public`/`admin-user` 模块不影响插件主链路，必要时按卡 `git revert`。
+
 
 ## 8. 对既有文档的影响
 

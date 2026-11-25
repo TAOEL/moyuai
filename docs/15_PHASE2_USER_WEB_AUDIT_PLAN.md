@@ -449,7 +449,7 @@ Admin /admin-next/page-config 只读界面直接显示核实结果（现有字�
 - 目标：4 个真实页面在 Admin 页面库显示 registered，其余保持 unverified。
 - 范围：page-registry.ts + export 脚本；server/scripts/sync-page-registry.ts（CLI 幂等）；（若 D5 通过）seed 追加 login/register 2 页；moyu_local/moyu_test 应用。
 - 明确不做：HTTP 写接口、page.* 新权限、Admin 界面改动、拖拽/编辑/发布。
-- 验收：AC-04-01 同步后 home/account-overview/login/register=registered 且 registrySyncedAt 非空；AC-04-02 其余 6 页仍 unverified；AC-04-03 重复同步幂等（行数/字段不变）；AC-04-04 清单外页面不被删改；AC-04-05 Admin 只读界面真实浏览器复核截图；AC-04-06 现有 e2e 重跑 PASS。
+- 验收：AC-04-01 同步后 home/account-overview/login/register=registered 且 registrySyncedAt 非空；AC-04-02 其余 8 页仍 unverified（种子 10 + 追加 2 = 12 行，清单 4 页之外共 8 页；2026-11-25 按工作区实际修正，原写"6 页"）；AC-04-03 重复同步幂等（行数/字段不变）；AC-04-04 清单外页面不被删改；AC-04-05 Admin 只读界面真实浏览器复核截图；AC-04-06 现有 e2e 重跑 PASS。
 
 ### T-WEB-05 公开导航接口与前台消费（轻 / 常规档+浏览器复核）
 
