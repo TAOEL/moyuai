@@ -71,7 +71,14 @@ cd ..\admin-web; $env:ADMIN_API_TARGET='http://127.0.0.1:3002'; npm run build
 2. `user-web` 以 `API_PROXY_TARGET=http://127.0.0.1:3000` 重新构建并重启 3001，日志 `artifacts/logs/user-web-3001.log`。
 3. 冒烟结果：`/login` 200；`/account` 307 → `/login?next=/account`；`/web/me` 401 `UNAUTHORIZED`（3000 返回的 `Web access token required`），证明 3001 → 3000 代理链路生效，不再回落到旧代码。
 
-## 八、仍待用户决定
+## 八、SMTP 收尾（2026-11-25，用户确认后）
 
-1. 验证环境是否把真实 SMTP（smtp.qq.com）换成占位传输（当前 example.com 收件会退信，无实际危害）。当前仍为真实 SMTP。
-2. 生产部署形态仍按"同源反向代理 + 显式 Origin 变量"落地，具体域名/证书等上线前另行确认。
+验证环境已把真实 SMTP 换成占位通道：
+
+- `server/.env` 的 `DS_NOTIFY_PROVIDER` 由 `smtp` 改为 `local`（占位通道：验证码/通知只写入 `server/.local/outbox`，不再真实发信）；改前备份 `.env.bak-notify-20261125-*`。
+- 重启 3000 后启动日志中**不再出现** `SmtpMailer` 自检行，说明 SMTP 客户端未初始化、不会再向外发信；`/public/navigation` 200、`/web/me` 401 冒烟正常。
+- 要恢复真实发信：把该值改回 `smtp` 并重启即可（`.env` 不在版本库，属于本机配置）。
+
+## 九、仍待用户决定
+
+生产部署形态仍按"同源反向代理 + 显式 Origin 变量"落地，具体域名/证书等上线前另行确认。
