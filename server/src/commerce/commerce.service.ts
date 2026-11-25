@@ -6,6 +6,25 @@ function makeId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+interface PlanSnapshot {
+  code: string;
+  name: string;
+  periodDays: number | null;
+  moduleKeys: string[];
+}
+
+function planSnapshotOf(value: unknown): PlanSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.code !== "string" || typeof raw.name !== "string") return null;
+  const moduleKeys = Array.isArray(raw.moduleKeys)
+    ? raw.moduleKeys.filter((item): item is string => typeof item === "string")
+    : [];
+  const periodDays =
+    typeof raw.periodDays === "number" && Number.isInteger(raw.periodDays) ? raw.periodDays : null;
+  return { code: raw.code, name: raw.name, periodDays, moduleKeys };
+}
+
 @Injectable()
 export class CommerceService {
   constructor(private readonly prisma: PrismaService) {}
@@ -74,7 +93,7 @@ export class CommerceService {
   // 后台只读订阅台账：用套餐模块 key 帮助 ops 判断这笔订阅实际放了哪些权益。
   // 这里不返回用户密码、设备或 Token，避免把敏感字段带进列表接口。
   async listRecentSubscriptions(status?: string) {
-    return this.prisma.subscription.findMany({
+    const rows = await this.prisma.subscription.findMany({
       where: status ? { status } : undefined,
       include: {
         plan: {
@@ -89,6 +108,21 @@ export class CommerceService {
       },
       orderBy: { createdAt: "desc" },
       take: 50,
+    });
+    // 历史订阅优先展示发放时的套餐快照，避免改价/改名/改模块后把旧订阅“改成”新套餐。
+    return rows.map((row) => {
+      const snapshot = planSnapshotOf(row.planSnapshot);
+      return {
+        ...row,
+        plan: {
+          code: snapshot?.code ?? row.plan.code,
+          name: snapshot?.name ?? row.plan.name,
+          periodDays: snapshot ? snapshot.periodDays : row.plan.periodDays,
+          modules: (snapshot?.moduleKeys ?? row.plan.modules.map((item) => item.moduleKey)).map(
+            (moduleKey) => ({ moduleKey }),
+          ),
+        },
+      };
     });
   }
 
@@ -116,6 +150,15 @@ export class CommerceService {
           sourceRef: order.id,
           startsAt: now,
           endsAt,
+          planSnapshot: {
+            planId: plan.id,
+            code: plan.code,
+            name: plan.name,
+            priceCents: plan.priceCents,
+            currency: plan.currency,
+            periodDays: plan.periodDays,
+            moduleKeys: plan.modules.map((item) => item.moduleKey),
+          },
         },
       });
       for (const item of plan.modules) {
@@ -172,6 +215,15 @@ export class CommerceService {
           sourceRef,
           startsAt: now,
           endsAt,
+          planSnapshot: {
+            planId: plan.id,
+            code: plan.code,
+            name: plan.name,
+            priceCents: plan.priceCents,
+            currency: plan.currency,
+            periodDays: plan.periodDays,
+            moduleKeys: plan.modules.map((item) => item.moduleKey),
+          },
         },
       });
       for (const item of plan.modules) {

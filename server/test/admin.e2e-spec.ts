@@ -10,6 +10,7 @@ import { AdminTotpService } from "../src/admin/admin-totp.service";
 import { AdminKeyRotationService } from "../src/admin/admin-key-rotation.service";
 import { AuditService } from "../src/common/audit.service";
 import { CloudExceptionFilter } from "../src/common/cloud-exception.filter";
+import { CommerceService } from "../src/commerce/commerce.service";
 import { PasswordService } from "../src/common/password.service";
 import { TokenService } from "../src/common/token.service";
 import { PrismaService } from "../src/prisma/prisma.service";
@@ -1445,5 +1446,200 @@ describe("T-ADMIN-09 market content management", () => {
       body: { summary: "不存在", reason: "验收" },
     });
     expect(missingModule.status).toBe(400);
+  });
+});
+
+describe("T-ADMIN-11 plans and grants", () => {
+  it("AC-11-01 套餐可创建/改价/改模块，历史订单与订阅快照不随改价回写", async () => {
+    const suffix = next("plan");
+    const moduleKey = `mod-${suffix}`;
+    await prisma.module.create({
+      data: {
+        key: moduleKey,
+        name: "Plan Test Module",
+        host: "cdr",
+        description: "套餐测试模块",
+        free: false,
+        trialDays: 7,
+        commandsJson: [],
+        status: "active",
+      },
+    });
+    const targetUser = await createUser();
+
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    const token = login.body.tokens.accessToken as string;
+
+    const noStepUp = await api("/admin/plans", {
+      method: "POST",
+      token,
+      body: {
+        code: suffix,
+        name: "验收套餐",
+        priceCents: 9900,
+        currency: "CNY",
+        periodDays: 30,
+        deviceLimit: 2,
+        moduleKeys: [moduleKey],
+        reason: "验收创建套餐",
+      },
+    });
+    expect(noStepUp.status).toBe(403);
+    expect(noStepUp.body.error.message).toMatch(/step-up/i);
+
+    const step = await stepUp(token, owner.secret);
+    expect(step.status).toBe(200);
+
+    const created = await api("/admin/plans", {
+      method: "POST",
+      token,
+      body: {
+        code: suffix,
+        name: "验收套餐",
+        priceCents: 9900,
+        currency: "CNY",
+        periodDays: 30,
+        deviceLimit: 2,
+        moduleKeys: [moduleKey],
+        reason: "验收创建套餐",
+      },
+    });
+    expect(created.status).toBe(201);
+    const planId = created.body.id as string;
+
+    const duplicate = await api("/admin/plans", {
+      method: "POST",
+      token,
+      body: {
+        code: suffix,
+        name: "重复套餐",
+        priceCents: 100,
+        moduleKeys: [moduleKey],
+        reason: "验收重复 code",
+      },
+    });
+    expect(duplicate.status).toBe(400);
+
+    const order = await app.get(CommerceService).createOrder(targetUser.userId, planId, "e2e");
+    expect(order.amountCents).toBe(9900);
+
+    const operator = await createAdminUser("ops");
+    const operatorLogin = await adminLogin(operator);
+    const operatorToken = operatorLogin.body.tokens.accessToken as string;
+    await stepUp(operatorToken, operator.secret);
+    const granted = await api("/admin/commerce/subscriptions/grant", {
+      method: "POST",
+      token: operatorToken,
+      body: { userId: targetUser.userId, planId, days: 30, reason: "验收发放套餐" },
+    });
+    expect(granted.status).toBe(200);
+    const subscriptionId = granted.body.subscriptionId as string;
+
+    const updated = await api(`/admin/plans/${planId}`, {
+      method: "PATCH",
+      token,
+      body: {
+        name: "验收套餐改价",
+        priceCents: 12900,
+        periodDays: 31,
+        moduleKeys: [moduleKey],
+        reason: "验收改价",
+      },
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.priceCents).toBe(12900);
+
+    const newOrder = await app.get(CommerceService).createOrder(targetUser.userId, planId, "e2e");
+    expect(newOrder.amountCents).toBe(12900);
+
+    const orderAfter = await prisma.order.findUnique({ where: { id: order.id } });
+    expect(orderAfter?.amountCents).toBe(9900);
+    const subscription = await prisma.subscription.findUnique({ where: { id: subscriptionId } });
+    expect((subscription?.planSnapshot as any)?.priceCents).toBe(9900);
+    expect((subscription?.planSnapshot as any)?.name).toBe("验收套餐");
+
+    const subscriptionList = await api("/admin/commerce/subscriptions", { token });
+    expect(subscriptionList.status).toBe(200);
+    const subscriptionRow = subscriptionList.body.find((item: any) => item.id === subscriptionId);
+    expect(subscriptionRow.plan.name).toBe("验收套餐");
+
+    const list = await api("/admin/plans", { token });
+    expect(list.status).toBe(200);
+    const row = list.body.find((item: any) => item.id === planId);
+    expect(row.priceCents).toBe(12900);
+    expect(row.moduleKeys).toEqual([moduleKey]);
+
+    const audits = await prisma.auditEvent.findMany({
+      where: { action: "admin.sensitive_operation", targetId: planId },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audits[0].metadataRedacted).toMatchObject({
+      operation: "commerce.manage",
+      actionName: "plan.update",
+      beforePriceCents: 9900,
+      afterPriceCents: 12900,
+    });
+
+    const auditor = await createAdminUser("auditor");
+    const auditorLogin = await adminLogin(auditor);
+    const auditorToken = auditorLogin.body.tokens.accessToken as string;
+    const auditorRead = await api("/admin/plans", { token: auditorToken });
+    expect(auditorRead.status).toBe(200);
+    const auditorGrant = await api("/admin/commerce/subscriptions/grant", {
+      method: "POST",
+      token: auditorToken,
+      body: { userId: targetUser.userId, planId, days: 30, reason: "越权发放" },
+    });
+    expect(auditorGrant.status).toBe(403);
+  });
+
+  it("AC-11-02 不存在或停用模块不能被绑进套餐", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    const token = login.body.tokens.accessToken as string;
+    await stepUp(token, owner.secret);
+
+    const suffix = next("planb");
+    const inactiveModule = `mod-${suffix}`;
+    await prisma.module.create({
+      data: {
+        key: inactiveModule,
+        name: "Inactive Plan Module",
+        host: "cdr",
+        free: true,
+        trialDays: 0,
+        commandsJson: [],
+        status: "inactive",
+      },
+    });
+
+    const inactive = await api("/admin/plans", {
+      method: "POST",
+      token,
+      body: {
+        code: suffix,
+        name: "停用模块套餐",
+        priceCents: 0,
+        moduleKeys: [inactiveModule],
+        reason: "验收停用模块",
+      },
+    });
+    expect(inactive.status).toBe(400);
+    expect(inactive.body.error.message).toMatch(/not active/i);
+
+    const missing = await api("/admin/plans", {
+      method: "POST",
+      token,
+      body: {
+        code: `${suffix}-missing`,
+        name: "不存在模块套餐",
+        priceCents: 0,
+        moduleKeys: [`no-${suffix}`],
+        reason: "验收不存在模块",
+      },
+    });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error.message).toMatch(/unknown module/i);
   });
 });

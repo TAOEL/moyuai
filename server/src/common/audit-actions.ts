@@ -53,4 +53,5 @@ export const AUDIT_TARGET_TYPES = {
   feedback: "feedback",
   module: "module",
   moduleCategory: "module_category",
+  plan: "plan",
 } as const;

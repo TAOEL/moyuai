@@ -25,6 +25,8 @@ import { AdminOpsController } from "./admin-ops.controller";
 import { AdminOpsService } from "./admin-ops.service";
 import { AdminPageConfigController } from "./admin-page-config.controller";
 import { AdminPageConfigService } from "./admin-page-config.service";
+import { AdminPlanController } from "./admin-plan.controller";
+import { AdminPlanService } from "./admin-plan.service";
 import { AdminPrincipalController } from "./admin-principal.controller";
 import { AdminPrincipalService } from "./admin-principal.service";
 import { AdminProductController } from "./admin-product.controller";
@@ -51,6 +53,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminCommerceController,
     AdminMarketController,
     AdminPageConfigController,
+    AdminPlanController,
     AdminUserController,
   ],
   providers: [
@@ -69,6 +72,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminCommerceService,
     AdminMarketService,
     AdminPageConfigService,
+    AdminPlanService,
     AdminUserService,
     AdminTokenGuard,
     AdminPermissionGuard,

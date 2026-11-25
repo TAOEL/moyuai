@@ -233,3 +233,48 @@ export interface AdminMarketModuleUpdate {
   sortOrder?: number;
   reason: string;
 }
+
+/* T-ADMIN-11：套餐维护与授予。套餐变更只影响之后的订单/订阅，历史由 Order 金额与订阅快照保留。 */
+export interface AdminPlanModule {
+  key: string;
+  name: string;
+  status: string;
+}
+
+export interface AdminPlan {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  status: "active" | "inactive" | string;
+  priceCents: number;
+  currency: string;
+  periodDays: number | null;
+  deviceLimit: number | null;
+  moduleKeys: string[];
+  modules: AdminPlanModule[];
+  subscriptionCount: number;
+  orderCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminPlanInput {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  priceCents?: number;
+  currency?: string;
+  periodDays?: number | null;
+  deviceLimit?: number | null;
+  moduleKeys?: string[];
+  status?: "active" | "inactive";
+  reason: string;
+}
+
+export interface AdminGrantResult {
+  subscriptionId?: string;
+  endsAt?: string;
+  id?: string;
+  [key: string]: unknown;
+}

@@ -10,6 +10,28 @@ import { PrismaService } from "../prisma/prisma.service";
 
 const PRODUCT_ID = "prod_moyu";
 
+interface SubscriptionSnapshot {
+  code: string;
+  name: string;
+  periodDays: number | null;
+  moduleKeys: string[];
+}
+
+function snapshotOf(value: unknown): SubscriptionSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.code !== "string" || typeof raw.name !== "string") return null;
+  return {
+    code: raw.code,
+    name: raw.name,
+    periodDays:
+      typeof raw.periodDays === "number" && Number.isInteger(raw.periodDays) ? raw.periodDays : null,
+    moduleKeys: Array.isArray(raw.moduleKeys)
+      ? raw.moduleKeys.filter((item): item is string => typeof item === "string")
+      : [],
+  };
+}
+
 /**
  * T-WEB-08：网页账户 BFF。
  * 复用 Commerce/Entitlements/Devices 的服务层，但每张表都重新做字段白名单：
@@ -160,17 +182,21 @@ export class WebAccountService {
       this.prisma.subscription.count({ where }),
     ]);
     return {
-      items: rows.map((subscription) => ({
-        id: subscription.id,
-        planCode: subscription.plan.code,
-        planName: subscription.plan.name,
-        status: subscription.status,
-        periodDays: subscription.plan.periodDays,
-        moduleKeys: subscription.plan.modules.map((item) => item.moduleKey),
-        startsAt: subscription.startsAt.toISOString(),
-        endsAt: subscription.endsAt ? subscription.endsAt.toISOString() : null,
-        createdAt: subscription.createdAt.toISOString(),
-      })),
+      items: rows.map((subscription) => {
+        const snapshot = snapshotOf(subscription.planSnapshot);
+        return {
+          id: subscription.id,
+          planCode: snapshot?.code ?? subscription.plan.code,
+          planName: snapshot?.name ?? subscription.plan.name,
+          status: subscription.status,
+          periodDays: snapshot ? snapshot.periodDays : subscription.plan.periodDays,
+          moduleKeys:
+            snapshot?.moduleKeys ?? subscription.plan.modules.map((item) => item.moduleKey),
+          startsAt: subscription.startsAt.toISOString(),
+          endsAt: subscription.endsAt ? subscription.endsAt.toISOString() : null,
+          createdAt: subscription.createdAt.toISOString(),
+        };
+      }),
       page,
       pageSize: limit,
       total,

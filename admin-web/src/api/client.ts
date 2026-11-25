@@ -8,6 +8,8 @@ import type {
   AdminOrder,
   AdminPageConfigDetail,
   AdminPageConfigSummary,
+  AdminPlan,
+  AdminPlanInput,
   AdminPrincipal,
   AdminSubscription,
   AdminUserDetail,
@@ -178,6 +180,52 @@ export async function listSubscriptions(
 ): Promise<AdminSubscription[]> {
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   return request<AdminSubscription[]>(`/admin/commerce/subscriptions${query}`);
+}
+
+/* T-ADMIN-11：套餐 CRUD 与授予；写操作都要 reason，step-up 由服务端强制。 */
+export async function listPlans(): Promise<AdminPlan[]> {
+  return request<AdminPlan[]>("/admin/plans");
+}
+
+export async function createPlan(input: AdminPlanInput): Promise<AdminPlan> {
+  return request<AdminPlan>("/admin/plans", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updatePlan(
+  planId: string,
+  input: AdminPlanInput,
+): Promise<AdminPlan> {
+  return request<AdminPlan>(`/admin/plans/${encodeURIComponent(planId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function grantSubscription(input: {
+  userId: string;
+  planId: string;
+  days: number;
+  reason: string;
+}): Promise<{ subscriptionId: string; endsAt: string }> {
+  return request<{ subscriptionId: string; endsAt: string }>(
+    "/admin/commerce/subscriptions/grant",
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export async function grantModule(input: {
+  userId: string;
+  moduleKey: string;
+  days: number;
+  reason: string;
+}): Promise<{ id: string }> {
+  return request<{ id: string }>("/admin/commerce/modules/grant", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }
 
 /** 页面库只读列表：area/status 由服务端过滤，前端不拉全表再筛。 */

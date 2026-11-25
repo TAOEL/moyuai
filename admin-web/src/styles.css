@@ -627,6 +627,15 @@ a {
   font-size: 12px;
 }
 
+.admin-muted {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.admin-hero-card .ant-card-body {
+  padding: 22px 24px;
+}
+
 .user-search {
   width: 220px;
 }

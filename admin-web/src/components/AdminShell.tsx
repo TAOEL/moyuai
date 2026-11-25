@@ -1,4 +1,5 @@
 import {
+  AppstoreOutlined,
   AuditOutlined,
   CrownOutlined,
   LayoutOutlined,
@@ -34,7 +35,10 @@ export function AdminShell({
   const isPageConfig = location.pathname.startsWith("/page-config");
   const isUsers = location.pathname.startsWith("/users");
   const isMarket = location.pathname.startsWith("/market");
-  const sectionKey = isMarket
+  const isPlans = location.pathname.startsWith("/plans");
+  const sectionKey = isPlans
+    ? "plans"
+    : isMarket
     ? "market"
     : isUsers
     ? "users"
@@ -45,7 +49,9 @@ export function AdminShell({
         : isSubscriptions
           ? "subscriptions"
           : "orders";
-  const sectionTitle = isMarket
+  const sectionTitle = isPlans
+    ? "套餐与授予"
+    : isMarket
     ? "市场内容"
     : isUsers
     ? "用户管理"
@@ -59,6 +65,7 @@ export function AdminShell({
   /* D8：没有 user.read 的管理员不渲染用户入口，也不发起用户查询（AC-08-01）。 */
   const canReadUsers = session.permissions.includes("user.read");
   const canManageMarket = session.permissions.includes("market.write");
+  const canReadPlans = session.permissions.includes("product.read");
 
   return (
     <Layout className="admin-layout">
@@ -95,6 +102,16 @@ export function AdminShell({
               label: "订阅",
               onClick: () => navigate("/subscriptions"),
             },
+            ...(canReadPlans
+              ? [
+                  {
+                    key: "plans",
+                    icon: <AppstoreOutlined />,
+                    label: "套餐与授予",
+                    onClick: () => navigate("/plans"),
+                  },
+                ]
+              : []),
             {
               key: "audit",
               icon: <AuditOutlined />,
