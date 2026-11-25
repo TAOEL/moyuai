@@ -33,6 +33,8 @@ export const AUDIT_ACTIONS = {
   adminAuthLogout: "admin.auth.logout",
   adminBootstrapConsumed: "admin.bootstrap_consumed",
   adminPermissionDenied: "admin.permission_denied",
+  // T-WEB-01：网页会话守卫拒绝（非 web 会话、CSRF/Origin 失败等），与 admin 拒绝审计分开统计。
+  webAuthDenied: "web.auth.denied",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

@@ -1,0 +1,238 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "墨鱼 AI Web API",
+    "version": "1.0.0",
+    "description": "阶段 2 T-WEB-01：用户端网页会话契约（BFF HttpOnly Cookie + CSRF 双提交）。仅适用于 sessionType=web 的会话；插件设备会话见 cloud.v1.json，Admin 会话见 admin-api.v1.json。Token 明文不出现在任何响应体中。"
+  },
+  "servers": [
+    {
+      "url": "https://www.moyu.example",
+      "description": "生产占位：目标为同源反代（网站与 API 同域名），实际域名与部署配置在生产环境确定。"
+    }
+  ],
+  "tags": [
+    { "name": "WebBff", "description": "网页会话注册/登录/刷新/注销（Cookie 下发）。" },
+    { "name": "WebProfile", "description": "网页版当前用户信息与昵称修改。" }
+  ],
+  "x-session-type": "web",
+  "x-cookie-policy": {
+    "access": { "name": "moyu_web_at", "httpOnly": true, "sameSite": "lax", "path": "/", "secure": "production-only", "maxAgeSeconds": 900 },
+    "refresh": { "name": "moyu_web_rt", "httpOnly": true, "sameSite": "strict", "path": "/web/bff", "secure": "production-only", "maxAgeSeconds": 2592000 }
+  },
+  "x-error-codes": [
+    "INVALID_ARGUMENT",
+    "RATE_LIMITED",
+    "EMAIL_TAKEN",
+    "INVALID_CREDENTIALS",
+    "ACCOUNT_LOCKED",
+    "UNAUTHORIZED",
+    "FORBIDDEN",
+    "TOKEN_EXPIRED",
+    "TOKEN_REVOKED",
+    "SESSION_REUSE_DETECTED",
+    "IDEMPOTENCY_CONFLICT",
+    "CREDENTIAL_REPLAY_REJECTED",
+    "INTERNAL_ERROR"
+  ],
+  "paths": {
+    "/web/bff/register": {
+      "post": {
+        "tags": ["WebBff"],
+        "summary": "注册网页用户并下发会话 Cookie",
+        "operationId": "webRegister",
+        "security": [],
+        "x-idempotency": "required",
+        "x-rate-limit": "3/hour/IP",
+        "parameters": [
+          { "$ref": "#/components/parameters/CorrelationId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "注册成功；Set-Cookie 下发 moyu_web_at 与 moyu_web_rt",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebAuthResponse" } } }
+          },
+          "400": { "description": "参数/昵称内容策略/缺少幂等键", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "409": { "description": "邮箱已注册", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "429": { "description": "限流", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+        }
+      }
+    },
+    "/web/bff/login": {
+      "post": {
+        "tags": ["WebBff"],
+        "summary": "网页登录并下发会话 Cookie",
+        "operationId": "webLogin",
+        "security": [],
+        "x-rate-limit": "5/15min/email+IP",
+        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功；Set-Cookie 下发会话",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebAuthResponse" } } }
+          },
+          "401": { "description": "凭证错误", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "429": { "description": "限流或账号停用", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+        }
+      }
+    },
+    "/web/bff/refresh": {
+      "post": {
+        "tags": ["WebBff"],
+        "summary": "用 refresh Cookie 轮换会话（重放即撤销整个会话）",
+        "operationId": "webRefresh",
+        "security": [{ "webRefreshCookie": [] }],
+        "x-rate-limit": "10/min/IP",
+        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "responses": {
+          "200": {
+            "description": "轮换成功；Set-Cookie 下发新会话与新 CSRF",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebAuthResponse" } } }
+          },
+          "401": { "description": "Cookie 缺失/过期/重放", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "403": { "description": "非 web 会话的 refresh token", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+        }
+      }
+    },
+    "/web/bff/logout": {
+      "post": {
+        "tags": ["WebBff"],
+        "summary": "注销当前网页会话并清除 Cookie",
+        "operationId": "webLogout",
+        "security": [{ "webCookie": [] }, { "webBearer": [] }],
+        "x-csrf": "required-for-cookie-writes",
+        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "responses": {
+          "204": { "description": "注销成功；Set-Cookie 清除两个 Cookie" },
+          "401": { "description": "未认证", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "403": { "description": "非 web 会话 / CSRF / Origin 失败", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+        }
+      }
+    },
+    "/web/me": {
+      "get": {
+        "tags": ["WebProfile"],
+        "summary": "当前网页用户信息（不要求设备会话）",
+        "operationId": "webMe",
+        "security": [{ "webCookie": [] }, { "webBearer": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "responses": {
+          "200": { "description": "用户信息", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebMeResponse" } } } },
+          "401": { "description": "未认证", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "403": { "description": "非 web 会话 / 用户停用", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+        }
+      },
+      "patch": {
+        "tags": ["WebProfile"],
+        "summary": "修改昵称（复用注册同一套内容安全规则）",
+        "operationId": "webPatchMe",
+        "security": [{ "webCookie": [] }, { "webBearer": [] }],
+        "x-csrf": "required-for-cookie-writes",
+        "parameters": [{ "$ref": "#/components/parameters/CorrelationId" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PatchProfileRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "修改后的用户信息", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebMeResponse" } } } },
+          "400": { "description": "昵称内容策略拒绝", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "401": { "description": "未认证", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } },
+          "403": { "description": "CSRF / Origin / 会话类型失败", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebError" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "webCookie": { "type": "apiKey", "in": "cookie", "name": "moyu_web_at" },
+      "webRefreshCookie": { "type": "apiKey", "in": "cookie", "name": "moyu_web_rt" },
+      "webBearer": { "type": "http", "scheme": "bearer" }
+    },
+    "parameters": {
+      "CorrelationId": { "name": "x-correlation-id", "in": "header", "required": false, "schema": { "type": "string" } },
+      "IdempotencyKey": { "name": "idempotency-key", "in": "header", "required": true, "schema": { "type": "string", "minLength": 8, "maxLength": 128 } }
+    },
+    "schemas": {
+      "WebError": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "category", "message", "retryable", "correlationId"],
+            "properties": {
+              "code": { "type": "string" },
+              "category": { "type": "string", "enum": ["protocol", "cloud"] },
+              "message": { "type": "string" },
+              "retryable": { "type": "boolean" },
+              "details": { "type": "object" },
+              "correlationId": { "type": "string" }
+            }
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["email", "password", "displayName"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "password": { "type": "string", "minLength": 8, "maxLength": 128 },
+          "displayName": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "password": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      },
+      "PatchProfileRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "required": ["userId", "email", "displayName", "status", "emailVerified"],
+        "properties": {
+          "userId": { "type": "string" },
+          "email": { "type": "string" },
+          "displayName": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "disabled"] },
+          "emailVerified": { "type": "boolean" },
+          "emailVerifiedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "WebAuthResponse": {
+        "type": "object",
+        "required": ["user", "csrfToken", "correlationId"],
+        "description": "响应体不含任何 Token 明文；Token 仅通过 HttpOnly Cookie 下发。",
+        "properties": {
+          "user": { "$ref": "#/components/schemas/UserProfile" },
+          "csrfToken": { "type": "string" },
+          "correlationId": { "type": "string" }
+        }
+      },
+      "WebMeResponse": {
+        "type": "object",
+        "required": ["user", "correlationId"],
+        "properties": {
+          "user": { "$ref": "#/components/schemas/UserProfile" },
+          "correlationId": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { AccessTokenGuard } from "../common/access-token.guard";
 import { DeviceSessionGuard } from "../common/device-session.guard";
+import { PluginSessionGuard } from "../common/plugin-session.guard";
 import { DevicesModule } from "../devices/devices.module";
 import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { KeyIdRegistryService } from "./key-id-registry.service";
@@ -19,6 +20,7 @@ import { LicensesService } from "./licenses.service";
     KeyRotationService,
     AccessTokenGuard,
     DeviceSessionGuard,
+    PluginSessionGuard,
   ],
   exports: [LicensesService, LicenseKeyService, KeyRotationService],
 })

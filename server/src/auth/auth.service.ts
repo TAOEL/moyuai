@@ -44,6 +44,8 @@ export class AuthService {
     ip: string,
     idempotencyKey: string | undefined,
     correlationId: string,
+    // T-WEB-01：Web BFF 传 "web"；插件调用方不传此参数，默认 "plugin"，行为零变化。
+    sessionType: "plugin" | "web" = "plugin",
   ): Promise<AuthResponseDto> {
     await this.rateLimit.assert(`register:${ip}`, 3, 3600);
     const email = input.email.trim().toLowerCase();
@@ -96,7 +98,7 @@ export class AuthService {
           const tokens = await this.createSession(
             user.id,
             null,
-            "plugin",
+            sessionType,
             correlationId,
             AUDIT_ACTIONS.authRegister,
             { emailVerified: false },
@@ -114,6 +116,8 @@ export class AuthService {
     input: { email: string; password: string },
     ip: string,
     correlationId: string,
+    // T-WEB-01：同 register，插件路径保持默认 "plugin"。
+    sessionType: "plugin" | "web" = "plugin",
   ): Promise<AuthResponseDto> {
     const email = input.email.trim().toLowerCase();
     await this.rateLimit.assert(`login:${email}:${ip}`, 5, 900);
@@ -146,7 +150,7 @@ export class AuthService {
     const tokens = await this.createSession(
       user.id,
       null,
-      "plugin",
+      sessionType,
       correlationId,
       AUDIT_ACTIONS.authLogin,
       { emailVerified: user.emailVerifiedAt !== null },

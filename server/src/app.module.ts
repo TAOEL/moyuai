@@ -14,6 +14,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
 import { OpsModule } from "./ops/ops.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { SyncModule } from "./sync/sync.module";
+import { WebModule } from "./web/web.module";
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { SyncModule } from "./sync/sync.module";
     LicensesModule,
     OpsModule,
     AdminModule,
+    WebModule,
   ],
   controllers: [HealthController],
 })

@@ -45,6 +45,8 @@ export const config = {
   adminMfaEncryptionKeys: process.env.ADMIN_MFA_ENCRYPTION_KEYS ?? "",
   adminMfaEncryptionActiveKeyId: process.env.ADMIN_MFA_ENCRYPTION_ACTIVE_KEY_ID ?? "",
   adminBffOrigin: process.env.ADMIN_BFF_ORIGIN ?? "",
+  // T-WEB-01：用户端 BFF 的允许 Origin；留空时按请求自身 protocol://host 判定（本地/同源反代）。
+  webBffOrigin: process.env.WEB_BFF_ORIGIN ?? "",
   devExposeEmailTokens: process.env.DEV_EXPOSE_EMAIL_TOKENS === "true",
   rateLimitDisabled: process.env.RATE_LIMIT_DISABLED === "true",
 };

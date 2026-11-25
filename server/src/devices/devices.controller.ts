@@ -14,6 +14,7 @@ import {
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
 import { AccessTokenGuard } from "../common/access-token.guard";
 import { DeviceSessionGuard } from "../common/device-session.guard";
+import { PluginSessionGuard } from "../common/plugin-session.guard";
 import { CurrentUser } from "../common/current-user.decorator";
 import { DeviceChallengeQueryDto, DeviceRegisterDto } from "./device.dto";
 import { DevicesService } from "./devices.service";
@@ -28,6 +29,8 @@ export class DevicesController {
   constructor(private readonly devices: DevicesService) {}
 
   @Post("register")
+  // D3：设备注册只允许插件会话，网页会话不得写入设备行。
+  @UseGuards(PluginSessionGuard)
   register(
     @Body() body: DeviceRegisterDto,
     @CurrentUser() user: AuthenticatedUser,
