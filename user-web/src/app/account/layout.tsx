@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { getNavItems } from "@/lib/public-navigation";
 
 /* AC-03-06：账户区 noindex。 */
 export const metadata: Metadata = {
@@ -33,5 +35,30 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   }
   if (!valid) redirect("/login?next=/account");
 
-  return <>{children}</>;
+  /*
+   * 账户侧栏同样由 DB 导航驱动（T-WEB-05），并只保留代码里真实存在的路由：
+   * 订阅/设备/资料等页面尚未实现，数据库行会被过滤掉，避免点进死链。
+   */
+  const sidebarItems = await getNavItems("account_sidebar");
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl gap-6 px-4 py-8">
+      {sidebarItems.length > 0 ? (
+        <aside className="w-40 shrink-0">
+          <nav className="flex flex-col gap-1">
+            {sidebarItems.map((item) => (
+              <Link
+                key={item.route}
+                href={item.route}
+                className="rounded-control px-3 py-2 text-[12px] text-muted transition-colors hover:bg-card hover:text-text"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </aside>
+      ) : null}
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
 }

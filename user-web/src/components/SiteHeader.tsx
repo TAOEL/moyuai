@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import type { PublicNavigationItem } from "@/lib/public-navigation";
 import { useWebSession } from "@/lib/use-web-session";
 
 /*
- * 站点页头。登录态由会话 SDK 恢复（T-WEB-03）：已登录显示昵称入口进账户概览，
- * 未登录/恢复中保持登录/注册入口。导航后续由 PageConfig 公开接口驱动（T-WEB-05）。
+ * 站点页头。导航条目由根布局从 GET /public/navigation 取（T-WEB-05，失败回退代码清单）；
+ * 登录态入口（账户/登录/注册）不进数据库导航，由会话 SDK 直接决定（D5：login/register 默认不进导航）。
  */
-export function SiteHeader() {
+export function SiteHeader({ navItems }: { navItems: PublicNavigationItem[] }) {
   const session = useWebSession();
   return (
     <header className="border-b border-line bg-card/60">
@@ -19,9 +20,15 @@ export function SiteHeader() {
           <span className="hidden text-[11px] text-muted sm:inline">墨鱼 AI 网页版</span>
         </Link>
         <nav className="flex items-center gap-3">
-          <Link href="/" className="text-[12px] text-muted transition-colors hover:text-text">
-            首页
-          </Link>
+          {navItems.map((item) => (
+            <Link
+              key={item.route}
+              href={item.route}
+              className="text-[12px] text-muted transition-colors hover:text-text"
+            >
+              {item.label}
+            </Link>
+          ))}
           {session.status === "authenticated" ? (
             <Link
               href="/account"
