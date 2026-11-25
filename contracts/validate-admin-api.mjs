@@ -32,7 +32,9 @@ assert(contract.info?.title === "墨鱼 AI Admin API", "unexpected title");
 assert(contract.paths && typeof contract.paths === "object", "paths must be an object");
 
 const paths = Object.keys(contract.paths);
-assert(paths.length === 28, `expected 28 paths, found ${paths.length}`);
+// T-ADMIN-06/07 新增 /admin/page-config/pages 与 /admin/page-config/navigation 两条只读路径，
+// 契约已是 30 路径；校验器计数同步更新（2026-11-25 用户批准修复）。
+assert(paths.length === 30, `expected 30 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -85,8 +87,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 32, `expected 32 operations, found ${operationCount}`);
-assert(protectedCount === 28, `expected 28 protected operations, found ${protectedCount}`);
+assert(operationCount === 34, `expected 34 operations, found ${operationCount}`);
+assert(protectedCount === 30, `expected 30 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});
