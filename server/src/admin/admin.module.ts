@@ -19,6 +19,8 @@ import { AdminKeyRotationController } from "./admin-key-rotation.controller";
 import { AdminKeyRotationService } from "./admin-key-rotation.service";
 import { AdminLicenseController } from "./admin-license.controller";
 import { AdminLicenseService } from "./admin-license.service";
+import { AdminMarketController } from "./admin-market.controller";
+import { AdminMarketService } from "./admin-market.service";
 import { AdminOpsController } from "./admin-ops.controller";
 import { AdminOpsService } from "./admin-ops.service";
 import { AdminPageConfigController } from "./admin-page-config.controller";
@@ -47,6 +49,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminOpsController,
     AdminCatalogController,
     AdminCommerceController,
+    AdminMarketController,
     AdminPageConfigController,
     AdminUserController,
   ],
@@ -64,6 +67,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminKeyRotationService,
     AdminOpsService,
     AdminCommerceService,
+    AdminMarketService,
     AdminPageConfigService,
     AdminUserService,
     AdminTokenGuard,

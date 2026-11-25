@@ -1294,3 +1294,156 @@ describe("D8 admin user management", () => {
     expect(stillRevoked.length).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("T-ADMIN-09 market content management", () => {
+  it("AC-09-01 无 market.write 403；owner 阶梯验证后可编辑、上架、下架并审计", async () => {
+    const suffix = next("mkt");
+    const categoryKey = suffix;
+    const moduleKey = `mod-${suffix}`;
+    await prisma.module.create({
+      data: {
+        key: moduleKey,
+        name: "Admin Market Module",
+        host: "cdr",
+        description: "测试市场模块",
+        free: false,
+        trialDays: 7,
+        commandsJson: [],
+        status: "active",
+      },
+    });
+
+    const owner = await createAdminUser("owner");
+    const ownerLogin = await adminLogin(owner);
+    const token = ownerLogin.body.tokens.accessToken as string;
+
+    const deniedNoStepUp = await api("/admin/market/categories", {
+      method: "POST",
+      token,
+      body: { key: categoryKey, name: "测试分类", reason: "验收创建分类" },
+    });
+    expect(deniedNoStepUp.status).toBe(403);
+    expect(deniedNoStepUp.body.error.message).toMatch(/step-up/i);
+
+    const step = await stepUp(token, owner.secret);
+    expect(step.status).toBe(200);
+
+    const created = await api("/admin/market/categories", {
+      method: "POST",
+      token,
+      body: { key: categoryKey, name: "测试分类", sortOrder: 12, reason: "验收创建分类" },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.key).toBe(categoryKey);
+
+    const updatedCategory = await api(`/admin/market/categories/${categoryKey}`, {
+      method: "PATCH",
+      token,
+      body: { name: "测试分类改名", sortOrder: 13, reason: "验收更新分类" },
+    });
+    expect(updatedCategory.status).toBe(200);
+    expect(updatedCategory.body.name).toBe("测试分类改名");
+
+    const list = await api("/admin/market/modules", { token });
+    expect(list.status).toBe(200);
+    expect(list.body.find((item: any) => item.key === moduleKey)).toBeTruthy();
+
+    const badCover = await api(`/admin/market/modules/${moduleKey}`, {
+      method: "PUT",
+      token,
+      body: {
+        categoryKey,
+        summary: "非法封面应拒绝",
+        coverUrl: "http://evil.example/cover.png",
+        reason: "验收非法 URL",
+      },
+    });
+    expect(badCover.status).toBe(400);
+
+    const saved = await api(`/admin/market/modules/${moduleKey}`, {
+      method: "PUT",
+      token,
+      body: {
+        categoryKey,
+        summary: "真实模块市场资料",
+        tags: ["验收", "文字处理", "验收"],
+        coverUrl: "/images/admin-market.png",
+        screenshots: ["https://cdn.example.com/a.png"],
+        detailMarkdown: "## 验收详情",
+        featured: true,
+        sortOrder: 5,
+        reason: "验收保存资料",
+      },
+    });
+    expect(saved.status).toBe(200);
+    expect(saved.body.profile.status).toBe("draft");
+    expect(saved.body.profile.tags).toEqual(["验收", "文字处理"]);
+
+    const published = await api(`/admin/market/modules/${moduleKey}/publish`, {
+      method: "POST",
+      token,
+      body: { reason: "验收上架" },
+    });
+    expect(published.status).toBe(200);
+    expect(published.body.profile.status).toBe("published");
+
+    const publicVisible = await api(`/public/modules?keyword=${encodeURIComponent("Admin Market Module")}`);
+    expect(publicVisible.status).toBe(200);
+    expect(publicVisible.body.items.some((item: any) => item.key === moduleKey)).toBe(true);
+
+    const unpublished = await api(`/admin/market/modules/${moduleKey}/unpublish`, {
+      method: "POST",
+      token,
+      body: { reason: "验收下架" },
+    });
+    expect(unpublished.status).toBe(200);
+    expect(unpublished.body.profile.status).toBe("draft");
+
+    const publicHidden = await api(`/public/modules?keyword=${encodeURIComponent("Admin Market Module")}`);
+    expect(publicHidden.body.items.some((item: any) => item.key === moduleKey)).toBe(false);
+
+    const audits = await prisma.auditEvent.findMany({
+      where: { action: "admin.sensitive_operation", targetId: moduleKey },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audits.length).toBeGreaterThanOrEqual(3);
+    expect((audits[0].metadataRedacted as any).operation).toBe("market.write");
+    expect((audits[0].metadataRedacted as any).beforeStatus).toBe("published");
+    expect((audits[0].metadataRedacted as any).afterStatus).toBe("draft");
+
+    const auditor = await createAdminUser("auditor");
+    const auditorLogin = await adminLogin(auditor);
+    const auditorList = await api("/admin/market/modules", {
+      token: auditorLogin.body.tokens.accessToken,
+    });
+    expect(auditorList.status).toBe(403);
+  });
+
+  it("AC-09-02 分类 key 冲突与不存在模块被拒，上下架不删除模块", async () => {
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    const token = login.body.tokens.accessToken as string;
+    await stepUp(token, owner.secret);
+
+    const suffix = next("mkt2");
+    const first = await api("/admin/market/categories", {
+      method: "POST",
+      token,
+      body: { key: suffix, name: "分类一", reason: "验收" },
+    });
+    expect(first.status).toBe(201);
+    const duplicate = await api("/admin/market/categories", {
+      method: "POST",
+      token,
+      body: { key: suffix, name: "分类二", reason: "验收" },
+    });
+    expect(duplicate.status).toBe(400);
+
+    const missingModule = await api(`/admin/market/modules/no-${suffix}`, {
+      method: "PUT",
+      token,
+      body: { summary: "不存在", reason: "验收" },
+    });
+    expect(missingModule.status).toBe(400);
+  });
+});

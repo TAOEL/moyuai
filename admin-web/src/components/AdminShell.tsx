@@ -6,6 +6,7 @@ import {
   MenuOutlined,
   SafetyCertificateOutlined,
   ShoppingCartOutlined,
+  ShopOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Layout, Menu, Space, Tag, Typography } from "antd";
@@ -32,7 +33,10 @@ export function AdminShell({
   const isAudit = location.pathname.startsWith("/audit");
   const isPageConfig = location.pathname.startsWith("/page-config");
   const isUsers = location.pathname.startsWith("/users");
-  const sectionKey = isUsers
+  const isMarket = location.pathname.startsWith("/market");
+  const sectionKey = isMarket
+    ? "market"
+    : isUsers
     ? "users"
     : isPageConfig
       ? "page-config"
@@ -41,7 +45,9 @@ export function AdminShell({
         : isSubscriptions
           ? "subscriptions"
           : "orders";
-  const sectionTitle = isUsers
+  const sectionTitle = isMarket
+    ? "市场内容"
+    : isUsers
     ? "用户管理"
     : isPageConfig
       ? "页面与导航"
@@ -52,6 +58,7 @@ export function AdminShell({
           : "订单运营";
   /* D8：没有 user.read 的管理员不渲染用户入口，也不发起用户查询（AC-08-01）。 */
   const canReadUsers = session.permissions.includes("user.read");
+  const canManageMarket = session.permissions.includes("market.write");
 
   return (
     <Layout className="admin-layout">
@@ -94,6 +101,16 @@ export function AdminShell({
               label: "审计",
               onClick: () => navigate("/audit"),
             },
+            ...(canManageMarket
+              ? [
+                  {
+                    key: "market",
+                    icon: <ShopOutlined />,
+                    label: "市场",
+                    onClick: () => navigate("/market"),
+                  },
+                ]
+              : []),
             ...(canReadUsers
               ? [
                   {
@@ -103,7 +120,8 @@ export function AdminShell({
                     onClick: () => navigate("/users"),
                   },
                 ]
-              : []),            {
+              : []),
+            {
               key: "page-config",
               icon: <LayoutOutlined />,
               label: "页面与导航",

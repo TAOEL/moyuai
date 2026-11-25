@@ -184,3 +184,52 @@ export interface AdminUserStatusResult {
   revokedRefreshTokens?: number;
   restoredSessions?: number;
 }
+
+/* T-ADMIN-09：市场内容管理，只涉及 Module 的真实市场资料。 */
+export interface AdminMarketCategory {
+  key: string;
+  name: string;
+  sortOrder: number;
+  status: "active" | "inactive" | string;
+  moduleCount?: number;
+  updatedAt?: string;
+}
+
+export interface AdminMarketProfile {
+  categoryKey: string | null;
+  categoryName: string | null;
+  summary: string | null;
+  tags: string[];
+  coverUrl: string | null;
+  screenshots: string[];
+  detailMarkdown: string | null;
+  featured: boolean;
+  sortOrder: number;
+  status: "draft" | "published" | string;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+
+export interface AdminMarketModule {
+  key: string;
+  name: string;
+  host: string;
+  description: string | null;
+  free: boolean;
+  trialDays: number;
+  moduleStatus: string;
+  sortOrder: number;
+  profile: AdminMarketProfile | null;
+}
+
+export interface AdminMarketModuleUpdate {
+  categoryKey?: string | null;
+  summary?: string | null;
+  tags?: string[];
+  coverUrl?: string | null;
+  screenshots?: string[];
+  detailMarkdown?: string | null;
+  featured?: boolean;
+  sortOrder?: number;
+  reason: string;
+}

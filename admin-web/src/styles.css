@@ -630,3 +630,27 @@ a {
 .user-search {
   width: 220px;
 }
+
+/* T-ADMIN-09 市场预览：模拟用户端卡片，不引入第二套设计语言。 */
+.market-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.market-preview-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #f2f6f5;
+  border: 1px solid #d8e5e1;
+}
+
+.market-preview-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7f8c89;
+  font-size: 12px;
+}

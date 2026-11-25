@@ -2,6 +2,9 @@ import type {
   AdminAuditEvent,
   AdminAuditExport,
   AdminErrorPayload,
+  AdminMarketCategory,
+  AdminMarketModule,
+  AdminMarketModuleUpdate,
   AdminOrder,
   AdminPageConfigDetail,
   AdminPageConfigSummary,
@@ -260,6 +263,73 @@ export async function confirmOrder(
       method: "POST",
       body: JSON.stringify({ reason }),
     },
+  );
+}
+
+/* T-ADMIN-09：市场分类与模块资料；写接口都要 reason，服务端再校验 step-up。 */
+export async function listMarketCategories(): Promise<AdminMarketCategory[]> {
+  return request<AdminMarketCategory[]>("/admin/market/categories");
+}
+
+export async function createMarketCategory(input: {
+  key: string;
+  name: string;
+  sortOrder?: number;
+  status?: "active" | "inactive";
+  reason: string;
+}): Promise<AdminMarketCategory> {
+  return request<AdminMarketCategory>("/admin/market/categories", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateMarketCategory(
+  key: string,
+  input: {
+    name?: string;
+    sortOrder?: number;
+    status?: "active" | "inactive";
+    reason: string;
+  },
+): Promise<AdminMarketCategory> {
+  return request<AdminMarketCategory>(`/admin/market/categories/${encodeURIComponent(key)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function listMarketModules(): Promise<AdminMarketModule[]> {
+  return request<AdminMarketModule[]>("/admin/market/modules");
+}
+
+export async function updateMarketModule(
+  key: string,
+  input: AdminMarketModuleUpdate,
+): Promise<AdminMarketModule> {
+  return request<AdminMarketModule>(`/admin/market/modules/${encodeURIComponent(key)}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function publishMarketModule(
+  key: string,
+  reason: string,
+): Promise<AdminMarketModule> {
+  return request<AdminMarketModule>(
+    `/admin/market/modules/${encodeURIComponent(key)}/publish`,
+    { method: "POST", body: JSON.stringify({ reason }) },
+  );
+}
+
+export async function unpublishMarketModule(
+  key: string,
+  reason: string,
+): Promise<AdminMarketModule> {
+  return request<AdminMarketModule>(
+    `/admin/market/modules/${encodeURIComponent(key)}/unpublish`,
+    { method: "POST", body: JSON.stringify({ reason }) },
   );
 }
 

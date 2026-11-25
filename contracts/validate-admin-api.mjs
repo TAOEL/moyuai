@@ -34,7 +34,7 @@ assert(contract.paths && typeof contract.paths === "object", "paths must be an o
 const paths = Object.keys(contract.paths);
 // T-ADMIN-06/07 新增 /admin/page-config/pages 与 /admin/page-config/navigation 两条只读路径，
 // 契约已是 30 路径；校验器计数同步更新（2026-11-25 用户批准修复）。
-assert(paths.length === 40, `expected 40 paths, found ${paths.length}`);
+assert(paths.length === 46, `expected 46 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -87,8 +87,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 44, `expected 44 operations, found ${operationCount}`);
-assert(protectedCount === 40, `expected 40 protected operations, found ${protectedCount}`);
+assert(operationCount === 51, `expected 51 operations, found ${operationCount}`);
+assert(protectedCount === 47, `expected 47 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});
@@ -132,3 +132,7 @@ console.log(
   `PASS AdminApi v1: ${paths.length} paths, ${operationCount} operations, ` +
     `${protectedCount} protected, ${contract["x-error-codes"].length} error codes, 3 fixtures`,
 );
+
+
+
+
