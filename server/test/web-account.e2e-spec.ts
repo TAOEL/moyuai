@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { AppModule } from "../src/app.module";
+import { CommerceService } from "../src/commerce/commerce.service";
 import { CloudExceptionFilter } from "../src/common/cloud-exception.filter";
 import { PasswordService } from "../src/common/password.service";
 import { PrismaService } from "../src/prisma/prisma.service";
@@ -29,7 +30,15 @@ function next(prefix: string): string {
 
 async function api(
   path: string,
-  options: { token?: string; cookie?: string; method?: string; body?: unknown } = {},
+  options: {
+    token?: string;
+    cookie?: string;
+    method?: string;
+    body?: unknown;
+    origin?: string;
+    csrf?: string;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<ApiResult> {
   const response = await fetch(`${baseUrl}${path}`, {
     method: options.method ?? "GET",
@@ -37,6 +46,9 @@ async function api(
       ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
       ...(options.cookie ? { Cookie: options.cookie } : {}),
+      ...(options.origin ? { Origin: options.origin } : {}),
+      ...(options.csrf ? { "x-csrf-token": options.csrf } : {}),
+      ...(options.headers ?? {}),
     },
     ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
@@ -66,10 +78,17 @@ async function createUser(): Promise<{ userId: string; email: string }> {
   return { userId, email };
 }
 
-async function login(email: string): Promise<string> {
+async function loginState(email: string): Promise<{ cookie: string; csrf: string }> {
   const response = await api("/web/bff/login", { method: "POST", body: { email, password: PASSWORD } });
   expect(response.status).toBe(200);
-  return `moyu_web_at=${cookieValue(response.setCookies, "moyu_web_at")}`;
+  return {
+    cookie: `moyu_web_at=${cookieValue(response.setCookies, "moyu_web_at")}`,
+    csrf: response.body.csrfToken as string,
+  };
+}
+
+async function login(email: string): Promise<string> {
+  return (await loginState(email)).cookie;
 }
 
 beforeAll(async () => {
@@ -274,4 +293,105 @@ describe("T-WEB-08 account BFF", () => {
     expect(module).not.toHaveProperty("commands");
     expect(module.canExecute).toBe(true);
   });
+
+  it("AC-09-01 网页下单需 CSRF，返回 pending 且价格取服务端套餐", async () => {
+    const user = await createUser();
+    const state = await loginState(user.email);
+    const origin = baseUrl;
+    const withoutCsrf = await api("/web/orders", {
+      method: "POST",
+      cookie: state.cookie,
+      origin,
+      body: { planId: "plan_test" },
+    });
+    expect(withoutCsrf.status).toBe(403);
+
+    const created = await api("/web/orders", {
+      method: "POST",
+      cookie: state.cookie,
+      origin,
+      csrf: state.csrf,
+      body: { planId: "plan_test" },
+      headers: { "idempotency-key": "order-csrf-12345678" },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.status).toBe("pending");
+    expect(created.body.amountCents).toBe(9900);
+    expect(created.body.provider).toBeUndefined();
+
+    const detail = await api(`/web/orders`, { cookie: state.cookie });
+    expect(detail.body.items[0].id).toBe(created.body.id);
+  });
+
+  it("AC-09-02 同一幂等键重复提交不重复建单，键复用不同请求 409", async () => {
+    const user = await createUser();
+    const state = await loginState(user.email);
+    const origin = baseUrl;
+    const key = "order-idem-12345678";
+    const first = await api("/web/orders", {
+      method: "POST",
+      cookie: state.cookie,
+      origin,
+      csrf: state.csrf,
+      body: { planId: "plan_test" },
+      headers: { "idempotency-key": key },
+    });
+    expect(first.status).toBe(201);
+    const second = await api("/web/orders", {
+      method: "POST",
+      cookie: state.cookie,
+      origin,
+      csrf: state.csrf,
+      body: { planId: "plan_test" },
+      headers: { "idempotency-key": key },
+    });
+    expect(second.status).toBe(201);
+    expect(second.body.id).toBe(first.body.id);
+    expect(await prisma.order.count({ where: { userId: user.userId } })).toBe(1);
+
+    const conflict = await api("/web/orders", {
+      method: "POST",
+      cookie: state.cookie,
+      origin,
+      csrf: state.csrf,
+      body: { planId: "plan_other" },
+      headers: { "idempotency-key": key },
+    });
+    expect(conflict.status).toBe(409);
+  });
+
+  it("AC-09-03 后台确认后订单转 paid，网页立即看到订阅与权益", async () => {
+    const user = await createUser();
+    const state = await loginState(user.email);
+    const origin = baseUrl;
+    const created = await api("/web/orders", {
+      method: "POST",
+      cookie: state.cookie,
+      origin,
+      csrf: state.csrf,
+      body: { planId: "plan_test" },
+      headers: { "idempotency-key": "order-confirm-12345678" },
+    });
+    expect(created.status).toBe(201);
+
+    const commerce = app.get(CommerceService);
+    await commerce.markOrderPaid(created.body.id, user.userId, "corr-e2e-confirm");
+
+    const orders = await api("/web/orders", { cookie: state.cookie });
+    expect(orders.body.items[0].status).toBe("paid");
+    expect(orders.body.items[0].paidAt).toBeTruthy();
+    expect(orders.body.items[0].subscriptionId).toBeTruthy();
+
+    const subscriptions = await api("/web/subscriptions", { cookie: state.cookie });
+    expect(subscriptions.body.items).toHaveLength(1);
+    expect(subscriptions.body.items[0].planName).toBe("专业版");
+    expect(subscriptions.body.items[0].status).toBe("active");
+
+    const entitlements = await api("/web/entitlements", { cookie: state.cookie });
+    const module = entitlements.body.modules.find((item: any) => item.key === "module.test");
+    expect(module.canExecute).toBe(true);
+    expect(module.state).toBe("subscribed");
+  });
 });
+
+

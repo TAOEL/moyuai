@@ -560,6 +560,108 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "WebAccount"
+        ],
+        "summary": "网页提交 pending 订单（CSRF + 幂等键）",
+        "operationId": "webCreateOrder",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "pending 订单；金额取服务端套餐价格",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebOrderItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "planId 无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / CSRF 校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/web/subscriptions": {
@@ -770,6 +872,70 @@
           },
           "429": {
             "description": "IP 或用户维度限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/plans": {
+      "get": {
+        "tags": [
+          "WebAccount"
+        ],
+        "summary": "网页可购套餐（价格以服务端为准）",
+        "operationId": "webListPlans",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "套餐列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebPlansResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "非 web 会话 / 用户停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
             "content": {
               "application/json": {
                 "schema": {
@@ -1061,7 +1227,9 @@
           "amountCents",
           "currency",
           "createdAt",
-          "paidAt"
+          "paidAt",
+          "subscriptionId",
+          "subscriptionEndsAt"
         ],
         "properties": {
           "id": {
@@ -1087,6 +1255,19 @@
             "format": "date-time"
           },
           "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "subscriptionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subscriptionEndsAt": {
             "type": [
               "string",
               "null"
@@ -1342,6 +1523,104 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "WebPlanModule": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "host"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          }
+        }
+      },
+      "WebPlanItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "priceCents",
+          "currency",
+          "periodDays",
+          "deviceLimit",
+          "modules"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "periodDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deviceLimit": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebPlanModule"
+            }
+          }
+        }
+      },
+      "WebPlansResponse": {
+        "type": "object",
+        "required": [
+          "plans"
+        ],
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebPlanItem"
+            }
+          }
+        }
+      },
+      "OrderCreateRequest": {
+        "type": "object",
+        "required": [
+          "planId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-z0-9_-]{2,40}$"
           }
         }
       }

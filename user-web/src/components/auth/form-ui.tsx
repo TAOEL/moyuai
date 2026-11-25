@@ -50,14 +50,22 @@ export function PrimaryButton({
 }
 
 /** 状态行：失败带原因（人话），成功/提示各一色；永远配文字不只靠颜色（DESIGN.md §2.1）。 */
-export function StateRow({ tone, children }: { tone: "error" | "info"; children: ReactNode }) {
+export function StateRow({
+  tone,
+  children,
+}: {
+  tone: "error" | "success" | "info";
+  children: ReactNode;
+}) {
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
       className={`rounded-control border px-3 py-2 text-[12px] leading-relaxed ${
         tone === "error"
           ? "border-danger/40 bg-danger/10 text-danger"
-          : "border-line bg-card text-muted"
+          : tone === "success"
+            ? "border-accent-dark bg-accent-dark/20 text-accent"
+            : "border-line bg-card text-muted"
       }`}
     >
       {children}

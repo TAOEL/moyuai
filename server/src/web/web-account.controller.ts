@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Post, Query, Req, UseGuards } from "@nestjs/common";
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
 import { CurrentUser } from "../common/current-user.decorator";
 import { WebAccountService } from "./web-account.service";
@@ -9,13 +9,29 @@ function numberOf(value: string | undefined, fallback: number): number {
 }
 
 /**
- * T-WEB-08：只读账户接口。全部 GET，因此 WebTokenGuard 不会要求 CSRF；
- * 写操作仍只在 /web/me PATCH 与后续设备解绑接口上做 Origin+CSRF。
+ * T-WEB-08/09：只读账户接口全 GET；下单 POST 由 WebTokenGuard 校验 Origin+CSRF，
+ * 另加 Idempotency-Key 防重复建单。写接口不用插件 Token，避免网页借用插件权限。
  */
 @Controller("web")
 @UseGuards(WebTokenGuard)
 export class WebAccountController {
   constructor(private readonly account: WebAccountService) {}
+
+  @Get("plans")
+  plans(@CurrentUser() user: AuthenticatedUser, @Req() request: AuthenticatedRequest) {
+    return this.account.plans(user, request);
+  }
+
+  @Post("orders")
+  @HttpCode(201)
+  createOrder(
+    @Body() body: { planId?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+    @Headers("idempotency-key") idempotencyKey?: string,
+  ) {
+    return this.account.createOrder(user, request, body ?? {}, idempotencyKey);
+  }
 
   @Get("orders")
   orders(

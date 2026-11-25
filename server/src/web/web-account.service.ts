@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
+import { AppError } from "../common/errors";
+import { IdempotencyService } from "../common/idempotency.service";
 import { RateLimitService } from "../common/rate-limit.service";
+import { CommerceService } from "../commerce/commerce.service";
 import { DevicesService } from "../devices/devices.service";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -18,8 +21,67 @@ export class WebAccountService {
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
     private readonly devices: DevicesService,
+    private readonly commerce: CommerceService,
+    private readonly idempotency: IdempotencyService,
     private readonly rateLimit: RateLimitService,
   ) {}
+
+  async plans(user: AuthenticatedUser, request: AuthenticatedRequest) {
+    await this.assertRate(user, request, "plans");
+    return { plans: await this.commerce.listPlans() };
+  }
+
+  /**
+   * 下单只收 planId，金额/币种/周期全部以服务端套餐为准；
+   * 幂等键按用户隔离，同一键重复提交返回同一张 pending 订单。
+   */
+  async createOrder(
+    user: AuthenticatedUser,
+    request: AuthenticatedRequest,
+    body: { planId?: string },
+    idempotencyKey: string | undefined,
+  ) {
+    await this.assertRate(user, request, "create-order");
+    const planId = body.planId?.trim();
+    if (!planId || !/^plan_[a-z0-9_-]{2,40}$/.test(planId)) {
+      throw new AppError("INVALID_ARGUMENT", "planId is required");
+    }
+    return this.idempotency.run({
+      scope: `web-user:${user.userId}`,
+      endpoint: "/web/orders",
+      key: idempotencyKey,
+      body: { planId },
+      credentialResponse: false,
+      handler: async () => {
+        const plan = await this.prisma.plan.findUnique({ where: { id: planId } });
+        if (!plan || plan.status !== "active") throw new AppError("INVALID_ARGUMENT", "Plan not found");
+        const order = await this.prisma.order.create({
+          data: {
+            id: `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`,
+            userId: user.userId,
+            planId,
+            status: "pending",
+            amountCents: plan.priceCents,
+            currency: plan.currency,
+            provider: "manual",
+            source: "web",
+          },
+        });
+        return {
+          id: order.id,
+          planCode: plan.code,
+          planName: plan.name,
+          status: order.status,
+          amountCents: order.amountCents,
+          currency: order.currency,
+          createdAt: order.createdAt.toISOString(),
+          paidAt: null,
+          subscriptionId: null,
+          subscriptionEndsAt: null,
+        };
+      },
+    });
+  }
 
   async orders(
     user: AuthenticatedUser,
@@ -29,7 +91,8 @@ export class WebAccountService {
     await this.assertRate(user, request, "orders");
     const page = Math.min(Math.max(input.page ?? 1, 1), 100);
     const limit = Math.min(Math.max(input.limit ?? 20, 1), 20);
-    const [rows, total] = await Promise.all([
+    const now = new Date();
+    const [rows, total, activeSubscriptions] = await Promise.all([
       this.prisma.order.findMany({
         where: { userId: user.userId },
         include: { plan: { select: { code: true, name: true } } },
@@ -38,18 +101,34 @@ export class WebAccountService {
         take: limit,
       }),
       this.prisma.order.count({ where: { userId: user.userId } }),
+      this.prisma.subscription.findMany({
+        where: {
+          userId: user.userId,
+          status: "active",
+          OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+        },
+        select: { id: true, planId: true, endsAt: true },
+        orderBy: { createdAt: "desc" },
+      }),
     ]);
     return {
-      items: rows.map((order) => ({
-        id: order.id,
-        planCode: order.plan.code,
-        planName: order.plan.name,
-        status: order.status,
-        amountCents: order.amountCents,
-        currency: order.currency,
-        createdAt: order.createdAt.toISOString(),
-        paidAt: order.paidAt ? order.paidAt.toISOString() : null,
-      })),
+      items: rows.map((order) => {
+        // Order 目前没有 subscriptionId 外键；按同套餐的当前有效订阅关联展示，
+        // 不伪造订单与订阅的一对一关系，后台确认后刷新即可看到生效。
+        const subscription = activeSubscriptions.find((item) => item.planId === order.planId);
+        return {
+          id: order.id,
+          planCode: order.plan.code,
+          planName: order.plan.name,
+          status: order.status,
+          amountCents: order.amountCents,
+          currency: order.currency,
+          createdAt: order.createdAt.toISOString(),
+          paidAt: order.paidAt ? order.paidAt.toISOString() : null,
+          subscriptionId: subscription?.id ?? null,
+          subscriptionEndsAt: subscription?.endsAt ? subscription.endsAt.toISOString() : null,
+        };
+      }),
       page,
       pageSize: limit,
       total,
