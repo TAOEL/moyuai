@@ -1,6 +1,6 @@
 # Admin Refine POC 验收记录
 
-- 卡号：`T-ADMIN-01` / `T-ADMIN-02` / `T-ADMIN-03` / `T-ADMIN-04` / `T-ADMIN-05`
+- 卡号：`T-ADMIN-01` / `T-ADMIN-02` / `T-ADMIN-03` / `T-ADMIN-04` / `T-ADMIN-05` / `T-ADMIN-06` / `T-ADMIN-07`
 - 分支：`feat/admin-refine`
 - 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）；订阅只读页见当前分支最新提交；审计查询/导出见 `T-ADMIN-05` 提交
 - 边界基线：`BB-ADMIN-REFINE-2026-11-24-v1`（`docs/13_ADMIN_REFINE_BASELINE.md`）
@@ -98,6 +98,18 @@
 - 真实浏览器：1440 与 1024 均验收；公开区筛选、首页/账户概览 Drawer、SEO 分区正确。
 - 截图：`docs/admin-refine/evidence/tadmin06-page-config-*.png`（4 张）。
 - 临时验收账号 `tadmin06` 已在验收后停用，凭据文件不随仓库提交。
+
+## T-ADMIN-07 页面注册与导航管理（阶段 1）
+
+- 需求卡与验收：`docs/admin-refine/T-ADMIN-07-page-registry-navigation.md`。
+- 已完成：独立业务 `pageKey`、页面类型、分离状态字段、全局唯一路由、`PageConfigNavItem`、旧数据显式回填、幂等 seed、只读 API 扩展、Admin“页面与导航”只读 UI 与 OpenAPI 契约。
+- 状态语义：页面 `enabled`、导航项 `visible`、代码访问策略 `accessPolicy`、注册核实 `registrationStatus` 独立；当前 10 页全部为 `unverified`，没有代码清单同步入口。
+- 边界：保留 T-ADMIN-06 三张表、旧字段和三个本地提交；不开发 Next.js、Web Session、Platform SDK、写接口、用户端运行时、页面编辑、拖拽导航或发布体系。
+- 数据库：`moyu_local` 与 `moyu_test` 均已应用 `20261125150000_page_registry_navigation`；重复 seed 后为 10 页、10 个导航项，业务键/路由无缺失或重复，注册同步时间为空。
+- 自动化：服务端单测 30/30、e2e 71/71、Admin 前端 17/17、两端构建通过；PageConfig 定向 Admin e2e 20/20。
+- 真实浏览器：1440/1024 页面、公开/账户 Drawer 均通过；1024 只有表格内部横向滚动。订单 step-up 后 1 条、订阅 step-up 后 8 条、审计 50 条，均无错误告警。
+- 截图：`docs/admin-refine/evidence/tadmin07-page-registry-*.png`（4 张）。
+- 临时验收账号 `tadmin07` 的 principal/user 均已停用，活动会话 0，凭据已脱敏；3000 常驻服务健康；未 push。
 
 ## 变更与回滚
 

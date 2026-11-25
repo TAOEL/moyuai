@@ -77,6 +77,19 @@
 - **权限**：第一阶段复用现有 `product.read`，不新增 `page.read/page.write/page.publish`；写操作和发布粒度到下一阶段再定。
 - **文档**：需求卡与验收见 `docs/admin-refine/T-ADMIN-06-page-config-core.md`；总验收见 `docs/14_ADMIN_REFINE_ACCEPTANCE.md`。
 
+## 7.2 Page Registry & Navigation Management（2026-11-25 方向修订）
+
+> 保留 7.1 已落地的第一阶段模型、只读 API 与页面库，但**不再向可视化页面编辑器/通用 CMS 演进**。页面、路由、组件加载和访问控制由代码决定，Admin 只管理页面元数据与导航。
+
+- **业务身份**：数据库 `id` 继续承担主键和外键；新增独立 `pageKey` 作为业务键，不混用。
+- **状态分离**：`enabled`（运营启用）、`PageConfigNavItem.visible`（单一导航位置显示）、`accessPolicy`（代码定义并由服务端执行的访问策略）、`registrationStatus`（代码注册核实）各自独立，互不推导。
+- **阶段 1 已落地**：新字段、全局唯一路由、`PageConfigNavItem`、已知 10 页显式回填、幂等 seed、只读 API 字段扩展、Admin“页面与导航”只读界面与兼容测试。
+- **当前事实**：10 页均为 `unverified`，数据库记录不会自动创建 Next.js 路由；Admin 与 seed 均不能把页面写成 `registered`。
+- **旧模型处置**：`PageConfigBlock`、`PageConfigRelease` 和旧字段保留作历史兼容，不继续开发区块编辑与发布体系。
+- **明确排除**：本阶段不开发 Next.js、Web Session、Platform SDK、写接口、用户端运行时、拖拽导航、功能市场通用模板、无限画布、微前端或远程 JS。
+- **后续方向**：单一 Next.js 用户端、独立 admin-web、独立插件客户端；Web Session + BFF Cookie 只作为后续设计，不把现有插件 `sessionType=plugin` 当作网页会话。
+- **文档**：实施与验收见 `docs/admin-refine/T-ADMIN-07-page-registry-navigation.md`。
+
 
 ## 8. 对既有文档的影响
 
