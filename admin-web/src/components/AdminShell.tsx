@@ -1,4 +1,5 @@
 import {
+  AuditOutlined,
   CrownOutlined,
   LogoutOutlined,
   MenuOutlined,
@@ -26,8 +27,17 @@ export function AdminShell({
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const isSubscriptions = location.pathname.startsWith("/subscriptions");
-  const sectionKey = isSubscriptions ? "subscriptions" : "orders";
-  const sectionTitle = isSubscriptions ? "订阅运营" : "订单运营";
+  const isAudit = location.pathname.startsWith("/audit");
+  const sectionKey = isAudit
+    ? "audit"
+    : isSubscriptions
+      ? "subscriptions"
+      : "orders";
+  const sectionTitle = isAudit
+    ? "审计日志"
+    : isSubscriptions
+      ? "订阅运营"
+      : "订单运营";
 
   return (
     <Layout className="admin-layout">
@@ -63,6 +73,12 @@ export function AdminShell({
               icon: <CrownOutlined />,
               label: "订阅",
               onClick: () => navigate("/subscriptions"),
+            },
+            {
+              key: "audit",
+              icon: <AuditOutlined />,
+              label: "审计",
+              onClick: () => navigate("/audit"),
             },
           ]}
         />

@@ -1,4 +1,6 @@
 import type {
+  AdminAuditEvent,
+  AdminAuditExport,
   AdminErrorPayload,
   AdminOrder,
   AdminPrincipal,
@@ -168,6 +170,24 @@ export async function listSubscriptions(
 ): Promise<AdminSubscription[]> {
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   return request<AdminSubscription[]>(`/admin/commerce/subscriptions${query}`);
+}
+
+/** 审计列表只做只读查询；动作筛选由服务端精确匹配，避免把整表拉到前端再过滤。 */
+export async function listAuditEvents(
+  action?: string,
+): Promise<AdminAuditEvent[]> {
+  const query = action ? `?action=${encodeURIComponent(action)}&limit=50` : "?limit=50";
+  return request<AdminAuditEvent[]>(`/admin/audit${query}`);
+}
+
+/** 导出固定取服务端最近 500 条；原因会写入敏感操作审计。 */
+export async function exportAuditEvents(
+  reason: string,
+): Promise<AdminAuditExport> {
+  return request<AdminAuditExport>("/admin/audit/export", {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
 }
 
 export async function confirmOrder(

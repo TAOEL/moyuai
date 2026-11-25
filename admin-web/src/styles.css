@@ -338,6 +338,47 @@ a {
   margin-bottom: 16px;
 }
 
+.audit-filter-card {
+  margin-bottom: 16px;
+}
+
+.audit-action-input {
+  width: 320px;
+}
+
+.audit-action-tag,
+.audit-mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+}
+
+/* 表格里的长 ID 必须在单元格内被省略，否则会把相邻列挤出可视区。 */
+.audit-mono {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.audit-action-tag {
+  margin-inline-end: 0;
+}
+
+/* 审计附加字段可能嵌套多层，保留等宽格式并限制高度，避免撑破抽屉。 */
+.audit-metadata {
+  max-height: 360px;
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid #e5ece9;
+  border-radius: 10px;
+  background: #f5f8f7;
+  color: #23423d;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* 日期列固定 150px，字号收小到 12px 并禁止折行，保证 “YYYY-MM-DD HH:mm” 单行可读。 */
 .date-cell {
   display: inline-block;

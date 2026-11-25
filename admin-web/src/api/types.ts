@@ -56,6 +56,24 @@ export interface ConfirmOrderResult {
   [key: string]: unknown;
 }
 
+export interface AdminAuditEvent {
+  [key: string]: unknown;
+  id: string;
+  actorId: string | null;
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  correlationId: string;
+  metadataRedacted: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface AdminAuditExport {
+  exportedAt: string;
+  count: number;
+  events: AdminAuditEvent[];
+}
+
 export interface AdminErrorPayload {
   error?: {
     code?: string;

@@ -11,6 +11,7 @@ import { AdminShell } from "./components/AdminShell";
 import { LoginPage } from "./pages/LoginPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { SubscriptionsPage } from "./pages/SubscriptionsPage";
+import { AuditPage } from "./pages/AuditPage";
 import { dataProvider } from "./providers/data-provider";
 import "./styles.css";
 
@@ -147,6 +148,7 @@ function App() {
                   path="/subscriptions"
                   element={<SubscriptionsPage session={session!} />}
                 />
+                <Route path="/audit" element={<AuditPage session={session!} />} />
               </Route>
               <Route
                 path="*"
