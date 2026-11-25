@@ -7,7 +7,8 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "test": "vitest run"
+    "test": "vitest run",
+    "export:registry": "node scripts/export-page-registry.mjs"
   },
   "dependencies": {
     "next": "16.4.5",

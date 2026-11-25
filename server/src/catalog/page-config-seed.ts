@@ -270,4 +270,43 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
       block("notification_preferences", "通知偏好", "text", 30),
     ],
   },
+  /*
+   * D5（2026-11-25 用户拍板）：幂等追加登录/注册 2 页，不动现有 10 页。
+   * 为什么 draft + navKey null：默认不进导航（enabled 只影响导航展示）；
+   * 路由真实存在由 user-web 代码清单同步证明，seed 只负责把行补进页面库。
+   */
+  {
+    id: "pc_public_login",
+    pageKey: "login",
+    area: "public",
+    route: "/login",
+    name: "登录",
+    description: "网页会话登录入口；代码侧 noindex，默认不进导航（D5）。",
+    status: "draft",
+    pageType: "standard",
+    accessPolicy: "public",
+    template: "product",
+    navKey: null,
+    seoTitle: null,
+    seoDescription: null,
+    sortOrder: 60,
+    blocks: [],
+  },
+  {
+    id: "pc_public_register",
+    pageKey: "register",
+    area: "public",
+    route: "/register",
+    name: "注册",
+    description: "网页账号注册入口；代码侧 noindex，默认不进导航（D5）。",
+    status: "draft",
+    pageType: "standard",
+    accessPolicy: "public",
+    template: "product",
+    navKey: null,
+    seoTitle: null,
+    seoDescription: null,
+    sortOrder: 70,
+    blocks: [],
+  },
 ];

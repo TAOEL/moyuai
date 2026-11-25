@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "source": "user-web/src/page-registry.ts",
+  "pages": [
+    {
+      "pageKey": "home",
+      "route": "/",
+      "name": "首页",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "login",
+      "route": "/login",
+      "name": "登录",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "register",
+      "route": "/register",
+      "name": "注册",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "account-overview",
+      "route": "/account",
+      "name": "账户概览",
+      "area": "account",
+      "pageType": "standard",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    }
+  ]
+}

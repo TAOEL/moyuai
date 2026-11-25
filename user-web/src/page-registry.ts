@@ -1,0 +1,66 @@
+/**
+ * T-WEB-04：用户端代码注册清单（唯一事实源，docs/15 §9）。
+ * 路由存在性、组件加载、访问控制由代码决定；数据库只存核实结果与导航展示配置。
+ * 为什么放这里：服务端 sync CLI 通过导出 JSON 消费本清单，不反向 import 用户端代码。
+ * D5（2026-11-25 已拍板）：login/register 入清单但默认不进导航（inNav=false），noindex 由路由 metadata 落实。
+ */
+
+export interface PageRegistryEntry {
+  pageKey: string;
+  route: string;
+  name: string;
+  area: "public" | "account";
+  pageType: "standard" | "data" | "app";
+  accessPolicy: "public" | "authenticated";
+  /** 是否默认进入导航；数据库 NavItem.visible 另管单个导航位置显示 */
+  inNav: boolean;
+  navKey: string | null;
+  noindex: boolean;
+}
+
+export const PAGE_REGISTRY: PageRegistryEntry[] = [
+  {
+    pageKey: "home",
+    route: "/",
+    name: "首页",
+    area: "public",
+    pageType: "standard",
+    accessPolicy: "public",
+    inNav: true,
+    navKey: "public_header",
+    noindex: false,
+  },
+  {
+    pageKey: "login",
+    route: "/login",
+    name: "登录",
+    area: "public",
+    pageType: "standard",
+    accessPolicy: "public",
+    inNav: false,
+    navKey: null,
+    noindex: true,
+  },
+  {
+    pageKey: "register",
+    route: "/register",
+    name: "注册",
+    area: "public",
+    pageType: "standard",
+    accessPolicy: "public",
+    inNav: false,
+    navKey: null,
+    noindex: true,
+  },
+  {
+    pageKey: "account-overview",
+    route: "/account",
+    name: "账户概览",
+    area: "account",
+    pageType: "standard",
+    accessPolicy: "authenticated",
+    inNav: true,
+    navKey: "account_sidebar",
+    noindex: true,
+  },
+];

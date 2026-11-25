@@ -12,6 +12,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
     "admin:bootstrap": "ts-node scripts/admin-bootstrap.ts",
+    "sync:page-registry": "ts-node scripts/sync-page-registry.ts",
     "admin:key-rotate": "ts-node scripts/admin-key-rotate.ts",
     "admin:mfa-rekey": "ts-node scripts/admin-mfa-rekey.ts",
     "dev:local-setup": "node scripts/dev-local-setup.mjs",
