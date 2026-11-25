@@ -116,7 +116,7 @@ async function main(): Promise<void> {
    */
   const initialPublishedAt = new Date("2026-11-25T03:42:00.000Z");
   for (const page of PAGE_CONFIG_SEED) {
-    const pageData = {
+    const legacyPageData = {
       area: page.area,
       route: page.route,
       name: page.name,
@@ -131,9 +131,35 @@ async function main(): Promise<void> {
     };
     await prisma.pageConfigPage.upsert({
       where: { id: page.id },
-      update: pageData,
-      create: { id: page.id, ...pageData },
+      // 新注册字段只在创建时初始化，重复 seed 不覆盖后续代码同步或 Admin 管理结果。
+      update: legacyPageData,
+      create: {
+        id: page.id,
+        ...legacyPageData,
+        pageKey: page.pageKey,
+        pageType: page.pageType,
+        enabled: page.status === "published",
+        accessPolicy: page.accessPolicy,
+        registrationStatus: "unverified",
+        registrySyncedAt: null,
+      },
     });
+    if (page.navKey) {
+      await prisma.pageConfigNavItem.upsert({
+        where: { id: `pcn_${page.pageKey}_${page.navKey}_main` },
+        // 导航名称、分组、排序和显示状态以后归 Admin 管理，seed 只补缺失项。
+        update: {},
+        create: {
+          id: `pcn_${page.pageKey}_${page.navKey}_main`,
+          pageId: page.id,
+          navKey: page.navKey,
+          groupKey: "main",
+          label: page.name,
+          sortOrder: page.sortOrder,
+          visible: true,
+        },
+      });
+    }
     for (const block of page.blocks) {
       await prisma.pageConfigBlock.upsert({
         where: {

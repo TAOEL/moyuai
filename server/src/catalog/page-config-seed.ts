@@ -1,8 +1,8 @@
 /*
- * 产品前台的初始页面库。
+ * 第一阶段遗留页面目录，不代表真实 Next.js 路由已经存在。
  *
- * 为什么把“官网”和“用户中心”放在同一份种子：它们对后台来说是同一个产品端，
- * 只是运行时一个公开、一个要登录。area 只决定访问边界，不拆成两套页面体系。
+ * 为什么保留这些种子：它们用于验证页面注册与导航模型，registrationStatus 只能保持
+ * unverified；后续只有用户端代码注册清单同步才能把页面标记为 registered。
  */
 export interface PageConfigBlockSeed {
   blockKey: string;
@@ -15,6 +15,7 @@ export interface PageConfigBlockSeed {
 
 export interface PageConfigPageSeed {
   id: string;
+  pageKey: string;
   area: "public" | "account";
   route: string;
   name: string;
@@ -25,6 +26,8 @@ export interface PageConfigPageSeed {
   seoTitle: string | null;
   seoDescription: string | null;
   sortOrder: number;
+  pageType: "standard" | "data" | "app";
+  accessPolicy: "public" | "authenticated";
   blocks: PageConfigBlockSeed[];
 }
 
@@ -48,11 +51,14 @@ function block(
 export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   {
     id: "pc_public_home",
+    pageKey: "home",
     area: "public",
     route: "/",
     name: "首页",
     description: "面向未登录访客的营销首页，承担品牌、价值和购买入口。",
     status: "published",
+    pageType: "standard",
+    accessPolicy: "public",
     template: "marketing_home",
     navKey: "public_header",
     seoTitle: "墨鱼 AI · 设计不加班",
@@ -69,11 +75,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_public_features",
+    pageKey: "feature-market",
     area: "public",
     route: "/features",
     name: "功能",
     description: "按设计工作流讲清楚 CDR / PS / AI 三端能力，不堆功能名。",
     status: "draft",
+    pageType: "data",
+    accessPolicy: "public",
     template: "product",
     navKey: "public_header",
     seoTitle: "功能 · 墨鱼 AI",
@@ -88,11 +97,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_public_pricing",
+    pageKey: "pricing",
     area: "public",
     route: "/pricing",
     name: "定价",
     description: "套餐、权益和购买入口；价格来自商业服务，页面只负责展示。",
     status: "published",
+    pageType: "standard",
+    accessPolicy: "public",
     template: "product",
     navKey: "public_header",
     seoTitle: "定价 · 墨鱼 AI",
@@ -107,11 +119,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_public_download",
+    pageKey: "download",
     area: "public",
     route: "/download",
     name: "下载",
     description: "安装包、版本信息和系统要求，下载按钮由发布服务提供真实链接。",
     status: "published",
+    pageType: "standard",
+    accessPolicy: "public",
     template: "product",
     navKey: "public_header",
     seoTitle: "下载 · 墨鱼 AI",
@@ -126,11 +141,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_public_help",
+    pageKey: "help-center",
     area: "public",
     route: "/help",
     name: "帮助中心",
     description: "教程、常见问题和反馈入口；文章内容归内容中心，页面只负责排版和入口。",
     status: "draft",
+    pageType: "standard",
+    accessPolicy: "public",
     template: "help",
     navKey: "public_header",
     seoTitle: "帮助中心 · 墨鱼 AI",
@@ -145,11 +163,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_account_overview",
+    pageKey: "account-overview",
     area: "account",
     route: "/account",
     name: "账户概览",
     description: "登录后的第一屏：当前权益、订阅状态、设备数量和待办。",
     status: "published",
+    pageType: "standard",
+    accessPolicy: "authenticated",
     template: "account",
     navKey: "account_sidebar",
     seoTitle: null,
@@ -164,11 +185,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_account_billing",
+    pageKey: "account-billing",
     area: "account",
     route: "/account/billing",
     name: "订阅与订单",
     description: "订阅状态、订单记录和续费入口；真实数据来自商业服务，页面只做展示。",
     status: "published",
+    pageType: "standard",
+    accessPolicy: "authenticated",
     template: "account",
     navKey: "account_sidebar",
     seoTitle: null,
@@ -183,11 +207,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_account_devices",
+    pageKey: "account-devices",
     area: "account",
     route: "/account/devices",
     name: "设备管理",
     description: "已登录设备、最近活动和授权状态；解绑动作由授权服务校验。",
     status: "published",
+    pageType: "standard",
+    accessPolicy: "authenticated",
     template: "account",
     navKey: "account_sidebar",
     seoTitle: null,
@@ -202,11 +229,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_account_profile",
+    pageKey: "account-profile",
     area: "account",
     route: "/account/profile",
     name: "个人资料",
     description: "头像、昵称、安全设置和偏好；字段是否可编辑由用户中心配置决定。",
     status: "published",
+    pageType: "standard",
+    accessPolicy: "authenticated",
     template: "account",
     navKey: "account_sidebar",
     seoTitle: null,
@@ -221,11 +251,14 @@ export const PAGE_CONFIG_SEED: PageConfigPageSeed[] = [
   },
   {
     id: "pc_account_notifications",
+    pageKey: "account-notifications",
     area: "account",
     route: "/account/notifications",
     name: "通知",
     description: "站内通知、订单提醒和系统消息；跟全站公告不是同一个对象。",
     status: "draft",
+    pageType: "standard",
+    accessPolicy: "authenticated",
     template: "account",
     navKey: "account_sidebar",
     seoTitle: null,

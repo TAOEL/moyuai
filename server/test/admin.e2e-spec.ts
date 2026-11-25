@@ -167,7 +167,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "PageConfigRelease","PageConfigBlock","PageConfigPage","KeyIdRecord","RateLimitBucket","AuditEvent","IdempotencyRecord","ActivationCode","Entitlement","LicenseTokenRecord","LicenseActivation","License","Product","DeviceChallenge","Device","PasswordResetToken","EmailVerificationToken","AccessToken","RefreshToken","Session","AdminApproval","AdminGrant","AdminPrincipal","AdminBootstrapToken","UserProfile","User" CASCADE',
+    'TRUNCATE TABLE "PageConfigRelease","PageConfigBlock","PageConfigNavItem","PageConfigPage","KeyIdRecord","RateLimitBucket","AuditEvent","IdempotencyRecord","ActivationCode","Entitlement","LicenseTokenRecord","LicenseActivation","License","Product","DeviceChallenge","Device","PasswordResetToken","EmailVerificationToken","AccessToken","RefreshToken","Session","AdminApproval","AdminGrant","AdminPrincipal","AdminBootstrapToken","UserProfile","User" CASCADE',
   );
   await prisma.product.create({
     data: {
@@ -792,10 +792,11 @@ describe("C2 product entitlement policy editing", () => {
 });
 
 describe("C2 page config read-only library", () => {
-  it("lists public/account pages and returns blocks without write endpoints", async () => {
+  it("lists registry fields and independent nav items while preserving legacy detail", async () => {
     await prisma.pageConfigPage.create({
       data: {
         id: "pc_test_public_home",
+        pageKey: "test-home",
         area: "public",
         route: "/test-home",
         name: "测试首页",
@@ -803,7 +804,31 @@ describe("C2 page config read-only library", () => {
         template: "marketing_home",
         navKey: "public_header",
         sortOrder: 10,
+        pageType: "standard",
+        enabled: true,
+        accessPolicy: "public",
+        registrationStatus: "unverified",
         publishedAt: new Date("2026-11-25T03:42:00.000Z"),
+        navItems: {
+          create: [
+            {
+              id: "pcni_test_home_header",
+              navKey: "public_header",
+              groupKey: "main",
+              label: "首页",
+              sortOrder: 10,
+              visible: true,
+            },
+            {
+              id: "pcni_test_home_footer",
+              navKey: "public_footer",
+              groupKey: "links",
+              label: "首页（页脚）",
+              sortOrder: 30,
+              visible: false,
+            },
+          ],
+        },
         blocks: {
           create: [
             {
@@ -829,6 +854,7 @@ describe("C2 page config read-only library", () => {
     await prisma.pageConfigPage.create({
       data: {
         id: "pc_test_account_profile",
+        pageKey: "test-account-profile",
         area: "account",
         route: "/test-account/profile",
         name: "测试个人资料",
@@ -836,6 +862,19 @@ describe("C2 page config read-only library", () => {
         template: "account",
         navKey: "account_sidebar",
         sortOrder: 10,
+        enabled: false,
+        accessPolicy: "authenticated",
+        registrationStatus: "unverified",
+        navItems: {
+          create: {
+            id: "pcni_test_profile_sidebar",
+            navKey: "account_sidebar",
+            groupKey: "main",
+            label: "个人资料",
+            sortOrder: 10,
+            visible: true,
+          },
+        },
       },
     });
 
@@ -852,33 +891,99 @@ describe("C2 page config read-only library", () => {
     expect(listed.body[0].id).toBe("pc_test_public_home");
     const home = listed.body.find((page: any) => page.id === "pc_test_public_home");
     expect(home).toMatchObject({
+      pageKey: "test-home",
       area: "public",
       route: "/test-home",
       status: "published",
+      pageType: "standard",
+      enabled: true,
+      accessPolicy: "public",
+      registrationStatus: "unverified",
+      registrySyncedAt: null,
       blockCount: 2,
       enabledBlockCount: 1,
     });
+    expect(home.navItems).toHaveLength(2);
 
     const accountOnly = await api("/admin/page-config/pages?area=account", {
       token: login.body.tokens.accessToken,
     });
     expect(accountOnly.status).toBe(200);
     expect(accountOnly.body).toHaveLength(1);
-    expect(accountOnly.body[0].id).toBe("pc_test_account_profile");
+    expect(accountOnly.body[0]).toMatchObject({
+      id: "pc_test_account_profile",
+      pageKey: "test-account-profile",
+      enabled: false,
+      accessPolicy: "authenticated",
+      registrationStatus: "unverified",
+    });
 
     const detail = await api("/admin/page-config/pages/pc_test_public_home", {
       token: login.body.tokens.accessToken,
     });
     expect(detail.status).toBe(200);
+    expect(detail.body.pageKey).toBe("test-home");
     expect(detail.body.blocks).toHaveLength(2);
     expect(detail.body.blocks[0].blockKey).toBe("hero");
     expect(detail.body.latestRelease).toBeNull();
     expect(detail.body).not.toHaveProperty("releases");
+    expect(detail.body.navItems).toHaveLength(2);
+    const footer = detail.body.navItems.find((item: any) => item.navKey === "public_footer");
+    expect(footer).toMatchObject({
+      groupKey: "links",
+      label: "首页（页脚）",
+      sortOrder: 30,
+      visible: false,
+    });
+    // 隐藏一个导航位置不改变页面启用状态，也不改变代码访问策略。
+    expect(detail.body.enabled).toBe(true);
+    expect(detail.body.accessPolicy).toBe("public");
 
     const missing = await api("/admin/page-config/pages/pc_missing", {
       token: login.body.tokens.accessToken,
     });
     expect(missing.status).toBe(404);
+  });
+
+  it("accepts the old create shape but provides no Admin write path for registration state", async () => {
+    // 模拟旧代码：不知道 pageKey 等新字段。可空业务键与安全默认值保证回滚兼容。
+    await prisma.pageConfigPage.create({
+      data: {
+        id: "pc_test_legacy_shape",
+        area: "public",
+        route: "/test-legacy-shape",
+        name: "旧结构页面",
+        status: "draft",
+        template: "product",
+      },
+    });
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+
+    const listed = await api("/admin/page-config/pages", {
+      token: login.body.tokens.accessToken,
+    });
+    expect(listed.status).toBe(200);
+    expect(listed.body[0]).toMatchObject({
+      id: "pc_test_legacy_shape",
+      pageKey: null,
+      pageType: "standard",
+      enabled: false,
+      accessPolicy: "authenticated",
+      registrationStatus: "unverified",
+      navItems: [],
+    });
+
+    const write = await api("/admin/page-config/pages/pc_test_legacy_shape", {
+      method: "PATCH",
+      token: login.body.tokens.accessToken,
+      body: { registrationStatus: "registered" },
+    });
+    expect(write.status).toBe(404);
+    const persisted = await prisma.pageConfigPage.findUniqueOrThrow({
+      where: { id: "pc_test_legacy_shape" },
+    });
+    expect(persisted.registrationStatus).toBe("unverified");
   });
 });
 

@@ -483,29 +483,54 @@ model ModuleRelease {
   @@index([moduleKey, host, status, publishedAt])
 }
 
-// 产品前台页面配置（轻量 PageConfig Core，不接通用 CMS）。
-// 官网和用户中心共用同一套页面模型，只用 area 区分访问边界。
+// 页面注册与导航管理：路由、页面类型和访问策略由代码清单定义，Admin 只管元数据和导航。
+// pageKey 在第一阶段暂可空，保证旧代码回滚后仍能写入；Next.js 清单接入后再收紧为非空。
 model PageConfigPage {
-  id             String    @id
-  area           String
-  route          String
-  name           String
-  description    String?   @db.Text
-  status         String    @default("draft")
-  template       String    @default("product")
-  navKey         String?
-  seoTitle       String?
-  seoDescription String?   @db.Text
-  sortOrder      Int       @default(0)
-  publishedAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id                 String    @id
+  pageKey            String?   @unique
+  area               String
+  route              String    @unique
+  name               String
+  description        String?   @db.Text
+  status             String    @default("draft")
+  template           String    @default("product")
+  navKey             String?
+  seoTitle           String?
+  seoDescription     String?   @db.Text
+  sortOrder          Int       @default(0)
+  pageType           String    @default("standard")
+  enabled            Boolean   @default(false)
+  accessPolicy       String    @default("authenticated")
+  registrationStatus String    @default("unverified")
+  registrySyncedAt   DateTime?
+  publishedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   blocks   PageConfigBlock[]
   releases PageConfigRelease[]
+  navItems PageConfigNavItem[]
 
-  @@unique([area, route])
   @@index([area, status, sortOrder])
+}
+
+// 一个页面可以放进多个导航位置；visible 只控制当前位置是否显示，不影响直接 URL 访问。
+model PageConfigNavItem {
+  id        String   @id
+  pageId    String
+  navKey    String
+  groupKey  String   @default("main")
+  label     String
+  sortOrder Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  page PageConfigPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([navKey, groupKey, pageId])
+  @@index([navKey, groupKey, sortOrder])
+  @@index([pageId])
 }
 
 model PageConfigBlock {

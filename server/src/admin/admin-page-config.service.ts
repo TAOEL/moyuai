@@ -15,8 +15,8 @@ export class AdminPageConfigService {
   constructor(private readonly prisma: PrismaService) {}
 
   /*
-   * 第一版只读：返回页面摘要，不把区块 JSON 和发布快照整包塞给列表页。
-   * 列表页只需要回答“有哪些页、在哪个区、什么状态、几个区块启用了”。
+   * 只读页面注册表：列表同时返回导航项，便于 Admin 核对页面与导航的分离关系。
+   * 区块和发布字段仅为第一阶段兼容保留，不代表这里提供页面编辑或发布运行时。
    */
   async list(input: { area?: string; status?: string; limit: number }) {
     if (input.area && !PAGE_AREAS.has(input.area)) {
@@ -35,6 +35,7 @@ export class AdminPageConfigService {
       take: normalizeLimit(input.limit),
       select: {
         id: true,
+        pageKey: true,
         name: true,
         area: true,
         route: true,
@@ -42,9 +43,25 @@ export class AdminPageConfigService {
         template: true,
         navKey: true,
         sortOrder: true,
+        pageType: true,
+        enabled: true,
+        accessPolicy: true,
+        registrationStatus: true,
+        registrySyncedAt: true,
         publishedAt: true,
         updatedAt: true,
         blocks: { select: { enabled: true } },
+        navItems: {
+          orderBy: [{ navKey: "asc" }, { groupKey: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            navKey: true,
+            groupKey: true,
+            label: true,
+            sortOrder: true,
+            visible: true,
+          },
+        },
         _count: { select: { blocks: true } },
       },
     });
@@ -63,6 +80,7 @@ export class AdminPageConfigService {
 
     return ordered.map((page) => ({
       id: page.id,
+      pageKey: page.pageKey,
       name: page.name,
       area: page.area,
       route: page.route,
@@ -70,6 +88,12 @@ export class AdminPageConfigService {
       template: page.template,
       navKey: page.navKey,
       sortOrder: page.sortOrder,
+      pageType: page.pageType,
+      enabled: page.enabled,
+      accessPolicy: page.accessPolicy,
+      registrationStatus: page.registrationStatus,
+      registrySyncedAt: page.registrySyncedAt,
+      navItems: page.navItems,
       blockCount: page._count.blocks,
       enabledBlockCount: page.blocks.filter((block) => block.enabled).length,
       publishedAt: page.publishedAt,
@@ -78,14 +102,15 @@ export class AdminPageConfigService {
   }
 
   /*
-   * 详情也只读：区块和最近一次发布快照是“看”的数据，不在这里做开关或发布。
-   * 下一阶段接写操作时，再把写权限、step-up 和审计单独加上。
+   * 详情仍按数据库 id 查询，pageKey 是独立的代码业务键。
+   * 本阶段没有写接口，registrationStatus/accessPolicy 只能由后续代码清单同步改变。
    */
   async detail(id: string) {
     const page = await this.prisma.pageConfigPage.findUnique({
       where: { id },
       select: {
         id: true,
+        pageKey: true,
         name: true,
         area: true,
         route: true,
@@ -96,9 +121,25 @@ export class AdminPageConfigService {
         seoTitle: true,
         seoDescription: true,
         sortOrder: true,
+        pageType: true,
+        enabled: true,
+        accessPolicy: true,
+        registrationStatus: true,
+        registrySyncedAt: true,
         publishedAt: true,
         createdAt: true,
         updatedAt: true,
+        navItems: {
+          orderBy: [{ navKey: "asc" }, { groupKey: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            navKey: true,
+            groupKey: true,
+            label: true,
+            sortOrder: true,
+            visible: true,
+          },
+        },
         blocks: {
           orderBy: { sortOrder: "asc" },
           select: {
