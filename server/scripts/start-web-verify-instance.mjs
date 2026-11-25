@@ -15,6 +15,8 @@ process.env.DATABASE_URL ??=
   "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public";
 // 浏览器经 Next 代理访问时的 Origin；留空会让守卫按请求 host 判定，代理场景可能误拒
 process.env.WEB_BFF_ORIGIN ??= process.argv[3] ?? "http://127.0.0.1:3001";
+// admin-web 的 Vite dev 只绑 localhost，管理端写操作会校验 Origin，必须显式放行
+process.env.ADMIN_BFF_ORIGIN ??= process.argv[4] ?? "http://localhost:5173";
 
 const keyFile = path.join(root, "test", ".keys", "test-signing-keys.json");
 if (!fs.existsSync(keyFile)) {
