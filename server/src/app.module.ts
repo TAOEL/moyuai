@@ -9,6 +9,7 @@ import { DevicesModule } from "./devices/devices.module";
 import { EntitlementsModule } from "./entitlements/entitlements.module";
 import { HealthController } from "./health/health.controller";
 import { LicensesModule } from "./licenses/licenses.module";
+import { MarketModule } from "./market/market.module";
 import { ModuleCatalogModule } from "./catalog/module-catalog.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { OpsModule } from "./ops/ops.module";
@@ -27,6 +28,7 @@ import { WebModule } from "./web/web.module";
     DevicesModule,
     EntitlementsModule,
     CommerceModule,
+    MarketModule,
     ModuleCatalogModule,
     SyncModule,
     LicensesModule,

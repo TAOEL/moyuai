@@ -42,7 +42,10 @@ const expectedPaths = [
   "/modules/release",
   "/commerce/plans",
   "/commerce/orders",
-  "/sync"
+  "/sync",
+  "/public/modules",
+  "/public/modules/{moduleKey}",
+  "/public/module-categories"
 ];
 
 const expectedOperations = [
@@ -76,7 +79,10 @@ const expectedOperations = [
   "commerceOrdersList",
   "commerceOrdersCreate",
   "syncPull",
-  "syncPush"
+  "syncPush",
+  "publicModulesList",
+  "publicModulesDetail",
+  "publicModuleCategories"
 ];
 
 const expectedErrorCodes = [
@@ -165,7 +171,11 @@ const expectedSchemas = [
   "SyncRecord",
   "SyncPullResponse",
   "SyncPushRequest",
-  "SyncPushResponse"
+  "SyncPushResponse",
+  "PublicMarketModule",
+  "PublicMarketModuleDetail",
+  "PublicMarketModuleListResponse",
+  "PublicMarketCategoriesResponse"
 ];
 
 const expectedSuccessStatus = {
@@ -199,7 +209,10 @@ const expectedSuccessStatus = {
   commerceOrdersList: "200",
   commerceOrdersCreate: "201",
   syncPull: "200",
-  syncPush: "200"
+  syncPush: "200",
+  publicModulesList: "200",
+  publicModulesDetail: "200",
+  publicModuleCategories: "200"
 };
 
 const publicOperations = new Set([
@@ -209,7 +222,10 @@ const publicOperations = new Set([
   "authVerifyEmail",
   "authResendVerification",
   "authPasswordResetRequest",
-  "authPasswordResetConfirm"
+  "authPasswordResetConfirm",
+  "publicModulesList",
+  "publicModulesDetail",
+  "publicModuleCategories"
 ]);
 const idempotentOperations = new Set([
   "authRegister",
@@ -259,7 +275,7 @@ assert(
   `Operation set mismatch: ${JSON.stringify(operationIds)}`
 );
 assert(new Set(operationIds).size === operationIds.length, "Operation IDs must be unique");
-assert(operations.length === 31, `Expected 31 operations, found ${operations.length}`);
+assert(operations.length === 34, `Expected 34 operations, found ${operations.length}`);
 
 for (const { apiPath, method, op } of operations) {
   const label = `${method.toUpperCase()} ${apiPath}`;
@@ -317,7 +333,7 @@ assert(
   JSON.stringify(schemaNames.slice().sort()) === JSON.stringify(expectedSchemas.slice().sort()),
   `Schema set mismatch: ${JSON.stringify(schemaNames)}`
 );
-assert(schemaNames.length === 54, `Expected 54 schemas, found ${schemaNames.length}`);
+assert(schemaNames.length === 58, `Expected 58 schemas, found ${schemaNames.length}`);
 
 const errorCodes = cloud.components.schemas.CloudError?.properties?.code?.enum ?? [];
 assert(
@@ -708,4 +724,5 @@ if (failures.length > 0) {
 console.log(
   `PASS ${operations.length} operations, ${actualPaths.length} paths, ${schemaNames.length} schemas, ${errorCodes.length} error codes, ${fixtureFiles.length} fixtures`
 );
+
 

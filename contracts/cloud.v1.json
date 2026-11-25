@@ -1671,6 +1671,194 @@
           }
         }
       }
+    },
+    "/public/modules": {
+      "get": {
+        "tags": [
+          "PublicMarket"
+        ],
+        "summary": "List published modules for the public market",
+        "operationId": "publicModulesList",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "60/min/IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "host",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hot",
+                "new",
+                "free"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published modules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMarketModuleListResponse"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/public/modules/{moduleKey}": {
+      "get": {
+        "tags": [
+          "PublicMarket"
+        ],
+        "summary": "Get a published module detail",
+        "operationId": "publicModulesDetail",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "60/min/IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "moduleKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Module detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMarketModuleDetail"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/public/module-categories": {
+      "get": {
+        "tags": [
+          "PublicMarket"
+        ],
+        "summary": "List active market categories",
+        "operationId": "publicModuleCategories",
+        "security": [],
+        "x-idempotency": "none",
+        "x-rate-limit": "60/min/IP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMarketCategoriesResponse"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3658,6 +3846,200 @@
                 },
                 "currentValue": {
                   "description": "Current server value, may be null"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PublicMarketModule": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "host",
+          "summary",
+          "description",
+          "category",
+          "tags",
+          "coverUrl",
+          "screenshots",
+          "featured",
+          "free",
+          "trialDays",
+          "priceLabel",
+          "orderCount30d",
+          "publishedAt"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "key",
+              "name"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20
+          },
+          "coverUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "screenshots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "trialDays": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "priceLabel": {
+            "type": "string"
+          },
+          "orderCount30d": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PublicMarketModuleDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PublicMarketModule"
+          },
+          {
+            "type": "object",
+            "required": [
+              "detailMarkdown",
+              "related"
+            ],
+            "properties": {
+              "detailMarkdown": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "related": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PublicMarketModule"
+                },
+                "maxItems": 6
+              }
+            }
+          }
+        ]
+      },
+      "PublicMarketModuleListResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "hasMore"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMarketModule"
+            },
+            "maxItems": 50
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicMarketCategoriesResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "name",
+                "moduleCount"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "moduleCount": {
+                  "type": "integer",
+                  "minimum": 0
                 }
               }
             }
