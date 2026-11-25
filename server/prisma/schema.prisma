@@ -363,6 +363,7 @@ model Module {
   planModules PlanModule[]
   grants      ModuleGrant[]
   releases    ModuleRelease[]
+  marketProfile ModuleMarketProfile?
 
   @@index([host, status, sortOrder])
 }
@@ -738,4 +739,37 @@ model AdminBootstrapToken {
   createdAt  DateTime  @default(now())
 
   @@index([expiresAt])
+}
+
+model ModuleCategory {
+  key         String   @id
+  name        String
+  sortOrder   Int      @default(0)
+  status      String   @default("active")
+  profiles    ModuleMarketProfile[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+model ModuleMarketProfile {
+  moduleKey       String   @id
+  module          Module   @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+  categoryKey     String?
+  category        ModuleCategory? @relation(fields: [categoryKey], references: [key], onDelete: SetNull)
+  summary         String?  @db.Text
+  tagsJson        Json
+  coverUrl        String?  @db.Text
+  screenshotsJson Json
+  detailMarkdown  String?  @db.Text
+  featured        Boolean  @default(false)
+  sortOrder       Int      @default(0)
+  status          String   @default("draft")
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, featured, sortOrder])
+  @@index([categoryKey, status])
 }

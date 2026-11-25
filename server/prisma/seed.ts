@@ -3,6 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "../src/config";
 import { MODULE_SEED, PLAN_SEED } from "../src/catalog/module-catalog";
 import { PAGE_CONFIG_SEED } from "../src/catalog/page-config-seed";
+import { MARKET_CATEGORY_SEED, MARKET_PROFILE_SEED } from "../src/market/market-catalog";
 
 loadEnv();
 
@@ -46,6 +47,42 @@ async function main(): Promise<void> {
         commandsJson: module.commands,
         status: "active",
         sortOrder: module.sortOrder,
+      },
+    });
+  }
+
+  for (const category of MARKET_CATEGORY_SEED) {
+    await prisma.moduleCategory.upsert({
+      where: { key: category.key },
+      update: { name: category.name, sortOrder: category.sortOrder, status: "active" },
+      create: { key: category.key, name: category.name, sortOrder: category.sortOrder, status: "active" },
+    });
+  }
+
+  for (const profile of MARKET_PROFILE_SEED) {
+    await prisma.moduleMarketProfile.upsert({
+      where: { moduleKey: profile.moduleKey },
+      update: {
+        categoryKey: profile.categoryKey,
+        summary: profile.summary,
+        tagsJson: profile.tags,
+        detailMarkdown: profile.detailMarkdown,
+        featured: profile.featured,
+        sortOrder: profile.sortOrder,
+        status: "published",
+        publishedAt: new Date(),
+      },
+      create: {
+        moduleKey: profile.moduleKey,
+        categoryKey: profile.categoryKey,
+        summary: profile.summary,
+        tagsJson: profile.tags,
+        screenshotsJson: [],
+        detailMarkdown: profile.detailMarkdown,
+        featured: profile.featured,
+        sortOrder: profile.sortOrder,
+        status: "published",
+        publishedAt: new Date(),
       },
     });
   }
