@@ -21,6 +21,8 @@ import { AdminLicenseController } from "./admin-license.controller";
 import { AdminLicenseService } from "./admin-license.service";
 import { AdminOpsController } from "./admin-ops.controller";
 import { AdminOpsService } from "./admin-ops.service";
+import { AdminPageConfigController } from "./admin-page-config.controller";
+import { AdminPageConfigService } from "./admin-page-config.service";
 import { AdminPrincipalController } from "./admin-principal.controller";
 import { AdminPrincipalService } from "./admin-principal.service";
 import { AdminProductController } from "./admin-product.controller";
@@ -43,6 +45,7 @@ import { AdminTotpService } from "./admin-totp.service";
     AdminOpsController,
     AdminCatalogController,
     AdminCommerceController,
+    AdminPageConfigController,
   ],
   providers: [
     AdminTotpService,
@@ -58,6 +61,7 @@ import { AdminTotpService } from "./admin-totp.service";
     AdminKeyRotationService,
     AdminOpsService,
     AdminCommerceService,
+    AdminPageConfigService,
     AdminTokenGuard,
     AdminPermissionGuard,
   ],

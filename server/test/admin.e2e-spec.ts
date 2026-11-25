@@ -167,7 +167,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "KeyIdRecord","RateLimitBucket","AuditEvent","IdempotencyRecord","ActivationCode","Entitlement","LicenseTokenRecord","LicenseActivation","License","Product","DeviceChallenge","Device","PasswordResetToken","EmailVerificationToken","AccessToken","RefreshToken","Session","AdminApproval","AdminGrant","AdminPrincipal","AdminBootstrapToken","UserProfile","User" CASCADE',
+    'TRUNCATE TABLE "PageConfigRelease","PageConfigBlock","PageConfigPage","KeyIdRecord","RateLimitBucket","AuditEvent","IdempotencyRecord","ActivationCode","Entitlement","LicenseTokenRecord","LicenseActivation","License","Product","DeviceChallenge","Device","PasswordResetToken","EmailVerificationToken","AccessToken","RefreshToken","Session","AdminApproval","AdminGrant","AdminPrincipal","AdminBootstrapToken","UserProfile","User" CASCADE',
   );
   await prisma.product.create({
     data: {
@@ -414,6 +414,7 @@ describe("C2 explicit permissions, step-up and audited sensitive operations", ()
         body: { reason: "matrix" },
       },
       { method: "GET", path: "/admin/products/prod_moyu/policy", permission: "product.read" },
+      { method: "GET", path: "/admin/page-config/pages", permission: "product.read" },
       {
         method: "PUT",
         path: "/admin/products/prod_moyu/policy",
@@ -787,6 +788,97 @@ describe("C2 product entitlement policy editing", () => {
       where: { action: "admin.sensitive_operation", targetId: PRODUCT_ID },
     });
     expect((auditEvent?.metadataRedacted as any).operation).toBe("product.write");
+  });
+});
+
+describe("C2 page config read-only library", () => {
+  it("lists public/account pages and returns blocks without write endpoints", async () => {
+    await prisma.pageConfigPage.create({
+      data: {
+        id: "pc_test_public_home",
+        area: "public",
+        route: "/test-home",
+        name: "测试首页",
+        status: "published",
+        template: "marketing_home",
+        navKey: "public_header",
+        sortOrder: 10,
+        publishedAt: new Date("2026-11-25T03:42:00.000Z"),
+        blocks: {
+          create: [
+            {
+              id: "pcb_test_hero",
+              blockKey: "hero",
+              label: "Hero 首屏",
+              blockType: "hero",
+              enabled: true,
+              sortOrder: 10,
+            },
+            {
+              id: "pcb_test_faq",
+              blockKey: "faq",
+              label: "常见问题",
+              blockType: "list",
+              enabled: false,
+              sortOrder: 20,
+            },
+          ],
+        },
+      },
+    });
+    await prisma.pageConfigPage.create({
+      data: {
+        id: "pc_test_account_profile",
+        area: "account",
+        route: "/test-account/profile",
+        name: "测试个人资料",
+        status: "draft",
+        template: "account",
+        navKey: "account_sidebar",
+        sortOrder: 10,
+      },
+    });
+
+    const owner = await createAdminUser("owner");
+    const login = await adminLogin(owner);
+    expect(login.status).toBe(200);
+
+    const listed = await api("/admin/page-config/pages", {
+      token: login.body.tokens.accessToken,
+    });
+    expect(listed.status).toBe(200);
+    expect(listed.body).toHaveLength(2);
+    // 产品端心智是先公开、后账户，不能因为 area 字符串排序把账户页排前面。
+    expect(listed.body[0].id).toBe("pc_test_public_home");
+    const home = listed.body.find((page: any) => page.id === "pc_test_public_home");
+    expect(home).toMatchObject({
+      area: "public",
+      route: "/test-home",
+      status: "published",
+      blockCount: 2,
+      enabledBlockCount: 1,
+    });
+
+    const accountOnly = await api("/admin/page-config/pages?area=account", {
+      token: login.body.tokens.accessToken,
+    });
+    expect(accountOnly.status).toBe(200);
+    expect(accountOnly.body).toHaveLength(1);
+    expect(accountOnly.body[0].id).toBe("pc_test_account_profile");
+
+    const detail = await api("/admin/page-config/pages/pc_test_public_home", {
+      token: login.body.tokens.accessToken,
+    });
+    expect(detail.status).toBe(200);
+    expect(detail.body.blocks).toHaveLength(2);
+    expect(detail.body.blocks[0].blockKey).toBe("hero");
+    expect(detail.body.latestRelease).toBeNull();
+    expect(detail.body).not.toHaveProperty("releases");
+
+    const missing = await api("/admin/page-config/pages/pc_missing", {
+      token: login.body.tokens.accessToken,
+    });
+    expect(missing.status).toBe(404);
   });
 });
 

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { loadEnv } from "../src/config";
 import { MODULE_SEED, PLAN_SEED } from "../src/catalog/module-catalog";
+import { PAGE_CONFIG_SEED } from "../src/catalog/page-config-seed";
 
 loadEnv();
 
@@ -108,6 +109,55 @@ async function main(): Promise<void> {
       status: "available",
     },
   });
+
+  /*
+   * 初始页面库只负责“把业务口径变成可查数据”。
+   * 生产环境后续会由真实配置覆盖；这里不删用户后来新增的页面，避免 seed 变成破坏性操作。
+   */
+  const initialPublishedAt = new Date("2026-11-25T03:42:00.000Z");
+  for (const page of PAGE_CONFIG_SEED) {
+    const pageData = {
+      area: page.area,
+      route: page.route,
+      name: page.name,
+      description: page.description,
+      status: page.status,
+      template: page.template,
+      navKey: page.navKey,
+      seoTitle: page.seoTitle,
+      seoDescription: page.seoDescription,
+      sortOrder: page.sortOrder,
+      publishedAt: page.status === "published" ? initialPublishedAt : null,
+    };
+    await prisma.pageConfigPage.upsert({
+      where: { id: page.id },
+      update: pageData,
+      create: { id: page.id, ...pageData },
+    });
+    for (const block of page.blocks) {
+      await prisma.pageConfigBlock.upsert({
+        where: {
+          pageId_blockKey: { pageId: page.id, blockKey: block.blockKey },
+        },
+        update: {
+          label: block.label,
+          blockType: block.blockType,
+          dataBound: block.dataBound ?? false,
+          sortOrder: block.sortOrder,
+        },
+        create: {
+          id: `${page.id}_${block.blockKey}`,
+          pageId: page.id,
+          blockKey: block.blockKey,
+          label: block.label,
+          blockType: block.blockType,
+          enabled: block.enabled,
+          dataBound: block.dataBound ?? false,
+          sortOrder: block.sortOrder,
+        },
+      });
+    }
+  }
 
   // eslint-disable-next-line no-console
   console.log(`Seeded product ${productId} and activation code ${activationCode}`);

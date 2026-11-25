@@ -483,6 +483,69 @@ model ModuleRelease {
   @@index([moduleKey, host, status, publishedAt])
 }
 
+// 产品前台页面配置（轻量 PageConfig Core，不接通用 CMS）。
+// 官网和用户中心共用同一套页面模型，只用 area 区分访问边界。
+model PageConfigPage {
+  id             String    @id
+  area           String
+  route          String
+  name           String
+  description    String?   @db.Text
+  status         String    @default("draft")
+  template       String    @default("product")
+  navKey         String?
+  seoTitle       String?
+  seoDescription String?   @db.Text
+  sortOrder      Int       @default(0)
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  blocks   PageConfigBlock[]
+  releases PageConfigRelease[]
+
+  @@unique([area, route])
+  @@index([area, status, sortOrder])
+}
+
+model PageConfigBlock {
+  id         String   @id
+  pageId     String
+  blockKey   String
+  label      String
+  blockType  String
+  enabled    Boolean  @default(true)
+  dataBound  Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  configJson Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  page PageConfigPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, blockKey])
+  @@index([pageId, sortOrder])
+}
+
+// 发布记录只存不可变快照；回滚时切快照，不改页面当前配置。
+model PageConfigRelease {
+  id           String   @id
+  pageId       String?
+  area         String
+  version      String
+  status       String   @default("published")
+  snapshotJson Json
+  note         String?  @db.Text
+  publishedBy  String?
+  publishedAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  page PageConfigPage? @relation(fields: [pageId], references: [id], onDelete: SetNull)
+
+  @@index([area, status, publishedAt])
+  @@index([pageId, publishedAt])
+}
+
 // 只同步偏好、预设、收藏等非设计数据；设计文件默认不上云。
 model SyncRecord {
   id        String   @id
