@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * DESIGN.md Tokens v1。唯一信息源：contracts/design-tokens.v1.json。
+ * 为什么这样写：改数值必须先改 DESIGN.md 与 tokens 契约，再改这里；
+ * tests/design-tokens.test.ts 会比对三方一致性，漂移即 FAIL。
+ * 官网只继承品牌 tokens（色彩/字体），不继承面板组件规格（DESIGN.md §1 复用边界）。
+ */
+:root {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --card: #121c2e;
+  --line: #26364d;
+  --text: #eef4ff;
+  --muted: #98a8bd;
+  --accent: #2dd4bf;
+  --accent-dark: #0f766e;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+  --input-bg: #0b1525;
+  --log-text: #b9c9db;
+  --font-body: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-dark: var(--accent-dark);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-input-bg: var(--input-bg);
+  --color-log-text: var(--log-text);
+  --font-sans: var(--font-body);
+}
+
+/* 圆角档位直接由 @theme 输出为 :root 变量（rounded-control / rounded-card / rounded-badge） */
+@theme {
+  --radius-control: 7px;
+  --radius-card: 12px;
+  --radius-badge: 999px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+/* 聚焦范式（DESIGN.md §2.4）：边框变品牌色 + 2px 半透明品牌色环 */
+:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+}
