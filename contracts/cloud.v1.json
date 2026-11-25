@@ -35,6 +35,30 @@
     {
       "name": "Config",
       "description": "Client flags and version policy; never executable code."
+    },
+    {
+      "name": "Modules",
+      "description": "Module catalog and releases for the plugin host"
+    },
+    {
+      "name": "Commerce",
+      "description": "Plans and manual-confirmed orders"
+    },
+    {
+      "name": "Sync",
+      "description": "Device-scoped preference sync"
+    },
+    {
+      "name": "Modules",
+      "description": "Module catalog and releases for the plugin host"
+    },
+    {
+      "name": "Commerce",
+      "description": "Plans and manual-confirmed orders"
+    },
+    {
+      "name": "Sync",
+      "description": "Device-scoped preference sync"
     }
   ],
   "paths": {
@@ -1223,6 +1247,433 @@
           },
           "410": {
             "$ref": "#/components/responses/Gone"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/licenses/ensure": {
+      "post": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Silently ensure an account license after plugin login",
+        "description": "M4: 登录后由账号自动开户，不需要激活码；仍要求设备挑战签名与已验证邮箱。",
+        "operationId": "licensesEnsure",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-requires-email-verification": true,
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseEnsureRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ensured license result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseEnsureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/modules/catalog": {
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "List effective modules with the latest published release",
+        "operationId": "modulesCatalog",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "60/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "$ref": "#/components/parameters/ProductIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/HostQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Module catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleCatalogResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/modules/release": {
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Read the latest published release of one module",
+        "operationId": "modulesRelease",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "moduleKey",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{2,63}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/HostQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Module release",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleReleaseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/commerce/plans": {
+      "get": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "List active plans",
+        "operationId": "commercePlans",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "60/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercePlansResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/commerce/orders": {
+      "get": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "List the caller's recent orders",
+        "operationId": "commerceOrdersList",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "x-rate-limit": "60/min/user",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders of the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommerceOrderListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Commerce"
+        ],
+        "summary": "Create a pending order for one plan",
+        "description": "无真实支付渠道：订单创建后由后台人工确认，确认才发放订阅与模块权益。",
+        "operationId": "commerceOrdersCreate",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommerceOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommerceOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/sync": {
+      "get": {
+        "tags": [
+          "Sync"
+        ],
+        "summary": "Pull device-scoped records of one namespace",
+        "operationId": "syncPull",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "namespace",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{1,40}$",
+              "default": "prefs"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Records of the namespace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPullResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sync"
+        ],
+        "summary": "Push records with base revisions and receive conflicts",
+        "operationId": "syncPush",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncPushRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Applied records and conflicts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPushResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -2614,6 +3065,614 @@
           "deviceId": {
             "type": "string",
             "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+          }
+        }
+      },
+      "EffectiveModule": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "host",
+          "free",
+          "commands",
+          "state",
+          "source",
+          "validTo",
+          "canExecute"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{2,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "host": {
+            "type": "string",
+            "enum": [
+              "cdr",
+              "ps",
+              "ai"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "maxItems": 200
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "free",
+              "trial",
+              "subscribed",
+              "expired",
+              "locked"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "validTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "canExecute": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LicenseEnsureRequest": {
+        "type": "object",
+        "required": [
+          "productId",
+          "deviceId",
+          "challengeId",
+          "signature"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[a-z0-9_-]{2,40}$"
+          },
+          "deviceId": {
+            "type": "string",
+            "pattern": "^dev_[A-Za-z0-9_-]{8,64}$"
+          },
+          "challengeId": {
+            "type": "string",
+            "pattern": "^chl_[A-Za-z0-9_-]{8,64}$"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 40,
+            "maxLength": 8192
+          }
+        }
+      },
+      "LicenseEnsureResponse": {
+        "type": "object",
+        "required": [
+          "license",
+          "correlationId"
+        ],
+        "properties": {
+          "license": {
+            "type": "object",
+            "required": [
+              "licenseId",
+              "activationId",
+              "status",
+              "licenseToken",
+              "tokenExpiresAt",
+              "revocationEpoch",
+              "entitlements",
+              "modules"
+            ],
+            "properties": {
+              "licenseId": {
+                "type": "string",
+                "pattern": "^lic_[A-Za-z0-9_-]{8,64}$"
+              },
+              "activationId": {
+                "type": "string",
+                "pattern": "^act_[A-Za-z0-9_-]{8,64}$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended"
+                ]
+              },
+              "licenseToken": {
+                "type": "string",
+                "minLength": 20,
+                "maxLength": 8192
+              },
+              "tokenExpiresAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "revocationEpoch": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "entitlements": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Entitlement"
+                },
+                "maxItems": 50
+              },
+              "modules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EffectiveModule"
+                },
+                "maxItems": 200
+              }
+            }
+          },
+          "correlationId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 80
+          }
+        }
+      },
+      "ModuleReleaseInfo": {
+        "type": "object",
+        "required": [
+          "version",
+          "sha256",
+          "sizeBytes",
+          "downloadUrl",
+          "signature",
+          "signatureKeyId"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z0-9.]+)?$"
+          },
+          "minHostVersion": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "minBridgeVersion": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 536870912
+          },
+          "downloadUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 40,
+            "maxLength": 8192
+          },
+          "signatureKeyId": {
+            "type": "string",
+            "pattern": "^release-[0-9]{4}-[0-9]{2}$"
+          }
+        }
+      },
+      "ModuleCatalogEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EffectiveModule"
+          },
+          {
+            "type": "object",
+            "required": [
+              "latestRelease"
+            ],
+            "properties": {
+              "latestRelease": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "$ref": "#/components/schemas/ModuleReleaseInfo"
+              }
+            }
+          }
+        ]
+      },
+      "ModuleCatalogResponse": {
+        "type": "object",
+        "required": [
+          "productId",
+          "host",
+          "modules",
+          "entitlements"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "pattern": "^prod_[a-z0-9_-]{2,40}$"
+          },
+          "host": {
+            "type": "string",
+            "enum": [
+              "cdr",
+              "ps",
+              "ai"
+            ]
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleCatalogEntry"
+            },
+            "maxItems": 200
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entitlement"
+            },
+            "maxItems": 50
+          }
+        }
+      },
+      "ModuleReleaseResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ModuleReleaseInfo"
+          },
+          {
+            "type": "object",
+            "required": [
+              "moduleKey",
+              "host"
+            ],
+            "properties": {
+              "moduleKey": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.-]{2,63}$"
+              },
+              "host": {
+                "type": "string",
+                "enum": [
+                  "cdr",
+                  "ps",
+                  "ai"
+                ]
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            }
+          }
+        ]
+      },
+      "CommercePlan": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "priceCents",
+          "currency",
+          "periodDays",
+          "deviceLimit",
+          "modules"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^plan_[a-z0-9_-]{2,40}$"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "priceCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "periodDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "deviceLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "modules": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "name",
+                "host"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_.-]{2,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "host": {
+                  "type": "string",
+                  "enum": [
+                    "cdr",
+                    "ps",
+                    "ai"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "CommercePlansResponse": {
+        "type": "object",
+        "required": [
+          "plans"
+        ],
+        "properties": {
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommercePlan"
+            },
+            "maxItems": 50
+          }
+        }
+      },
+      "CommerceOrderRequest": {
+        "type": "object",
+        "required": [
+          "planId"
+        ],
+        "properties": {
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-z0-9_-]{2,40}$"
+          }
+        }
+      },
+      "CommerceOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "planId",
+          "status",
+          "amountCents",
+          "currency",
+          "provider",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ord_[A-Za-z0-9_-]{6,64}$"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^usr_[A-Za-z0-9_-]{6,64}$"
+          },
+          "planId": {
+            "type": "string",
+            "pattern": "^plan_[a-z0-9_-]{2,40}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommerceOrderListResponse": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "$ref": "#/components/schemas/CommerceOrder"
+        }
+      },
+      "SyncRecord": {
+        "type": "object",
+        "required": [
+          "key",
+          "revision",
+          "updatedAt"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]{1,80}$"
+          },
+          "value": {
+            "description": "Arbitrary JSON value up to 64KB"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SyncPullResponse": {
+        "type": "array",
+        "maxItems": 500,
+        "items": {
+          "$ref": "#/components/schemas/SyncRecord"
+        }
+      },
+      "SyncPushRequest": {
+        "type": "object",
+        "required": [
+          "records"
+        ],
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{1,40}$",
+            "default": "prefs"
+          },
+          "records": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "baseRevision"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_.-]{1,80}$"
+                },
+                "value": {
+                  "description": "Arbitrary JSON value up to 64KB"
+                },
+                "baseRevision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "SyncPushResponse": {
+        "type": "object",
+        "required": [
+          "applied",
+          "conflicts"
+        ],
+        "properties": {
+          "applied": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "revision"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "currentRevision"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "currentRevision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "currentValue": {
+                  "description": "Current server value, may be null"
+                }
+              }
+            }
           }
         }
       }

@@ -36,7 +36,13 @@ const expectedPaths = [
   "/client-config",
   "/releases",
   "/announcements",
-  "/feedback"
+  "/feedback",
+  "/licenses/ensure",
+  "/modules/catalog",
+  "/modules/release",
+  "/commerce/plans",
+  "/commerce/orders",
+  "/sync"
 ];
 
 const expectedOperations = [
@@ -62,7 +68,15 @@ const expectedOperations = [
   "clientConfigGet",
   "releasesList",
   "announcementsList",
-  "feedbackCreate"
+  "feedbackCreate",
+  "licensesEnsure",
+  "modulesCatalog",
+  "modulesRelease",
+  "commercePlans",
+  "commerceOrdersList",
+  "commerceOrdersCreate",
+  "syncPull",
+  "syncPush"
 ];
 
 const expectedErrorCodes = [
@@ -135,7 +149,23 @@ const expectedSchemas = [
   "VerifyEmailRequest",
   "ResendVerificationRequest",
   "PasswordResetRequest",
-  "PasswordResetConfirmRequest"
+  "PasswordResetConfirmRequest",
+  "EffectiveModule",
+  "LicenseEnsureRequest",
+  "LicenseEnsureResponse",
+  "ModuleReleaseInfo",
+  "ModuleCatalogEntry",
+  "ModuleCatalogResponse",
+  "ModuleReleaseResponse",
+  "CommercePlan",
+  "CommercePlansResponse",
+  "CommerceOrderRequest",
+  "CommerceOrder",
+  "CommerceOrderListResponse",
+  "SyncRecord",
+  "SyncPullResponse",
+  "SyncPushRequest",
+  "SyncPushResponse"
 ];
 
 const expectedSuccessStatus = {
@@ -161,7 +191,15 @@ const expectedSuccessStatus = {
   clientConfigGet: "200",
   releasesList: "200",
   announcementsList: "200",
-  feedbackCreate: "201"
+  feedbackCreate: "201",
+  licensesEnsure: "200",
+  modulesCatalog: "200",
+  modulesRelease: "200",
+  commercePlans: "200",
+  commerceOrdersList: "200",
+  commerceOrdersCreate: "201",
+  syncPull: "200",
+  syncPush: "200"
 };
 
 const publicOperations = new Set([
@@ -221,7 +259,7 @@ assert(
   `Operation set mismatch: ${JSON.stringify(operationIds)}`
 );
 assert(new Set(operationIds).size === operationIds.length, "Operation IDs must be unique");
-assert(operations.length === 23, `Expected 23 operations, found ${operations.length}`);
+assert(operations.length === 31, `Expected 31 operations, found ${operations.length}`);
 
 for (const { apiPath, method, op } of operations) {
   const label = `${method.toUpperCase()} ${apiPath}`;
@@ -279,7 +317,7 @@ assert(
   JSON.stringify(schemaNames.slice().sort()) === JSON.stringify(expectedSchemas.slice().sort()),
   `Schema set mismatch: ${JSON.stringify(schemaNames)}`
 );
-assert(schemaNames.length === 38, `Expected 38 schemas, found ${schemaNames.length}`);
+assert(schemaNames.length === 54, `Expected 54 schemas, found ${schemaNames.length}`);
 
 const errorCodes = cloud.components.schemas.CloudError?.properties?.code?.enum ?? [];
 assert(
@@ -670,3 +708,4 @@ if (failures.length > 0) {
 console.log(
   `PASS ${operations.length} operations, ${actualPaths.length} paths, ${schemaNames.length} schemas, ${errorCodes.length} error codes, ${fixtureFiles.length} fixtures`
 );
+
