@@ -1,11 +1,11 @@
 # Admin Refine POC 验收记录
 
-- 卡号：`T-ADMIN-01` / `T-ADMIN-02` / `T-ADMIN-03`
+- 卡号：`T-ADMIN-01` / `T-ADMIN-02` / `T-ADMIN-03` / `T-ADMIN-04` / `T-ADMIN-05`
 - 分支：`feat/admin-refine`
-- 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）；订阅只读页见当前分支最新提交
+- 提交：`b8af71b`（feat: 新增 Admin Refine POC 登录与订单确认）；订阅只读页见当前分支最新提交；审计查询/导出见 `T-ADMIN-05` 提交
 - 边界基线：`BB-ADMIN-REFINE-2026-11-24-v1`（`docs/13_ADMIN_REFINE_BASELINE.md`）
 - 验收档：验证档
-- 判定：**核心 POC 通过（本地，含真实 CDR 面板刷新）**；原生账号面板 UI 登录输入焦点问题另列风险
+- 判定：**核心 POC 通过（本地，含真实 CDR 面板刷新）**；审计页 AI 侧完成，导出角色真实 UI 待人工验收；原生账号面板 UI 登录输入焦点问题另列风险
 
 ## 逐条验收
 
@@ -41,7 +41,8 @@
 - `server` → `npm test -- --runInBand`：30/30 PASS
 - `server` → `npm run test:e2e`：69/69 PASS（新增订阅台账 step-up 读取 1 例）
 - 仓库根 → `node contracts/validate-admin-policy.mjs`：`PASS AdminPolicy v2: 16 permissions, 4 roles, 11 sensitive operations`
-- `admin-web` → `npm run build`：PASS；单 chunk 1,324.01 kB（gzip 422.14 kB），Vite 仅告警未失败
+- `admin-web` → `npm run build`：PASS；单 chunk 1,334.94 kB（gzip 424.79 kB），Vite 仅告警未失败
+- `admin-web` → `npm test`：3 个测试文件 / 12 个测试 PASS（订阅页 4、审计页 5、dataProvider 3）
 - 真实 Chrome（Playwright 内置无头浏览器）：登录、首次读取 403 step-up 门禁、TOTP 验证、订阅台账显示、菜单选中全部通过；截图见 `docs/m4/evidence/m4-subscriptions-ledger-20261124.png`。控制台仍有预期的 401（登录前刷新探测）、404（favicon）、403（列表 step-up 重试）噪声，不是业务失败。
 - 权限视图补测（2026-11-24）：auditor 与 owner 各用独立浏览器上下文登录；auditor 无 `commerce.manage`，确认按钮 0 个、显示“无确认权限”和“只读”标签；owner 确认按钮 1 个、显示 `commerce.manage` 标签。两次均无页面脚本错误和失败请求。
 
@@ -78,12 +79,21 @@
   - `docs/admin-refine/evidence/tabbit-native-admin-login-20261124.png`
   - `docs/admin-refine/evidence/tabbit-native-screenshot-20261124.md`
 
+## T-ADMIN-05 审计查询与导出 UI
+
+- 详细卡与验收记录：`docs/admin-refine/T-ADMIN-05-audit-ui.md`、`docs/admin-refine/T-ADMIN-05-acceptance.md`。
+- 已完成：`/admin-next/audit` 页面、菜单、动作筛选、附加字段 Drawer、无权限提示、导出入口权限分支、导出原因校验、step-up 重试与 JSON 下载逻辑。
+- 真实浏览器已验证：owner 只读视图、动作筛选、Drawer、1000px 窄屏、订单页回归、旧 `/admin-console` 回归。
+- 待人工验收：用 `auditor` 或 `secops` 登录确认导出按钮、原因校验、TOTP 重试和 JSON 下载；无 `audit.read` 的真实账号视图未单独造号。
+- 自动化结果：前端 12/12、服务端单测 30/30、e2e 69/69、Admin 构建通过。
+- 截图：`docs/admin-refine/evidence/tadmin05-*.png`（6 张）。
+
 ## 变更与回滚
 
 - 变更文件：
   - 服务端：`server/src/admin/admin-policy.ts`、`admin-commerce.controller.ts`、`admin-commerce.service.ts`、`server/src/commerce/commerce.service.ts`、`server/src/main.ts`、`server/test/admin.e2e-spec.ts`
   - 契约：`contracts/admin-policy.v1.json`（v2）、`contracts/validate-admin-policy.mjs`
-  - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）；本次新增 `admin-web/src/pages/SubscriptionsPage.tsx`，修改 `App.tsx`、`components/AdminShell.tsx`、`components/StepUpModal.tsx`、`api/client.ts`、`api/types.ts`、`providers/data-provider.ts`、`styles.css`
+  - 前端：`admin-web/`（Vite + React 18 + TypeScript + Refine 5 + Ant Design 5）；T-ADMIN-04 新增 `admin-web/src/pages/SubscriptionsPage.tsx`；T-ADMIN-05 新增 `admin-web/src/pages/AuditPage.tsx`、`admin-web/tests/audit-page.test.tsx`、`admin-web/tests/data-provider.test.ts`，修改 `App.tsx`、`components/AdminShell.tsx`、`components/StepUpModal.tsx`、`api/client.ts`、`api/types.ts`、`providers/data-provider.ts`、`styles.css`、`vitest.config.ts`
 - 截图链路：`scripts/Invoke-TabbitBrowser.ps1`、`scripts/Capture-TabbitPage.ps1`、`scripts/Capture-Page.ps1`；`scripts/Capture-EgoPage.ps1` 增加 `-ClearInputs`，`scripts/Invoke-EgoBrowser.ps1` 增加 `-Quiet`
 - 回滚方式：
   - 日常回退：继续使用旧 `/admin-console`，不发布 `admin-web/dist`、不把默认入口指向 `/admin-next`。
