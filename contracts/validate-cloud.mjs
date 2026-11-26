@@ -42,6 +42,7 @@ const expectedPaths = [
   "/modules/release",
   "/commerce/plans",
   "/commerce/orders",
+  "/payments/webhook/{provider}",
   "/sync",
   "/public/modules",
   "/public/modules/{moduleKey}",
@@ -78,6 +79,7 @@ const expectedOperations = [
   "commercePlans",
   "commerceOrdersList",
   "commerceOrdersCreate",
+  "paymentsWebhook",
   "syncPull",
   "syncPush",
   "publicModulesList",
@@ -175,7 +177,9 @@ const expectedSchemas = [
   "PublicMarketModule",
   "PublicMarketModuleDetail",
   "PublicMarketModuleListResponse",
-  "PublicMarketCategoriesResponse"
+  "PublicMarketCategoriesResponse",
+  "PaymentWebhookRequest",
+  "PaymentWebhookResponse"
 ];
 
 const expectedSuccessStatus = {
@@ -208,6 +212,7 @@ const expectedSuccessStatus = {
   commercePlans: "200",
   commerceOrdersList: "200",
   commerceOrdersCreate: "201",
+  paymentsWebhook: "200",
   syncPull: "200",
   syncPush: "200",
   publicModulesList: "200",
@@ -225,7 +230,8 @@ const publicOperations = new Set([
   "authPasswordResetConfirm",
   "publicModulesList",
   "publicModulesDetail",
-  "publicModuleCategories"
+  "publicModuleCategories",
+  "paymentsWebhook"
 ]);
 const idempotentOperations = new Set([
   "authRegister",
@@ -236,6 +242,7 @@ const idempotentOperations = new Set([
   "licensesOfflineGrant",
   "feedbackCreate"
 ]);
+const providerIdempotentOperations = new Set(["paymentsWebhook"]);
 
 const credentialOperations = new Set([
   "authRegister",
@@ -275,7 +282,87 @@ assert(
   `Operation set mismatch: ${JSON.stringify(operationIds)}`
 );
 assert(new Set(operationIds).size === operationIds.length, "Operation IDs must be unique");
-assert(operations.length === 34, `Expected 34 operations, found ${operations.length}`);
+assert(operations.length === 35, `Expected 35 operations, found ${operations.length}`);
+
+const webhook = cloud.paths?.["/payments/webhook/{provider}"]?.post;
+assert(webhook?.operationId === "paymentsWebhook", "paymentsWebhook operation missing");
+assert(Array.isArray(webhook?.security) && webhook.security.length === 0, "paymentsWebhook must not require bearer auth");
+assert(webhook?.["x-idempotency"] === "provider-event-id", "paymentsWebhook must declare provider-event-id idempotency");
+assert(
+  typeof webhook?.["x-signature-canonical"] === "string" &&
+    webhook["x-signature-canonical"].includes("HMAC-SHA256") &&
+    webhook["x-signature-canonical"].includes("${eventId}") &&
+    webhook["x-signature-canonical"].includes("${timestamp}"),
+  "paymentsWebhook signature canonicalization metadata missing"
+);
+const webhookProvider = webhook?.parameters?.find((parameter) => parameter.name === "provider");
+assert(
+  webhookProvider?.in === "path" && webhookProvider?.required === true,
+  "paymentsWebhook provider path parameter missing"
+);
+const webhookTimestamp = webhook?.parameters?.find(
+  (parameter) => parameter.name === "X-Fake-Timestamp"
+);
+assert(
+  webhookTimestamp?.in === "header" &&
+    webhookTimestamp?.required === true &&
+    webhookTimestamp?.schema?.pattern === "^\\d{10}$",
+  "paymentsWebhook X-Fake-Timestamp header contract mismatch"
+);
+const webhookSignature = webhook?.parameters?.find(
+  (parameter) => parameter.name === "X-Fake-Signature"
+);
+assert(
+  webhookSignature?.in === "header" &&
+    webhookSignature?.required === true &&
+    webhookSignature?.schema?.pattern === "^[A-Fa-f0-9]{64}$",
+  "paymentsWebhook X-Fake-Signature header contract mismatch"
+);
+assert(
+  webhook?.requestBody?.content?.["application/json"]?.schema?.$ref ===
+    "#/components/schemas/PaymentWebhookRequest",
+  "paymentsWebhook request schema ref missing"
+);
+assert(
+  webhook?.responses?.["200"]?.content?.["application/json"]?.schema?.$ref ===
+    "#/components/schemas/PaymentWebhookResponse",
+  "paymentsWebhook response schema ref missing"
+);
+for (const status of ["400", "401", "403", "404", "409", "429", "500"]) {
+  assert(webhook?.responses?.[status], `paymentsWebhook ${status} response missing`);
+}
+const webhookRequestSchema = cloud.components.schemas.PaymentWebhookRequest;
+assert(
+  JSON.stringify(webhookRequestSchema?.required) ===
+    JSON.stringify(["eventId", "type", "orderId", "amountCents", "currency"]),
+  "PaymentWebhookRequest required fields mismatch"
+);
+assert(
+  JSON.stringify(webhookRequestSchema?.properties?.type?.enum) ===
+    JSON.stringify(["payment.succeeded", "payment.failed", "payment.cancelled"]),
+  "PaymentWebhookRequest type enum mismatch"
+);
+assert(
+  webhookRequestSchema?.properties?.eventId?.minLength === 8 &&
+    webhookRequestSchema?.properties?.eventId?.maxLength === 128,
+  "PaymentWebhookRequest eventId bounds mismatch"
+);
+assert(
+  webhookRequestSchema?.properties?.amountCents?.type === "integer" &&
+    webhookRequestSchema?.properties?.amountCents?.minimum === 0,
+  "PaymentWebhookRequest amountCents bounds mismatch"
+);
+const webhookResponseSchema = cloud.components.schemas.PaymentWebhookResponse;
+assert(
+  JSON.stringify(webhookResponseSchema?.required) ===
+    JSON.stringify(["provider", "eventId", "orderId", "orderStatus", "duplicate", "ignored"]),
+  "PaymentWebhookResponse required fields mismatch"
+);
+assert(
+  JSON.stringify(webhookResponseSchema?.properties?.orderStatus?.enum) ===
+    JSON.stringify(["pending", "paid", "failed", "cancelled", "refunded"]),
+  "PaymentWebhookResponse orderStatus enum mismatch"
+);
 
 for (const { apiPath, method, op } of operations) {
   const label = `${method.toUpperCase()} ${apiPath}`;
@@ -294,7 +381,16 @@ for (const { apiPath, method, op } of operations) {
     );
   }
 
-  if (idempotentOperations.has(op.operationId)) {
+  if (providerIdempotentOperations.has(op.operationId)) {
+    assert(
+      op["x-idempotency"] === "provider-event-id",
+      `${label}: provider-level idempotency marker must be provider-event-id`
+    );
+    assert(
+      !op.parameters?.some((parameter) => parameter.$ref?.endsWith("/IdempotencyKey")),
+      `${label}: provider webhook must not require client Idempotency-Key`
+    );
+  } else if (idempotentOperations.has(op.operationId)) {
     assert(op["x-idempotency"] === "required", `${label}: idempotency must be required`);
     assert(
       op.parameters?.some((parameter) => parameter.$ref?.endsWith("/IdempotencyKey")),
@@ -333,7 +429,7 @@ assert(
   JSON.stringify(schemaNames.slice().sort()) === JSON.stringify(expectedSchemas.slice().sort()),
   `Schema set mismatch: ${JSON.stringify(schemaNames)}`
 );
-assert(schemaNames.length === 58, `Expected 58 schemas, found ${schemaNames.length}`);
+assert(schemaNames.length === 60, `Expected 60 schemas, found ${schemaNames.length}`);
 
 const errorCodes = cloud.components.schemas.CloudError?.properties?.code?.enum ?? [];
 assert(
@@ -528,7 +624,7 @@ const fixtureFiles = fs
   .readdirSync(fixtureDir)
   .filter((name) => name.endsWith(".json"))
   .sort();
-assert(fixtureFiles.length === 20, `Expected 20 cloud fixtures, found ${fixtureFiles.length}`);
+assert(fixtureFiles.length === 22, `Expected 22 cloud fixtures, found ${fixtureFiles.length}`);
 
 const manifestPath = path.join(root, "cloud.fixtures.json");
 const manifest = readJson(manifestPath);
@@ -684,6 +780,25 @@ assert(
 assert(
   !JSON.stringify(fixtures["feedback.request.json"]).includes("CDR.Content"),
   "feedback fixture must not carry design document content"
+);
+const webhookRequestFixture = fixtures["payments-webhook.request.json"];
+assert(
+  webhookRequestFixture?.eventId?.length >= 8 &&
+    webhookRequestFixture?.type === "payment.succeeded" &&
+    typeof webhookRequestFixture?.orderId === "string" &&
+    Number.isInteger(webhookRequestFixture?.amountCents) &&
+    webhookRequestFixture?.currency === "CNY",
+  "payments-webhook request fixture must describe a real signed payment.succeeded event"
+);
+const webhookResponseFixture = fixtures["payments-webhook.response.json"];
+assert(
+  webhookResponseFixture?.provider === "fake_sandbox" &&
+    webhookResponseFixture?.eventId === webhookRequestFixture?.eventId &&
+    webhookResponseFixture?.orderId === webhookRequestFixture?.orderId &&
+    webhookResponseFixture?.orderStatus === "paid" &&
+    webhookResponseFixture?.duplicate === false &&
+    webhookResponseFixture?.ignored === false,
+  "payments-webhook response fixture must match the recorded event"
 );
 assert(
   expectedErrorCodes.includes(fixtures["error-rate-limited.response.json"]?.error?.code),

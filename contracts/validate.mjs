@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const contractPath = path.join(root, "contracts", "bridge.v1.json");
-// 旧 DesignStudio CDR 供体已退役到 legacy；保留该校验器是为了在桥接契约
-// 变更时仍能核对历史实现，不参与墨鱼 CDR 的活动构建。
+// T4-02 历史校验：只核对 legacy/DesignStudio.Cdr2024 的 React/BridgeRouter 快照，
+// 不参与 clients/cdr 现役 WPF 工程的活动构建与验收；现役云端路径见
+// contracts/validate-cdr-cloud.mjs。禁止把本脚本的 PASS 当成现役 CDR 已验收。
 const srcRoot = path.join(root, "legacy", "src", "DesignStudio.Cdr2024");
 const failures = [];
 
@@ -283,7 +284,7 @@ async function main() {
     for (const message of failures) console.error(`- ${message}`);
     process.exit(1);
   }
-  console.log(`Bridge contract validation PASS: ${Object.keys(contract.commands).length} commands, ${fixtures.length} fixtures, ${contract.errors.length} error codes.`);
+  console.log(`Bridge contract HISTORICAL PASS: ${Object.keys(contract.commands).length} commands, ${fixtures.length} fixtures, ${contract.errors.length} error codes. (legacy snapshot only; active CDR: contracts/validate-cdr-cloud.mjs)`);
 }
 
 main().catch((error) => {

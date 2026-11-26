@@ -27,6 +27,13 @@ for (const [apiPath, item] of Object.entries(cloud.paths)) {
     if (item[method]) cloudOps.add(`${method.toUpperCase()} ${apiPath}`);
   }
 }
+// 支付 Webhook 是支付渠道到服务端的回调，不属于插件/SDK 客户端能力矩阵；
+// 不能为了覆盖率把它伪装成 SDK 能力，也不能因此放行其他漏覆盖操作。
+const serverOnlyCloudOps = new Set(["POST /payments/webhook/{provider}"]);
+for (const op of serverOnlyCloudOps) {
+  assert(cloudOps.has(op), `server-only operation missing from cloud contract: ${op}`);
+}
+const clientCloudOps = [...cloudOps].filter((op) => !serverOnlyCloudOps.has(op));
 
 const cloudCovered = new Set();
 let implemented = 0;
@@ -82,8 +89,12 @@ for (const capability of manifest.capabilities) {
   }
 }
 
-assert.equal(cloudCovered.size, cloudOps.size, `cloud operations not fully covered: ${cloudOps.size - cloudCovered.size}`);
-for (const op of cloudOps) assert(cloudCovered.has(op), `cloud operation missing from matrix: ${op}`);
+assert.equal(
+  cloudCovered.size,
+  clientCloudOps.length,
+  `client cloud operations not fully covered: ${clientCloudOps.length - cloudCovered.size}`,
+);
+for (const op of clientCloudOps) assert(cloudCovered.has(op), `cloud operation missing from matrix: ${op}`);
 assert.equal(implemented + deferred + notPlanned, manifest.capabilities.length);
 assert.equal(notPlanned, 2, "Task/Asset must be the only not-planned capabilities");
 assert(manifest.capabilities.some((item) => item.area === "Task" && item.id === "task"));
@@ -114,5 +125,5 @@ for (const token of [
 }
 
 console.log(
-  `PASS PlatformSdkMatrix v1: ${manifest.capabilities.length} capabilities, ${implemented} implemented, ${deferred} deferred, ${notPlanned} not-planned, ${sdkOperations} SDK operations, ${cloudOps.size} cloud operations covered`,
+  `PASS PlatformSdkMatrix v1: ${manifest.capabilities.length} capabilities, ${implemented} implemented, ${deferred} deferred, ${notPlanned} not-planned, ${sdkOperations} SDK operations, ${clientCloudOps.length} client cloud operations covered (${serverOnlyCloudOps.size} server-only excluded)`,
 );

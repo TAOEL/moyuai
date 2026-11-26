@@ -4,7 +4,8 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-// 旧 CDR 供体 UI 已退役到 legacy，仅保留为历史契约快照校验。
+// T4-02 历史校验：只核对 legacy/DesignStudio.Cdr2024 的旧 React UI 降级行为，
+// 不属于 clients/cdr 现役 WPF 工程的活动验收；现役云端路径见 validate-cdr-cloud.mjs。
 const appPath = path.join(root, "legacy", "src", "DesignStudio.Cdr2024", "UI", "app.js");
 const htmlPath = path.join(root, "legacy", "src", "DesignStudio.Cdr2024", "UI", "index.html");
 
@@ -129,4 +130,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("UI capability behavior PASS: unsupported entry disabled, notice shown, preflight blocked the request.");
+console.log("UI capability behavior HISTORICAL PASS: unsupported entry disabled, notice shown, preflight blocked the request. (legacy snapshot only)");

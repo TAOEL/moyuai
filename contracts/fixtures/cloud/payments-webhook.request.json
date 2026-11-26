@@ -1,0 +1,7 @@
+{
+  "eventId": "evt_payment_20261126_0001",
+  "type": "payment.succeeded",
+  "orderId": "ord_payment_20261126_0001",
+  "amountCents": 9900,
+  "currency": "CNY"
+}

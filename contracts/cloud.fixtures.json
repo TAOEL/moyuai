@@ -112,6 +112,18 @@
       "schema": "FeedbackRequest"
     },
     {
+      "file": "cloud/payments-webhook.request.json",
+      "operationId": "paymentsWebhook",
+      "kind": "request",
+      "schema": "PaymentWebhookRequest"
+    },
+    {
+      "file": "cloud/payments-webhook.response.json",
+      "operationId": "paymentsWebhook",
+      "kind": "response",
+      "schema": "PaymentWebhookResponse"
+    },
+    {
       "file": "cloud/error-rate-limited.response.json",
       "operationId": "shared",
       "kind": "error",

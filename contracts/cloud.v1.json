@@ -1564,6 +1564,99 @@
         }
       }
     },
+    "/payments/webhook/{provider}": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Receive a payment provider webhook",
+        "description": "支付渠道回调入口，不使用 Bearer 登录态；安全性由 provider 适配器的签名校验负责。当前唯一接受回调的 fake_sandbox 使用 X-Fake-Timestamp 与 X-Fake-Signature：HMAC-SHA256(secret, `${timestamp}.${eventId}|${type}|${orderId}|${amountCents}|${currency}`)，时间窗默认 300 秒。同一 provider+eventId 只处理一次；重复投递返回 200 且 duplicate=true；同一 eventId 换 payload 返回 409；已支付订单收到迟到的 failed 事件不降级。契约不包含任何渠道密钥。",
+        "operationId": "paymentsWebhook",
+        "security": [],
+        "x-idempotency": "provider-event-id",
+        "x-rate-limit": "120/min/provider+ip",
+        "x-signature-canonical": "HMAC-SHA256(secret, `${timestamp}.${eventId}|${type}|${orderId}|${amountCents}|${currency}`)",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "description": "支付 Provider 名；当前 webhook 可用值为 fake_sandbox。manual 与未知 Provider 会被拒绝。",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "X-Fake-Timestamp",
+            "in": "header",
+            "required": true,
+            "description": "fake_sandbox 回调时间戳（10 位秒级 Unix 时间）；超出容差返回 401。",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{10}$"
+            }
+          },
+          {
+            "name": "X-Fake-Signature",
+            "in": "header",
+            "required": true,
+            "description": "fake_sandbox 的 HMAC-SHA256 十六进制签名；缺签或错签返回 401。",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Fa-f0-9]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentWebhookRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook accepted, ignored, or idempotently replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentWebhookResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/sync": {
       "get": {
         "tags": [
@@ -4051,6 +4144,91 @@
             }
           }
         }
+      },
+      "PaymentWebhookRequest": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "type",
+          "orderId",
+          "amountCents",
+          "currency"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "payment.succeeded",
+              "payment.failed",
+              "payment.cancelled"
+            ]
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 8
+          }
+        },
+        "additionalProperties": true
+      },
+      "PaymentWebhookResponse": {
+        "type": "object",
+        "required": [
+          "provider",
+          "eventId",
+          "orderId",
+          "orderStatus",
+          "duplicate",
+          "ignored"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "eventId": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          },
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "orderStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "failed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "ignored": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       }
     }
   }
