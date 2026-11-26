@@ -9,6 +9,7 @@ import { bootstrapSession, logout as apiLogout } from "./api/client";
 import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
 import { dataProvider } from "./providers/data-provider";
+import { designTokens } from "./generated/design-tokens";
 import "./styles.css";
 
 // 页面按需加载：登录后只拉当前业务页，避免首屏把 9 个页面一起下载。
@@ -46,9 +47,9 @@ const UsersPage = lazy(() =>
 
 const theme: ThemeConfig = {
   token: {
-    colorPrimary: "#0f766e",
-    colorInfo: "#0f766e",
-    colorSuccess: "#067a55",
+    colorPrimary: designTokens.admin.colorPrimary,
+    colorInfo: designTokens.admin.colorInfo,
+    colorSuccess: designTokens.admin.colorSuccess,
     colorWarning: "#b45f06",
     borderRadius: 10,
     fontFamily:
@@ -57,11 +58,11 @@ const theme: ThemeConfig = {
   components: {
     Layout: {
       headerBg: "#ffffff",
-      siderBg: "#0b1220",
+      siderBg: designTokens.admin.shellBg,
     },
     Menu: {
       darkItemBg: "transparent",
-      darkItemSelectedBg: "#123a36",
+      darkItemSelectedBg: "#0e3a2a",
       darkItemSelectedColor: "#d7fff2",
     },
     Table: {

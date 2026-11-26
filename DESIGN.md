@@ -19,7 +19,7 @@
 
 基准取 CDR 面板现值（旗舰端，已真机验收）。**CEP 现值与基准的漂移见 §6，对齐属实施项，需另行确认。**
 
-> **2026-11-26 状态**：CDR 已并入 `clients/cdr/`，其实际视觉以子工程 `clients/cdr/docs/UI_DESIGN_SYSTEM.md` 为准（微信黑/白/灰 + `#07C160` + 4px 密度）。本节 v1 tokens 暂继续约束 Web/Admin；CDR 段的统一迁移归 T4-04，迁移完成前不得用本节数值改 CDR WPF 视觉。
+> **2026-11-26 状态**：CDR 已并入 `clients/cdr/`，其实际视觉以子工程 `clients/cdr/docs/UI_DESIGN_SYSTEM.md` 为准（微信黑/白/灰 + `#07C160` + 4px 密度）。本节 v1 tokens 约束 Web/Admin；CDR 视觉基线由 T4-05 纳入机器校验，但本文件不得反向改 CDR WPF 数值。
 
 ### 2.1 色彩（深色主题，`color-scheme: dark`）
 
@@ -30,8 +30,8 @@
 | `--line` | `#26364d` | 边框/分隔线 |
 | `--text` | `#eef4ff` | 主文字 |
 | `--muted` | `#98a8bd` | 次级文字/标签 |
-| `--accent` | `#2dd4bf` | 品牌青绿：主按钮、聚焦、在线态 |
-| `--accent-dark` | `#0f766e` | 次按钮底/在线徽章边 |
+| `--accent` | `#07C160` | 品牌绿：主按钮、聚焦、在线态 |
+| `--accent-dark` | `#059A4C` | 次按钮底/在线徽章边 |
 | `--warning` | `#fbbf24` | 警告（离线、受限） |
 | `--danger` | `#fb7185` | 错误/拒收/撤销 |
 | `--input-bg` | `#0b1525` | 输入控件底 |
@@ -61,6 +61,14 @@
 - 聚焦：边框变 `--accent` + `0 0 0 2px` 半透明品牌色环。
 - 禁用：透明度 `.45`，光标 `wait`（进行中）或 `not-allowed`（无权限）。
 - 过渡：背景/边框 `.15s`；不做位移动画。
+
+### 2.5 品牌层与三端消费（T4-05）
+
+- 品牌层：CDR 微信黑白灰 + `#07C160` + 4px 网格；Web/Admin 继承品牌主色，但不继承 CDR 的 4px 组件密度。
+- 机器源：`contracts/design-tokens.v1.json` 的 `brand` 与 `consumers`。
+- CDR：`clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml`、`NativeDarkTheme.xaml` 直接消费；T4-05 不改既有视觉。
+- user-web：`src/app/globals.css` 消费品牌主色；Admin：`src/generated/design-tokens.ts`、`src/styles.css`、`src/App.tsx` 消费。
+- 漂移校验：`scripts/design/generate-design-tokens.mjs --check` + `scripts/design/validate-design-tokens.mjs`，通过 `npm run test:design-tokens` 执行。
 
 ## 3. 图标规范
 
@@ -95,21 +103,21 @@
 
 | Token | CDR（基准） | CEP 现值 | 处理 |
 | :--- | :--- | :--- | :--- |
-| 品牌色 | `#2dd4bf` | `#2fb6a6` | 待对齐 |
+| 品牌色 | `#07C160` | `#2fb6a6` | 待对齐 |
 | 页面底 | `#0b1220` | `#11181b` | 待对齐 |
 | 卡片底 | `--card: #121c2e` | `--panel: #182327` | 改名+对齐 |
 | 警告 | `--warning: #fbbf24` | `--warn: #f0a83a` | 改名+对齐 |
 | 危险 | `#fb7185` | `#d96b5f` | 待对齐 |
 | H2 风格 | 14px 常规 | 12px 大写宽字距 | 以基准为准，待对齐 |
 
-**对齐是视觉变更，属实施项，需用户确认后执行；本文件先立规格。**
+**CDR/CEP 的视觉对齐属独立实施项；T4-05 只做令牌源、消费路径与自动漂移校验，不改 CDR 既有视觉。**
 
-## 7. 落地与防漂移（实施项，待确认）
+## 7. 落地与防漂移（T4-05 已落地）
 
-1. `contracts/design-tokens.v1.json` 作为唯一信息源（数值即 §2）。
-2. 脚本生成两端 CSS 变量片段，各端自行粘贴/引入——**共享数值，不共享代码**。
-3. `contracts/test-design-tokens.mjs`：比对两端 `:root` 变量与 tokens，漂移即 FAIL（沿用现有契约校验模式）。
-4. Admin/用户中心/官网接入时，只把品牌色/字体注入所选框架的主题配置。
+1. `contracts/design-tokens.v1.json` 作为唯一信息源（数值即 §2，消费路径见 `consumers`）。
+2. Admin 由 `scripts/design/generate-design-tokens.mjs` 生成 `admin-web/src/generated/design-tokens.ts`，App 主题直接读取。
+3. `scripts/design/validate-design-tokens.mjs` 比对契约 ↔ CDR 主题 XAML ↔ user-web CSS ↔ Admin 生成 TS/CSS，漂移即 FAIL。
+4. CDR 主题 XAML 直接消费品牌层；T4-05 只加校验，不改其既有微信黑白灰视觉。
 
 ## 8. 差异化边界（明确不做什么）
 

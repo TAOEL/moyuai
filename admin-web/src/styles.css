@@ -2,9 +2,12 @@
   --ink-950: #071018;
   --ink-900: #0b1220;
   --ink-800: #142033;
-  --teal-700: #0f766e;
-  --teal-600: #0d9488;
-  --teal-100: #ccfbf1;
+  --brand-green: #07C160;
+  --brand-green-hover: #38CD7F;
+  --brand-green-active: #059A4C;
+  --teal-700: var(--brand-green);
+  --teal-600: var(--brand-green-hover);
+  --teal-100: #e6f9ef;
   --paper: #f4f7f6;
   --line: #dfe7e4;
   --text: #17211f;
@@ -42,7 +45,7 @@ a {
   justify-content: center;
   gap: 14px;
   background:
-    radial-gradient(circle at 20% 20%, rgba(15, 118, 110, 0.12), transparent 34%),
+    radial-gradient(circle at 20% 20%, rgba(7, 193, 96, 0.12), transparent 34%),
     var(--paper);
 }
 
@@ -58,7 +61,7 @@ a {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 12% 18%, rgba(13, 148, 136, 0.28), transparent 32%),
+    radial-gradient(circle at 12% 18%, rgba(56, 205, 127, 0.28), transparent 32%),
     radial-gradient(circle at 80% 80%, rgba(180, 83, 9, 0.12), transparent 30%),
     linear-gradient(135deg, #06121a 0%, #0b1c28 52%, #071018 100%);
 }
@@ -195,7 +198,7 @@ a {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 30% 8%, rgba(13, 148, 136, 0.24), transparent 34%),
+    radial-gradient(circle at 30% 8%, rgba(56, 205, 127, 0.24), transparent 34%),
     var(--ink-900) !important;
 }
 
@@ -261,7 +264,7 @@ a {
 }
 
 .user-avatar {
-  background: #0f766e;
+  background: var(--brand-green);
   font-weight: 700;
 }
 
@@ -291,7 +294,7 @@ a {
 .admin-content {
   padding: 28px;
   background:
-    radial-gradient(circle at 95% 0%, rgba(15, 118, 110, 0.06), transparent 26%),
+    radial-gradient(circle at 95% 0%, rgba(7, 193, 96, 0.06), transparent 26%),
     var(--paper);
 }
 

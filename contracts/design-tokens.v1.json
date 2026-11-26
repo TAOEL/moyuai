@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
-  "source": "DESIGN.md §2 Tokens v1（CDR 面板基准，2026-11-23 立项）",
-  "note": "唯一信息源。改数值必须先改 DESIGN.md，再改本文件与各端实现；user-web 由 tests/design-tokens.test.ts 防漂移。CDR/CEP 漂移对齐属独立实施项（DESIGN.md §6），不在本文件范围内。",
+  "version": "1.1.0",
+  "source": "DESIGN.md §2 Tokens v1（品牌层取 CDR 微信黑白灰基线，2026-11-26 T4-05 对齐）",
+  "note": "唯一机器可读信息源。改数值必须先改 DESIGN.md，再改本文件，最后由各端消费/生成；T4-05 由 scripts/design/validate-design-tokens.mjs 做三端漂移校验。CDR 使用品牌层与 4px 密度；user-web/Admin 继承品牌层，但不强制使用 CDR 的 4px 组件密度。",
   "colorScheme": "dark",
   "colors": {
     "bg": "#0b1220",
@@ -9,12 +9,64 @@
     "line": "#26364d",
     "text": "#eef4ff",
     "muted": "#98a8bd",
-    "accent": "#2dd4bf",
-    "accent-dark": "#0f766e",
+    "accent": "#07C160",
+    "accent-dark": "#059A4C",
     "warning": "#fbbf24",
     "danger": "#fb7185",
     "input-bg": "#0b1525",
     "log-text": "#b9c9db"
+  },
+  "brand": {
+    "source": "clients/cdr/docs/UI_DESIGN_SYSTEM.md",
+    "accentPrimary": "#07C160",
+    "accentPrimaryHover": "#38CD7F",
+    "accentPrimaryActive": "#059A4C",
+    "neutral": {
+      "light": {
+        "bgBase": "#EDEDED",
+        "bgSurface": "#FFFFFF",
+        "bgElevated": "#F7F7F7",
+        "bgInset": "#FFFFFF",
+        "bgHover": "#ECECEC"
+      },
+      "dark": {
+        "bgBase": "#111111",
+        "bgSurface": "#1E1E1E",
+        "bgElevated": "#191919",
+        "bgInset": "#202020",
+        "bgHover": "#2C2C2C"
+      }
+    },
+    "density": "4px",
+    "spacingCdr": [4, 8, 12, 16, 24],
+    "radiiCdr": {
+      "sm": "4px",
+      "md": "4px",
+      "lg": "8px"
+    }
+  },
+  "consumers": {
+    "cdr": {
+      "brandLayer": "brand",
+      "themeLight": "clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml",
+      "themeDark": "clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml",
+      "density": "4px",
+      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。"
+    },
+    "user-web": {
+      "brandLayer": "brand",
+      "css": "user-web/src/app/globals.css",
+      "density": "web",
+      "note": "Next.js 通过 CSS 变量消费后台面板色彩，品牌主色取 brand.accentPrimary。"
+    },
+    "admin-web": {
+      "brandLayer": "brand",
+      "generatedTs": "admin-web/src/generated/design-tokens.ts",
+      "css": "admin-web/src/styles.css",
+      "themeConfig": "admin-web/src/App.tsx",
+      "density": "web",
+      "note": "Ant Design 主题从生成 TS 读取品牌主色；Admin 不继承 4px 组件密度。"
+    }
   },
   "typography": {
     "body": {
