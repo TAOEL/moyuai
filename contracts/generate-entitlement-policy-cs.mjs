@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 const policyPath = join(here, "entitlement-policy.v1.json");
 
-// 旧 DesignStudio CDR 供体已退役；默认目标改为活动宿主 Moyu.Cdr。
+// 现役 Moyu.Cdr 已并入本仓 clients/cdr；默认输出到该子工程，避免指向外部目录。
 // 若仓库布局不同，可用 --out 或 MOYU_CDR_ENTITLEMENT_POLICY_OUT 显式指定。
 function parseArgs(argv) {
   const parsed = {
@@ -35,7 +35,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 const defaultOut = process.env.MOYU_CDR_ENTITLEMENT_POLICY_OUT
-  || join(repoRoot, "..", "..", "codex", "CDRWFP", "src", "Cloud", "EntitlementPolicy.g.cs");
+  || join(repoRoot, "clients", "cdr", "src", "Cloud", "EntitlementPolicy.g.cs");
 const outputPath = args.out
   ? resolve(repoRoot, args.out)
   : defaultOut;
@@ -191,7 +191,7 @@ if (check) {
     console.error(`FAIL EntitlementPolicy.g.cs missing at ${outputPath}; run generate-entitlement-policy-cs.mjs`);
     process.exit(1);
   }
-  const existing = readFileSync(outputPath, "utf8");
+  const existing = readFileSync(outputPath, "utf8").replace(/\r\n/g, "\n");
   if (existing !== content) {
     console.error(`FAIL EntitlementPolicy.g.cs drifted from entitlement-policy.v1.json (host ${args.host}); regenerate`);
     process.exit(1);
