@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Windows>
+  <VerticalLayout>
+    <Container height="392" />
+    <HorizontalLayout height="34">
+      <Container />
+      <Label width="240" text="卸载 Moyu.Cdr" textcolor="#FF2F3035" font="2" align="center" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="18" />
+    <HorizontalLayout height="58">
+      <Container />
+      <Label width="420" text="将移除插件运行文件、工具和文档。&#x0D;&#x0A;用户配置与日志不会被清理。" textcolor="#FF6C6D71" font="0" align="center" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="16" />
+    <HorizontalLayout height="48">
+      <Container />
+      <Button name="btnUnInstall" width="150" height="48" text="确认卸载" textcolor="#FFFFFFFF" font="4" normalimage="file='btn_normal.png'" hotimage="file='btn_hover.png'" pushedimage="file='btn_pushed.png'" disabledimage="file='btn_disable.png'" />
+      <Container width="16" />
+      <Button name="btnUninstallCancel" width="150" height="48" text="取消" textcolor="#FF2F3035" font="4" normalimage="file='btn_gray_normal.png'" hotimage="file='btn_gray_hover.png'" pushedimage="file='btn_gray_pushed.png'" disabledimage="file='btn2_disable.png'" />
+      <Container />
+    </HorizontalLayout>
+  </VerticalLayout>
+</Windows>

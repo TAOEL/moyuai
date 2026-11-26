@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window size="640,579" roundcorner="16,16" caption="0,0,640,42">
+  <Font id="0" name="Microsoft YaHei UI" size="10" bold="false" default="true" />
+  <Font id="1" name="Microsoft YaHei UI" size="10" bold="true" />
+  <Font id="2" name="Microsoft YaHei UI" size="18" bold="true" />
+  <Font id="3" name="Microsoft YaHei UI" size="12" bold="false" />
+  <Font id="4" name="Microsoft YaHei UI" size="16" bold="true" />
+  <Font id="5" name="Microsoft YaHei UI" size="9" bold="false" />
+  <Include source="default.xml" />
+  <Container bkcolor="#FFFFFFFF">
+    <Container bkimage="bk.png" float="true" pos="0,0,640,342" />
+    <TabLayout name="wizardTab" selectedid="0">
+      <Include source="configpage.xml" />
+      <Include source="installingpage.xml" />
+      <Include source="finishpage.xml" />
+      <Include source="uninstallpage.xml" />
+      <Include source="uninstallingpage.xml" />
+      <Include source="uninstallfinishpage.xml" />
+    </TabLayout>
+    <Container float="true" pos="24,16,164,50" bkimage="logo.png" />
+    <HorizontalLayout float="true" pos="560,14,626,46">
+      <Button name="btnMin" width="32" height="32" normalimage="file='min_normal.png' dest='8,8,24,24'" hotimage="file='min_hover.png' dest='8,8,24,24'" pushedimage="file='min_pushed.png' dest='8,8,24,24'" />
+      <Button name="btnClose" width="32" height="32" normalimage="file='close_normal.png' dest='8,8,24,24'" hotimage="file='close_hover.png' dest='8,8,24,24'" pushedimage="file='close_pushed.png' dest='8,8,24,24'" />
+    </HorizontalLayout>
+  </Container>
+</Window>

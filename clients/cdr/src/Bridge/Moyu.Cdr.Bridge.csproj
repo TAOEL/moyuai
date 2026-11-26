@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Moyu.Cdr.Bridge</RootNamespace>
+    <AssemblyName>Moyu.Cdr.Bridge</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shared\Moyu.Cdr.Shared.csproj" />
+  </ItemGroup>
+</Project>

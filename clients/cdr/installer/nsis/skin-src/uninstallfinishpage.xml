@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Windows>
+  <VerticalLayout>
+    <Container height="392" />
+    <HorizontalLayout height="34">
+      <Container />
+      <Label width="240" text="卸载完成" textcolor="#FF2F3035" font="2" align="center" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="18" />
+    <HorizontalLayout height="58">
+      <Container />
+      <Label width="420" text="Moyu.Cdr 运行文件已经移除。&#x0D;&#x0A;配置与日志按约定保留。" textcolor="#FF6C6D71" font="0" align="center" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="24" />
+    <HorizontalLayout height="48">
+      <Container />
+      <Button name="btnUninstalled" width="272" height="48" text="关闭" textcolor="#FFFFFFFF" font="4" normalimage="file='btn_normal.png'" hotimage="file='btn_hover.png'" pushedimage="file='btn_pushed.png'" disabledimage="file='btn_disable.png'" />
+      <Container />
+    </HorizontalLayout>
+  </VerticalLayout>
+</Windows>

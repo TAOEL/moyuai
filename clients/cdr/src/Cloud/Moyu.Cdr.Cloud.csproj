@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Moyu.Cdr.Cloud</RootNamespace>
+    <AssemblyName>Moyu.Cdr.Cloud</AssemblyName>
+    <!-- 供体代码未适配可空注解；如开启会引入大量迁移无关警告，故在本项目内关闭。 -->
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Moyu.Cdr.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 只读信任公钥必须随程序集部署到同一目录，LicenseTokenVerifier 只从这里加载。 -->
+    <Content Include="keys\license-keys.json">
+      <Link>license-keys.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

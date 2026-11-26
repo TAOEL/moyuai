@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <MoyuVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</MoyuVersion>
+    <Version>$(MoyuVersion)</Version>
+    <AssemblyVersion>$(MoyuVersion).0</AssemblyVersion>
+    <FileVersion>$(MoyuVersion).0</FileVersion>
+    <InformationalVersion>$(MoyuVersion)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>墨鱼 for CDR</Product>
+    <Company>墨鱼 AI</Company>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Moyu.Cdr.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestAdapter" Version="3.2.0" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.2.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Bridge\Moyu.Cdr.Bridge.csproj" />
+    <ProjectReference Include="..\..\..\src\Cloud\Moyu.Cdr.Cloud.csproj" />
+    <ProjectReference Include="..\..\..\src\Core\Moyu.Cdr.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Host\Moyu.Cdr.Host.csproj" />
+    <ProjectReference Include="..\..\..\src\Infrastructure\Moyu.Cdr.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\Moyu.Cdr.Shared.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Windows>
+  <VerticalLayout>
+    <Container height="312" />
+    <VerticalLayout name="installPathPanel" height="52" visible="false">
+      <HorizontalLayout height="40">
+        <Container />
+        <HorizontalLayout width="402" bkcolor="#FFF8F9FD" borderround="8,8" bordersize="1" bordercolor="#FFF1F2F5">
+          <Container width="12" />
+          <Text text="安装位置" textcolor="#FF2F3035" align="vcenter" font="1" />
+          <Container width="18" />
+          <Edit name="editDir" text="" textcolor="#FF6C6D71" bkcolor="#FFF8F9FD" nativebkcolor="#FFF8F9FD" />
+          <Container width="9" />
+          <VerticalLayout width="20">
+            <Container />
+            <Button name="btnSelectDir" width="20" height="18" normalimage="file='dir.png'" hotimage="file='dir_hover.png'" pushedimage="file='dir_hover.png'" />
+            <Container />
+          </VerticalLayout>
+          <Container width="14" />
+        </HorizontalLayout>
+        <Container />
+      </HorizontalLayout>
+      <Container height="12" />
+    </VerticalLayout>
+    <VerticalLayout name="installOptionPanel" height="52" visible="false">
+      <HorizontalLayout height="32">
+        <Container />
+        <CheckBox name="chkAgree" width="402" height="32" selected="true" normalimage="file='check2_normal.png'" hotimage="file='check2_hot.png'" selectedimage="file='check2_selected.png'" selectedhotimage="file='check2_selectedhot.png'" text="我已阅读安装说明，当前预览版不会自动注册 CorelDRAW" textcolor="#FF2F3035" font="0" textpadding="32,0,0,0" />
+        <Container />
+      </HorizontalLayout>
+      <Container height="20" />
+    </VerticalLayout>
+    <HorizontalLayout height="48">
+      <Container />
+      <Button name="btnInstall" width="402" height="48" text="一键安装" textcolor="#FFFFFFFF" font="4" normalimage="file='btn2_normal.png'" hotimage="file='btn2_hover.png'" pushedimage="file='btn2_pushed.png'" disabledimage="file='btn2_disable.png'" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="31" />
+    <HorizontalLayout height="21">
+      <Container width="116" />
+      <VerticalLayout width="16">
+        <Container />
+        <CheckBox name="checkBoxCustomInstall" height="16" selected="false" normalimage="file='Unchecked.png'" hotimage="file='Unchecked-hover.png'" selectedimage="file='Checked.png'" selectedhotimage="file='Checked.png'" />
+        <Container />
+      </VerticalLayout>
+      <Container width="8" />
+      <Text text="自定义安装" textcolor="#FF6E6F72" align="vcenter" font="1" />
+      <Container />
+      <Text name="local_space" width="220" text="安装文件约 130 MB" textcolor="#FFACACAE" align="right" font="5" />
+      <Container width="116" />
+    </HorizontalLayout>
+  </VerticalLayout>
+</Windows>

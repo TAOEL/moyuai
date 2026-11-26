@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Windows>
+  <VerticalLayout>
+    <Container height="392" />
+    <HorizontalLayout height="34">
+      <Container />
+      <Label width="240" text="安装完成" textcolor="#FF2F3035" font="2" align="center" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="35" />
+    <HorizontalLayout height="48">
+      <Container />
+      <Button name="btnRun" width="272" height="48" text="完成" textcolor="#FFFFFFFF" font="4" normalimage="file='btn_normal.png'" hotimage="file='btn_hover.png'" pushedimage="file='btn_pushed.png'" disabledimage="file='btn_disable.png'" />
+      <Container />
+    </HorizontalLayout>
+  </VerticalLayout>
+</Windows>
