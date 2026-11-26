@@ -32,7 +32,13 @@ export class ModuleCatalogController {
   release(
     @Query("moduleKey") moduleKey: string,
     @Query("host") host: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.catalog.latestRelease(moduleKey, host ?? "cdr");
+    return this.catalog.latestRelease(
+      moduleKey,
+      host ?? "cdr",
+      user.userId,
+      user.deviceId ?? "",
+    );
   }
 }

@@ -9,8 +9,10 @@ const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 const SIGNATURE_PATTERN = /^[A-Za-z0-9+/=]{40,8192}$/;
 const KEY_ID_PATTERN = /^[A-Za-z0-9._-]{3,64}$/;
+const MODULE_KEY_PATTERN = /^[a-z][a-z0-9_.-]{2,63}$/;
 const CHANNELS = new Set(["stable", "beta"]);
 const RELEASE_STATUSES = new Set(["published", "withdrawn"]);
+const DEFAULT_PRODUCT_ID = "prod_moyu";
 
 @Injectable()
 export class ModuleCatalogService {
@@ -63,17 +65,55 @@ export class ModuleCatalogService {
     };
   }
 
-  async latestRelease(moduleKey: string, host: string) {
-    const module = await this.prisma.module.findUnique({ where: { key: moduleKey } });
-    if (!module || module.status !== "active") throw new AppError("INVALID_ARGUMENT", "Module not found");
+  // P0 临时安全封锁：未授权调用者不能通过 /modules/release 枚举模块发布信息。
+  // 为什么所有拒绝统一成同一个 404：如果对“无权益 / 模块不存在 / 已撤回”返回不同
+  // 状态码或文案，攻击者仍可据此判断模块是否存在；这里统一 fail-closed。
+  async latestRelease(moduleKey: string, host: string, userId: string, deviceId: string) {
+    const normalizedHost = host?.trim() || "cdr";
+    const normalizedModuleKey = moduleKey?.trim() || "";
+
+    // 设备身份先兜底校验：虽然控制器已有 DeviceSessionGuard，但这里再做一次
+    // 所有权和 active 状态检查，避免未来有人绕过守卫直接复用 Service。
+    const device = await this.prisma.device.findUnique({
+      where: { id: deviceId },
+      select: { userId: true, status: true },
+    });
+    if (!device || device.userId !== userId || device.status !== "active") {
+      throw this.releaseUnavailable();
+    }
+
+    if (!MODULE_KEY_PATTERN.test(normalizedModuleKey)) throw this.releaseUnavailable();
+
+    // 权益事实源复用 EntitlementsService：免费模块、订阅、单独授予、试用、
+    // 旧 License 都在这里统一计算，不在发布接口另写一套判断。
+    const effective = await this.entitlements.effectiveForUser(userId, DEFAULT_PRODUCT_ID, {
+      host: normalizedHost,
+    });
+    const entitled = effective.modules.some(
+      (module) => module.key === normalizedModuleKey && module.canExecute,
+    );
+    if (!entitled) throw this.releaseUnavailable();
+
+    // 只有确认设备与权益后才查模块和制品，避免未授权请求触达发布数据。
+    const module = await this.prisma.module.findUnique({ where: { key: normalizedModuleKey } });
+    if (!module || module.status !== "active" || module.host !== normalizedHost) {
+      throw this.releaseUnavailable();
+    }
+
     const release = await this.prisma.moduleRelease.findFirst({
-      where: { moduleKey, host, status: "published", channel: "stable" },
+      where: {
+        moduleKey: normalizedModuleKey,
+        host: normalizedHost,
+        status: "published",
+        channel: "stable",
+      },
       orderBy: { publishedAt: "desc" },
     });
-    if (!release) throw new AppError("LICENSE_NOT_FOUND", "No published release for this module");
+    if (!release) throw this.releaseUnavailable();
+
     return {
-      moduleKey,
-      host,
+      moduleKey: normalizedModuleKey,
+      host: normalizedHost,
       version: release.version,
       minHostVersion: release.minHostVersion,
       minBridgeVersion: release.minBridgeVersion,
@@ -84,6 +124,10 @@ export class ModuleCatalogService {
       signatureKeyId: release.signatureKeyId,
       notes: release.notes,
     };
+  }
+
+  private releaseUnavailable(): AppError {
+    return new AppError("LICENSE_NOT_FOUND", "Release not available");
   }
 
   // 供后台发布模块使用；签名和哈希必须由发布流水线生成，不接受客户端上传任意值。
