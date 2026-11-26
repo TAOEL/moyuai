@@ -11,9 +11,9 @@
 
 ## 活动替代
 
-- 现役 CDR 插件：`C:\Users\Administrator\Desktop\DEo\codex\CDRWFP`（墨鱼 for CDR）。
-- 云授权程序集：`CDRWFP/src/Cloud/`、`CDRWFP/src/Cloud/Licensing/`。
-- 原生账号面板与业务工具：`CDRWFP/src/Host/NativePanels/`。
+- 现役 CDR 插件：`clients/cdr/`（墨鱼 for CDR，2026-11-26 从 `codex/CDRWFP@f3a47f5` 导入）。
+- 云授权程序集：`clients/cdr/src/Cloud/`、`clients/cdr/src/Cloud/Licensing/`。
+- 原生账号面板与业务工具：`clients/cdr/src/Host/NativePanels/`。
 
 ## 使用边界
 

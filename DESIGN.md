@@ -8,7 +8,7 @@
 
 | 端 | 运行时 | 界面实现 | 业务内容 |
 | :--- | :--- | :--- | :--- |
-| CDR 面板 | WPF 原生工具窗（net48） | `CDRWFP/src/Host/NativePanels/`（WPF XAML + 原生控件） | 21 个 CDR 专属业务工具 |
+| CDR 面板 | WPF 原生工具窗（net48） | `clients/cdr/src/Host/NativePanels/`（WPF XAML + 原生控件） | 21 个 CDR 专属业务工具 |
 | PS / AI 面板 | Adobe CEP（CEF） | `src/Moyu.AdobeCep/`（独立 HTML/CSS/JS） | 按 Adobe 能力差异化规划 |
 | Admin 后台 | 浏览器（复用框架，见 `docs/09_DIRECTION_RESET.md`） | Refine/AntD 等现成框架 UI | 运营 CRUD |
 | 用户中心 / 营销前台 | 浏览器（复用现成项目） | 所选项目自带 UI | 账户 / 官网 |
@@ -18,6 +18,8 @@
 ## 2. Tokens v1（唯一信息源）
 
 基准取 CDR 面板现值（旗舰端，已真机验收）。**CEP 现值与基准的漂移见 §6，对齐属实施项，需另行确认。**
+
+> **2026-11-26 状态**：CDR 已并入 `clients/cdr/`，其实际视觉以子工程 `clients/cdr/docs/UI_DESIGN_SYSTEM.md` 为准（微信黑/白/灰 + `#07C160` + 4px 密度）。本节 v1 tokens 暂继续约束 Web/Admin；CDR 段的统一迁移归 T4-04，迁移完成前不得用本节数值改 CDR WPF 视觉。
 
 ### 2.1 色彩（深色主题，`color-scheme: dark`）
 

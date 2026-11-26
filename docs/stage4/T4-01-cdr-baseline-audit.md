@@ -1,8 +1,9 @@
 # T4-01 阶段四基线审计：CDR 工程与入库方案
 
-- 状态：审计完成，待执行源码导入
+- 状态：源码已导入 `clients/cdr/`，构建/测试通过
+- 导入提交：`0861f99 feat(cdr): 导入墨鱼 for CDR 源码快照（f3a47f5）`
 - 审计日期：2026-11-26
-- 主仓库基线：`feat/user-web-base` / `fbd2daf`（工作区干净）
+- 主仓库基线：`feat/user-web-base` / `fbd2daf`（审计时）；导入后 HEAD `0861f99`
 - CDR 来源仓库：`C:\Users\Administrator\Desktop\DEo\codex\CDRWFP`
 - CDR 来源基线：`feat/moyu-integration` / `f3a47f5`（仅 `.agents/`、`.codex/`、`.playwright-cli/` 未跟踪）
 - 决策：用户选择方案 B（统一入库）；设计基准选择方案 A（以 CDR 现值为准）
@@ -10,8 +11,8 @@
 ## 一、审计结论
 
 1. 现役 CDR 工程不在本仓库；`刀/legacy/DesignStudio.Cdr2024` 是 2026-11-24 退役的旧供体（236 文件、6.99MB），`legacy/README.md` 明确要求不要构建、不要接回活动流水线，不能替代现役 `CDRWFP`。
-2. 方案 B 可以执行，但不能整仓复制。CDRWFP 跟踪文件 2824 个、278.86MB，其中 271.64MB 是 `src/Host/Assets/RapidOCR` 的 Python 3.12 运行时与 site-packages；剔除 OCR 资产和构建产物后，源码只有 431 文件、7.03MB（加上 `src/WebUI` 占位产物约 7.22MB）。
-3. CDR 现有 323 个单元测试可在 `net48` 下运行通过；测试命令为 `dotnet test Moyu.Cdr.sln --no-build`，结果 `323 passed / 0 failed`。这是导入前最强的可运行性证据，但导入后仍需重新 restore/build/test。
+2. 方案 B 已按源码快照执行：CDRWFP 跟踪文件 2824 个、278.86MB，其中 271.64MB 是 `src/Host/Assets/RapidOCR`；导入 `clients/cdr/` 的实际快照为 **434 文件、7.28MB**（含 `src/WebUI` 3 文件、`memory/` 13 个调试手记），RapidOCR 与构建产物未入库。
+3. CDR 单元测试在导入前为 `323 passed / 0 failed`（`dotnet test --no-build`）；导入后重新 `restore`、`build`、`test`，结果仍为 **323/323 passed、0 警告、0 错误**。
 4. 契约基础比预期好：CDR 客户端调用的 17 个云端路径都能在 `contracts/cloud.v1.json` 找到对应；`EntitlementPolicy.g.cs` 与 `contracts/entitlement-policy.v1.json` 的 `moyu-cdr` 段 `--check` 通过，当前无漂移。
 5. 设计规范存在真实冲突，不能“自然合并”：`刀/DESIGN.md` 是深蓝 `#0b1220` + 青绿 `#2dd4bf` + 8px 网格；CDR 实际 UI 是微信黑/白/灰 + 品牌绿 `#07C160` + 4px 网格。按用户 2026-11-26 决策，采用 CDR 现值为品牌基准，Web 端保留自身密度，不把 CDR 的 4px 组件尺寸强加到 Web。
 6. CDR 客户端只有模块 release 元数据（`sha256`、`signature`、`signatureKeyId`、`downloadUrl`、`minHostVersion`、`minBridgeVersion`），没有下载、安装、更新、回滚执行器；T4-08 是新实现，不应当当作“已有功能”。
@@ -23,7 +24,8 @@
 | CDRWFP 全仓跟踪文件 | 2824 个 / 278.86MB | 不整仓复制 |
 | `src/Host/Assets/RapidOCR` | 271.64MB / 2483 个左右文件 | 不入 Git，走外部资产包 + SHA256 |
 | `src/Host/Assets/BrandHero` | 2.8MB | 保留，品牌素材 |
-| 源码（排除 RapidOCR/构建产物） | 431 文件 / 7.03MB | 导入 `clients/cdr/` |
+| 源码（排除 RapidOCR/构建产物） | 431 文件 / 7.03MB | 已导入 `clients/cdr/` |
+| 实际导入快照（含 WebUI + memory） | 434 文件 / 7.28MB | 提交 `0861f99` |
 | `src/WebUI` 占位产物 | 0.19MB / 3 文件 | 暂保留，后续由构建流水线生成 |
 | `web/node_modules` | 100.84MB | 不入库 |
 | 当前 `刀` 源码体量 | 54.91MB | 导入后约 +7MB，可接受 |
@@ -31,7 +33,7 @@
 ### 2.1 导入时排除
 
 - `.git/`、`.agents/`、`.codex/`、`.codex-scratch/`、`.playwright-cli/`、`.vite-logs/`
-- `artifacts/`、`logs/`、`memory/`、`TestResults/`
+- `artifacts/`、`logs/`、`TestResults/`
 - `web/node_modules/`
 - 所有 `bin/`、`obj/`、`dist/`
 - `src/Host/Assets/RapidOCR/`
@@ -45,6 +47,7 @@
 - `web/`（React 源码，仅历史/占位，不作为运行时主入口）
 - `tests/`、`build/`、`installer/`、`tools/`
 - `PRD.md`、`README.md`、`CHANGELOG.md`、`docs/`（含 features 验收文档）
+- `memory/`（13 个历史调试手记，体积小，保留追溯）
 
 ### 2.3 资产策略
 
@@ -97,7 +100,7 @@ RapidOCR 是第三方运行时，不是普通源码：直接入库会让主仓�
 - **Web/Admin 只继承品牌层**：品牌色、字体、状态语义统一；页面密度和组件规格按浏览器端自身规范，不强行套 CDR 的 4px 控件尺寸。
 - 后续实施必须同步：`DESIGN.md`、`contracts/design-tokens.v1.json`、`user-web/tests/design-tokens.test.ts`、相关截图与证据；不得只改 CSS 不改契约。
 
-## 六、导入清单（待执行）
+## 六、导入结果（已完成）
 
 目标目录：`clients/cdr/`
 
@@ -124,16 +127,26 @@ clients/cdr/
 3. 单独提交源码快照；路径/生成器/设计令牌/AGENTS 合并分别提交，避免一个提交混多种改动。
 4. 导入提交信息记录来源 `CDRWFP@f3a47f5`，便于回溯；不 push、不合并 main。
 
+执行结果（2026-11-26）：
+
+- `git archive f3a47f5` → `clients/cdr/`：434 文件 / 7.28MB；`src/Host/Assets/RapidOCR` 与所有 `bin/obj/node_modules/dist` 未入库。
+- `dotnet restore clients/cdr/Moyu.Cdr.sln` → 成功。
+- `dotnet build clients/cdr/Moyu.Cdr.sln --no-restore -c Debug` → **0 警告、0 错误**。
+- `dotnet test clients/cdr/Moyu.Cdr.sln --no-build --no-restore` → **323 通过 / 0 失败 / 0 跳过**。
+- `node contracts/generate-entitlement-policy-cs.mjs --check` → **PASS**（生成器默认输出已改到 `clients/cdr/src/Cloud/EntitlementPolicy.g.cs`）。
+- 源码快照提交：`0861f99 feat(cdr): 导入墨鱼 for CDR 源码快照（f3a47f5）`。
+
 ## 七、风险与未决
 
 1. **RapidOCR 271MB 不入 Git**：主仓可构建，但“本地 OCR”运行能力需资产准备后才可用；该能力不得在阶段四报告里写成已完成。
 2. **net48 vs net8**：CDR 与 `Moyu.Platform.Sdk` 只能契约对齐，不能共享程序集；后续若加 SDK 客户端，需生成 net48 适配层或保持 CDR Cloud 自带客户端。
 3. **设计令牌变更影响面**：`user-web` 现有大量 `#0b1220/#2dd4bf` 变量与测试锁定；改品牌层必须成组改、跑测试、重截证据，不能只改一处。
-4. **规则冲突**：CDR `AGENTS.md` 的“禁止引入支付系统”与阶段四服务端支付不冲突，但客户端不得直接处理支付；根规则与 CDR 规则的层级需在导入时写清。
+4. **规则冲突**：CDR `AGENTS.md` 的“禁止引入支付系统”与阶段四服务端支付不冲突，但客户端不得直接处理支付；根规则与 CDR 规则的层级已在导入时写清（根 `AGENTS.md` 优先，CDR 子工程补充宿主红线）。
 5. **安装器**：CDR 现为 NSIS；若阶段四统一 Inno Setup，需要独立卡和安装/卸载回归，不在导入卡硬切。
 
 ## 八、证据
 
-- `dotnet test C:\Users\Administrator\Desktop\DEo\codex\CDRWFP\Moyu.Cdr.sln --no-build --no-restore` → `323 passed / 0 failed`（2026-11-26）。
-- `node contracts/generate-entitlement-policy-cs.mjs --check --out <CDRWFP>/src/Cloud/EntitlementPolicy.g.cs` → `PASS`。
+- `dotnet build clients/cdr/Moyu.Cdr.sln --no-restore -c Debug` → 0 警告 / 0 错误。
+- `dotnet test clients/cdr/Moyu.Cdr.sln --no-build --no-restore` → `323 passed / 0 failed`。
+- `node contracts/generate-entitlement-policy-cs.mjs --check` → `PASS`（默认输出 `clients/cdr/src/Cloud/EntitlementPolicy.g.cs`）。
 - `git -C CDRWFP status --short` → 仅 `.agents/`、`.codex/`、`.playwright-cli/` 未跟踪；源码无未提交改动。
