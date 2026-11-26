@@ -3,23 +3,46 @@ import { ConfigProvider, App as AntApp, Spin, Result, Button, Typography } from 
 import type { ThemeConfig } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { Refine } from "@refinedev/core";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { bootstrapSession, logout as apiLogout } from "./api/client";
 import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
-import { LoginPage } from "./pages/LoginPage";
-import { MarketPage } from "./pages/MarketPage";
-import { ModuleReleasesPage } from "./pages/ModuleReleasesPage";
-import { PlansPage } from "./pages/PlansPage";
-import { CreditsPage } from "./pages/CreditsPage";
-import { OrdersPage } from "./pages/OrdersPage";
-import { SubscriptionsPage } from "./pages/SubscriptionsPage";
-import { AuditPage } from "./pages/AuditPage";
-import { PageConfigPage } from "./pages/PageConfigPage";
-import { UsersPage } from "./pages/UsersPage";
 import { dataProvider } from "./providers/data-provider";
 import "./styles.css";
+
+// 页面按需加载：登录后只拉当前业务页，避免首屏把 9 个页面一起下载。
+// 这里只改导入方式，页面组件本身和路由行为保持不变。
+const LoginPage = lazy(() =>
+  import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const MarketPage = lazy(() =>
+  import("./pages/MarketPage").then((m) => ({ default: m.MarketPage })),
+);
+const ModuleReleasesPage = lazy(() =>
+  import("./pages/ModuleReleasesPage").then((m) => ({ default: m.ModuleReleasesPage })),
+);
+const PlansPage = lazy(() =>
+  import("./pages/PlansPage").then((m) => ({ default: m.PlansPage })),
+);
+const CreditsPage = lazy(() =>
+  import("./pages/CreditsPage").then((m) => ({ default: m.CreditsPage })),
+);
+const OrdersPage = lazy(() =>
+  import("./pages/OrdersPage").then((m) => ({ default: m.OrdersPage })),
+);
+const SubscriptionsPage = lazy(() =>
+  import("./pages/SubscriptionsPage").then((m) => ({ default: m.SubscriptionsPage })),
+);
+const AuditPage = lazy(() =>
+  import("./pages/AuditPage").then((m) => ({ default: m.AuditPage })),
+);
+const PageConfigPage = lazy(() =>
+  import("./pages/PageConfigPage").then((m) => ({ default: m.PageConfigPage })),
+);
+const UsersPage = lazy(() =>
+  import("./pages/UsersPage").then((m) => ({ default: m.UsersPage })),
+);
 
 const theme: ThemeConfig = {
   token: {
@@ -47,6 +70,33 @@ const theme: ThemeConfig = {
   },
 };
 
+function LoginLoading() {
+  return (
+    <div className="boot-screen">
+      <Spin size="large" />
+      <Typography.Text type="secondary">正在加载登录页…</Typography.Text>
+    </div>
+  );
+}
+
+function ContentLoading() {
+  return (
+    <div
+      style={{
+        minHeight: "50vh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 14,
+      }}
+    >
+      <Spin size="large" />
+      <Typography.Text type="secondary">正在加载后台页面…</Typography.Text>
+    </div>
+  );
+}
+
 function ProtectedShell({
   session,
   onLogout,
@@ -56,7 +106,9 @@ function ProtectedShell({
 }) {
   return (
     <AdminShell session={session} onLogout={onLogout}>
-      <Outlet />
+      <Suspense fallback={<ContentLoading />}>
+        <Outlet />
+      </Suspense>
     </AdminShell>
   );
 }
@@ -136,7 +188,9 @@ function App() {
                   session ? (
                     <Navigate to="/orders" replace />
                   ) : (
-                    <LoginPage onLogin={setSession} />
+                    <Suspense fallback={<LoginLoading />}>
+                      <LoginPage onLogin={setSession} />
+                    </Suspense>
                   )
                 }
               />
