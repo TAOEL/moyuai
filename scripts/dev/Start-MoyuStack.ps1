@@ -16,6 +16,13 @@ New-Item -ItemType Directory -Force -Path $runDir, $logDir | Out-Null
 $pidFile = Join-Path $runDir "pids.json"
 $state = [ordered]@{}
 
+# 管理端 dev 地址是 localhost:<AdminPort>，而 server/.env 的 ADMIN_BFF_ORIGIN 是 127.0.0.1:3000。
+# 两者不一致会让管理端 step-up 被 Origin 校验拒绝（Admin request origin is missing or not allowed）。
+# 仅在启动管理端时注入前端实际 Origin；不启动管理端时不改 server 的同源部署口径。
+if ($WithAdmin) {
+  $env:ADMIN_BFF_ORIGIN = "http://localhost:$AdminPort"
+}
+
 function Test-PortListening([int]$port) {
   return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
 }
@@ -49,6 +56,9 @@ foreach ($key in $existingProps) {
 # 1) server 3000
 if (Test-PortListening $ServerPort) {
   Write-Host "[skip] server $ServerPort 已在监听"
+  if ($WithAdmin) {
+    Write-Host "[warn] 3000 已运行，ADMIN_BFF_ORIGIN 不会热更新；若管理端 step-up 报 Origin，先 Stop-MoyuStack 再启动"
+  }
 } else {
   if (-not $SkipBuild) {
     Write-Host "[build] server"
