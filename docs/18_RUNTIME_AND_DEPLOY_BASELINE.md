@@ -29,7 +29,7 @@ pwsh scripts/dev/Stop-MoyuStack.ps1 -IncludeVerify -IncludeAdmin
 - 端口已监听时跳过，不重复启动；PID 记录写入 `artifacts/run/pids.json`（已 gitignore）。
 - 日志写入 `artifacts/logs/`（已 gitignore），不打印任何密钥。
 - 启动 user-web 时**构建和运行都注入 `API_PROXY_TARGET=http://127.0.0.1:<ServerPort>`**；这是阶段二踩过的坑。
-- 启动 3000 时注入 `WEB_BFF_ORIGIN=http://127.0.0.1:<WebPort>`；启动验证实例时额外注入 `ADMIN_BFF_ORIGIN` 与测试密钥（密钥来自 `server/test/.keys`，不进仓库）。
+- 启动 3000 时注入 `WEB_BFF_ORIGIN=http://127.0.0.1:<WebPort>`；启用 `-WithAdmin` 时同时注入 `ADMIN_BFF_ORIGIN=http://localhost:<AdminPort>`，否则 5173 管理端 step-up 会被 Origin 校验拒绝；启动验证实例时额外注入 `ADMIN_BFF_ORIGIN` 与测试密钥（密钥来自 `server/test/.keys`，不进仓库）。
 
 ## 二、环境前提
 

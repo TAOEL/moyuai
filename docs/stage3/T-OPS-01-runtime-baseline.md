@@ -30,3 +30,9 @@
 
 ## 五、提交
 - `chore(ops): 新增四端启动/停止/健康检查脚本与部署基线`
+
+## 六、追加修正（2026-11-26）
+- 现象：管理端 `localhost:5173` 执行敏感操作时，TOTP 弹窗报 `Admin request origin is missing or not allowed`。
+- 根因：3000 的 `.env` 中 `ADMIN_BFF_ORIGIN` 是 `http://127.0.0.1:3000`（生产同源口径正确），与本地管理端 `http://localhost:5173` 不一致；step-up 的 Cookie 请求被 Origin 校验拒绝。
+- 修复：`Start-MoyuStack.ps1` 在 `-WithAdmin` 且启动 3000 之前，进程级注入 `ADMIN_BFF_ORIGIN=http://localhost:<AdminPort>`；不改 `server/.env`。若 3000 已在监听，脚本输出提示，避免误以为环境已热更新。
+- 验证：用 `Start-MoyuStack.ps1 -WithAdmin -SkipBuild` 重启 3000 后，四端健康检查 6/6 PASS；管理端 step-up 需刷新 5173 后再点一次敏感操作确认。
