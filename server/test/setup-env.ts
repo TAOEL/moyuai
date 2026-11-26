@@ -1,10 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { generateKeyPairSync } from "node:crypto";
+import { assertTestDatabaseUrl } from "./test-database";
 
 process.env.NODE_ENV = "test";
 process.env.DATABASE_URL =
   "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public";
+// e2e 会 TRUNCATE 多张表；在测试文件加载前就把非 moyu_test 的连接拒绝掉。
+assertTestDatabaseUrl(process.env.DATABASE_URL, process.env.NODE_ENV);
 process.env.PORT = "0";
 process.env.ACCESS_TOKEN_TTL_SECONDS = "900";
 process.env.REFRESH_TOKEN_TTL_SECONDS = "2592000";

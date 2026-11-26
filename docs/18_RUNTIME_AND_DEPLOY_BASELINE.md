@@ -9,7 +9,7 @@
 在仓库根目录（VS Code 终端）执行：
 
 ```powershell
-# 启动常驻 3000（真实库）+ 3001（用户端，指向 3000），默认会先构建
+# 启动常驻 3000（真实库）+ 3001（用户端，指向 3000），默认会先构建并在启动后做健康检查
 pwsh scripts/dev/Start-MoyuStack.ps1
 
 # 连同测试库验证实例 3002 与 admin-web 5173 一起启动
@@ -18,18 +18,21 @@ pwsh scripts/dev/Start-MoyuStack.ps1 -WithVerify -WithAdmin
 # 已构建过、跳过构建（只启动）
 pwsh scripts/dev/Start-MoyuStack.ps1 -SkipBuild
 
-# 健康检查（默认 3000/3001/3002/5173）
+# 健康检查（默认 3000/3001/3002/5173；只启动 server/web 时可跳过可选组件）
 pwsh scripts/dev/Test-MoyuStack.ps1
+pwsh scripts/dev/Test-MoyuStack.ps1 -SkipVerify -SkipAdmin
 
 # 停止本脚本记录的服务（不会动未记录的进程）
 pwsh scripts/dev/Stop-MoyuStack.ps1 -IncludeVerify -IncludeAdmin
 ```
 
 脚本行为：
-- 端口已监听时跳过，不重复启动；PID 记录写入 `artifacts/run/pids.json`（已 gitignore）。
+- 端口已监听时跳过，不重复启动，并打印实际占用 PID 与命令行；不会结束或接管未知进程。
+- 启动前清理 `artifacts/run/pids.json` 中已退出或与实际端口 owner 不一致的旧记录；PID 记录只用于停止本脚本确认过的进程。
 - 日志写入 `artifacts/logs/`（已 gitignore），不打印任何密钥。
+- 启动结束后默认执行健康检查；`-SkipHealthCheck` 可显式跳过，`-HealthWaitSeconds` 控制等待时间。健康检查失败会让启动脚本失败，但不会自动结束任何进程。
 - 启动 user-web 时**构建和运行都注入 `API_PROXY_TARGET=http://127.0.0.1:<ServerPort>`**；这是阶段二踩过的坑。
-- 启动 3000 时注入 `WEB_BFF_ORIGIN=http://127.0.0.1:<WebPort>`；启用 `-WithAdmin` 时同时注入 `ADMIN_BFF_ORIGIN=http://localhost:<AdminPort>`，否则 5173 管理端 step-up 会被 Origin 校验拒绝；启动验证实例时额外注入 `ADMIN_BFF_ORIGIN` 与测试密钥（密钥来自 `server/test/.keys`，不进仓库）。
+- 启动 3000 时注入 `WEB_BFF_ORIGIN=http://127.0.0.1:<WebPort>`；启用 `-WithAdmin` 时同时注入 `ADMIN_BFF_ORIGIN=http://localhost:<AdminPort>`，否则 5173 管理端 step-up 会被 Origin 校验拒绝；启动验证实例时额外注入 `ADMIN_BFF_ORIGIN` 与测试密钥（密钥来自 `server/test/.keys`，不进仓库），并拒绝非 `moyu_test` 的数据库连接。
 
 ## 二、环境前提
 

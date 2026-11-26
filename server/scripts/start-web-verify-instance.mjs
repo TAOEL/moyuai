@@ -11,8 +11,24 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 process.env.NODE_ENV ??= "development";
 process.env.PORT ??= process.argv[2] ?? "3002";
-process.env.DATABASE_URL ??=
+const databaseUrl =
+  process.env.DATABASE_URL ??
   "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public";
+// 验证实例会读写测试账号与页面配置，必须拒绝任何非 moyu_test 的连接。
+// 如果父进程环境里带着 moyu_local，这里直接退出，避免把验证实例接到本地长期库。
+let parsedDatabaseUrl;
+try {
+  parsedDatabaseUrl = new URL(databaseUrl);
+} catch {
+  console.error("拒绝启动：DATABASE_URL 不是合法 URL");
+  process.exit(1);
+}
+const databaseName = decodeURIComponent(parsedDatabaseUrl.pathname.replace(/^\/+/, ""));
+if (databaseName !== "moyu_test") {
+  console.error(`拒绝启动：验证实例只允许 moyu_test，当前数据库名为 ${JSON.stringify(databaseName)}`);
+  process.exit(1);
+}
+process.env.DATABASE_URL = databaseUrl;
 // 浏览器经 Next 代理访问时的 Origin；留空会让守卫按请求 host 判定，代理场景可能误拒
 process.env.WEB_BFF_ORIGIN ??= process.argv[3] ?? "http://127.0.0.1:3001";
 // admin-web 的 Vite dev 只绑 localhost，管理端写操作会校验 Origin，必须显式放行

@@ -19,11 +19,22 @@ npm start
 ## 测试
 
 ```powershell
-npm test            # 单元测试 30 例
-npm run test:e2e    # e2e 96 例
+npm test            # 单元测试（包含测试数据库守卫用例）
+npm run test:e2e    # e2e，使用独立的 moyu_test 数据库
 ```
 
-e2e 使用 `moyu_test` 独立库，见 `test/setup-env.ts`（会 TRUNCATE 页面配置与管理数据，跑完用 `npx ts-node prisma/seed.ts` + `npm run sync:page-registry` 恢复）。
+e2e 使用 `moyu_test` 独立库，见 `test/setup-env.ts`；`test/test-database.ts` 会在测试文件加载前拒绝 `moyu_local`、非 test 环境、空 URL 或非 PostgreSQL URL。e2e 会 TRUNCATE 测试库页面配置与管理数据。
+
+需要在 e2e 后恢复 3002 验证实例的测试数据时，先确认命令窗口里的 `DATABASE_URL` 指向 `moyu_test`（不要对 `moyu_local` 执行）：
+
+```powershell
+$env:DATABASE_URL = "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public"
+npm run prisma:seed
+npm run sync:page-registry
+Remove-Item Env:DATABASE_URL
+```
+
+全仓统一回归入口见根目录 `npm run test:phase4`，它会记录每一步的 PASS/FAIL 和日志目录。
 
 ## 主要模块
 
