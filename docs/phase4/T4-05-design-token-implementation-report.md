@@ -50,6 +50,7 @@ T4-05 已完成以下闭环：
 | :--- | :--- |
 | `npm run test:contracts` | PASS；总契约 35 operations / 32 paths，active CDR 17 calls / 16 paths，新增设计令牌校验 PASS |
 | `npm --prefix server test` | 10 个测试文件、55 个用例通过（含 P0 回归） |
+| `npm --prefix server run test:e2e` | 12 个测试套件、132 个用例通过（`moyu_test` 隔离库） |
 | `npm --prefix admin-web test` | 7 个测试文件、26 个用例通过 |
 | `npm --prefix admin-web run build` | PASS；主包 892.77 kB，原有 500 kB 警告仍在，不是本卡引入 |
 | `npm --prefix user-web test` | 6 个测试文件、35 个用例通过；design-tokens 三方一致性通过 |

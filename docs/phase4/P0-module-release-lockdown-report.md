@@ -32,7 +32,7 @@
 | `npm --prefix server test` | 10 个测试文件、55 个用例全部通过 |
 | 新增 P0 回归用例 | 已授权、未授权、错误用户、错误设备、设备撤销、免费模块锁定、模块不存在、模块 inactive、无发布、非法 moduleKey、host 不匹配，全部按统一 404 拒绝 |
 | `npm --prefix server run build` | 通过 |
-| 服务端 E2E | 本轮未执行；E2E 需写 `moyu_test`，留待阶段回归统一执行 |
+| `npm --prefix server run test:e2e` | 12 个测试套件、132 个用例全部通过；包含现有鉴权、设备、模块目录相关回归 |
 
 ## 五、边界与后续
 
