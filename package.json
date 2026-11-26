@@ -13,6 +13,7 @@
     "build:admin-web": "npm --prefix admin-web run build",
     "test:health": "pwsh -NoProfile -File scripts/dev/Test-MoyuStack.ps1",
     "test:process-ownership": "pwsh -NoProfile -File scripts/test/Test-MoyuProcessOwnership.ps1",
+    "test:process-lifecycle": "pwsh -NoProfile -File scripts/test/Test-MoyuStackLifecycle.ps1",
     "test:guard-main": "npm --prefix server run test:guard-main",
     "test:phase4": "pwsh -NoProfile -File scripts/test/Run-MoyuPhase4Regression.ps1"
   }

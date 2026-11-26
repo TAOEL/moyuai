@@ -45,6 +45,42 @@ Assert-True ($record.wrapperPid -ne $record.listenerPid) "wrapper 与 listener �
 Assert-True ($record.listenerPid -eq 200) "记录 listenerPid"
 Assert-True ($record.ownershipToken -eq $ownershipToken) "记录 ownershipToken"
 
+# 记录序列化回归：写入 JSON、读回 Hashtable，再用同一套身份校验确认归属。
+# 这里不连接任何真实进程，只验证进程记录结构不会在落盘/回读时丢字段或改变类型。
+$roundTripPath = Join-Path ([System.IO.Path]::GetTempPath()) ("moyu-ownership-" + [guid]::NewGuid().ToString("N") + ".json")
+try {
+  $stateDocument = [ordered]@{ version = 2; processes = [ordered]@{ server = $record } }
+  Set-Content -LiteralPath $roundTripPath -Value ($stateDocument | ConvertTo-Json -Depth 12) -Encoding utf8
+  $loadedState = Get-Content -LiteralPath $roundTripPath -Raw | ConvertFrom-Json -AsHashtable
+  $loadedRecord = $loadedState["processes"]["server"]
+  $roundTripVerdict = Test-MoyuRecordOwnership -Record $loadedRecord -PortOwner $portOwner -ProcessLookup $lookup
+  Assert-True $roundTripVerdict.Ok "记录写入、读回后再次核验通过（原因：$($roundTripVerdict.Reasons -join '；')）"
+  Assert-True ((ConvertTo-MoyuCreationTimeText $loadedRecord["wrapperCreationTime"]) -eq (ConvertTo-MoyuCreationTimeText $record.wrapperCreationTime)) "读回后保留 wrapper 创建时间的原始精度"
+  Assert-True ((ConvertTo-MoyuCreationTimeText $loadedRecord["listenerCreationTime"]) -eq (ConvertTo-MoyuCreationTimeText $record.listenerCreationTime)) "读回后保留 listener 创建时间的原始精度"
+} finally {
+  if (Test-Path -LiteralPath $roundTripPath) { Remove-Item -LiteralPath $roundTripPath -Force }
+}
+
+# 同一时刻可能以不同 ISO 精度表达：记录里是 7 位小数，CIM 运行时也可能是 3 位。
+# 必须按时间值比较并保留 100ns 精度，不能按字符串逐字比较。
+$originalWrapperCreation = $script:fakeProcesses[100].CreationTime
+$script:fakeProcesses[100].CreationTime = "2026-11-26T01:02:03.000Z"
+$sameInstantVerdict = Test-MoyuRecordOwnership -Record $record -PortOwner $portOwner -ProcessLookup $lookup
+Assert-True $sameInstantVerdict.Ok "同一创建时刻的不同 ISO 精度表示应通过"
+$script:fakeProcesses[100].CreationTime = $originalWrapperCreation
+
+$missingCreationRecord = $record | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+$missingCreationRecord.Remove("listenerCreationTime")
+$missingVerdict = Test-MoyuRecordOwnership -Record $missingCreationRecord -PortOwner $portOwner -ProcessLookup $lookup
+Assert-True (-not $missingVerdict.Ok) "创建时间缺失时拒绝"
+Assert-True (($missingVerdict.Reasons -join "；") -match "缺少字段") "创建时间缺失原因明确"
+
+$invalidCreationRecord = $record | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+$invalidCreationRecord["listenerCreationTime"] = "not-a-time"
+$invalidVerdict = Test-MoyuRecordOwnership -Record $invalidCreationRecord -PortOwner $portOwner -ProcessLookup $lookup
+Assert-True (-not $invalidVerdict.Ok) "创建时间无效时拒绝"
+Assert-True (($invalidVerdict.Reasons -join "；") -match "无效") "创建时间无效原因明确"
+
 $badPort = [pscustomobject]@{ Ok = $true; Pid = 999; Error = $null }
 $verdict = Test-MoyuRecordOwnership -Record $record -PortOwner $badPort -ProcessLookup $lookup
 Assert-True (-not $verdict.Ok) "端口被未知 PID 占用时拒绝"

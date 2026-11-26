@@ -7,17 +7,52 @@ param(
   [switch]$WithVerify,
   [switch]$WithAdmin,
   [switch]$SkipHealthCheck,
-  [int]$HealthWaitSeconds = 30
+  [int]$HealthWaitSeconds = 30,
+  [string]$Root,
+  [string]$PidsFile,
+  [switch]$Harness,
+  [string]$HarnessKey = "harness",
+  [int]$HarnessPort = 0,
+  [string]$HarnessWorkingDirectory,
+  [string]$HarnessCommand,
+  [int]$HarnessWaitSeconds = 20
 )
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "MoyuProcessOwnership.ps1")
 
-$root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$runDir = Join-Path $root "artifacts\run"
-$logDir = Join-Path $root "artifacts\logs"
-New-Item -ItemType Directory -Force -Path $runDir, $logDir | Out-Null
-$pidFile = Join-Path $runDir "pids.json"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+
+if ($Harness) {
+  # 启停共用的入口守卫：先确认记录目录、记录文件和临时写入位置都在测试目录内，
+  # 再解析日志/运行目录、创建文件或读取任何 pids。
+  $testPath = Resolve-MoyuTestPidsPath -Path $PidsFile -RepoRoot $repoRoot -Mode "Start -Harness" -Key $HarnessKey -Port $HarnessPort
+  $pidFile = $testPath.PidsFile
+  $recordDir = $testPath.RecordDirectory
+}
+
+if ($Harness) {
+  # 测试模式的日志和运行文件跟随测试记录目录，不能因为漏传 -Root 落回仓根日常目录。
+  $root = $recordDir
+  $runDir = $testPath.RunDirectory
+  $logDir = $testPath.LogDirectory
+  New-Item -ItemType Directory -Force -Path $root, $runDir, $logDir | Out-Null
+} else {
+  if ([string]::IsNullOrWhiteSpace($Root)) {
+    $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+  } else {
+    $root = (Resolve-Path -LiteralPath $Root).Path
+  }
+  $runDir = Join-Path $root "artifacts\run"
+  $logDir = Join-Path $root "artifacts\logs"
+  New-Item -ItemType Directory -Force -Path $runDir, $logDir | Out-Null
+  if ([string]::IsNullOrWhiteSpace($PidsFile)) {
+    $pidFile = Join-Path $runDir "pids.json"
+  } else {
+    $pidFile = [System.IO.Path]::GetFullPath($PidsFile)
+    New-Item -ItemType Directory -Force -Path ([System.IO.Path]::GetDirectoryName($pidFile)) | Out-Null
+  }
+}
 
 # 管理端 dev 地址是 localhost:<AdminPort>，而 server/.env 的 ADMIN_BFF_ORIGIN 是 127.0.0.1:3000。
 # 两者不一致会让管理端 step-up 被 Origin 校验拒绝（Admin request origin is missing or not allowed）。
@@ -196,6 +231,38 @@ if ($state.Legacy -and $state.Raw -and $state.Raw.Count -gt 0) {
   throw "pids.json 是旧格式，无法确认进程所有权；保留原文件，拒绝启动覆盖。请人工确认后迁移或清理。"
 }
 $processes = $state.Processes
+
+# 隔离验收入口：只启动一个不连数据库的轻量测试服务，使用独立端口和独立 pids 文件。
+# 生产默认路径不会进入这里；Harness 仍复用同一套记录写入和所有权核验。
+if ($Harness) {
+  if ([string]::IsNullOrWhiteSpace($HarnessKey) -or $HarnessKey -notmatch '^[A-Za-z0-9_-]+$') {
+    throw "HarnessKey 非法；只允许字母、数字、下划线和短横线"
+  }
+  if ($HarnessPort -le 0 -or $HarnessPort -gt 65535) { throw "HarnessPort 必须在 1-65535 之间" }
+  if ([string]::IsNullOrWhiteSpace($HarnessWorkingDirectory)) { throw "HarnessWorkingDirectory 不能为空" }
+  if ([string]::IsNullOrWhiteSpace($HarnessCommand)) { throw "HarnessCommand 不能为空" }
+  $harnessWorkDir = (Resolve-Path -LiteralPath $HarnessWorkingDirectory).Path
+
+  Clear-StaleState $HarnessKey $HarnessPort
+  Save-MoyuStateFile -Processes $processes
+
+  $owner = Get-MoyuPortOwner -Port $HarnessPort
+  if (-not $owner.Ok) { throw "Harness 端口 $HarnessPort 状态查询失败，拒绝启动：$($owner.Error)" }
+  if ($owner.Pid -gt 0) {
+    throw "Harness 端口 $HarnessPort 已被 PID $($owner.Pid) 占用；不接管、不登记、不启动"
+  }
+  if ($processes.Contains($HarnessKey)) {
+    throw "Harness 记录 $HarnessKey 仍存在且端口空闲；无法确认旧记录归属，拒绝覆盖启动"
+  }
+
+  $record = Start-MoyuRecordedProcess -Key $HarnessKey -Port $HarnessPort -WorkingDirectory $harnessWorkDir `
+    -CommandLine $HarnessCommand -WaitSeconds $HarnessWaitSeconds
+  $processes[$HarnessKey] = $record
+  Save-MoyuStateFile -Processes $processes
+  Write-Host "[start] $HarnessKey $HarnessPort wrapperPid=$($record['wrapperPid']) listenerPid=$($record['listenerPid'])"
+  Write-Host "[ok] Harness PID 记录：$pidFile（version=2，含 wrapper/listener 身份）"
+  exit 0
+}
 
 # 旧 pids.json 可能记录的是已经退出的进程，或者端口已被别的进程接管。
 # 只清理记录，不结束任何进程；Stop-MoyuStack 仍会逐项核验所有权后才会停止。

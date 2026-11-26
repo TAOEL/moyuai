@@ -45,6 +45,135 @@ function Get-MoyuPortOwner {
     }
 }
 
+function Assert-MoyuPathChainWithoutReparsePoint {
+    param(
+        [Parameter(Mandatory = $true)][string]$BasePath,
+        [Parameter(Mandatory = $true)][string]$TargetPath,
+        [Parameter(Mandatory = $true)][string]$Mode
+    )
+
+    # 从 BasePath 到 TargetPath 的每一段都必须检查；只查文件本身会漏掉父目录链接，
+    # 只查测试记录目录会漏掉 test-runs 本身、run/logs 以及输出日志文件。
+    $baseFull = [System.IO.Path]::GetFullPath($BasePath)
+    $targetFull = [System.IO.Path]::GetFullPath($TargetPath)
+    $basePrefix = $baseFull
+    if (-not $basePrefix.EndsWith("\") -and -not $basePrefix.EndsWith("/")) {
+        $basePrefix += [System.IO.Path]::DirectorySeparatorChar
+    }
+    if (-not $targetFull.Equals($baseFull, [System.StringComparison]::OrdinalIgnoreCase) -and
+        -not $targetFull.StartsWith($basePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "$Mode 的路径必须位于 $baseFull 下；当前：$targetFull"
+    }
+
+    if (Test-Path -LiteralPath $baseFull) {
+        $baseItem = Get-Item -LiteralPath $baseFull -Force -ErrorAction Stop
+        if (($baseItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "$Mode 的路径包含链接/重解析点，可能指向别处；拒绝：$baseFull"
+        }
+    }
+    $relative = $targetFull.Substring($baseFull.Length).TrimStart([char[]]@("\", "/"))
+    if ([string]::IsNullOrWhiteSpace($relative)) { return }
+    $current = $baseFull
+    foreach ($segment in ($relative -split "[\\/]")) {
+        if ([string]::IsNullOrWhiteSpace($segment)) { continue }
+        $current = Join-Path $current $segment
+        if (-not (Test-Path -LiteralPath $current)) { continue }
+        $item = Get-Item -LiteralPath $current -Force -ErrorAction Stop
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "$Mode 的路径包含链接/重解析点，可能指向别处；拒绝：$current"
+        }
+    }
+}
+
+function Resolve-MoyuTestPidsPath {
+    param(
+        # Path 允许空串进入函数体，由函数自己给出“必须显式指定”的业务错误，
+        # 而不是让 PowerShell 参数绑定先抛一句无法指向测试目录的英文错误。
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Path,
+        [Parameter(Mandatory = $true)][string]$RepoRoot,
+        [Parameter(Mandatory = $true)][string]$Mode,
+        # Start 需要同时锁定实际要用的 run/logs/输出日志；Stop 不传 Key/Port 时只检查记录路径。
+        [string]$Key,
+        [int]$Port = 0
+    )
+
+    # 测试模式的唯一路径守卫：Start/Stop 共用，且在读写 pids 之前调用。
+    # 记录目录、记录文件、记录文件旁的临时写入位置都必须在同一次检查内确认，
+    # 防止只检查文件路径、却让日志/临时文件落到日常目录或测试目录之外。
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        throw "$Mode 必须显式指定 -PidsFile；测试记录/日志/临时文件必须位于仓库 artifacts\test-runs 下，不能使用日常记录"
+    }
+
+    $repoRootFull = [System.IO.Path]::GetFullPath($RepoRoot)
+    $testRoot = [System.IO.Path]::GetFullPath((Join-Path $repoRootFull "artifacts\test-runs"))
+    $dailyPath = [System.IO.Path]::GetFullPath((Join-Path $repoRootFull "artifacts\run\pids.json"))
+    if ([System.IO.Path]::IsPathRooted($Path)) {
+        $fullPath = [System.IO.Path]::GetFullPath($Path)
+    } else {
+        $fullPath = [System.IO.Path]::GetFullPath((Join-Path $repoRootFull $Path))
+    }
+    if ([string]::Equals($fullPath, $dailyPath, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "$Mode 不能使用日常记录路径：$dailyPath；测试记录/日志/临时文件必须位于 artifacts\test-runs 下"
+    }
+
+    $recordDirectory = [System.IO.Path]::GetDirectoryName($fullPath)
+    $tempFile = "$fullPath.tmp"
+    $testPrefix = $testRoot
+    if (-not $testPrefix.EndsWith("\") -and -not $testPrefix.EndsWith("/")) {
+        $testPrefix += [System.IO.Path]::DirectorySeparatorChar
+    }
+    if (-not $recordDirectory.Equals($testRoot, [System.StringComparison]::OrdinalIgnoreCase) -and
+        -not $recordDirectory.StartsWith($testPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "$Mode 的记录目录必须位于 $testRoot 下；当前：$recordDirectory"
+    }
+    if (-not $fullPath.StartsWith($testPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "$Mode 的 -PidsFile 必须位于 $testRoot 下；当前：$fullPath"
+    }
+    if (-not $tempFile.StartsWith($testPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "$Mode 的临时写入路径必须位于 $testRoot 下；当前：$tempFile"
+    }
+
+    $runDirectory = $null
+    $logDirectory = $null
+    $outputLog = $null
+    $errorLog = $null
+    $hasRuntimePaths = -not [string]::IsNullOrWhiteSpace($Key) -and $Port -gt 0
+    if ($hasRuntimePaths) {
+        $runDirectory = Join-Path $recordDirectory "run"
+        $logDirectory = Join-Path $recordDirectory "logs"
+        $outputLog = Join-Path $logDirectory "$Key-$Port.out.log"
+        $errorLog = Join-Path $logDirectory "$Key-$Port.err.log"
+    }
+
+    # 从仓根到 test-runs（包含 test-runs 本身）逐段检查，避免 artifacts 或 test-runs
+    # 本身就是 junction/symlink，导致后续所有检查都落在一个别处目录上。
+    Assert-MoyuPathChainWithoutReparsePoint -BasePath $repoRootFull -TargetPath $testRoot -Mode $Mode
+
+    # 记录目录、记录文件和临时写入位置必须共享同一条“不跟随链接”的检查。
+    foreach ($candidate in @($recordDirectory, $fullPath, $tempFile)) {
+        Assert-MoyuPathChainWithoutReparsePoint -BasePath $testRoot -TargetPath $candidate -Mode $Mode
+    }
+
+    if ($hasRuntimePaths) {
+        # Start 实际要创建的 run/logs 以及两个输出日志文件也必须在同一次检查内，
+        # 不能只检查 pids 路径而让日志目录指到测试目录外。
+        foreach ($runtimeCandidate in @($runDirectory, $logDirectory, $outputLog, $errorLog)) {
+            Assert-MoyuPathChainWithoutReparsePoint -BasePath $testRoot -TargetPath $runtimeCandidate -Mode $Mode
+        }
+    }
+
+    return [pscustomobject]@{
+        PidsFile         = $fullPath
+        RecordDirectory  = $recordDirectory
+        TempFile         = $tempFile
+        TestRoot         = $testRoot
+        RunDirectory     = $runDirectory
+        LogDirectory     = $logDirectory
+        OutputLog        = $outputLog
+        ErrorLog         = $errorLog
+    }
+}
+
 function New-MoyuLauncherCommand {
     param(
         [Parameter(Mandatory = $true)][string]$OwnershipToken,
@@ -71,6 +200,31 @@ function Get-MoyuRecordValue {
     return $null
 }
 
+function ConvertTo-MoyuCreationTimeText {
+    param($Value)
+
+    # ConvertFrom-Json 会把 ISO 时间字符串还原成 DateTime，直接 ToString() 会丢掉原始格式；
+    # 这里统一转回 UTC 的 round-trip 文本，保证记录读回后仍能和 CIM 创建时间比较。
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [DateTimeOffset]) { return $Value.UtcDateTime.ToString("o") }
+    if ($Value -is [DateTime]) { return ([DateTime]$Value).ToUniversalTime().ToString("o") }
+    return [string]$Value
+}
+
+function ConvertTo-MoyuCreationTimeTicks {
+    param([string]$Value)
+
+    # 只接受可解析的时间文本；空值/非法值返回 $null，由调用方 fail closed。
+    # 比较 ticks（100ns）而不是秒或字符串，避免不同 ISO 小数位数把同一时刻误判为 PID 复用。
+    if ([string]::IsNullOrWhiteSpace($Value)) { return $null }
+    $parsed = [DateTimeOffset]::MinValue
+    $styles = [System.Globalization.DateTimeStyles]::AllowWhiteSpaces -bor [System.Globalization.DateTimeStyles]::RoundtripKind
+    if (-not [DateTimeOffset]::TryParse($Value, [System.Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$parsed)) {
+        return $null
+    }
+    return $parsed.UtcDateTime.Ticks
+}
+
 function New-MoyuOwnershipRecord {
     param(
         [Parameter(Mandatory = $true)][string]$Key,
@@ -95,8 +249,8 @@ function New-MoyuOwnershipRecord {
         projectPath         = $ProjectPath
         root                = $Root
         startedAt           = [DateTime]::UtcNow.ToString("o")
-        wrapperCreationTime = [string]$WrapperProcess.CreationTime
-        listenerCreationTime = [string]$ListenerProcess.CreationTime
+        wrapperCreationTime = ConvertTo-MoyuCreationTimeText $WrapperProcess.CreationTime
+        listenerCreationTime = ConvertTo-MoyuCreationTimeText $ListenerProcess.CreationTime
         wrapperName         = [string]$WrapperProcess.Name
         wrapperPath         = [string]$WrapperProcess.ExecutablePath
         listenerName        = [string]$ListenerProcess.Name
@@ -145,8 +299,8 @@ function Test-MoyuRecordOwnership {
     $listenerPid = Get-MoyuRecordValue -Record $Record -Name "listenerPid"
     $port = Get-MoyuRecordValue -Record $Record -Name "port"
     $projectPath = [string](Get-MoyuRecordValue -Record $Record -Name "projectPath")
-    $wrapperCreationTime = [string](Get-MoyuRecordValue -Record $Record -Name "wrapperCreationTime")
-    $listenerCreationTime = [string](Get-MoyuRecordValue -Record $Record -Name "listenerCreationTime")
+    $wrapperCreationTime = ConvertTo-MoyuCreationTimeText (Get-MoyuRecordValue -Record $Record -Name "wrapperCreationTime")
+    $listenerCreationTime = ConvertTo-MoyuCreationTimeText (Get-MoyuRecordValue -Record $Record -Name "listenerCreationTime")
     $wrapperName = [string](Get-MoyuRecordValue -Record $Record -Name "wrapperName")
     $wrapperPath = [string](Get-MoyuRecordValue -Record $Record -Name "wrapperPath")
     $listenerName = [string](Get-MoyuRecordValue -Record $Record -Name "listenerName")
@@ -204,10 +358,19 @@ function Test-MoyuRecordOwnership {
         return [pscustomobject]@{ Ok = $false; Reasons = $reasons.ToArray() }
     }
 
-    if ([string]$wrapper.CreationTime -ne $wrapperCreationTime) {
+    $wrapperRecordTicks = ConvertTo-MoyuCreationTimeTicks $wrapperCreationTime
+    $listenerRecordTicks = ConvertTo-MoyuCreationTimeTicks $listenerCreationTime
+    $wrapperProcessTicks = ConvertTo-MoyuCreationTimeTicks (ConvertTo-MoyuCreationTimeText $wrapper.CreationTime)
+    $listenerProcessTicks = ConvertTo-MoyuCreationTimeTicks (ConvertTo-MoyuCreationTimeText $listener.CreationTime)
+
+    if ($null -eq $wrapperRecordTicks) { $reasons.Add("wrapper 创建时间无效，无法确认 PID 未被复用") }
+    if ($null -eq $listenerRecordTicks) { $reasons.Add("listener 创建时间无效，无法确认 PID 未被复用") }
+    if ($null -eq $wrapperProcessTicks) { $reasons.Add("wrapper 进程创建时间无效，无法确认 PID 未被复用") }
+    if ($null -eq $listenerProcessTicks) { $reasons.Add("listener 进程创建时间无效，无法确认 PID 未被复用") }
+    if ($null -ne $wrapperRecordTicks -and $null -ne $wrapperProcessTicks -and $wrapperRecordTicks -ne $wrapperProcessTicks) {
         $reasons.Add("wrapper 创建时间变化，PID 可能已被系统复用")
     }
-    if ([string]$listener.CreationTime -ne $listenerCreationTime) {
+    if ($null -ne $listenerRecordTicks -and $null -ne $listenerProcessTicks -and $listenerRecordTicks -ne $listenerProcessTicks) {
         $reasons.Add("listener 创建时间变化，PID 可能已被系统复用")
     }
     if ([string]$wrapper.Name -ne $wrapperName -or [string]$listener.Name -ne $listenerName) {

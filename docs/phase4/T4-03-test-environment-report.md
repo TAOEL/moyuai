@@ -10,6 +10,8 @@
 
 ## 一、修订说明
 
+> 本文中的数据库 URL 示例已脱敏为 `<user>:<password>` 占位符，不再包含任何实际口令。
+
 原报告在第 8 行宣称“T4-03 全部验收条件满足”，但复核实际代码后发现以下事实偏差。本节保留原报告的历史位置说明，但以本次复核结论为准：
 
 | 原报告说法 | 复核事实 | 影响 |
@@ -28,7 +30,7 @@
 原 `server/test/test-database.ts` 的 `assertTestDatabaseUrl` 依次校验 `NODE_ENV=test`、URL 合法性、PostgreSQL 协议和数据库名 `moyu_test`。它**没有校验 host 和 port**。因此以下 URL 在原实现下会被放行：
 
 ```text
-postgresql://designstudio:designstudio@10.0.0.8:5432/moyu_test
+postgresql://<user>:<password>@10.0.0.8:5432/moyu_test
 ```
 
 这不是“库名对了就安全”：远程库、错误端口同样可能承载名为 `moyu_test` 的库。
@@ -42,7 +44,7 @@ postgresql://designstudio:designstudio@10.0.0.8:5432/moyu_test
 ```ts
 process.env.NODE_ENV = "test";
 process.env.DATABASE_URL =
-  "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public";
+  "postgresql://<user>:<password>@127.0.0.1:5432/moyu_test?schema=public";
 assertTestDatabaseUrl(process.env.DATABASE_URL, process.env.NODE_ENV);
 ```
 

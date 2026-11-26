@@ -1,13 +1,25 @@
 param(
   [switch]$IncludeVerify,
-  [switch]$IncludeAdmin
+  [switch]$IncludeAdmin,
+  [string]$PidsFile,
+  [string[]]$KnownKeys = @("server", "web", "verify", "admin")
 )
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "MoyuProcessOwnership.ps1")
 
-$root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$pidFile = Join-Path $root "artifacts\run\pids.json"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+
+$dailyPidFile = Join-Path $repoRoot "artifacts\run\pids.json"
+if ($PSBoundParameters.ContainsKey("KnownKeys")) {
+  # 自定义 key 模式使用启停共用的测试路径守卫；漏传时绝不能退回日常记录。
+  $testPath = Resolve-MoyuTestPidsPath -Path $PidsFile -RepoRoot $repoRoot -Mode "Stop -KnownKeys"
+  $pidFile = $testPath.PidsFile
+} elseif ([string]::IsNullOrWhiteSpace($PidsFile)) {
+  $pidFile = $dailyPidFile
+} else {
+  $pidFile = [System.IO.Path]::GetFullPath($PidsFile)
+}
 if (-not (Test-Path -LiteralPath $pidFile)) {
   Write-Host "[skip] 没有 PID 记录：$pidFile"
   exit 0
@@ -47,7 +59,9 @@ $remaining = [ordered]@{}
 foreach ($key in $processes.Keys) { $remaining[$key] = $processes[$key] }
 
 $processLookup = { param($processId) Get-MoyuProcessInfo -ProcessId $processId }
-$knownKeys = @("server", "web", "verify", "admin")
+# 允许从命令行传 "lifecycle,bad" 这样的逗号列表，方便隔离测试；默认仍是四个生产 key。
+$knownKeys = @($KnownKeys | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$script:failedKeys = New-Object System.Collections.Generic.List[string]
 
 function Stop-One {
   param([string]$Key, $Record)
@@ -113,13 +127,27 @@ foreach ($key in @($processes.Keys)) {
     continue
   }
 
-  $stopped = Stop-One -Key $key -Record $processes[$key]
+  try {
+    $stopped = Stop-One -Key $key -Record $processes[$key]
+  } catch {
+    # 单项内部异常也必须归入失败，不能让一个坏记录中断后面其他项的停止。
+    Write-Host "[warn] $key 停止过程异常；保留记录，不停止。原因：$($_.Exception.Message)"
+    $stopped = $false
+  }
   if ($stopped) {
     $remaining.Remove($key)
+  } else {
+    $script:failedKeys.Add($key)
   }
   # 每处理一项就落盘：即使脚本随后异常退出，成功停止的记录也不会残留。
   Save-MoyuStateFile -Processes $remaining
 }
 
 Save-MoyuStateFile -Processes $remaining
+if ($script:failedKeys.Count -gt 0) {
+  # 请求停止的服务有任一项失败：保留失败记录，继续处理了其他项，但整体必须返回非零。
+  Write-Host "[fail] 未停止记录：$($script:failedKeys -join ', ')"
+  exit 1
+}
 Write-Host "[ok] 已按所有权核验停止记录中的进程；未确认的记录已保留，未记录的服务不会被动"
+exit 0
