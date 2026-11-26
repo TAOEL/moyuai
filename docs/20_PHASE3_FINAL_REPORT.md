@@ -96,7 +96,7 @@
 | 项目 | 结果 |
 | :--- | :--- |
 | `server npm test` | 6 suites / **30 tests PASS** |
-| `server npm run test:e2e` | 12 suites / **132 tests PASS** |
+| `server npm run test:e2e` | 12 suites / **132 tests PASS**（11-25；11-26 关机后复跑同为 132/132，69.377s） |
 | `user-web npm test` | 6 files / **35 tests PASS** |
 | `user-web npm run build` | PASS（13 路由全部动态） |
 | `admin-web npm run build` | PASS（`index-CuftSl0C.js` 1453.23 kB，警告非阻塞） |
@@ -109,6 +109,7 @@
 
 - 集成验收卡：`docs/stage3/T-QA-01-stage3-acceptance.md`
 - 接口探针：`docs/stage3/evidence/t-qa-01-probes-20261125.txt`（市场 7 条/详情/404/字段白名单/网页登录/订单/套餐/积分）
+- e2e 关机后复跑：`docs/stage3/evidence/t-qa-01-e2e-rerun-20261126.txt`（12 suites / 132 tests PASS）
 - 市场页面：`docs/user-web/evidence/t-mkt-03-market-list.png`、`t-mkt-03-market-detail.png`、`t-mkt-03-market-empty.png`
 - 订单/订阅：`docs/user-web/evidence/t-web-09-account-orders.png`、`t-web-09-account-subscriptions.png`
 - 账户设置：`docs/user-web/evidence/t-web-10-account-devices.png`、`t-web-10-account-profile.png`、`t-web-10-verify-email.png`、`t-web-10-reset-password.png`

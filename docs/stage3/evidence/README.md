@@ -6,6 +6,7 @@
 ## 接口探针
 
 - `t-qa-01-probes-20261125.txt`：四端健康检查、市场列表/详情/404/字段白名单、网页登录/订单/套餐/积分余额。
+- `t-qa-01-e2e-rerun-20261126.txt`：关机后 e2e 复跑 12 suites / 132 tests PASS、seed 与页面注册恢复、四端健康 6/6。
 
 ## 用户端页面截图（`docs/user-web/evidence/`）
 

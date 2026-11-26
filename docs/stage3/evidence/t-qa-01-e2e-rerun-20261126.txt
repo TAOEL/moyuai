@@ -1,0 +1,27 @@
+# T-QA-01 e2e 复跑记录（关机后）
+
+- 时间：2026-11-26 10:07:36 开始，10:08:45 结束
+- 分支：feat/user-web-base
+- HEAD：b1b6066
+- 触发：用户确认补跑阶段三剩余验证
+- 命令：`cd server; npm run test:e2e`
+- 环境：moyu_test（`test/setup-env.ts` 指定），不是 moyu_local
+
+## 结果
+
+- Test Suites：12 passed / 12 total
+- Tests：132 passed / 132 total
+- Time：69.377 s
+- exit：0
+
+## 运行前后处理
+
+1. 运行前停止 3002 验证实例，避免与 e2e 共用 moyu_test 产生干扰；3000/3001/5173 未停。
+2. 运行后执行 `npm run prisma:seed`：exit 0。
+3. 执行 `npm run sync:page-registry`：registered=13，totalRows=19，missing=0。
+4. 重新拉起 3002，四端健康检查 6/6 PASS。
+
+## 遗留
+
+- e2e 会清空测试库 Admin 相关表；3002 管理端登录仍需重新 bootstrap 测试管理员。本次未创建测试管理员，未输出任何密钥。
+- 测试库可能保留 e2e 套餐夹具，属测试环境限制，不是 moyu_local 数据。

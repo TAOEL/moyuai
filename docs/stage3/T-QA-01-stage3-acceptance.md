@@ -19,6 +19,8 @@
 | 契约校验 | 6 个 `contracts/validate-*.mjs` | 全 PASS（数字见下） |
 | 四端健康检查 | `pwsh scripts/dev/Test-MoyuStack.ps1` | 6 项 PASS |
 
+**关机后补充复跑（2026-11-26）**：e2e `12 suites / 132 tests PASS`（69.377s）；复跑后已 seed 并同步页面注册（13 registered / 19 rows），四端健康 6/6 PASS。证据见 `docs/stage3/evidence/t-qa-01-e2e-rerun-20261126.txt`。
+
 契约数字（本轮输出）：
 
 - AdminApi v1：**51 paths / 58 operations / 54 protected**
