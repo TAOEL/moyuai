@@ -28,18 +28,18 @@ function Get-MoyuPortOwner {
     param([Parameter(Mandatory = $true)][int]$Port)
 
     try {
-        $connection = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop |
+        # 直接用 CIM 查询，不依赖 Get-NetTCPConnection 在“没有匹配对象”时的英文报错文本；
+        # 中文系统上那句报错可能被本地化，靠字符串判断会把空闲端口误判成查询失败。
+        $connection = Get-CimInstance -Namespace "root/StandardCimv2" `
+            -ClassName "MSFT_NetTCPConnection" `
+            -Filter "LocalPort=$Port AND State=2" `
+            -ErrorAction Stop |
             Select-Object -First 1
         if (-not $connection) {
             return [pscustomobject]@{ Ok = $true; Pid = 0; Error = $null }
         }
         return [pscustomobject]@{ Ok = $true; Pid = [int]$connection.OwningProcess; Error = $null }
     } catch {
-        # Get-NetTCPConnection 在“没有任何监听连接”时会抛出 CIM No matching 错误，
-        # 这代表端口空闲，不是查询故障；其他异常才按 fail closed 处理。
-        if ($_.Exception.Message -match "No matching MSFT_NetTCPConnection") {
-            return [pscustomobject]@{ Ok = $true; Pid = 0; Error = $null }
-        }
         # 查询失败不等于端口空闲；调用方必须保留记录并报告，不能继续启动或删除记录。
         return [pscustomobject]@{ Ok = $false; Pid = 0; Error = $_.Exception.Message }
     }
