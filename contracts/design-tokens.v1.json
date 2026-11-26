@@ -51,12 +51,48 @@
       "themeLight": "clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml",
       "themeDark": "clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml",
       "density": "4px",
-      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。"
+      "referenceOnlyGlobs": [
+        "clients/cdr/src/Host/NativePanels/Components/MoyuContextMenu.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuInputStepper.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuSegmentControl.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuSourceSwitch.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuStatusPresenter.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuTokenSorter.cs",
+        "clients/cdr/src/Host/NativePanels/NativeInputDialog.cs",
+        "clients/cdr/src/Host/NativePanels/NativePromptDialog.cs",
+        "clients/cdr/src/Host/NativePanels/NativeToolWindow.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/BannerBatchMakerPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/BatchExportPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/BatchLayoutPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/BatchReplaceFontPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/FontManagerPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/SmartTranslatePanel.cs",
+        "clients/cdr/src/Host/NativePanels/Styles/NativeButtonStyles.xaml",
+        "clients/cdr/src/Host/NativePanels/Styles/NativeFormStyles.xaml",
+        "clients/cdr/src/Host/NativePanels/Styles/NativeWindowStyles.xaml"
+      ],
+      "notApplicable": [
+        "colors.*",
+        "typography.*",
+        "spacing",
+        "radii",
+        "card",
+        "focusRing",
+        "transition",
+        "icons"
+      ],
+      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。Components/Panels/Styles 的既有文件通过 DynamicResource 引用主题资源，不直接定义品牌值；这些文件列入显式只读白名单，新增文件必须先登记。"
     },
     "user-web": {
       "brandLayer": "brand",
       "css": "user-web/src/app/globals.css",
       "density": "web",
+      "notApplicable": [
+        "brand.neutral.*",
+        "brand.density",
+        "brand.spacingCdr",
+        "brand.radiiCdr"
+      ],
       "note": "Next.js 通过 CSS 变量消费后台面板色彩，品牌主色取 brand.accentPrimary。"
     },
     "admin-web": {
@@ -64,8 +100,15 @@
       "generatedTs": "admin-web/src/generated/design-tokens.ts",
       "css": "admin-web/src/styles.css",
       "themeConfig": "admin-web/src/App.tsx",
+      "additionalBrandFiles": [],
       "density": "web",
-      "note": "Ant Design 主题从生成 TS 读取品牌主色；Admin 不继承 4px 组件密度。"
+      "notApplicable": [
+        "brand.neutral.*",
+        "brand.density",
+        "brand.spacingCdr",
+        "brand.radiiCdr"
+      ],
+      "note": "Ant Design 主题从生成 TS 读取品牌主色；Admin 不继承 4px 组件密度。additionalBrandFiles 用于登记新增的 Admin CSS 品牌消费文件（map 固定为 admin-css）。"
     }
   },
   "typography": {

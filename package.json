@@ -5,7 +5,7 @@
   "description": "墨鱼 AI 主仓库统一入口（server / user-web / admin-web / clients/cdr）",
   "scripts": {
     "test:contracts": "node contracts/validate-cloud.mjs && node contracts/validate-cdr-cloud.mjs && node contracts/validate-entitlement-policy.mjs && node contracts/validate-platform-matrix.mjs && node contracts/generate-entitlement-policy-cs.mjs --check && node contracts/validate-web-api.mjs && node contracts/validate-admin-api.mjs && node contracts/validate-admin-policy.mjs && node contracts/validate.mjs && node contracts/test-ui-capabilities.mjs && node contracts/test-ui-behavior.mjs && node contracts/test-adobe-cep.mjs && npm run test:design-tokens",
-    "test:design-tokens": "node scripts/design/validate-design-tokens.mjs && node scripts/design/generate-design-tokens.mjs --check",
+    "test:design-tokens": "node scripts/design/validate-design-tokens.mjs && node scripts/design/generate-design-tokens.mjs --check && node --test scripts/design/validate-design-tokens.test.mjs",
     "test:server": "npm --prefix server test",
     "test:server:e2e": "npm --prefix server run test:e2e",
     "test:user-web": "npm --prefix user-web test",

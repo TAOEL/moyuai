@@ -64,7 +64,7 @@
 
 ### 2.5 品牌层与三端消费（T4-05）
 
-- 品牌层：CDR 微信黑白灰 + `#07C160` + 4px 网格；Web/Admin 继承品牌主色，但不继承 CDR 的 4px 组件密度。
+- 品牌层：CDR 微信黑白灰 + `#07C160` + 4px 网格；品牌 Hover `#38CD7F`、Active `#059A4C`。Web/Admin 继承品牌主色，但不继承 CDR 的 4px 组件密度。
 - 机器源：`contracts/design-tokens.v1.json` 的 `brand` 与 `consumers`。
 - CDR：`clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml`、`NativeDarkTheme.xaml` 直接消费；T4-05 不改既有视觉。
 - user-web：`src/app/globals.css` 消费品牌主色；Admin：`src/generated/design-tokens.ts`、`src/styles.css`、`src/App.tsx` 消费。
@@ -116,7 +116,7 @@
 
 1. `contracts/design-tokens.v1.json` 作为唯一信息源（数值即 §2，消费路径见 `consumers`）。
 2. Admin 由 `scripts/design/generate-design-tokens.mjs` 生成 `admin-web/src/generated/design-tokens.ts`，App 主题直接读取。
-3. `scripts/design/validate-design-tokens.mjs` 比对契约 ↔ CDR 主题 XAML ↔ user-web CSS ↔ Admin 生成 TS/CSS，漂移即 FAIL。
+3. `scripts/design/validate-design-tokens.mjs` 逐项比对已登记消费端的令牌实际值，并检查同名声明冲突、未登记品牌消费文件；CDR 仍是手写 XAML 直接消费，不是运行时读取 JSON。未登记的品牌消费文件、重复声明或值漂移会 FAIL；不属于品牌层的页面样式不在本校验范围。
 4. CDR 主题 XAML 直接消费品牌层；T4-05 只加校验，不改其既有微信黑白灰视觉。
 
 ## 8. 差异化边界（明确不做什么）

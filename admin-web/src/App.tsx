@@ -48,6 +48,7 @@ const UsersPage = lazy(() =>
 const theme: ThemeConfig = {
   token: {
     colorPrimary: designTokens.admin.colorPrimary,
+    colorPrimaryActive: designTokens.admin.colorPrimaryActive,
     colorInfo: designTokens.admin.colorInfo,
     colorSuccess: designTokens.admin.colorSuccess,
     colorWarning: "#b45f06",
