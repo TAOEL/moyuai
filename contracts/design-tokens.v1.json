@@ -81,11 +81,12 @@
         "transition",
         "icons"
       ],
-      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。Components/Panels/Styles 的既有文件通过 DynamicResource 引用主题资源，不直接定义品牌值；这些文件列入显式只读白名单，新增文件必须先登记。"
+      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。Components/Panels/Styles 的既有文件通过 DynamicResource 引用主题资源，不直接定义品牌值；这些文件列入显式只读白名单，新增文件必须先登记。referenceOnlyGlobs 是精确文件路径，不允许通配符，且文件必须存在。"
     },
     "user-web": {
       "brandLayer": "brand",
       "css": "user-web/src/app/globals.css",
+      "additionalBrandFiles": [],
       "density": "web",
       "notApplicable": [
         "brand.neutral.*",
@@ -93,7 +94,7 @@
         "brand.spacingCdr",
         "brand.radiiCdr"
       ],
-      "note": "Next.js 通过 CSS 变量消费后台面板色彩，品牌主色取 brand.accentPrimary。"
+      "note": "Next.js 通过 CSS 变量消费后台面板色彩，品牌主色取 brand.accentPrimary。additionalBrandFiles 用于登记新增的 user-web CSS 品牌消费文件（map 固定为 user-css）。"
     },
     "admin-web": {
       "brandLayer": "brand",

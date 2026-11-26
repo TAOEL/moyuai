@@ -4,7 +4,7 @@
  * 这个脚本只负责 T4-05 已登记的品牌层消费，不把全站所有页面颜色都当成品牌令牌：
  * 1. 契约值 ↔ 已登记消费端的实际值逐项比较；
  * 2. 同名 CSS/XAML 声明出现两次（即使值相同）即失败；
- * 3. 发现未登记但引用了品牌令牌/品牌变量的消费文件即失败；
+ * 3. 发现未登记但引用了品牌令牌/品牌颜色/等价 RGB 的消费文件即失败；
  * 4. CDR 仍是手写 WPF XAML 直接消费，不是运行时读取 JSON。
  *
  * 它不声称“三端所有视觉属性已统一”：页面背景、卡片、文字排版等未登记样式
@@ -30,6 +30,18 @@ import {
   parseXamlResources,
 } from "./design-token-parsers.mjs";
 
+// CDR 只扫描现役源码；这些目录是构建产物、依赖或测试临时目录，不包含手写消费文件。
+const CDR_SOURCE_EXCLUDED_DIRS = new Set([
+  ".git",
+  "bin",
+  "obj",
+  "node_modules",
+  "dist",
+  "build",
+  "coverage",
+  "TestResults",
+]);
+
 function parseRoot() {
   const rootIndex = process.argv.indexOf("--root");
   if (rootIndex >= 0 && process.argv[rootIndex + 1]) {
@@ -40,9 +52,35 @@ function parseRoot() {
 
 const root = parseRoot();
 
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+/**
+ * 把契约里的相对路径规范化，并拒绝绝对路径和任何 ../ 越界。
+ * 这样白名单文件和新增登记文件都不能把扫描范围带出仓库。
+ */
+function normalizeRelativePath(relativePath, label) {
+  assert(typeof relativePath === "string" && relativePath.trim(), `${label}: path must be a non-empty string`);
+  const raw = relativePath.trim().replace(/\\/g, "/");
+  assert(!path.isAbsolute(raw) && !/^[A-Za-z]:/.test(raw), `${label}: path must be relative: ${relativePath}`);
+  const segments = raw.split("/");
+  assert(!segments.includes(".."), `${label}: path escapes repository root: ${relativePath}`);
+  assert(!raw.startsWith("~"), `${label}: path escapes repository root: ${relativePath}`);
+
+  const resolved = path.resolve(root, raw);
+  const normalized = path.relative(root, resolved).replace(/\\/g, "/");
+  assert(
+    normalized && normalized !== ".." && !normalized.startsWith("../") && !path.isAbsolute(normalized),
+    `${label}: path escapes repository root: ${relativePath}`,
+  );
+  return normalized;
+}
+
 function read(relativePath, label) {
-  const absolute = path.join(root, relativePath);
-  if (!fs.existsSync(absolute)) throw new Error(`${label}: registered file does not exist: ${relativePath}`);
+  const normalized = normalizeRelativePath(relativePath, label);
+  const absolute = path.join(root, normalized);
+  if (!fs.existsSync(absolute)) throw new Error(`${label}: registered file does not exist: ${normalized}`);
   return fs.readFileSync(absolute, "utf8");
 }
 
@@ -52,10 +90,6 @@ function readJson(relativePath, label) {
   } catch (error) {
     throw new Error(`${label}: invalid JSON (${relativePath}): ${error.message}`);
   }
-}
-
-function assert(condition, message) {
-  if (!condition) throw new Error(message);
 }
 
 function normalize(value) {
@@ -105,51 +139,138 @@ function validateAdminTheme(relativePath, label) {
   );
 }
 
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * referenceOnly 是精确文件路径，不是 glob。这里拒绝通配符，并要求路径在 CDR 源码内。
+ * 文件缺失时必须在扫描前失败，而不是被 walkFiles 静默跳过。
+ */
+function assertExactCdrReferencePath(relativePath) {
+  const normalized = normalizeRelativePath(relativePath, "CDR referenceOnlyGlobs");
+  assert(
+    normalized.startsWith("clients/cdr/src/"),
+    `CDR referenceOnlyGlobs: path must be under clients/cdr/src/: ${relativePath}`,
+  );
+  assert(
+    !/[?*\[\]{}]/.test(normalized),
+    `CDR referenceOnlyGlobs: path must be exact, no glob wildcard: ${relativePath}`,
+  );
+  return normalized;
 }
 
-function globToRegExp(glob) {
-  const normalized = glob.replace(/\\/g, "/").replace(/^\.\//, "");
-  const pattern = normalized
-    .split("/")
-    .map((part) => {
-      if (part === "**") return ".*";
-      return part
-        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-        .replace(/\*/g, "[^/]*");
-    })
-    .join("/");
-  return new RegExp(`^${pattern}$`);
+function validateReferenceOnlyFiles(tokens) {
+  const globs = tokens.consumers.cdr.referenceOnlyGlobs ?? [];
+  assert(Array.isArray(globs), "contract: cdr.referenceOnlyGlobs must be an array");
+  const exactPaths = [];
+  for (const glob of globs) {
+    const relativePath = assertExactCdrReferencePath(glob);
+    const absolute = path.join(root, relativePath);
+    if (!fs.existsSync(absolute) || !fs.statSync(absolute).isFile()) {
+      throw new Error(`CDR referenceOnlyGlobs: reference-only file does not exist: ${relativePath}`);
+    }
+    exactPaths.push(relativePath);
+  }
+  return exactPaths;
 }
 
-function isWhitelisted(relativePath, globs) {
-  return globs.some((glob) => globToRegExp(glob).test(relativePath));
+/**
+ * user-web 和 Admin 的额外 CSS 文件必须显式登记，并且必须完整通过对应 map。
+ * 这里不把“登记”当成跳过扫描的免检牌：先做值映射，再允许扫描器跳过。
+ */
+function validateAdditionalCssFiles(consumerName, entries, expectedMap, tokenMap, label) {
+  assert(Array.isArray(entries), `contract: ${consumerName}.additionalBrandFiles must be an array`);
+  const paths = [];
+  for (const [index, item] of entries.entries()) {
+    assert(item && typeof item.path === "string", `contract: ${consumerName}.additionalBrandFiles[${index}] must have path`);
+    assert(
+      item.map === expectedMap,
+      `contract: unsupported additional brand file map for ${consumerName}: ${item.map}`,
+    );
+    const relativePath = normalizeRelativePath(item.path, `${label} additionalBrandFiles[${index}]`);
+    validateCssFile(relativePath, tokenMap, `${label} additional CSS (${relativePath})`);
+    paths.push(relativePath);
+  }
+  return paths;
 }
 
-function walkFiles(directory, extensions) {
+function walkFiles(directory, extensions, excludedDirs = new Set()) {
   const absolute = path.join(root, directory);
   if (!fs.existsSync(absolute)) return [];
   const accepted = new Set(extensions);
   const files = [];
   for (const entry of fs.readdirSync(absolute, { withFileTypes: true })) {
     if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const full = path.join(absolute, entry.name);
     if (entry.isDirectory()) {
-      files.push(...walkFiles(path.relative(root, full), extensions));
+      if (excludedDirs.has(entry.name)) continue;
+      const child = path.relative(root, path.join(absolute, entry.name)).replace(/\\/g, "/");
+      files.push(...walkFiles(child, extensions, excludedDirs));
     } else if (accepted.has(path.extname(entry.name).toLowerCase())) {
-      files.push(path.relative(root, full).replace(/\\/g, "/"));
+      files.push(path.relative(root, path.join(absolute, entry.name)).replace(/\\/g, "/"));
     }
   }
   return files;
 }
 
-function scanUnregisteredConsumers(tokens, registeredPaths) {
-  const brandHex = [
+function collectBrandAccentHexColors(tokens) {
+  const colors = new Set();
+  for (const value of [
     tokens.brand.accentPrimary,
     tokens.brand.accentPrimaryHover,
     tokens.brand.accentPrimaryActive,
-  ].map(normalizeHex);
+  ]) {
+    if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value.trim())) {
+      colors.add(normalizeHex(value));
+    }
+  }
+  return [...colors];
+}
+
+function hexToRgbKey(hex) {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!match) return null;
+  return [match[1], match[2], match[3]].map((part) => String(parseInt(part, 16))).join(",");
+}
+
+function parseRgbComponent(raw) {
+  const value = raw.trim();
+  if (!value) return null;
+  if (/%$/.test(value)) {
+    const percent = Number(value.slice(0, -1));
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) return null;
+    return Math.round((percent / 100) * 255);
+  }
+  if (!/^-?\d+(?:\.\d+)?$/.test(value)) return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0 || number > 255) return null;
+  return Math.round(number);
+}
+
+/**
+ * 只把 rgb()/rgba() 中前三个分量与契约十六进制值完全相等的表达式算作品牌色。
+ * 不把裸数字、hsl()、命名色或任意相似颜色误判成品牌色。
+ */
+function containsEquivalentBrandRgb(source, rgbKeys) {
+  const pattern = /\brgba?\(([^)]*)\)/gi;
+  let match;
+  while ((match = pattern.exec(source)) !== null) {
+    const body = match[1].split("/")[0].trim();
+    const parts = body.split(/\s*,\s*|\s+/).filter(Boolean);
+    if (parts.length < 3) continue;
+    const rgb = parts.slice(0, 3).map(parseRgbComponent);
+    if (rgb.some((value) => value === null)) continue;
+    if (rgbKeys.has(rgb.join(","))) return true;
+  }
+  return false;
+}
+
+function stripScanComments(file, source) {
+  const extension = path.extname(file).toLowerCase();
+  if (extension === ".css") return source.replace(/\/\*[\s\S]*?\*\//g, "");
+  if (extension === ".xaml") return source.replace(/<!--[\s\S]*?-->/g, "");
+  return source;
+}
+
+function scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths) {
+  const brandHexes = collectBrandAccentHexColors(tokens);
+  const rgbKeys = new Set(brandHexes.map(hexToRgbKey).filter(Boolean));
   const cdrKeys = Object.keys(cdrThemeMap(tokens, "light"));
   const webTokens = [
     ...Object.keys(userCssMap(tokens)),
@@ -158,43 +279,54 @@ function scanUnregisteredConsumers(tokens, registeredPaths) {
   const scans = [
     {
       name: "CDR",
-      directory: "clients/cdr/src/Host/NativePanels",
+      directory: "clients/cdr/src",
       extensions: [".xaml", ".cs"],
-      patterns: [...cdrKeys, ...brandHex],
-      whitelist: tokens.consumers.cdr.referenceOnlyGlobs ?? [],
+      patterns: [...cdrKeys, ...brandHexes],
+      whitelist: referenceOnlyPaths,
+      excludedDirs: CDR_SOURCE_EXCLUDED_DIRS,
     },
     {
       name: "user-web",
       directory: "user-web/src",
       extensions: [".css", ".ts", ".tsx", ".js", ".jsx"],
-      patterns: [...webTokens, ...brandHex, "designTokens"],
+      patterns: [...webTokens, ...brandHexes, "designTokens"],
       whitelist: [],
+      excludedDirs: new Set(["node_modules", "dist", "build", "coverage"]),
     },
     {
       name: "admin-web",
       directory: "admin-web/src",
       extensions: [".css", ".ts", ".tsx", ".js", ".jsx"],
-      patterns: [...webTokens, ...brandHex, "designTokens"],
+      patterns: [...webTokens, ...brandHexes, "designTokens"],
       whitelist: [],
+      excludedDirs: new Set(["node_modules", "dist", "build", "coverage"]),
     },
   ];
 
   const unregistered = [];
   for (const scan of scans) {
-    const files = walkFiles(scan.directory, scan.extensions);
+    if (!fs.existsSync(path.join(root, scan.directory))) {
+      throw new Error(`${scan.name} consumer scan: source directory does not exist: ${scan.directory}`);
+    }
+    const files = walkFiles(scan.directory, scan.extensions, scan.excludedDirs);
     for (const file of files) {
       if (registeredPaths.has(file)) continue;
-      if (isWhitelisted(file, scan.whitelist)) continue;
-      const source = read(file, `${scan.name} consumer scan`);
-      const hit = scan.patterns.some((pattern) =>
-        new RegExp(escapeRegExp(String(pattern)), "i").test(source),
-      );
+      if (new Set(scan.whitelist).has(file)) continue;
+      const source = stripScanComments(file, read(file, `${scan.name} consumer scan`));
+      const hit =
+        scan.patterns.some((pattern) =>
+          new RegExp(escapeRegExp(String(pattern)), "i").test(source),
+        ) || containsEquivalentBrandRgb(source, rgbKeys);
       if (hit) unregistered.push(`${scan.name}: ${file}`);
     }
   }
   if (unregistered.length > 0) {
     throw new Error(`unregistered brand consumer file(s): ${unregistered.join("; ")}`);
   }
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function main() {
@@ -219,13 +351,14 @@ function main() {
     );
   }
 
-  const cdrLightPath = tokens.consumers.cdr.themeLight;
-  const cdrDarkPath = tokens.consumers.cdr.themeDark;
-  const userCssPath = tokens.consumers["user-web"].css;
-  const adminGeneratedPath = tokens.consumers["admin-web"].generatedTs;
-  const adminCssPath = tokens.consumers["admin-web"].css;
-  const adminAppPath = tokens.consumers["admin-web"].themeConfig;
+  const cdrLightPath = normalizeRelativePath(tokens.consumers.cdr.themeLight, "contract cdr.themeLight");
+  const cdrDarkPath = normalizeRelativePath(tokens.consumers.cdr.themeDark, "contract cdr.themeDark");
+  const userCssPath = normalizeRelativePath(tokens.consumers["user-web"].css, "contract user-web.css");
+  const adminGeneratedPath = normalizeRelativePath(tokens.consumers["admin-web"].generatedTs, "contract admin-web.generatedTs");
+  const adminCssPath = normalizeRelativePath(tokens.consumers["admin-web"].css, "contract admin-web.css");
+  const adminAppPath = normalizeRelativePath(tokens.consumers["admin-web"].themeConfig, "contract admin-web.themeConfig");
   const designDoc = read("DESIGN.md", "DESIGN.md");
+  const referenceOnlyPaths = validateReferenceOnlyFiles(tokens);
 
   // 1) CDR：Light/Dark 分别校验所有登记的品牌/中性色、间距和圆角。
   const cdrTokenCount = validateCdrTheme(
@@ -247,13 +380,21 @@ function main() {
   // 5) Admin App：必须从生成令牌读取，不能绕过写死品牌色。
   validateAdminTheme(adminAppPath, "Admin App theme");
 
-  // 6) 已登记但可扩展的 Admin 品牌消费文件（由测试验证登记机制）。
-  const additionalBrandFiles = tokens.consumers["admin-web"].additionalBrandFiles ?? [];
-  for (const item of additionalBrandFiles) {
-    assert(item && typeof item.path === "string", "contract: additionalBrandFiles entry must have path");
-    assert(item.map === "admin-css", `contract: unsupported additional brand file map: ${item.map}`);
-    validateCssFile(item.path, adminCssMap(tokens), `additional Admin CSS (${item.path})`);
-  }
+  // 6) 已登记但可扩展的 Admin/user-web 品牌消费文件。
+  const adminAdditionalPaths = validateAdditionalCssFiles(
+    "admin-web",
+    tokens.consumers["admin-web"].additionalBrandFiles ?? [],
+    "admin-css",
+    adminCssMap(tokens),
+    "Admin",
+  );
+  const userAdditionalPaths = validateAdditionalCssFiles(
+    "user-web",
+    tokens.consumers["user-web"].additionalBrandFiles ?? [],
+    "user-css",
+    userCssMap(tokens),
+    "user-web",
+  );
 
   // 7) DESIGN.md 说明文档的登记值。
   assert(designDoc.includes(tokens.brand.accentPrimary), "DESIGN.md: missing accentPrimary");
@@ -262,7 +403,7 @@ function main() {
   assert(designDoc.includes("4px"), "DESIGN.md: missing CDR density");
   assert(designDoc.includes("clients/cdr/docs/UI_DESIGN_SYSTEM.md"), "DESIGN.md: missing CDR source");
 
-  // 8) 未登记消费文件发现：已登记文件必须存在；未登记但引用品牌令牌/品牌值必须失败。
+  // 8) 未登记消费文件发现：已登记文件必须存在；未登记但引用品牌令牌/品牌颜色/RGB 必须失败。
   const registeredPaths = new Set(
     [
       cdrLightPath,
@@ -271,10 +412,11 @@ function main() {
       adminGeneratedPath,
       adminCssPath,
       adminAppPath,
-      ...additionalBrandFiles.map((item) => item.path),
+      ...adminAdditionalPaths,
+      ...userAdditionalPaths,
     ].map((item) => item.replace(/\\/g, "/")),
   );
-  scanUnregisteredConsumers(tokens, registeredPaths);
+  scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths);
 
   console.log(
     `PASS T4-05 design tokens: contract ↔ CDR XAML ↔ user-web CSS ↔ Admin generated TS/CSS ` +

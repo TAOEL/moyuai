@@ -39,7 +39,12 @@ function readFile(root, relativePath) {
 
 function makeFixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "moyu-design-tokens-"));
-  for (const relativePath of fixtureFiles) {
+  const contract = JSON.parse(fs.readFileSync(path.join(repoRoot, "contracts/design-tokens.v1.json"), "utf8"));
+  const allFixtureFiles = [
+    ...fixtureFiles,
+    ...(contract.consumers.cdr.referenceOnlyGlobs ?? []),
+  ];
+  for (const relativePath of allFixtureFiles) {
     writeFile(root, relativePath, fs.readFileSync(path.join(repoRoot, relativePath), "utf8"));
   }
   return root;
@@ -179,5 +184,129 @@ test("12 正确的当前仓库副本全部通过", () => {
   withFixture((root) => {
     const result = runValidator(root);
     assert.equal(result.status, 0, `final positive fixture should pass: ${result.stderr}`);
+  });
+});
+
+test("13 referenceOnly 白名单文件被删除时，校验失败", () => {
+  withFixture((root) => {
+    const removedPath = "clients/cdr/src/Host/NativePanels/Components/MoyuContextMenu.cs";
+    fs.rmSync(path.join(root, removedPath));
+    expectFailure(root, /reference-only file does not exist.*MoyuContextMenu\.cs/i);
+  });
+});
+
+test("14 referenceOnly 白名单出现通配符时，校验失败", () => {
+  withFixture((root) => {
+    const contractPath = "contracts/design-tokens.v1.json";
+    const contract = JSON.parse(readFile(root, contractPath));
+    contract.consumers.cdr.referenceOnlyGlobs[0] = "clients/cdr/src/Host/NativePanels/Components/*.cs";
+    writeFile(root, contractPath, `${JSON.stringify(contract, null, 2)}\n`);
+    expectFailure(root, /referenceOnlyGlobs.*exact.*wildcard/i);
+  });
+});
+
+test("15 referenceOnly 白名单路径越界时，校验失败", () => {
+  withFixture((root) => {
+    const contractPath = "contracts/design-tokens.v1.json";
+    const contract = JSON.parse(readFile(root, contractPath));
+    contract.consumers.cdr.referenceOnlyGlobs[0] = "../escape.cs";
+    writeFile(root, contractPath, `${JSON.stringify(contract, null, 2)}\n`);
+    expectFailure(root, /path escapes repository root/i);
+  });
+});
+
+test("16 CDR 非 NativePanels 新增未登记消费文件时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(
+      root,
+      "clients/cdr/src/Host/Other/NativeExtra.xaml",
+      '<ResourceDictionary><SolidColorBrush x:Key="MoyuAccentPrimary" Color="#07C160" /></ResourceDictionary>\n',
+    );
+    expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Host\/Other\/NativeExtra\.xaml/i);
+  });
+});
+
+test("17 CDR 构建产物目录中的品牌字符串不会误报", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Host/obj/GeneratedExtra.cs", 'const string Brand = "#07C160";\n');
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `build output should be excluded: ${result.stderr}`);
+  });
+});
+
+test("18 user-web 新增品牌消费文件但未登记时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "user-web/src/brand-extra.css", readFile(root, "user-web/src/app/globals.css"));
+    expectFailure(root, /unregistered brand consumer file.*user-web: user-web\/src\/brand-extra\.css/i);
+  });
+});
+
+test("19 user-web 新增消费文件登记并映射校验后，校验通过", () => {
+  withFixture((root) => {
+    writeFile(root, "user-web/src/brand-extra.css", readFile(root, "user-web/src/app/globals.css"));
+    const contractPath = "contracts/design-tokens.v1.json";
+    const contract = JSON.parse(readFile(root, contractPath));
+    contract.consumers["user-web"].additionalBrandFiles = [
+      { path: "user-web/src/brand-extra.css", map: "user-css" },
+    ];
+    writeFile(root, contractPath, `${JSON.stringify(contract, null, 2)}\n`);
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `registered user-web consumer should pass: ${result.stderr}`);
+  });
+});
+
+test("20 已登记 user-web 消费文件缺失时，校验失败", () => {
+  withFixture((root) => {
+    const contractPath = "contracts/design-tokens.v1.json";
+    const contract = JSON.parse(readFile(root, contractPath));
+    contract.consumers["user-web"].additionalBrandFiles = [
+      { path: "user-web/src/brand-extra.css", map: "user-css" },
+    ];
+    writeFile(root, contractPath, `${JSON.stringify(contract, null, 2)}\n`);
+    expectFailure(root, /registered file does not exist.*user-web\/src\/brand-extra\.css/i);
+  });
+});
+
+test("21 CSS 注释中的品牌色和品牌变量不会误报", () => {
+  withFixture((root) => {
+    writeFile(root, "admin-web/src/comment-only.css", "/* #07C160 --brand-green rgb(7, 193, 96) */\n");
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `comment-only brand text should pass: ${result.stderr}`);
+  });
+});
+
+test("22 未登记文件使用等价 RGB 品牌色时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "admin-web/src/rgb-brand.css", ":root { --custom-brand: rgb(7, 193, 96); }\n");
+    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/rgb-brand\.css/i);
+  });
+});
+
+test("23 未登记文件使用无关 RGB 颜色时，不会误报", () => {
+  withFixture((root) => {
+    writeFile(root, "admin-web/src/rgb-unrelated.css", ":root { --custom: rgb(255, 255, 255); }\n");
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `unrelated rgb should pass: ${result.stderr}`);
+  });
+});
+
+test("24 未登记变量直接引用已登记品牌变量时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "admin-web/src/var-brand.css", ":root { --custom-brand: var(--brand-green); }\n");
+    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/var-brand\.css/i);
+  });
+});
+
+test("25 注释剥离后真实源码中的品牌引用仍会被发现", () => {
+  withFixture((root) => {
+    writeFile(root, "admin-web/src/comment-plus-code.css", "/* #07C160 */\n:root { --custom-brand: #07C160; }\n");
+    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/comment-plus-code\.css/i);
+  });
+});
+
+test("26 未登记文件使用等价 RGBA 品牌色时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "admin-web/src/rgba-brand.css", ":root { --custom-brand: rgba(7, 193, 96, 0.6); }\n");
+    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/rgba-brand\.css/i);
   });
 });
