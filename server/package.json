@@ -18,7 +18,8 @@
     "dev:local-setup": "node scripts/dev-local-setup.mjs",
     "dev:totp": "node scripts/dev-totp.mjs",
     "test": "jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand"
+    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
+    "test:guard-main": "node test/probes/test-main-port-guard.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",

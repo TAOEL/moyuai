@@ -6,9 +6,29 @@ import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
 import { CloudExceptionFilter } from "./common/cloud-exception.filter";
 import { config, loadEnv } from "./config";
+import { assertVerifyDatabaseUrl } from "./config/database-url-guard";
 
 async function bootstrap(): Promise<void> {
   loadEnv();
+  // config.ts 的 config 对象在模块加载时就求值了，.env 里的 PORT 不会自动更新它。
+  // 这里以 loadEnv 后的进程环境为准，保证“3002 就是实际监听端口”，而不是只改了一个变量。
+  const effectivePort = Number(process.env.PORT ?? 3000);
+  config.port = effectivePort;
+  if (effectivePort === 3002) {
+    /*
+     * 为什么通用 main.ts 也要守 3002：
+     * 专用 start-web-verify-instance.mjs 只是包装脚本；`PORT=3002 node dist/main.js`
+     * 可以完全绕过它。守卫必须放在 NestFactory.create / Prisma 连接 / HTTP listen 之前，
+     * 否则验证实例已经连上 moyu_local 才报错，等于没拦住。
+     */
+    try {
+      assertVerifyDatabaseUrl(process.env.DATABASE_URL);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`拒绝启动 3002 验证实例：${message}`);
+      process.exit(1);
+    }
+  }
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: true });
   app.useGlobalPipes(
     new ValidationPipe({

@@ -14,18 +14,22 @@ process.env.PORT ??= process.argv[2] ?? "3002";
 const databaseUrl =
   process.env.DATABASE_URL ??
   "postgresql://designstudio:designstudio@127.0.0.1:5432/moyu_test?schema=public";
-// 验证实例会读写测试账号与页面配置，必须拒绝任何非 moyu_test 的连接。
-// 如果父进程环境里带着 moyu_local，这里直接退出，避免把验证实例接到本地长期库。
-let parsedDatabaseUrl;
+/*
+ * 验证实例会读写测试账号与页面配置，必须拒绝任何非本机 moyu_test 的连接。
+ * 这里不再自己拼字符串判断：直接复用编译后的共享守卫，确保协议、host、port、库名
+ * 与 e2e / main.ts 三处完全一致，避免只校验库名导致“远程 moyu_test”被放过。
+ */
+let assertVerifyDatabaseUrl;
 try {
-  parsedDatabaseUrl = new URL(databaseUrl);
-} catch {
-  console.error("拒绝启动：DATABASE_URL 不是合法 URL");
+  ({ assertVerifyDatabaseUrl } = await import("../dist/config/database-url-guard.js"));
+} catch (error) {
+  console.error(`拒绝启动：缺少数据库守卫构建产物，请先运行 npm run build（${error instanceof Error ? error.message : String(error)}）`);
   process.exit(1);
 }
-const databaseName = decodeURIComponent(parsedDatabaseUrl.pathname.replace(/^\/+/, ""));
-if (databaseName !== "moyu_test") {
-  console.error(`拒绝启动：验证实例只允许 moyu_test，当前数据库名为 ${JSON.stringify(databaseName)}`);
+try {
+  assertVerifyDatabaseUrl(databaseUrl);
+} catch (error) {
+  console.error(`拒绝启动：${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
 process.env.DATABASE_URL = databaseUrl;
