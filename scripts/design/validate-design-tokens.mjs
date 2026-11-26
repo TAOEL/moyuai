@@ -19,13 +19,16 @@ import {
   adminCssMap,
   adminGeneratedExpected,
   cdrThemeMap,
+  cdrWebCssMap,
   userCssMap,
 } from "./design-token-map.mjs";
 import {
+  assertCssThemeValue,
   assertSingleCssValue,
   assertSingleXamlValue,
   deepEqual,
   parseCssDeclarations,
+  parseCssThemeDeclarations,
   parseGeneratedTokens,
   parseXamlResources,
 } from "./design-token-parsers.mjs";
@@ -209,17 +212,144 @@ function walkFiles(directory, extensions, excludedDirs = new Set()) {
   return files;
 }
 
-function collectBrandAccentHexColors(tokens) {
-  const colors = new Set();
-  for (const value of [
-    tokens.brand.accentPrimary,
-    tokens.brand.accentPrimaryHover,
-    tokens.brand.accentPrimaryActive,
-  ]) {
-    if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value.trim())) {
-      colors.add(normalizeHex(value));
+function validateCdrWebui(tokens) {
+  const webui = tokens.consumers.cdr.webui;
+  assert(webui && typeof webui === "object", "contract: missing cdr.webui");
+  assert(webui.map === "cdr-web-css", `contract: unsupported cdr.webui.map: ${webui.map}`);
+  const relativePath = normalizeRelativePath(webui.css, "contract cdr.webui.css");
+  assert(
+    relativePath.startsWith("clients/cdr/src/"),
+    `contract cdr.webui.css: path must be under clients/cdr/src/: ${webui.css}`,
+  );
+  assert(
+    !/[?*\[\]{}]/.test(relativePath),
+    `contract cdr.webui.css: path must be exact, no glob wildcard: ${webui.css}`,
+  );
+  const source = read(relativePath, "CDR WebUI CSS");
+  for (const theme of ["dark", "light"]) {
+    const expected = cdrWebCssMap(tokens, theme);
+    assert(expected && Object.keys(expected).length > 0, `contract: missing cdr.webui.themes.${theme}`);
+    const selector = theme === "dark" ? ":root" : ":root[data-theme=light]";
+    const declarations = parseCssThemeDeclarations(source, selector);
+    for (const [name, value] of Object.entries(expected)) {
+      assertCssThemeValue(source, selector, name, value, `CDR WebUI ${theme}`);
+    }
+    for (const [name, entries] of declarations.entries()) {
+      if (Object.prototype.hasOwnProperty.call(expected, name)) continue;
+      if (entries.some((entry) => isColorValue(entry.value))) {
+        throw new Error(`CDR WebUI ${theme}: unregistered color variable ${selector} ${name}`);
+      }
     }
   }
+  return relativePath;
+}
+
+function isColorValue(value) {
+  return /(?:^|\s)(?:#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|var\()/i.test(String(value));
+}
+
+/**
+ * 精确豁免只允许“某个文件某一行”的业务默认色，不允许按颜色值或目录放宽。
+ * 行号、片段、值、原因、owner 全部校验；同一文件其他行和其他文件仍会被扫描。
+ */
+function validateScanExemptions(tokens, contractHexes) {
+  const entries = tokens.consumers.cdr.scanExemptions ?? [];
+  assert(Array.isArray(entries), "contract: cdr.scanExemptions must be an array");
+  const result = new Map();
+  for (const [index, item] of entries.entries()) {
+    assert(item && typeof item === "object", `contract: cdr.scanExemptions[${index}] must be an object`);
+    assert(typeof item.path === "string" && item.path.trim(), `contract: cdr.scanExemptions[${index}].path is required`);
+    const relativePath = normalizeRelativePath(item.path, `cdr.scanExemptions[${index}]`);
+    assert(
+      relativePath.startsWith("clients/cdr/src/"),
+      `cdr.scanExemptions[${index}]: path must be under clients/cdr/src/: ${item.path}`,
+    );
+    assert(
+      !/[?*\[\]{}]/.test(relativePath),
+      `cdr.scanExemptions[${index}]: path must be exact, no glob wildcard: ${item.path}`,
+    );
+    assert(
+      Number.isInteger(item.line) && item.line > 0,
+      `cdr.scanExemptions[${index}]: line must be a positive integer`,
+    );
+    assert(
+      typeof item.snippet === "string" && item.snippet.trim(),
+      `cdr.scanExemptions[${index}]: snippet must be a non-empty string`,
+    );
+    assert(
+      typeof item.value === "string" && /^#[0-9a-f]{6}$/i.test(item.value.trim()),
+      `cdr.scanExemptions[${index}]: value must be a six-digit hex color`,
+    );
+    assert(
+      typeof item.reason === "string" && item.reason.trim(),
+      `cdr.scanExemptions[${index}]: reason must be non-empty`,
+    );
+    assert(
+      typeof item.owner === "string" && item.owner.trim(),
+      `cdr.scanExemptions[${index}]: owner must be non-empty`,
+    );
+
+    const normalizedValue = normalizeHex(item.value);
+    assert(
+      contractHexes.includes(normalizedValue),
+      `cdr.scanExemptions[${index}]: value is not a contract color: ${item.value}`,
+    );
+    const source = read(relativePath, `cdr.scanExemptions[${index}]`);
+    const lines = source.split(/\r?\n/);
+    const lineText = lines[item.line - 1];
+    assert(
+      lineText !== undefined,
+      `cdr.scanExemptions[${index}]: line ${item.line} does not exist in ${relativePath}`,
+    );
+    assert(
+      lineText.trim() === item.snippet.trim(),
+      `cdr.scanExemptions[${index}]: snippet does not match ${relativePath}:${item.line}`,
+    );
+    assert(
+      new RegExp(escapeRegExp(item.value), "i").test(lineText),
+      `cdr.scanExemptions[${index}]: value ${item.value} is not present at ${relativePath}:${item.line}`,
+    );
+    const colorsOnLine = contractHexes.filter((hex) =>
+      new RegExp(escapeRegExp(hex), "i").test(lineText),
+    );
+    assert(
+      colorsOnLine.length === 1 && colorsOnLine[0] === normalizedValue,
+      `cdr.scanExemptions[${index}]: line contains other contract colors: ${relativePath}:${item.line}`,
+    );
+
+    const key = `${relativePath}:${item.line}`;
+    assert(!result.has(key), `cdr.scanExemptions[${index}]: duplicate exemption for ${key}`);
+    result.set(key, { path: relativePath, line: item.line, value: normalizedValue });
+  }
+  const byPath = new Map();
+  for (const entry of result.values()) {
+    if (!byPath.has(entry.path)) byPath.set(entry.path, new Set());
+    byPath.get(entry.path).add(entry.line);
+  }
+  return byPath;
+}
+
+/**
+ * 从 contracts/design-tokens.v1.json 的 colors 和 brand 递归收集全部六位十六进制颜色。
+ * 只收集这两个契约分支，不把 consumers.webui 的页面专用值或非颜色配置当成品牌令牌。
+ */
+function collectContractHexColors(tokens) {
+  const colors = new Set();
+  const visit = (value) => {
+    if (typeof value === "string") {
+      if (/^#[0-9a-f]{6}$/i.test(value.trim())) colors.add(normalizeHex(value));
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (value && typeof value === "object") {
+      Object.values(value).forEach(visit);
+    }
+  };
+  visit(tokens.colors);
+  visit(tokens.brand);
   return [...colors];
 }
 
@@ -263,14 +393,38 @@ function containsEquivalentBrandRgb(source, rgbKeys) {
 
 function stripScanComments(file, source) {
   const extension = path.extname(file).toLowerCase();
-  if (extension === ".css") return source.replace(/\/\*[\s\S]*?\*\//g, "");
-  if (extension === ".xaml") return source.replace(/<!--[\s\S]*?-->/g, "");
+  // 用换行替换注释内容，保持原行号；精确豁免按行号定位，不能因剥注释而漂移。
+  const keepLines = (match) => "\n".repeat((match.match(/\n/g) ?? []).length);
+  if (extension === ".css") return source.replace(/\/\*[\s\S]*?\*\//g, keepLines);
+  if (extension === ".xaml" || extension === ".html") return source.replace(/<!--[\s\S]*?-->/g, keepLines);
+  if (extension === ".js") {
+    return source
+      .replace(/\/\*[\s\S]*?\*\//g, keepLines)
+      .replace(/(^|\n)([ \t]*)\/\/[^\n]*/g, "$1$2");
+  }
+  if (extension === ".cs") {
+    return source
+      .replace(/\/\*[\s\S]*?\*\//g, keepLines)
+      .replace(/(^|\n)([ \t]*)\/\/[^\n]*/g, "$1$2");
+  }
   return source;
 }
 
-function scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths) {
-  const brandHexes = collectBrandAccentHexColors(tokens);
-  const rgbKeys = new Set(brandHexes.map(hexToRgbKey).filter(Boolean));
+function lineHasHit(line, patterns, rgbKeys) {
+  return (
+    patterns.some((pattern) => new RegExp(escapeRegExp(String(pattern)), "i").test(line)) ||
+    containsEquivalentBrandRgb(line, rgbKeys)
+  );
+}
+
+function scanUnregisteredConsumers(
+  tokens,
+  registeredPaths,
+  referenceOnlyPaths,
+  contractHexes,
+  scanExemptions,
+) {
+  const rgbKeys = new Set(contractHexes.map(hexToRgbKey).filter(Boolean));
   const cdrKeys = Object.keys(cdrThemeMap(tokens, "light"));
   const webTokens = [
     ...Object.keys(userCssMap(tokens)),
@@ -280,16 +434,18 @@ function scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths) 
     {
       name: "CDR",
       directory: "clients/cdr/src",
-      extensions: [".xaml", ".cs"],
-      patterns: [...cdrKeys, ...brandHexes],
+      // WebUI 的 CSS/HTML/JS 是现役发布资源；不能只扫 WPF 的 cs/xaml。
+      extensions: [".xaml", ".cs", ".css", ".html", ".js"],
+      patterns: [...cdrKeys, ...contractHexes],
       whitelist: referenceOnlyPaths,
       excludedDirs: CDR_SOURCE_EXCLUDED_DIRS,
+      exemptions: scanExemptions,
     },
     {
       name: "user-web",
       directory: "user-web/src",
       extensions: [".css", ".ts", ".tsx", ".js", ".jsx"],
-      patterns: [...webTokens, ...brandHexes, "designTokens"],
+      patterns: [...webTokens, ...contractHexes, "designTokens"],
       whitelist: [],
       excludedDirs: new Set(["node_modules", "dist", "build", "coverage"]),
     },
@@ -297,7 +453,7 @@ function scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths) 
       name: "admin-web",
       directory: "admin-web/src",
       extensions: [".css", ".ts", ".tsx", ".js", ".jsx"],
-      patterns: [...webTokens, ...brandHexes, "designTokens"],
+      patterns: [...webTokens, ...contractHexes, "designTokens"],
       whitelist: [],
       excludedDirs: new Set(["node_modules", "dist", "build", "coverage"]),
     },
@@ -313,10 +469,15 @@ function scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths) 
       if (registeredPaths.has(file)) continue;
       if (new Set(scan.whitelist).has(file)) continue;
       const source = stripScanComments(file, read(file, `${scan.name} consumer scan`));
-      const hit =
-        scan.patterns.some((pattern) =>
-          new RegExp(escapeRegExp(String(pattern)), "i").test(source),
-        ) || containsEquivalentBrandRgb(source, rgbKeys);
+      const lines = source.split(/\r?\n/);
+      const exemptedLines = scan.exemptions?.get(file) ?? new Set();
+      let hit = false;
+      for (const [index, line] of lines.entries()) {
+        if (!lineHasHit(line, scan.patterns, rgbKeys)) continue;
+        if (exemptedLines.has(index + 1)) continue;
+        hit = true;
+        break;
+      }
       if (hit) unregistered.push(`${scan.name}: ${file}`);
     }
   }
@@ -332,6 +493,8 @@ function escapeRegExp(value) {
 function main() {
   const tokens = readJson("contracts/design-tokens.v1.json", "contract");
   assert(tokens.version === "1.1.0", "contract: version must remain 1.1.0");
+  const contractHexes = collectContractHexColors(tokens);
+  assert(contractHexes.length >= 1, "contract: no hex colors found in colors/brand");
   assert(tokens.colors.accent === tokens.brand.accentPrimary, "contract: colors.accent must equal brand.accentPrimary");
   assert(
     tokens.colors["accent-dark"] === tokens.brand.accentPrimaryActive,
@@ -359,6 +522,8 @@ function main() {
   const adminAppPath = normalizeRelativePath(tokens.consumers["admin-web"].themeConfig, "contract admin-web.themeConfig");
   const designDoc = read("DESIGN.md", "DESIGN.md");
   const referenceOnlyPaths = validateReferenceOnlyFiles(tokens);
+  const webuiCssPath = validateCdrWebui(tokens);
+  const scanExemptions = validateScanExemptions(tokens, contractHexes);
 
   // 1) CDR：Light/Dark 分别校验所有登记的品牌/中性色、间距和圆角。
   const cdrTokenCount = validateCdrTheme(
@@ -408,6 +573,7 @@ function main() {
     [
       cdrLightPath,
       cdrDarkPath,
+      webuiCssPath,
       userCssPath,
       adminGeneratedPath,
       adminCssPath,
@@ -416,11 +582,12 @@ function main() {
       ...userAdditionalPaths,
     ].map((item) => item.replace(/\\/g, "/")),
   );
-  scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths);
+  scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths, contractHexes, scanExemptions);
 
   console.log(
-    `PASS T4-05 design tokens: contract ↔ CDR XAML ↔ user-web CSS ↔ Admin generated TS/CSS ` +
-      `(${2 * cdrTokenCount + userTokenCount + adminCssTokenCount} mapped values checked; duplicate/conflict/unregistered scan enabled)`,
+    `PASS T4-05 design tokens: contract ↔ CDR XAML/WebUI ↔ user-web CSS ↔ Admin generated TS/CSS ` +
+      `(${2 * cdrTokenCount + userTokenCount + adminCssTokenCount} mapped values checked; ` +
+      `${contractHexes.length} contract colors; duplicate/conflict/unregistered scan enabled)`,
   );
 }
 

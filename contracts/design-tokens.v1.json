@@ -51,6 +51,81 @@
       "themeLight": "clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml",
       "themeDark": "clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml",
       "density": "4px",
+      "webui": {
+        "css": "clients/cdr/src/WebUI/assets/index.css",
+        "map": "cdr-web-css",
+        "themes": {
+          "dark": {
+            "--accent": "#07C160",
+            "--accent-soft": "#07c1601f",
+            "--text": "#ffffffdb",
+            "--text-secondary": "#ffffff8a",
+            "--panel": "#1f1f1f",
+            "--panel-elevated": "#252525",
+            "--border": "#ffffff1a",
+            "--shadow": "0 20px 48px #0000004d"
+          },
+          "light": {
+            "--accent-soft": "#07c1601a",
+            "--text": "#000000e0",
+            "--text-secondary": "#00000085",
+            "--panel": "#fff",
+            "--panel-elevated": "#f7f7f7",
+            "--border": "#0000001a",
+            "--shadow": "0 20px 48px #0000001f"
+          }
+        }
+      },
+      "scanExemptions": [
+        {
+          "path": "clients/cdr/src/Core/Host/BannerBatchMakeOptions.cs",
+          "line": 69,
+          "snippet": "public string TextColor { get; set; } = \"#FFFFFF\";",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的文字颜色业务默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Core/Tools/Banner/BannerBatchMakeService.cs",
+          "line": 25,
+          "snippet": "[\"白\"] = \"#FFFFFF\",",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的颜色名称映射默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Core/Tools/Banner/BannerBatchMakeService.cs",
+          "line": 26,
+          "snippet": "[\"白色\"] = \"#FFFFFF\",",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的颜色名称映射默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Core/Tools/Banner/BannerBatchMakeService.cs",
+          "line": 199,
+          "snippet": "TextColor = NormalizeColor(ReadStringOrDefault(item, \"textColor\", \"#FFFFFF\")),",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的文字颜色回退默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Infrastructure/Config/PluginConfig.cs",
+          "line": 329,
+          "snippet": "public string OcrTextColor { get; set; } = \"#191919\";",
+          "value": "#191919",
+          "reason": "OCR 文字识别的业务默认色，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Infrastructure/Config/PluginConfig.cs",
+          "line": 401,
+          "snippet": "return \"#191919\";",
+          "value": "#191919",
+          "reason": "OCR 文字识别的业务默认色回退值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        }
+      ],
       "referenceOnlyGlobs": [
         "clients/cdr/src/Host/NativePanels/Components/MoyuContextMenu.cs",
         "clients/cdr/src/Host/NativePanels/Components/MoyuInputStepper.cs",

@@ -21,6 +21,7 @@ const fixtureFiles = [
   "DESIGN.md",
   "clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml",
   "clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml",
+  "clients/cdr/src/WebUI/assets/index.css",
   "user-web/src/app/globals.css",
   "admin-web/src/generated/design-tokens.ts",
   "admin-web/src/styles.css",
@@ -43,6 +44,7 @@ function makeFixture() {
   const allFixtureFiles = [
     ...fixtureFiles,
     ...(contract.consumers.cdr.referenceOnlyGlobs ?? []),
+    ...(contract.consumers.cdr.scanExemptions ?? []).map((item) => item.path),
   ];
   for (const relativePath of allFixtureFiles) {
     writeFile(root, relativePath, fs.readFileSync(path.join(repoRoot, relativePath), "utf8"));
@@ -72,6 +74,32 @@ function withFixture(callback) {
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+}
+
+function readContract(root) {
+  return JSON.parse(readFile(root, "contracts/design-tokens.v1.json"));
+}
+
+function writeContract(root, contract) {
+  writeFile(root, "contracts/design-tokens.v1.json", `${JSON.stringify(contract, null, 2)}\n`);
+}
+
+function collectContractHexColors(tokens) {
+  const colors = new Set();
+  const visit = (value) => {
+    if (typeof value === "string") {
+      if (/^#[0-9a-f]{6}$/i.test(value.trim())) colors.add(value.trim().toUpperCase());
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (value && typeof value === "object") Object.values(value).forEach(visit);
+  };
+  visit(tokens.colors);
+  visit(tokens.brand);
+  return [...colors];
 }
 
 test("01 删除一个已登记的品牌令牌，校验失败", () => {
@@ -284,7 +312,7 @@ test("22 未登记文件使用等价 RGB 品牌色时，校验失败", () => {
 
 test("23 未登记文件使用无关 RGB 颜色时，不会误报", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/rgb-unrelated.css", ":root { --custom: rgb(255, 255, 255); }\n");
+    writeFile(root, "admin-web/src/rgb-unrelated.css", ":root { --custom: rgb(1, 2, 3); }\n");
     const result = runValidator(root);
     assert.equal(result.status, 0, `unrelated rgb should pass: ${result.stderr}`);
   });
@@ -308,5 +336,225 @@ test("26 未登记文件使用等价 RGBA 品牌色时，校验失败", () => {
   withFixture((root) => {
     writeFile(root, "admin-web/src/rgba-brand.css", ":root { --custom-brand: rgba(7, 193, 96, 0.6); }\n");
     expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/rgba-brand\.css/i);
+  });
+});
+
+test("27 契约全部 21 个唯一颜色都能被未登记 CDR 文件直接触发", () => {
+  const contract = readContract(repoRoot);
+  const colors = collectContractHexColors(contract);
+  assert.equal(colors.length, 21, `contract unique colors should be 21, got ${colors.length}`);
+  for (const color of colors) {
+    withFixture((root) => {
+      // 目录名只用于隔离，不代表业务文件；每个颜色独立启动一次完整 validator。
+      writeFile(root, `clients/cdr/src/Core/ContractColorScan/${color.slice(1)}.cs`, `const string Brand = "${color}";\n`);
+      expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Core\/ContractColorScan/i);
+    });
+  }
+});
+
+test("28 契约颜色以 RGB 等价形式写入未登记 CDR 文件时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/RgbBrand.cs", "const string Brand = \"rgb(237, 237, 237)\";\n");
+    expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Core\/RgbBrand\.cs/i);
+  });
+});
+
+test("29 契约颜色以 RGBA 等价形式写入未登记 CDR 文件时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/RgbaBrand.cs", "const string Brand = \"rgba(255, 255, 255, 0.5)\";\n");
+    expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Core\/RgbaBrand\.cs/i);
+  });
+});
+
+test("30 白色和深色中性色不能绕过未登记检查", () => {
+  for (const [fileName, color] of [
+    ["WhiteBrand.cs", "#FFFFFF"],
+    ["DarkBrand.cs", "#191919"],
+  ]) {
+    withFixture((root) => {
+      writeFile(root, `clients/cdr/src/Core/${fileName}`, `const string Brand = "${color}";\n`);
+      expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Core/i);
+    });
+  }
+});
+
+test("31 非契约颜色不会被错误识别为品牌色", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/UnrelatedColor.css", ":root { --custom: #ABC123; }\n");
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `non-contract color should pass: ${result.stderr}`);
+  });
+});
+
+test("32 当前六个精确豁免和 WebUI 登记可以通过", () => {
+  withFixture((root) => {
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `exact exemptions should pass: ${result.stderr}`);
+  });
+});
+
+test("33 同一豁免文件的其他行使用相同颜色仍然失败", () => {
+  withFixture((root) => {
+    const file = "clients/cdr/src/Core/Host/BannerBatchMakeOptions.cs";
+    writeFile(root, file, `${readFile(root, file)}\npublic string OtherTextColor { get; set; } = "#FFFFFF";\n`);
+    expectFailure(root, /unregistered brand consumer file.*BannerBatchMakeOptions\.cs/i);
+  });
+});
+
+test("34 其他文件使用相同颜色仍然失败", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/Host/OtherWhite.cs", 'const string TextColor = "#FFFFFF";\n');
+    expectFailure(root, /unregistered brand consumer file.*OtherWhite\.cs/i);
+  });
+});
+
+test("35 豁免登记行号发生漂移时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions[0].line = 70;
+    writeContract(root, contract);
+    expectFailure(root, /cdr\.scanExemptions|snippet does not match/i);
+  });
+});
+
+test("36 豁免登记 snippet 发生变化时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions[0].snippet += " // changed";
+    writeContract(root, contract);
+    expectFailure(root, /snippet does not match/i);
+  });
+});
+
+test("37 豁免文件被删除时，校验失败", () => {
+  withFixture((root) => {
+    fs.rmSync(path.join(root, "clients/cdr/src/Core/Host/BannerBatchMakeOptions.cs"));
+    expectFailure(root, /registered file does not exist.*BannerBatchMakeOptions\.cs/i);
+  });
+});
+
+test("38 豁免路径为绝对路径时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions[0].path = path.join(
+      root,
+      "clients/cdr/src/Core/Host/BannerBatchMakeOptions.cs",
+    );
+    writeContract(root, contract);
+    expectFailure(root, /path must be relative/i);
+  });
+});
+
+test("39 豁免路径包含通配符时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions[0].path = "clients/cdr/src/Core/Host/*.cs";
+    writeContract(root, contract);
+    expectFailure(root, /path must be exact, no glob wildcard/i);
+  });
+});
+
+test("40 豁免 reason 为空时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions[0].reason = " ";
+    writeContract(root, contract);
+    expectFailure(root, /reason must be non-empty/i);
+  });
+});
+
+test("41 豁免 owner 为空时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions[0].owner = "";
+    writeContract(root, contract);
+    expectFailure(root, /owner must be non-empty/i);
+  });
+});
+
+test("42 豁免 value 不在契约颜色集合时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions[0].value = "#123456";
+    writeContract(root, contract);
+    expectFailure(root, /value is not a contract color/i);
+  });
+});
+
+test("43 重复豁免登记时，校验失败", () => {
+  withFixture((root) => {
+    const contract = readContract(root);
+    contract.consumers.cdr.scanExemptions.push({ ...contract.consumers.cdr.scanExemptions[0] });
+    writeContract(root, contract);
+    expectFailure(root, /duplicate exemption/i);
+  });
+});
+
+test("44 新增未登记 CDR CSS 品牌消费时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/NewBrand.css", ":root { --brand: #0b1220; }\n");
+    expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Core\/NewBrand\.css/i);
+  });
+});
+
+test("45 新增未登记 CDR HTML 内联品牌消费时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/NewBrand.html", "<style>.brand { color: #EDEDED; }</style>\n");
+    expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Core\/NewBrand\.html/i);
+  });
+});
+
+test("46 新增未登记 CDR JS 品牌消费时，校验失败", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/NewBrand.js", 'const brand = "#191919";\n');
+    expectFailure(root, /unregistered brand consumer file.*CDR: clients\/cdr\/src\/Core\/NewBrand\.js/i);
+  });
+});
+
+test("47 已登记 WebUI CSS 正常通过", () => {
+  withFixture((root) => {
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `registered WebUI CSS should pass: ${result.stderr}`);
+  });
+});
+
+test("48 修改 WebUI 暗色 --accent 映射后，校验失败", () => {
+  withFixture((root) => {
+    const file = "clients/cdr/src/WebUI/assets/index.css";
+    writeFile(root, file, readFile(root, file).replace("--accent:#07c160", "--accent:#000000"));
+    expectFailure(root, /CDR WebUI dark.*--accent/i);
+  });
+});
+
+test("49 修改 WebUI 亮色 --panel-elevated 映射后，校验失败", () => {
+  withFixture((root) => {
+    const file = "clients/cdr/src/WebUI/assets/index.css";
+    writeFile(root, file, readFile(root, file).replace("--panel-elevated:#f7f7f7", "--panel-elevated:#000000"));
+    expectFailure(root, /CDR WebUI light.*--panel-elevated/i);
+  });
+});
+
+test("50 修改 WebUI 暗色 --panel-elevated 映射后，校验失败", () => {
+  withFixture((root) => {
+    const file = "clients/cdr/src/WebUI/assets/index.css";
+    writeFile(root, file, readFile(root, file).replace("--panel-elevated:#252525", "--panel-elevated:#000000"));
+    expectFailure(root, /CDR WebUI dark.*--panel-elevated/i);
+  });
+});
+
+test("51 WebUI 新增未登记颜色变量时，校验失败", () => {
+  withFixture((root) => {
+    const file = "clients/cdr/src/WebUI/assets/index.css";
+    writeFile(root, file, `${readFile(root, file)}\n:root { --new-brand-color: #123456; }\n`);
+    expectFailure(root, /unregistered color variable.*--new-brand-color/i);
+  });
+});
+
+test("52 HTML 和 JS 注释中的品牌色不会误报", () => {
+  withFixture((root) => {
+    writeFile(root, "clients/cdr/src/Core/CommentOnly.html", "<!-- #07C160 -->\n");
+    writeFile(root, "clients/cdr/src/Core/CommentOnly.js", "// #07C160\n");
+    const result = runValidator(root);
+    assert.equal(result.status, 0, `comment-only CDR html/js should pass: ${result.stderr}`);
   });
 });

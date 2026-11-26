@@ -9,6 +9,10 @@ function lineOf(source, index) {
   return source.slice(0, index).split("\n").length;
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function stripCssComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, "");
 }
@@ -36,6 +40,33 @@ export function parseCssDeclarations(source, names) {
     if (!wanted.has(name)) continue;
     if (!result.has(name)) result.set(name, []);
     result.get(name).push({ value: match[2].trim(), line: lineOf(clean, match.index) });
+  }
+  return result;
+}
+
+/**
+ * 按 CSS 选择器读取变量声明。WebUI 的同一份 CSS 同时包含 :root（暗色）
+ * 和 :root[data-theme=light]（亮色），因此不能复用“同文件同名只允许一次”的
+ * parseCssDeclarations；这里按块读取，亮暗两套各自校验。
+ */
+export function parseCssThemeDeclarations(source, selector) {
+  const clean = stripCssComments(source);
+  const selectorPattern = new RegExp(`(^|})\\s*${escapeRegExp(selector)}\\s*\\{([^{}]*)\\}`, "g");
+  const result = new Map();
+  let block;
+  while ((block = selectorPattern.exec(clean)) !== null) {
+    const body = block[2];
+    const bodyStart = block.index + block[0].indexOf("{") + 1;
+    const pattern = /(--[A-Za-z0-9_-]+)\s*:\s*([^;{}]+)(?:;|$)/g;
+    let match;
+    while ((match = pattern.exec(body)) !== null) {
+      const name = match[1];
+      if (!result.has(name)) result.set(name, []);
+      result.get(name).push({
+        value: match[2].trim(),
+        line: lineOf(clean, bodyStart + match.index),
+      });
+    }
   }
   return result;
 }
@@ -97,6 +128,23 @@ export function assertSingleCssValue(source, name, expected, label) {
   }
   if (normalizeValue(declarations[0].value) !== normalizeValue(expected)) {
     throw new Error(`${label}: ${name} must be ${expected}, got ${declarations[0].value}`);
+  }
+}
+
+/**
+ * 校验指定选择器（暗色 :root 或亮色 :root[data-theme=light]）中的单个变量。
+ * 同名变量在同一选择器内重复出现即失败，避免后者覆盖前者而绕过映射。
+ */
+export function assertCssThemeValue(source, selector, name, expected, label) {
+  const declarations = parseCssThemeDeclarations(source, selector).get(name) ?? [];
+  if (declarations.length === 0) throw new Error(`${label}: missing ${selector} ${name}`);
+  if (declarations.length > 1) {
+    throw new Error(
+      `${label}: duplicate declaration ${selector} ${name} at lines ${declarations.map((item) => item.line).join(", ")}`,
+    );
+  }
+  if (normalizeValue(declarations[0].value) !== normalizeValue(expected)) {
+    throw new Error(`${label}: ${selector} ${name} must be ${expected}, got ${declarations[0].value}`);
   }
 }
 

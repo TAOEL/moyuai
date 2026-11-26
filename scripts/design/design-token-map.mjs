@@ -68,6 +68,17 @@ export function cdrThemeMap(tokens, theme) {
   return map;
 }
 
+/**
+ * WebUI 是 CDR 的第二个视觉入口：它使用自己的 CSS 变量命名，不等同于 WPF
+ * 的 Moyu* 资源键。这里的映射值来自契约的 cdr.webui.themes，validator 会
+ * 按 :root（暗色）和 :root[data-theme=light]（亮色）分别逐项比较。
+ */
+export function cdrWebCssMap(tokens, theme) {
+  const themes = tokens.consumers.cdr.webui?.themes;
+  if (!themes || !themes[theme]) return null;
+  return { ...themes[theme] };
+}
+
 export function adminGeneratedExpected(tokens) {
   return {
     brand: tokens.brand,
