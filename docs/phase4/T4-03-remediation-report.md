@@ -6,9 +6,9 @@
 - 原 T4-03 实现：`820aa46d2670f359d2094d919655c455f7c98dd1`
 - 修复实现提交：
   - `8b86822`：重构本地栈进程所有权记录与停止核验
-  - `1140f44`：端口 owner 查询改用 CIM，避免本地化报错误判
   - `b95f69e`：收紧测试库与 3002 启动的数据库 URL 守卫
   - `0f5e3c7`：补齐支付/商业/Admin 限流 E2E 数据精准清理
+  - `1140f44`：端口 owner 查询改用 CIM，避免本地化报错误判
 - 报告提交：本文件所在提交（提交后以 `git log -1 --oneline` 为准）
 - 结论：**修复已完成并通过阶段 A-D 验证；本轮不自行宣布正式验收，等待用户复核决定。**
 
@@ -198,12 +198,12 @@ EXIT=1
 
 | 运行 | 日志目录 | 结果 | summary |
 | --- | --- | --- | --- |
-| 第 1 次 | `artifacts/test-runs/20261126-144329` | PASS=21 / FAIL=0 / TOTAL=21 | 6,697 字节，root 为 String |
-| 第 2 次 | `artifacts/test-runs/20261126-144645` | PASS=21 / FAIL=0 / TOTAL=21 | 6,697 字节，root 为 String |
+| 第 1 次 | `artifacts/test-runs/20261126-145533` | PASS=21 / FAIL=0 / TOTAL=21 | 6,697 字节，root 为 String |
+| 第 2 次 | `artifacts/test-runs/20261126-145826` | PASS=21 / FAIL=0 / TOTAL=21 | 6,697 字节，root 为 String |
 
 - 两次 Server E2E 均 12 suites / 132 tests：
-  - 第 1 次 79.965s
-  - 第 2 次 70.958s
+  - 第 1 次 66.655s
+  - 第 2 次 68.064s
 - 21 步 `name|status|exitCode` 用 `Compare-Object` 无差异；所有步骤均有独立日志。
 - 全量回归中的 Server Unit 为 9 suites / 45 tests；User Web 6 files / 35 tests；Admin 7 files / 26 tests；CDR 323/323；契约 12 项全 PASS。
 - 回归结束后四端健康检查：
@@ -231,7 +231,7 @@ PASS admin 5173 /admin-next/
 
 已有证据：
 
-- 所有命令输出、E2E 日志、两次 summary、守卫负向日志、进程所有权测试日志、外部残留计数日志均已落盘到 `artifacts/test-runs/20261126-144329`、`20261126-144645`、`20261126-guard`、`20261126-phaseC`。
+- 所有命令输出、E2E 日志、两次 summary、守卫负向日志、进程所有权测试日志、外部残留计数日志均已落盘到 `artifacts/test-runs/20261126-145533`、`20261126-145826`、`20261126-guard`、`20261126-phaseC`。
 
 缺失/未执行证据：
 
@@ -246,9 +246,12 @@ PASS admin 5173 /admin-next/
 基线 HEAD：b94bd08c2c021b97f8038a31dfe5446e15f1894c
 修复实现：
   8b86822 fix: 重构本地栈进程所有权记录与停止核验
-  1140f44 fix: 端口 owner 查询改用 CIM 避免本地化报错误判
   b95f69e fix: 收紧测试库与 3002 启动的数据库 URL 守卫
   0f5e3c7 fix: 补齐支付/商业/Admin 限流 E2E 数据精准清理
+  1140f44 fix: 端口 owner 查询改用 CIM 避免本地化报错误判
+文档：
+  9c6ea7e docs: 修订 T4-03 原报告并新增针对性修复报告
+  最终证据补充：本文件当前 HEAD（最终答复给出完整哈希）
 ```
 
 - 未 push、未 merge main、未 rebase。
