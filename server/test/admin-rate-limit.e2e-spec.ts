@@ -16,9 +16,17 @@ let baseB: string;
 let prisma: PrismaService;
 let sequence = 0;
 
+/*
+ * 本 spec 会创建 user / AdminPrincipal / AdminGrant / Session / RateLimitBucket。
+ * 用模块级数组记录成功创建的 ID；afterAll 精准清理，不做全表 TRUNCATE。
+ */
+const createdUserIds: string[] = [];
+const createdPrincipalIds: string[] = [];
+const createdLoginEmails: string[] = [];
+
 function next(prefix: string): string {
   sequence += 1;
-  return `${prefix}-${Date.now()}-${sequence}`;
+  return `${prefix}-${Date.now()}-${sequence}-${randomUUID().slice(0, 8)}`;
 }
 
 async function buildApp(): Promise<{ app: INestApplication; baseUrl: string }> {
@@ -82,12 +90,15 @@ async function createAdmin(role: string): Promise<{
       profile: { create: { displayName: "rate limit admin" } },
     },
   });
+  createdUserIds.push(userId);
+  createdLoginEmails.push(email);
   const created = await principals.createPrincipal({
     userId,
     role,
     correlationId: "c2-rate-limit-probe",
     source: "admin",
   });
+  createdPrincipalIds.push(created.principalId);
   return { userId, principalId: created.principalId, email, secret: created.mfaSecret };
 }
 
@@ -112,17 +123,67 @@ beforeAll(async () => {
   appB = second.app;
   baseB = second.baseUrl;
   prisma = appA.get(PrismaService);
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "RateLimitBucket" CASCADE');
 });
 
+function bucketHashesForThisSpec(): string[] {
+  const hashes = new Set<string>();
+  for (const email of createdLoginEmails) {
+    for (const hash of loginKeyHashes(email)) { hashes.add(hash); }
+  }
+  for (const principalId of createdPrincipalIds) {
+    hashes.add(bucketHash(`admin-step-up:${principalId}`));
+    hashes.add(bucketHash(`admin-mfa:${principalId}`));
+  }
+  return [...hashes];
+}
+
+/*
+ * 只清本 spec 自己生成的 keyHash 和 user/principal/grant/audit/session。
+ * 不再用 TRUNCATE TABLE "RateLimitBucket" CASCADE：那会把别的 spec 或并行验证的桶一起清掉。
+ */
+async function cleanupCreatedFixtures(): Promise<void> {
+  if (!prisma) { return; }
+
+  const bucketHashes = bucketHashesForThisSpec();
+  await prisma.rateLimitBucket.deleteMany({ where: { keyHash: { in: bucketHashes } } });
+  await prisma.auditEvent.deleteMany({
+    where: { OR: [{ actorId: { in: createdUserIds } }, { targetId: { in: createdPrincipalIds } }] },
+  });
+  await prisma.adminGrant.deleteMany({ where: { principalId: { in: createdPrincipalIds } } });
+  await prisma.adminPrincipal.deleteMany({ where: { id: { in: createdPrincipalIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+
+  const residual = {
+    rateLimitBuckets: await prisma.rateLimitBucket.count({ where: { keyHash: { in: bucketHashes } } }),
+    adminGrants: await prisma.adminGrant.count({ where: { principalId: { in: createdPrincipalIds } } }),
+    adminPrincipals: await prisma.adminPrincipal.count({ where: { id: { in: createdPrincipalIds } } }),
+    users: await prisma.user.count({ where: { id: { in: createdUserIds } } }),
+    sessions: await prisma.session.count({ where: { userId: { in: createdUserIds } } }),
+    auditEvents: await prisma.auditEvent.count({
+      where: { OR: [{ actorId: { in: createdUserIds } }, { targetId: { in: createdPrincipalIds } }] },
+    }),
+  };
+  if (Object.values(residual).some((count) => count !== 0)) {
+    throw new Error(`admin-rate-limit e2e cleanup residual: ${JSON.stringify(residual)}`);
+  }
+}
+
 afterAll(async () => {
-  await appB.close();
-  await appA.close();
+  try {
+    await cleanupCreatedFixtures();
+  } finally {
+    try {
+      if (appB) { await appB.close(); }
+    } finally {
+      if (appA) { await appA.close(); }
+    }
+  }
 });
 
 describe("C2 admin rate limiting across instances", () => {
   it("shares the login bucket between two app instances", async () => {
     const email = `${next("rate-limit-login")}@example.com`;
+    createdLoginEmails.push(email);
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 5; attempt += 1) {
       statuses.push(await login(baseA, email, PASSWORD, "000000"));

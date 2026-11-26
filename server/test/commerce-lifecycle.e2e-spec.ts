@@ -19,6 +19,14 @@ let entitlements: EntitlementsService;
 let passwords: PasswordService;
 let baseUrl: string;
 
+/*
+ * 续费会在 service 里额外创建 subscription/moduleGrant，
+ * 所以不能只记 fixture 返回的初始 subscription；按 userId / module key 清才完整。
+ */
+const createdUserIds: string[] = [];
+const createdPlanIds: string[] = [];
+const createdModuleKeys: string[] = [];
+
 process.env.SUBSCRIPTION_EXPIRY_JOB_DISABLED = "true";
 
 interface Fixture {
@@ -52,6 +60,7 @@ async function createFixture(options: { startsAt: Date; endsAt: Date; status?: s
         status: "active",
       },
     });
+    createdModuleKeys.push(key);
     moduleIds.push(key);
   }
   const planId = `plan_${randomUUID()}`;
@@ -67,6 +76,7 @@ async function createFixture(options: { startsAt: Date; endsAt: Date; status?: s
       modules: { create: paidKeys.map((moduleKey) => ({ moduleKey })) },
     },
   });
+  createdPlanIds.push(planId);
   const userId = randomUUID();
   await prisma.user.create({
     data: {
@@ -77,6 +87,7 @@ async function createFixture(options: { startsAt: Date; endsAt: Date; status?: s
       profile: { create: { displayName: "lifecycle user" } },
     },
   });
+  createdUserIds.push(userId);
   let subscriptionId = "";
   if (options.createPaidSubscription !== false) {
     subscriptionId = `sub_${randomUUID()}`;
@@ -135,8 +146,59 @@ beforeAll(async () => {
   });
 });
 
+/*
+ * 按真实外键顺序精准清理：
+ * ModuleGrant → Subscription（含续费新建）→ Order（若有）→ Plan → User → Module。
+ * AuditEvent / NotificationOutbox 用本次 user/subscription ID 定向删除，避免留下测试审计噪声。
+ */
+async function cleanupCreatedFixtures(): Promise<void> {
+  if (!prisma) { return; }
+
+  const subscriptions = await prisma.subscription.findMany({
+    where: { userId: { in: createdUserIds } },
+    select: { id: true },
+  });
+  const subscriptionIds = subscriptions.map((subscription) => subscription.id);
+
+  await prisma.notificationOutbox.deleteMany({ where: { targetId: { in: subscriptionIds } } });
+  await prisma.auditEvent.deleteMany({
+    where: {
+      OR: [
+        { actorId: { in: createdUserIds } },
+        { targetId: { in: subscriptionIds } },
+      ],
+    },
+  });
+  await prisma.moduleGrant.deleteMany({ where: { userId: { in: createdUserIds } } });
+  await prisma.subscription.deleteMany({ where: { userId: { in: createdUserIds } } });
+  await prisma.order.deleteMany({ where: { userId: { in: createdUserIds } } });
+  await prisma.plan.deleteMany({ where: { id: { in: createdPlanIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+  await prisma.module.deleteMany({ where: { key: { in: createdModuleKeys } } });
+
+  const residual = {
+    subscriptions: await prisma.subscription.count({ where: { userId: { in: createdUserIds } } }),
+    moduleGrants: await prisma.moduleGrant.count({ where: { userId: { in: createdUserIds } } }),
+    orders: await prisma.order.count({ where: { userId: { in: createdUserIds } } }),
+    plans: await prisma.plan.count({ where: { id: { in: createdPlanIds } } }),
+    users: await prisma.user.count({ where: { id: { in: createdUserIds } } }),
+    modules: await prisma.module.count({ where: { key: { in: createdModuleKeys } } }),
+    auditEvents: await prisma.auditEvent.count({
+      where: { OR: [{ actorId: { in: createdUserIds } }, { targetId: { in: subscriptionIds } }] },
+    }),
+    notifications: await prisma.notificationOutbox.count({ where: { targetId: { in: subscriptionIds } } }),
+  };
+  if (Object.values(residual).some((count) => count !== 0)) {
+    throw new Error(`commerce e2e cleanup residual: ${JSON.stringify(residual)}`);
+  }
+}
+
 afterAll(async () => {
-  await app.close();
+  try {
+    await cleanupCreatedFixtures();
+  } finally {
+    if (app) { await app.close(); }
+  }
 });
 
 describe("T-COMM-02 subscription expiry and renewal", () => {

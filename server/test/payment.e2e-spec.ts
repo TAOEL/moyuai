@@ -23,6 +23,15 @@ let commerce: CommerceService;
 let passwords: PasswordService;
 let baseUrl: string;
 
+/*
+ * 这三个数组是本测试文件唯一的数据清理依据。
+ * 为什么在创建成功后立刻 push：如果后续某个断言或下一张表创建中断，
+ * afterAll 仍然能按已成功创建的 ID 清理，不会留下孤儿记录。
+ */
+const createdUserIds: string[] = [];
+const createdPlanIds: string[] = [];
+const createdOrderIds: string[] = [];
+
 process.env.PAYMENT_FAKE_SANDBOX_ENABLED = "true";
 process.env.PAYMENT_FAKE_SANDBOX_SECRET = FAKE_SECRET;
 process.env.RATE_LIMIT_DISABLED = "true";
@@ -81,13 +90,15 @@ async function createUser(): Promise<string> {
       profile: { create: { displayName: "payment user" } },
     },
   });
+  createdUserIds.push(userId);
   return userId;
 }
 
 async function createOrder(): Promise<{ orderId: string; amountCents: number; currency: string }> {
-  const plan = await prisma.plan.create({
+  const planId = `plan_${randomUUID()}`;
+  await prisma.plan.create({
     data: {
-      id: `plan_${randomUUID()}`,
+      id: planId,
       code: `pay-${randomUUID().slice(0, 12)}`,
       name: "支付验收套餐",
       status: "active",
@@ -96,8 +107,10 @@ async function createOrder(): Promise<{ orderId: string; amountCents: number; cu
       periodDays: 30,
     },
   });
+  createdPlanIds.push(planId);
   const userId = await createUser();
-  const order = await commerce.createOrder(userId, plan.id, "web");
+  const order = await commerce.createOrder(userId, planId, "web");
+  createdOrderIds.push(order.id);
   return { orderId: order.id, amountCents: order.amountCents, currency: order.currency };
 }
 
@@ -140,8 +153,39 @@ beforeAll(async () => {
   });
 });
 
+/*
+ * 按真实外键顺序精准清理：
+ * Subscription（userId，覆盖回调生成的订阅）→ PaymentEvent（orderId）→ Order → Plan → User。
+ * 不使用 TRUNCATE：moyu_test 里可能还有别的 spec 正在共用数据。
+ */
+async function cleanupCreatedFixtures(): Promise<void> {
+  if (!prisma) { return; }
+
+  await prisma.subscription.deleteMany({ where: { userId: { in: createdUserIds } } });
+  await prisma.paymentEvent.deleteMany({ where: { orderId: { in: createdOrderIds } } });
+  await prisma.order.deleteMany({ where: { id: { in: createdOrderIds } } });
+  await prisma.plan.deleteMany({ where: { id: { in: createdPlanIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+
+  const residual = {
+    subscriptions: await prisma.subscription.count({ where: { userId: { in: createdUserIds } } }),
+    paymentEvents: await prisma.paymentEvent.count({ where: { orderId: { in: createdOrderIds } } }),
+    orders: await prisma.order.count({ where: { id: { in: createdOrderIds } } }),
+    plans: await prisma.plan.count({ where: { id: { in: createdPlanIds } } }),
+    users: await prisma.user.count({ where: { id: { in: createdUserIds } } }),
+  };
+  if (Object.values(residual).some((count) => count !== 0)) {
+    throw new Error(`payment e2e cleanup residual: ${JSON.stringify(residual)}`);
+  }
+}
+
 afterAll(async () => {
-  await app.close();
+  try {
+    await cleanupCreatedFixtures();
+  } finally {
+    // 清理失败也必须关闭 app，避免 e2e 进程挂住。
+    if (app) { await app.close(); }
+  }
 });
 
 describe("T-COMM-01 payment adapter and webhook skeleton", () => {
