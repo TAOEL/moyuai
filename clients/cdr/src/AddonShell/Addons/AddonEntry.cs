@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using Moyu.Cdr.Cloud.Modules;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -137,7 +138,16 @@ namespace Moyu.Cdr.AddonShell.Addons
                 var hostDirectory = Path.GetDirectoryName(hostPath) ?? AppDomain.CurrentDomain.BaseDirectory;
                 EnsureHostAssemblyResolver(hostDirectory);
 
-                var assembly = Assembly.LoadFrom(hostPath);
+                // T4-06：可变目录中的 Host 程序集必须先过安装记录 -> package hash
+                // -> Manifest 签名/keyring -> DLL hash 门禁；缺任一信任材料都拒绝加载。
+                var trustDirectory = Path.Combine(hostDirectory, "Trust");
+                var verifiedHostPath = ModuleLoadGate.VerifyInstalledAssembly(
+                    hostDirectory,
+                    "Moyu.Cdr.Host.dll",
+                    Path.Combine(trustDirectory, "keyring.json"),
+                    Path.Combine(trustDirectory, "root-keys.json"),
+                    DateTime.UtcNow);
+                var assembly = Assembly.LoadFrom(verifiedHostPath);
                 var type = assembly.GetType("Moyu.Cdr.Host.Addons.AddonEntry", throwOnError: true);
                 var method = type.GetMethod(
                     "ShowFromExternal",

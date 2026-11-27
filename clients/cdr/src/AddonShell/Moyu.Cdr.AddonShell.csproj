@@ -6,4 +6,8 @@
     <RootNamespace>Moyu.Cdr.AddonShell</RootNamespace>
     <AssemblyName>Moyu.Cdr.AddonShell</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- 加载门禁复用 Cloud 项目的 Manifest/keyring 验签实现，避免 shell 另写一套算法。 -->
+    <ProjectReference Include="..\Cloud\Moyu.Cdr.Cloud.csproj" />
+  </ItemGroup>
 </Project>

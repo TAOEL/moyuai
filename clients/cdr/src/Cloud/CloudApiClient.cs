@@ -434,6 +434,7 @@ namespace Moyu.Cdr.Cloud
                 var releaseItem = CloudJson.GetObject(item, "latestRelease");
                 if (releaseItem != null)
                 {
+                    var manifestObject = CloudJson.GetObject(releaseItem, "manifest");
                     release = new CloudModuleRelease
                     {
                         Version = CloudJson.GetString(releaseItem, "version"),
@@ -441,9 +442,14 @@ namespace Moyu.Cdr.Cloud
                         MinBridgeVersion = CloudJson.GetString(releaseItem, "minBridgeVersion"),
                         Sha256 = CloudJson.GetString(releaseItem, "sha256"),
                         SizeBytes = CloudJson.GetLong(releaseItem, "sizeBytes"),
-                        DownloadUrl = CloudJson.GetString(releaseItem, "downloadUrl"),
+                        ManifestJson = manifestObject == null ? null : Serializer.Serialize(manifestObject),
                         Signature = CloudJson.GetString(releaseItem, "signature"),
-                        SignatureKeyId = CloudJson.GetString(releaseItem, "signatureKeyId")
+                        SignatureKeyId = CloudJson.GetString(releaseItem, "signatureKeyId"),
+                        SignatureAlgorithm = CloudJson.GetString(releaseItem, "signatureAlgorithm"),
+                        KeyringVersion = CloudJson.GetInt(releaseItem, "keyringVersion"),
+                        SignedAt = ParseDate(CloudJson.GetString(releaseItem, "signedAt")),
+                        DownloadTicket = CloudJson.GetString(releaseItem, "downloadTicket"),
+                        DownloadExpiresAt = ParseDate(CloudJson.GetString(releaseItem, "downloadExpiresAt"))
                     };
                 }
                 output.Add(new CloudModuleInfo
@@ -547,6 +553,61 @@ namespace Moyu.Cdr.Cloud
                 ReceivedAt = ParseDate(CloudJson.GetString(document, "receivedAt")),
                 CorrelationId = CloudJson.GetString(document, "correlationId")
             };
+        }
+
+        public string FetchKeyringJson()
+        {
+            var document = Get("/modules/keyring", null);
+            return Serializer.Serialize(document);
+        }
+
+        public byte[] DownloadArtifact(string accessToken, string ticket)
+        {
+            if (string.IsNullOrWhiteSpace(ticket) || ticket.Length < 20 || ticket.Length > 4096)
+            {
+                throw new CloudApiException("INVALID_ARGUMENT", "download ticket is malformed", 400, null);
+            }
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                throw new CloudApiException("UNAUTHORIZED", "access token is required", 401, null);
+            }
+            var url = _baseUrl + "/modules/download/" + Uri.EscapeDataString(ticket);
+            var request = (HttpWebRequest)WebRequest.Create(url);
+            request.Method = "GET";
+            request.Timeout = 60000;
+            request.ReadWriteTimeout = 60000;
+            request.Accept = "application/zip";
+            request.UserAgent = "DESIGNSTUDIO-CDR/0.1.0";
+            request.Headers["Authorization"] = "Bearer " + accessToken;
+            request.Headers["X-Correlation-Id"] = NewCorrelationId();
+            request.ContentLength = 0;
+            try
+            {
+                using (var response = (HttpWebResponse)request.GetResponse())
+                using (var stream = response.GetResponseStream())
+                using (var output = new MemoryStream())
+                {
+                    if (stream != null)
+                    {
+                        stream.CopyTo(output);
+                    }
+                    if (output.Length == 0 || output.Length > 512L * 1024L * 1024L)
+                    {
+                        throw new CloudApiException("INVALID_RESPONSE", "artifact size is out of range", (int)response.StatusCode, null);
+                    }
+                    return output.ToArray();
+                }
+            }
+            catch (WebException exception)
+            {
+                var response = exception.Response as HttpWebResponse;
+                if (response == null)
+                {
+                    throw new CloudApiException("NETWORK_ERROR", exception.Message, 0, null);
+                }
+                var text = ReadBody(response);
+                throw ParseError(response.StatusCode, text);
+            }
         }
 
         private IDictionary<string, object> Get(string relativePath, string accessToken)

@@ -102,9 +102,14 @@ namespace Moyu.Cdr.Cloud
         public string MinBridgeVersion { get; set; }
         public string Sha256 { get; set; }
         public long SizeBytes { get; set; }
-        public string DownloadUrl { get; set; }
+        public string ManifestJson { get; set; }
         public string Signature { get; set; }
         public string SignatureKeyId { get; set; }
+        public string SignatureAlgorithm { get; set; }
+        public int KeyringVersion { get; set; }
+        public DateTime? SignedAt { get; set; }
+        public string DownloadTicket { get; set; }
+        public DateTime? DownloadExpiresAt { get; set; }
     }
 
     public sealed class CloudModuleInfo

@@ -12,6 +12,8 @@
   <ItemGroup>
     <Reference Include="System.Security" />
     <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
     <!-- 只读信任公钥必须随程序集部署到同一目录，LicenseTokenVerifier 只从这里加载。 -->
