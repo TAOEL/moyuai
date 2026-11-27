@@ -510,9 +510,19 @@ model ModuleRelease {
   minBridgeVersion String
   sha256           String
   sizeBytes        Int
-  downloadUrl      String   @db.Text
+  downloadUrl      String?  @db.Text
   signature        String   @db.Text
   signatureKeyId   String
+  manifestJson     String?  @db.Text
+  manifestHash     String?
+  signatureAlgorithm String?
+  verificationStatus String @default("legacy-unverified")
+  verifiedAt       DateTime?
+  verifiedBy       String?
+  keyringVersion   Int?
+  artifactKey      String?
+  artifactContentType String?
+  signedAt         DateTime?
   notes            String?  @db.Text
   status           String   @default("published")
   publishedAt      DateTime @default(now())

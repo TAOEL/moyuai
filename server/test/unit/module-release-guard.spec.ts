@@ -122,7 +122,8 @@ describe("P0 /modules/release temporary lockdown", () => {
     const result = await service.latestRelease("mod_alpha", "cdr", "usr_test", "dev_test");
     expect(result.moduleKey).toBe("mod_alpha");
     expect(result.version).toBe("1.0.0");
-    expect(result.downloadUrl).toBe("https://downloads.example.test/mod-alpha.zip");
+    expect(result.signatureKeyId).toBe("module-key-test");
+    expect(result.manifest).toBeNull();
     expect(calls.module).toBe(1);
     expect(calls.release).toBe(1);
   });

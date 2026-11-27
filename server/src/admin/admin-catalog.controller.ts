@@ -34,13 +34,8 @@ export class AdminCatalogController {
       host: string;
       channel?: string;
       version: string;
-      minHostVersion: string;
-      minBridgeVersion: string;
-      sha256: string;
-      sizeBytes: number;
-      downloadUrl: string;
-      signature: string;
-      signatureKeyId: string;
+      artifactRef: string;
+      manifestJson: string;
       notes?: string;
       reason: string;
     },

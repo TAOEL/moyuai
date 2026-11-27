@@ -4,11 +4,11 @@ import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
 import { EntitlementsService } from "../entitlements/entitlements.service";
+import { ModuleArtifactStore } from "./module-artifact-store";
+import { ModuleTrustConfigError, ModuleTrustError } from "./module-trust.errors";
+import { ModuleTrustService } from "./module-trust.service";
 
 const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-const SHA256_PATTERN = /^[a-f0-9]{64}$/;
-const SIGNATURE_PATTERN = /^[A-Za-z0-9+/=]{40,8192}$/;
-const KEY_ID_PATTERN = /^[A-Za-z0-9._-]{3,64}$/;
 const MODULE_KEY_PATTERN = /^[a-z][a-z0-9_.-]{2,63}$/;
 const CHANNELS = new Set(["stable", "beta"]);
 const RELEASE_STATUSES = new Set(["published", "withdrawn"]);
@@ -20,6 +20,8 @@ export class ModuleCatalogService {
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementsService,
     private readonly audit: AuditService,
+    private readonly trust: ModuleTrustService = new ModuleTrustService(),
+    private readonly artifacts: ModuleArtifactStore = new ModuleArtifactStore(),
   ) {}
 
   async list(userId: string, productId: string, host: string) {
@@ -31,6 +33,7 @@ export class ModuleCatalogService {
         host,
         status: "published",
         channel: "stable",
+        verificationStatus: "verified",
       },
       orderBy: { publishedAt: "desc" },
     });
@@ -54,9 +57,12 @@ export class ModuleCatalogService {
                   minBridgeVersion: release.minBridgeVersion,
                   sha256: release.sha256,
                   sizeBytes: release.sizeBytes,
-                  downloadUrl: release.downloadUrl,
+                  manifest: release.manifestJson ? JSON.parse(release.manifestJson) : null,
                   signature: release.signature,
                   signatureKeyId: release.signatureKeyId,
+                  signatureAlgorithm: release.signatureAlgorithm,
+                  keyringVersion: release.keyringVersion,
+                  signedAt: release.signedAt,
                 }
               : null,
         };
@@ -106,6 +112,7 @@ export class ModuleCatalogService {
         host: normalizedHost,
         status: "published",
         channel: "stable",
+        verificationStatus: "verified",
       },
       orderBy: { publishedAt: "desc" },
     });
@@ -119,9 +126,12 @@ export class ModuleCatalogService {
       minBridgeVersion: release.minBridgeVersion,
       sha256: release.sha256,
       sizeBytes: release.sizeBytes,
-      downloadUrl: release.downloadUrl,
+      manifest: release.manifestJson ? JSON.parse(release.manifestJson) : null,
       signature: release.signature,
       signatureKeyId: release.signatureKeyId,
+      signatureAlgorithm: release.signatureAlgorithm,
+      keyringVersion: release.keyringVersion,
+      signedAt: release.signedAt,
       notes: release.notes,
     };
   }
@@ -130,19 +140,16 @@ export class ModuleCatalogService {
     return new AppError("LICENSE_NOT_FOUND", "Release not available");
   }
 
-  // 供后台发布模块使用；签名和哈希必须由发布流水线生成，不接受客户端上传任意值。
+  // 供后台发布模块使用。发布请求只能提交“制品引用 + 已签名 Manifest”，
+  // 服务端必须自己读取制品、复算 sha256/大小、验证 Manifest 签名和 keyring
+  // 根签名；不再接受客户端上传任意 sha256/signature/downloadUrl。
   async publish(input: {
     moduleKey: string;
     host: string;
     channel: string;
     version: string;
-    minHostVersion: string;
-    minBridgeVersion: string;
-    sha256: string;
-    sizeBytes: number;
-    downloadUrl: string;
-    signature: string;
-    signatureKeyId: string;
+    artifactRef: string;
+    manifestJson: string;
     notes?: string;
     reason: string;
     actorUserId: string;
@@ -155,36 +162,45 @@ export class ModuleCatalogService {
     const channel = input.channel?.trim() || "stable";
     if (!CHANNELS.has(channel)) throw new AppError("INVALID_ARGUMENT", "channel must be stable or beta");
     if (!SEMVER_PATTERN.test(input.version)) throw new AppError("INVALID_ARGUMENT", "version must be semver");
-    if (!SEMVER_PATTERN.test(input.minHostVersion)) {
-      throw new AppError("INVALID_ARGUMENT", "minHostVersion must be semver");
-    }
-    if (!SEMVER_PATTERN.test(input.minBridgeVersion)) {
-      throw new AppError("INVALID_ARGUMENT", "minBridgeVersion must be semver");
-    }
-    if (!SHA256_PATTERN.test(input.sha256)) throw new AppError("INVALID_ARGUMENT", "sha256 must be 64 lowercase hex chars");
-    if (!Number.isInteger(input.sizeBytes) || input.sizeBytes <= 0 || input.sizeBytes > 512 * 1024 * 1024) {
-      throw new AppError("INVALID_ARGUMENT", "sizeBytes out of range");
-    }
-    const downloadUrl = input.downloadUrl?.trim() ?? "";
-    let parsedUrl: URL;
-    try {
-      parsedUrl = new URL(downloadUrl);
-    } catch {
-      throw new AppError("INVALID_ARGUMENT", "downloadUrl is malformed");
-    }
-    if (parsedUrl.protocol !== "https:" || downloadUrl.length > 2048) {
-      throw new AppError("INVALID_ARGUMENT", "downloadUrl must be an https URL within 2048 chars");
-    }
-    if (!SIGNATURE_PATTERN.test(input.signature)) throw new AppError("INVALID_ARGUMENT", "signature is malformed");
-    if (!KEY_ID_PATTERN.test(input.signatureKeyId)) {
-      throw new AppError("INVALID_ARGUMENT", "signatureKeyId is malformed");
-    }
     const reason = input.reason?.trim() ?? "";
     if (reason.length < 2 || reason.length > 256) {
       throw new AppError("INVALID_ARGUMENT", "reason must be 2..256 chars");
     }
     const notes = input.notes?.trim() || null;
     if (notes && notes.length > 4000) throw new AppError("INVALID_ARGUMENT", "notes too long");
+    const manifestJson = input.manifestJson?.trim() ?? "";
+    if (!manifestJson || manifestJson.length > 32 * 1024) {
+      throw new AppError("INVALID_ARGUMENT", "manifestJson must be 1..32768 chars");
+    }
+
+    let verified;
+    try {
+      const artifact = this.artifacts.read(input.artifactRef);
+      verified = this.trust.verifyRelease({
+        manifestJson,
+        artifactBytes: artifact.bytes,
+        now: new Date(),
+      });
+    } catch (error) {
+      throw this.mapTrustError(error);
+    }
+
+    const manifest = verified.manifest;
+    if (manifest.moduleId !== input.moduleKey) {
+      throw new AppError("INVALID_ARGUMENT", "manifest moduleId does not match moduleKey");
+    }
+    if (manifest.version !== input.version) {
+      throw new AppError("INVALID_ARGUMENT", "manifest version does not match version");
+    }
+    if (manifest.hostCompatibility.host !== input.host) {
+      throw new AppError("INVALID_ARGUMENT", "manifest host does not match host");
+    }
+    if (!SEMVER_PATTERN.test(manifest.hostCompatibility.minHostVersion)) {
+      throw new AppError("INVALID_ARGUMENT", "manifest minHostVersion must be semver");
+    }
+    if (!SEMVER_PATTERN.test(manifest.hostCompatibility.minBridgeVersion)) {
+      throw new AppError("INVALID_ARGUMENT", "manifest minBridgeVersion must be semver");
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.moduleRelease.findUnique({
@@ -207,13 +223,23 @@ export class ModuleCatalogService {
           },
         },
         update: {
-          minHostVersion: input.minHostVersion,
-          minBridgeVersion: input.minBridgeVersion,
-          sha256: input.sha256,
-          sizeBytes: input.sizeBytes,
-          downloadUrl,
-          signature: input.signature,
-          signatureKeyId: input.signatureKeyId,
+          minHostVersion: manifest.hostCompatibility.minHostVersion,
+          minBridgeVersion: manifest.hostCompatibility.minBridgeVersion,
+          sha256: verified.artifactSha256,
+          sizeBytes: verified.artifactSize,
+          downloadUrl: null,
+          signature: manifest.signature,
+          signatureKeyId: verified.signatureKeyId,
+          manifestJson: verified.manifestJson,
+          manifestHash: verified.manifestHash,
+          signatureAlgorithm: manifest.algorithm,
+          verificationStatus: "verified",
+          verifiedAt: new Date(),
+          verifiedBy: input.actorUserId,
+          keyringVersion: verified.keyringVersion,
+          artifactKey: input.artifactRef,
+          artifactContentType: "application/zip",
+          signedAt: verified.signedAt,
           notes,
           status: "published",
           publishedAt: new Date(),
@@ -224,13 +250,23 @@ export class ModuleCatalogService {
           host: input.host,
           channel,
           version: input.version,
-          minHostVersion: input.minHostVersion,
-          minBridgeVersion: input.minBridgeVersion,
-          sha256: input.sha256,
-          sizeBytes: input.sizeBytes,
-          downloadUrl,
-          signature: input.signature,
-          signatureKeyId: input.signatureKeyId,
+          minHostVersion: manifest.hostCompatibility.minHostVersion,
+          minBridgeVersion: manifest.hostCompatibility.minBridgeVersion,
+          sha256: verified.artifactSha256,
+          sizeBytes: verified.artifactSize,
+          downloadUrl: null,
+          signature: manifest.signature,
+          signatureKeyId: verified.signatureKeyId,
+          manifestJson: verified.manifestJson,
+          manifestHash: verified.manifestHash,
+          signatureAlgorithm: manifest.algorithm,
+          verificationStatus: "verified",
+          verifiedAt: new Date(),
+          verifiedBy: input.actorUserId,
+          keyringVersion: verified.keyringVersion,
+          artifactKey: input.artifactRef,
+          artifactContentType: "application/zip",
+          signedAt: verified.signedAt,
           notes,
           status: "published",
         },
@@ -249,15 +285,28 @@ export class ModuleCatalogService {
             host: input.host,
             channel,
             version: input.version,
-            sha256: input.sha256,
-            sizeBytes: input.sizeBytes,
-            signatureKeyId: input.signatureKeyId,
+            sha256: verified.artifactSha256,
+            sizeBytes: verified.artifactSize,
+            manifestHash: verified.manifestHash,
+            signatureKeyId: verified.signatureKeyId,
+            keyringVersion: verified.keyringVersion,
           },
         },
         tx,
       );
       return this.releaseView(release);
     });
+  }
+
+  private mapTrustError(error: unknown): AppError {
+    if (error instanceof ModuleTrustConfigError) {
+      // 配置缺失属于服务端不可用，不把路径/密钥细节返回给发布者。
+      return new AppError("CLOUD_UNAVAILABLE", "module trust is not configured");
+    }
+    if (error instanceof ModuleTrustError) {
+      return new AppError("INVALID_ARGUMENT", error.message);
+    }
+    return new AppError("INVALID_ARGUMENT", "module signature verification failed");
   }
 
   /** T-ADMIN-12：运营查看模块发布台账；只读，不触发 step-up。 */
@@ -348,9 +397,19 @@ export class ModuleCatalogService {
     minBridgeVersion: string;
     sha256: string;
     sizeBytes: number;
-    downloadUrl: string;
+    downloadUrl: string | null;
     signature: string;
     signatureKeyId: string;
+    manifestJson: string | null;
+    manifestHash: string | null;
+    signatureAlgorithm: string | null;
+    verificationStatus: string;
+    verifiedAt: Date | null;
+    verifiedBy: string | null;
+    keyringVersion: number | null;
+    artifactKey: string | null;
+    artifactContentType: string | null;
+    signedAt: Date | null;
     notes: string | null;
     status: string;
     publishedAt: Date;
@@ -370,6 +429,16 @@ export class ModuleCatalogService {
       downloadUrl: release.downloadUrl,
       signature: release.signature,
       signatureKeyId: release.signatureKeyId,
+      manifestJson: release.manifestJson,
+      manifestHash: release.manifestHash,
+      signatureAlgorithm: release.signatureAlgorithm,
+      verificationStatus: release.verificationStatus,
+      verifiedAt: release.verifiedAt,
+      verifiedBy: release.verifiedBy,
+      keyringVersion: release.keyringVersion,
+      artifactKey: release.artifactKey,
+      artifactContentType: release.artifactContentType,
+      signedAt: release.signedAt,
       notes: release.notes,
       status: release.status,
       publishedAt: release.publishedAt,
@@ -378,3 +447,4 @@ export class ModuleCatalogService {
     };
   }
 }
+
