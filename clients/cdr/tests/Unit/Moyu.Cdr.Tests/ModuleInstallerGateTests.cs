@@ -166,7 +166,14 @@ namespace Moyu.Cdr.Tests
             });
         }
 
-        private static SignedPackage CreatePackage(string moduleKey, string version, string dllName, byte[] dllBytes)
+        private static SignedPackage CreatePackage(
+            string moduleKey,
+            string version,
+            string dllName,
+            byte[] dllBytes,
+            string keyStatus = "active",
+            string? revokedAt = null,
+            string? revokedReason = null)
         {
             var root = Path.Combine(Path.GetTempPath(), "t4-06-install-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
@@ -201,11 +208,11 @@ namespace Moyu.Cdr.Tests
                                 Algorithm = ModuleConstants.Algorithm,
                                 PublicKeySpki = releaseSpki,
                                 Fingerprint = Fingerprint(releaseKey),
-                                Status = "active",
+                                Status = keyStatus,
                                 ValidFrom = "2026-01-01T00:00:00Z",
                                 ValidTo = "2027-12-31T23:59:59Z",
-                                RevokedAt = null,
-                                RevokedReason = null
+                                RevokedAt = revokedAt,
+                                RevokedReason = revokedReason
                             }
                         },
                         RootSignature = new ModuleRootSignature
@@ -297,6 +304,52 @@ namespace Moyu.Cdr.Tests
                 package.KeyringPath,
                 package.RootKeysPath,
                 new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc)));
+        }
+
+        [TestMethod]
+        public void KeyringCacheEnforcesFreshnessAndClockRollback()
+        {
+            var dll = Encoding.UTF8.GetBytes("cache fixture");
+            var package = CreatePackage("module.test.cache", "1.0.0", "Moyu.Cdr.Host.dll", dll);
+            var keyringJson = File.ReadAllText(package.KeyringPath, Utf8NoBom);
+            var cachePath = Path.Combine(package.TempRoot, "cache", "keyring-cache.json");
+            var now = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
+            var cache = new ModuleKeyringCache();
+            cache.SaveAndLoad(cachePath, keyringJson, package.RootKeysPath, now);
+
+            cache.LoadCached(cachePath, package.RootKeysPath, false, now.AddDays(6));
+            Assert.ThrowsException<ModuleTrustException>(() =>
+                cache.LoadCached(cachePath, package.RootKeysPath, false, now.AddDays(8)));
+            cache.LoadCached(cachePath, package.RootKeysPath, true, now.AddDays(29));
+            Assert.ThrowsException<ModuleTrustException>(() =>
+                cache.LoadCached(cachePath, package.RootKeysPath, true, now.AddDays(31)));
+            Assert.ThrowsException<ModuleTrustException>(() =>
+                cache.LoadCached(cachePath, package.RootKeysPath, false, now.AddMinutes(-10)));
+
+            File.WriteAllText(cachePath, "{}", Utf8NoBom);
+            Assert.ThrowsException<ModuleTrustException>(() =>
+                cache.LoadCached(cachePath, package.RootKeysPath, false, now));
+        }
+
+        [TestMethod]
+        public void RevokedKeyIsRejectedBeforeManifestSignature()
+        {
+            var dll = Encoding.UTF8.GetBytes("revoked fixture");
+            var package = CreatePackage(
+                "module.test.revoked",
+                "1.0.0",
+                "Moyu.Cdr.Host.dll",
+                dll,
+                "revoked",
+                "2026-11-20T00:00:00Z",
+                "test-revoked");
+            var manifest = ModuleManifestCodec.Parse(package.ManifestJson);
+            var trust = ModuleTrustStore.LoadFromFiles(
+                package.KeyringPath,
+                package.RootKeysPath,
+                new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc));
+            Assert.ThrowsException<ModuleTrustException>(() =>
+                trust.Verify(manifest, package.Zip, new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc)));
         }
 
         [TestMethod]

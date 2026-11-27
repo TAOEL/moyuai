@@ -21,6 +21,31 @@ namespace Moyu.Cdr.Cloud.Modules
             DateTime now)
         {
             if (string.IsNullOrWhiteSpace(installDirectory)) throw Invalid("install directory is required");
+            var trust = ModuleTrustStore.LoadFromFiles(keyringPath, rootKeysPath, now);
+            return VerifyWithTrust(installDirectory, relativeAssemblyPath, trust, now);
+        }
+
+        // T4-06：宿主启动优先走缓存新鲜度门禁；缓存缺失/超期/时钟回拨都拒绝，
+        // 不退回“无缓存就直接信任 keyring 文件”。
+        public static string VerifyInstalledAssemblyFromCache(
+            string installDirectory,
+            string relativeAssemblyPath,
+            string cachePath,
+            string rootKeysPath,
+            bool installed,
+            DateTime now)
+        {
+            if (string.IsNullOrWhiteSpace(installDirectory)) throw Invalid("install directory is required");
+            var cached = new ModuleKeyringCache().LoadCached(cachePath, rootKeysPath, installed, now);
+            return VerifyWithTrust(installDirectory, relativeAssemblyPath, cached.Trust, now);
+        }
+
+        private static string VerifyWithTrust(
+            string installDirectory,
+            string relativeAssemblyPath,
+            ModuleTrustStore trust,
+            DateTime now)
+        {
             var root = Path.GetFullPath(installDirectory);
             var manifestPath = Path.Combine(root, "module.manifest.json");
             var packagePath = Path.Combine(root, "package.zip");
@@ -31,7 +56,6 @@ namespace Moyu.Cdr.Cloud.Modules
             }
             var manifest = ModuleManifestCodec.Parse(File.ReadAllText(manifestPath, Utf8NoBom));
             var packageBytes = File.ReadAllBytes(packagePath);
-            var trust = ModuleTrustStore.LoadFromFiles(keyringPath, rootKeysPath, now);
             trust.Verify(manifest, packageBytes, now);
             var record = ParseRecord(File.ReadAllText(recordPath, Utf8NoBom));
             var expected = FindFileHash(record, relativeAssemblyPath);
