@@ -1418,6 +1418,92 @@
         }
       }
     },
+    "/modules/keyring": {
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Read the signed module keyring",
+        "operationId": "modulesKeyring",
+        "security": [],
+        "x-idempotency": "none",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed module keyring",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleKeyring"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/modules/download/{ticket}": {
+      "get": {
+        "tags": [
+          "Modules"
+        ],
+        "summary": "Download a module artifact with a short-lived ticket and re-authorization",
+        "operationId": "modulesDownload",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-idempotency": "none",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          },
+          {
+            "name": "ticket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 4096
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified module artifact zip",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/commerce/plans": {
       "get": {
         "tags": [
@@ -3514,11 +3600,18 @@
         "type": "object",
         "required": [
           "version",
+          "minHostVersion",
+          "minBridgeVersion",
           "sha256",
           "sizeBytes",
-          "downloadUrl",
+          "manifest",
           "signature",
-          "signatureKeyId"
+          "signatureKeyId",
+          "signatureAlgorithm",
+          "keyringVersion",
+          "signedAt",
+          "downloadTicket",
+          "downloadExpiresAt"
         ],
         "properties": {
           "version": {
@@ -3542,10 +3635,12 @@
             "minimum": 1,
             "maximum": 536870912
           },
-          "downloadUrl": {
-            "type": "string",
-            "format": "uri",
-            "maxLength": 2048
+          "manifest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "$ref": "#/components/schemas/ModuleManifest"
           },
           "signature": {
             "type": "string",
@@ -3555,6 +3650,184 @@
           "signatureKeyId": {
             "type": "string",
             "pattern": "^release-[0-9]{4}-[0-9]{2}$"
+          },
+          "signatureAlgorithm": {
+            "type": "string",
+            "enum": [
+              "RSA-PSS-SHA256"
+            ]
+          },
+          "keyringVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "downloadTicket": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 20,
+            "maxLength": 4096
+          },
+          "downloadExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ModuleManifest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "moduleId",
+          "version",
+          "hostCompatibility",
+          "packageFormat",
+          "packageHash",
+          "packageSize",
+          "signedAt",
+          "algorithm",
+          "keyId",
+          "signature"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string",
+            "enum": [
+              "moyu.module.manifest.v1"
+            ]
+          },
+          "moduleId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{2,63}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+          },
+          "hostCompatibility": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "minHostVersion",
+              "minBridgeVersion",
+              "platform",
+              "arch"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "enum": [
+                  "cdr",
+                  "ps",
+                  "ai"
+                ]
+              },
+              "minHostVersion": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "minBridgeVersion": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "windows"
+                ]
+              },
+              "arch": {
+                "type": "string",
+                "enum": [
+                  "x64"
+                ]
+              }
+            }
+          },
+          "packageFormat": {
+            "type": "string",
+            "enum": [
+              "zip"
+            ]
+          },
+          "packageHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "packageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 536870912
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "RSA-PSS-SHA256"
+            ]
+          },
+          "keyId": {
+            "type": "string",
+            "pattern": "^release-[0-9]{4}-[0-9]{2}$"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 40,
+            "maxLength": 8192
+          }
+        }
+      },
+      "ModuleKeyring": {
+        "type": "object",
+        "required": [
+          "schema",
+          "version",
+          "generatedAt",
+          "rootKeyId",
+          "keys",
+          "rootSignature"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string",
+            "enum": [
+              "moyu.module.keyring.v1"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rootKeyId": {
+            "type": "string",
+            "pattern": "^root-[0-9]{4}$"
+          },
+          "keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "rootSignature": {
+            "type": "object"
           }
         }
       },

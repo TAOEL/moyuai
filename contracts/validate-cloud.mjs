@@ -40,6 +40,8 @@ const expectedPaths = [
   "/licenses/ensure",
   "/modules/catalog",
   "/modules/release",
+  "/modules/keyring",
+  "/modules/download/{ticket}",
   "/commerce/plans",
   "/commerce/orders",
   "/payments/webhook/{provider}",
@@ -76,6 +78,8 @@ const expectedOperations = [
   "licensesEnsure",
   "modulesCatalog",
   "modulesRelease",
+  "modulesKeyring",
+  "modulesDownload",
   "commercePlans",
   "commerceOrdersList",
   "commerceOrdersCreate",
@@ -162,6 +166,8 @@ const expectedSchemas = [
   "LicenseEnsureRequest",
   "LicenseEnsureResponse",
   "ModuleReleaseInfo",
+  "ModuleManifest",
+  "ModuleKeyring",
   "ModuleCatalogEntry",
   "ModuleCatalogResponse",
   "ModuleReleaseResponse",
@@ -209,6 +215,8 @@ const expectedSuccessStatus = {
   licensesEnsure: "200",
   modulesCatalog: "200",
   modulesRelease: "200",
+  modulesKeyring: "200",
+  modulesDownload: "200",
   commercePlans: "200",
   commerceOrdersList: "200",
   commerceOrdersCreate: "201",
@@ -231,6 +239,7 @@ const publicOperations = new Set([
   "publicModulesList",
   "publicModulesDetail",
   "publicModuleCategories",
+  "modulesKeyring",
   "paymentsWebhook"
 ]);
 const idempotentOperations = new Set([
@@ -282,7 +291,7 @@ assert(
   `Operation set mismatch: ${JSON.stringify(operationIds)}`
 );
 assert(new Set(operationIds).size === operationIds.length, "Operation IDs must be unique");
-assert(operations.length === 35, `Expected 35 operations, found ${operations.length}`);
+assert(operations.length === 37, `Expected 35 operations, found ${operations.length}`);
 
 const webhook = cloud.paths?.["/payments/webhook/{provider}"]?.post;
 assert(webhook?.operationId === "paymentsWebhook", "paymentsWebhook operation missing");
@@ -429,7 +438,7 @@ assert(
   JSON.stringify(schemaNames.slice().sort()) === JSON.stringify(expectedSchemas.slice().sort()),
   `Schema set mismatch: ${JSON.stringify(schemaNames)}`
 );
-assert(schemaNames.length === 60, `Expected 60 schemas, found ${schemaNames.length}`);
+assert(schemaNames.length === 62, `Expected 60 schemas, found ${schemaNames.length}`);
 
 const errorCodes = cloud.components.schemas.CloudError?.properties?.code?.enum ?? [];
 assert(
@@ -839,5 +848,7 @@ if (failures.length > 0) {
 console.log(
   `PASS ${operations.length} operations, ${actualPaths.length} paths, ${schemaNames.length} schemas, ${errorCodes.length} error codes, ${fixtureFiles.length} fixtures`
 );
+
+
 
 

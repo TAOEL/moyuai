@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { ModuleCatalogService } from "../../src/catalog/module-catalog.service";
 import { ModuleArtifactStore } from "../../src/catalog/module-artifact-store";
+import { ModuleDownloadTicketService } from "../../src/catalog/module-download-ticket.service";
 import { ModuleTrustService } from "../../src/catalog/module-trust.service";
 import { canonicalizeKeyring, ModuleKeyring } from "../../src/catalog/module-keyring";
 import { signManifestForTest, ModuleManifestV1 } from "../../src/catalog/module-manifest";
@@ -215,5 +216,68 @@ describe("T4-06 stage2 server trust", () => {
     expect(upserted[0].create.verificationStatus).toBe("verified");
     expect(upserted[0].create.sha256).toBe(manifest.packageHash);
     expect(audited[0].metadata.manifestHash).toHaveLength(64);
+  });
+
+  it("download ticket still rechecks device, entitlement, release state and artifact bytes", async () => {
+    process.env.MODULE_DOWNLOAD_TICKET_SECRET = "t4-06-download-secret-at-least-32-bytes";
+    const { dir, manifest, artifactRef, artifactBytes, trust } = tempTrust();
+    const ticketService = new ModuleDownloadTicketService();
+    const release = {
+      id: "mrel_download",
+      moduleKey: "module.t4.stage2",
+      host: "cdr",
+      channel: "stable",
+      version: "1.0.0",
+      minHostVersion: "1.0.0",
+      minBridgeVersion: "0.1.0",
+      sha256: manifest.packageHash,
+      sizeBytes: manifest.packageSize,
+      downloadUrl: null,
+      signature: manifest.signature,
+      signatureKeyId: manifest.keyId,
+      manifestJson: JSON.stringify(manifest),
+      manifestHash: "f".repeat(64),
+      signatureAlgorithm: "RSA-PSS-SHA256",
+      verificationStatus: "verified",
+      verifiedAt: new Date("2026-11-27T12:00:00Z"),
+      verifiedBy: "admin_test",
+      keyringVersion: 1,
+      artifactKey: artifactRef,
+      artifactContentType: "application/zip",
+      signedAt: new Date(manifest.signedAt),
+      notes: null,
+      status: "published",
+      publishedAt: new Date("2026-11-27T12:00:00Z"),
+      createdAt: new Date("2026-11-27T12:00:00Z"),
+      updatedAt: new Date("2026-11-27T12:00:00Z"),
+    };
+    const prisma = {
+      device: { findUnique: async () => ({ userId: "usr_download", status: "active" }) },
+      moduleRelease: { findUnique: async () => release },
+    };
+    const service = new ModuleCatalogService(
+      prisma as never,
+      { effectiveForUser: async () => ({ modules: [{ key: "module.t4.stage2", canExecute: true }] }) } as never,
+      { recordAdminSensitive: async () => undefined } as never,
+      trust,
+      new ModuleArtifactStore(dir),
+      ticketService,
+    );
+    const issued = ticketService.issue({
+      userId: "usr_download",
+      deviceId: "dev_download",
+      moduleKey: release.moduleKey,
+      host: release.host,
+      version: release.version,
+      releaseId: release.id,
+      sha256: release.sha256,
+      sizeBytes: release.sizeBytes,
+    });
+    const downloaded = await service.download(issued.ticket, "usr_download", "dev_download");
+    expect(downloaded.bytes.equals(artifactBytes)).toBe(true);
+    expect(downloaded.sha256).toBe(manifest.packageHash);
+    await expect(service.download(issued.ticket, "usr_other", "dev_download")).rejects.toThrow(/Release not available/i);
+    release.status = "withdrawn";
+    await expect(service.download(issued.ticket, "usr_download", "dev_download")).rejects.toThrow(/Release not available/i);
   });
 });

@@ -5,6 +5,7 @@ import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { ModuleArtifactStore } from "./module-artifact-store";
+import { ModuleDownloadTicketService } from "./module-download-ticket.service";
 import { ModuleTrustConfigError, ModuleTrustError } from "./module-trust.errors";
 import { ModuleTrustService } from "./module-trust.service";
 
@@ -22,9 +23,10 @@ export class ModuleCatalogService {
     private readonly audit: AuditService,
     private readonly trust: ModuleTrustService = new ModuleTrustService(),
     private readonly artifacts: ModuleArtifactStore = new ModuleArtifactStore(),
+    private readonly downloadTickets: ModuleDownloadTicketService = new ModuleDownloadTicketService(),
   ) {}
 
-  async list(userId: string, productId: string, host: string) {
+  async list(userId: string, productId: string, host: string, deviceId?: string) {
     const effective = await this.entitlements.effectiveForUser(userId, productId, { host });
     const modules = effective.modules;
     const releases = await this.prisma.moduleRelease.findMany({
@@ -51,19 +53,7 @@ export class ModuleCatalogService {
           ...module,
           latestRelease:
             release && module.canExecute
-              ? {
-                  version: release.version,
-                  minHostVersion: release.minHostVersion,
-                  minBridgeVersion: release.minBridgeVersion,
-                  sha256: release.sha256,
-                  sizeBytes: release.sizeBytes,
-                  manifest: release.manifestJson ? JSON.parse(release.manifestJson) : null,
-                  signature: release.signature,
-                  signatureKeyId: release.signatureKeyId,
-                  signatureAlgorithm: release.signatureAlgorithm,
-                  keyringVersion: release.keyringVersion,
-                  signedAt: release.signedAt,
-                }
+              ? this.releaseInfo(release, userId, deviceId)
               : null,
         };
       }),
@@ -71,7 +61,64 @@ export class ModuleCatalogService {
     };
   }
 
-  // P0 临时安全封锁：未授权调用者不能通过 /modules/release 枚举模块发布信息。
+  private releaseInfo(
+    release: {
+      id: string;
+      moduleKey: string;
+      host: string;
+      version: string;
+      minHostVersion: string;
+      minBridgeVersion: string;
+      sha256: string;
+      sizeBytes: number;
+      manifestJson: string | null;
+      signature: string;
+      signatureKeyId: string;
+      signatureAlgorithm: string | null;
+      keyringVersion: number | null;
+      signedAt: Date | null;
+    },
+    userId: string,
+    deviceId?: string,
+  ) {
+    const ticket = deviceId
+      ? this.downloadTickets.issue({
+          userId,
+          deviceId,
+          moduleKey: release.moduleKey,
+          host: release.host,
+          version: release.version,
+          releaseId: release.id,
+          sha256: release.sha256,
+          sizeBytes: release.sizeBytes,
+        })
+      : null;
+    return {
+      version: release.version,
+      minHostVersion: release.minHostVersion,
+      minBridgeVersion: release.minBridgeVersion,
+      sha256: release.sha256,
+      sizeBytes: release.sizeBytes,
+      manifest: this.parseStoredManifest(release.manifestJson),
+      signature: release.signature,
+      signatureKeyId: release.signatureKeyId,
+      signatureAlgorithm: release.signatureAlgorithm,
+      keyringVersion: release.keyringVersion,
+      signedAt: release.signedAt,
+      downloadTicket: ticket?.ticket ?? null,
+      downloadExpiresAt: ticket?.expiresAt ?? null,
+    };
+  }
+
+  private parseStoredManifest(raw: string | null): unknown {
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new AppError("INTERNAL_ERROR", "stored module manifest is malformed");
+    }
+  }
+
   // 为什么所有拒绝统一成同一个 404：如果对“无权益 / 模块不存在 / 已撤回”返回不同
   // 状态码或文案，攻击者仍可据此判断模块是否存在；这里统一 fail-closed。
   async latestRelease(moduleKey: string, host: string, userId: string, deviceId: string) {
@@ -121,18 +168,75 @@ export class ModuleCatalogService {
     return {
       moduleKey: normalizedModuleKey,
       host: normalizedHost,
-      version: release.version,
-      minHostVersion: release.minHostVersion,
-      minBridgeVersion: release.minBridgeVersion,
-      sha256: release.sha256,
-      sizeBytes: release.sizeBytes,
-      manifest: release.manifestJson ? JSON.parse(release.manifestJson) : null,
-      signature: release.signature,
-      signatureKeyId: release.signatureKeyId,
-      signatureAlgorithm: release.signatureAlgorithm,
-      keyringVersion: release.keyringVersion,
-      signedAt: release.signedAt,
+      ...this.releaseInfo(release, userId, deviceId),
       notes: release.notes,
+    };
+  }
+
+  keyring(): unknown {
+    const payload = this.trust.load();
+    return payload.keyring;
+  }
+
+  async download(ticket: string, userId: string, deviceId: string): Promise<{
+    bytes: Buffer;
+    sha256: string;
+    sizeBytes: number;
+    manifestJson: string;
+    signatureKeyId: string;
+  }> {
+    const claims = this.downloadTickets.verify(ticket);
+    if (claims.sub !== userId || claims.deviceId !== deviceId) throw this.releaseUnavailable();
+
+    // 票据只是短时定位，不能替代本次下载的用户/设备/权益/发布状态检查。
+    const device = await this.prisma.device.findUnique({
+      where: { id: deviceId },
+      select: { userId: true, status: true },
+    });
+    if (!device || device.userId !== userId || device.status !== "active") {
+      throw this.releaseUnavailable();
+    }
+    const effective = await this.entitlements.effectiveForUser(userId, DEFAULT_PRODUCT_ID, {
+      host: claims.host,
+    });
+    const entitled = effective.modules.some((module) => module.key === claims.moduleKey && module.canExecute);
+    if (!entitled) throw this.releaseUnavailable();
+
+    const release = await this.prisma.moduleRelease.findUnique({ where: { id: claims.releaseId } });
+    if (
+      !release ||
+      release.moduleKey !== claims.moduleKey ||
+      release.host !== claims.host ||
+      release.version !== claims.version ||
+      release.sha256 !== claims.sha256 ||
+      release.sizeBytes !== claims.sizeBytes ||
+      release.status !== "published" ||
+      release.verificationStatus !== "verified" ||
+      !release.manifestJson ||
+      !release.artifactKey
+    ) {
+      throw this.releaseUnavailable();
+    }
+
+    const artifact = this.artifacts.read(release.artifactKey);
+    const verified = this.trust.verifyRelease({
+      manifestJson: release.manifestJson,
+      artifactBytes: artifact.bytes,
+      now: new Date(),
+    });
+    if (
+      verified.artifactSha256 !== release.sha256 ||
+      verified.artifactSize !== release.sizeBytes ||
+      verified.signatureKeyId !== release.signatureKeyId
+    ) {
+      throw this.releaseUnavailable();
+    }
+    return {
+      bytes: artifact.bytes,
+      sha256: verified.artifactSha256,
+      sizeBytes: verified.artifactSize,
+      manifestJson: verified.manifestJson,
+      signatureKeyId: verified.signatureKeyId,
     };
   }
 
