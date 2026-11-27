@@ -27,4 +27,11 @@
     <ProjectReference Include="..\..\..\src\Infrastructure\Moyu.Cdr.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Shared\Moyu.Cdr.Shared.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 与 Node 共用同一份固定向量；只包含公钥和签名，不包含测试私钥。 -->
+    <Content Include="..\..\..\..\..\tests\fixtures\module-signature-v1.json">
+      <Link>TestData\module-signature-v1.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
 </Project>
