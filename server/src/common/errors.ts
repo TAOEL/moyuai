@@ -29,6 +29,9 @@ export type CloudErrorCode =
   | "EMAIL_NOT_VERIFIED"
   | "VERIFICATION_INVALID"
   | "CREDENTIAL_REPLAY_REJECTED"
+  | "RELEASE_NOT_FOUND"
+  | "RELEASE_CONFLICT"
+  | "RELEASE_INVALID"
   | "OFFLINE_DISABLED";
 
 export type CloudErrorCategory = "protocol" | "cloud";
@@ -62,6 +65,9 @@ const statusByCode: Partial<Record<CloudErrorCode, number>> = {
   EMAIL_NOT_VERIFIED: 403,
   VERIFICATION_INVALID: 400,
   CREDENTIAL_REPLAY_REJECTED: 409,
+  RELEASE_NOT_FOUND: 404,
+  RELEASE_CONFLICT: 409,
+  RELEASE_INVALID: 400,
   OFFLINE_DISABLED: 410,
 };
 

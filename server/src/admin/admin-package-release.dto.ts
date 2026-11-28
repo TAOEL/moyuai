@@ -1,0 +1,112 @@
+import { Type } from "class-transformer";
+import {
+  IsBoolean,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  ValidateNested,
+} from "class-validator";
+import { AdminReasonDto } from "../admin/admin.dto";
+
+export class AuthenticodeEvidenceDto {
+  @IsIn(["valid", "unsigned", "invalid"])
+  status: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(40, 40)
+  signerThumbprint: string | null;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 512)
+  signerSubject: string | null;
+
+  @IsBoolean()
+  timestamped: boolean;
+
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+  checkedAt: string;
+}
+
+// 管理端只接收“已经签好名的元数据和包清单”，绝不接收私钥。服务端只负责
+// 验证、入库和公开只读分发，生产私钥不进入业务服务器。
+export class AdminPackageReleasePublishDto extends AdminReasonDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(3, 4000000)
+  metadataJson: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(3, 4000000)
+  packageManifestJson: string;
+
+  @ValidateNested()
+  @Type(() => AuthenticodeEvidenceDto)
+  authenticode: AuthenticodeEvidenceDto;
+}
+
+export class AdminPackageReleaseWithdrawDto extends AdminReasonDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  releaseId?: string;
+}
+
+export class PackageReleaseListQueryDto {
+  @IsOptional()
+  @IsString()
+  @Length(3, 64)
+  productId?: string;
+
+  @IsOptional()
+  @IsIn(["stable", "beta"])
+  channel?: string;
+
+  @IsOptional()
+  @IsIn(["published", "withdrawn"])
+  status?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d+$/)
+  limit?: string;
+}
+
+export class ReleaseVersionQueryDto {
+  @IsOptional()
+  @IsString()
+  @Length(3, 64)
+  productId?: string;
+
+  @IsOptional()
+  @IsIn(["stable", "beta"])
+  channel?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 40)
+  hostVersion?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 40)
+  clientVersion?: string;
+}
+
+export class ReleaseArtifactParamsDto {
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/)
+  sha256: string;
+
+  @IsString()
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$/)
+  fileName: string;
+}
+
+export class ReleaseLatestQueryDto extends ReleaseVersionQueryDto {}

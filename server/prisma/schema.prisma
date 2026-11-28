@@ -176,6 +176,7 @@ model Product {
   licenses        License[]
   activationCodes ActivationCode[]
   releases        Release[]
+  clientReleases  ClientRelease[]
   announcements   Announcement[]
   moduleGrants    ModuleGrant[]
 }
@@ -286,6 +287,47 @@ model Release {
 
   @@unique([productId, channel, version])
   @@index([productId, status, publishedAt])
+}
+
+// T4-07：完整插件安装包的发布记录。与旧的模块 Release 分开，避免把旧模块
+// ZIP 热更新混进正式安装包供应链。metadataJson 存签名后的原始 JSON；发布后
+// 业务层只允许撤回，不再允许替换签名、哈希或包内容。
+model ClientRelease {
+  id                           String    @id
+  productId                    String
+  channel                      String
+  version                      String
+  releaseSequence              Int
+  status                       String    @default("published")
+  packageFileName              String
+  packageSizeBytes             Int
+  packageSha256                String
+  packageStorageKey            String
+  packageDownloadPath          String    @db.Text
+  packageManifestSha256        String
+  packageManifestKeyId         String
+  metadataSha256               String
+  metadataKeyId                String
+  metadataJson                 String    @db.Text
+  minHostVersion               String
+  minBridgeVersion             String
+  minClientVersion             String
+  authenticodeStatus           String
+  authenticodeSignerThumbprint String
+  authenticodeSubject          String
+  authenticodeTimestamped      Boolean
+  publishedAt                  DateTime
+  expiresAt                    DateTime
+  withdrawnAt                  DateTime?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, channel, version])
+  @@unique([productId, channel, releaseSequence])
+  @@index([productId, channel, status, releaseSequence])
+  @@index([packageSha256, status])
 }
 
 model Announcement {

@@ -20,6 +20,11 @@ process.env.MAX_ACTIVE_DEVICES_PER_PRODUCT = "3";
 process.env.DEFAULT_PRODUCT_ID = "prod_moyu";
 process.env.DEFAULT_PRODUCT_CODE = "moyu";
 process.env.RATE_LIMIT_DISABLED = "true";
+// T4-07：公开 Release 模块在应用启动时会实例化 Authenticode 策略；测试环境
+// 固定使用明确的测试发布者白名单，避免测试文件设置环境变量晚于模块初始化。
+process.env.RELEASE_TRUST_MODE = "test";
+process.env.RELEASE_AUTHENTICODE_TEST_THUMBPRINTS = "A".repeat(40);
+process.env.RELEASE_AUTHENTICODE_PROD_THUMBPRINTS = "";
 // 通知投递 worker 默认在测试里关闭：它会异步把 queued 消费成 delivered，
 // 打断「提交后仍是 queued」这类断言。需要测 worker 的 spec 自己开，并在 afterAll 关回去。
 process.env.DS_NOTIFY_WORKER_ENABLED = "false";

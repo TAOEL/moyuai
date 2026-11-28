@@ -3,6 +3,7 @@ import { ModuleCatalogModule } from "../catalog/module-catalog.module";
 import { CommerceModule } from "../commerce/commerce.module";
 import { CreditsModule } from "../credits/credits.module";
 import { LicensesModule } from "../licenses/licenses.module";
+import { ReleaseModule } from "../releases/release.module";
 import { AdminAccessService } from "./admin-access.service";
 import { AdminAuditController } from "./admin-audit.controller";
 import { AdminAuditService } from "./admin-audit.service";
@@ -25,6 +26,7 @@ import { AdminMarketController } from "./admin-market.controller";
 import { AdminMarketService } from "./admin-market.service";
 import { AdminOpsController } from "./admin-ops.controller";
 import { AdminOpsService } from "./admin-ops.service";
+import { AdminPackageReleaseController } from "./admin-package-release.controller";
 import { AdminPageConfigController } from "./admin-page-config.controller";
 import { AdminPageConfigService } from "./admin-page-config.service";
 import { AdminPlanController } from "./admin-plan.controller";
@@ -39,7 +41,7 @@ import { AdminUserController } from "./admin-user.controller";
 import { AdminUserService } from "./admin-user.service";
 
 @Module({
-  imports: [LicensesModule, ModuleCatalogModule, CommerceModule, CreditsModule],
+  imports: [LicensesModule, ModuleCatalogModule, CommerceModule, CreditsModule, ReleaseModule],
   controllers: [
     AdminAuthController,
     AdminMeController,
@@ -51,6 +53,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminProductController,
     AdminKeyRotationController,
     AdminOpsController,
+    AdminPackageReleaseController,
     AdminCatalogController,
     AdminCommerceController,
     AdminCreditController,

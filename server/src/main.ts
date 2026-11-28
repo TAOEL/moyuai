@@ -30,6 +30,10 @@ async function bootstrap(): Promise<void> {
     }
   }
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: true });
+  // T4-07：完整安装包的 signed package manifest 会逐文件列出安装内容，
+  // 真实包可能有数千个文件，默认 100KB JSON 上限不够。只有已鉴权的 Admin
+  // 发布接口会用到这个上限，公开接口仍只接收很小的查询参数。
+  app.useBodyParser("json", { limit: "8mb" });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

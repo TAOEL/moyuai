@@ -1,0 +1,399 @@
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
+import { AuditService } from "../common/audit.service";
+import { AppError } from "../common/errors";
+import { RateLimitService } from "../common/rate-limit.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { config } from "../config";
+import {
+  AdminPackageReleasePublishDto,
+  PackageReleaseListQueryDto,
+  ReleaseLatestQueryDto,
+  ReleaseVersionQueryDto,
+} from "../admin/admin-package-release.dto";
+import { AuthenticodeEvidence, AuthenticodePolicy } from "./release-authenticode";
+import {
+  ImmutableArtifact,
+  RELEASE_ARTIFACT_STORAGE,
+  ReleaseArtifactStorage,
+  contentAddressedStorageKey,
+} from "./release-artifact-store";
+import { ReleaseContractError, compareSemver, sha256Hex } from "./release-contract";
+import { ReleaseMetadataV1, assertReleaseChannel } from "./release-metadata";
+import { ReleaseTrustService } from "./release-trust.service";
+
+export const RELEASE_AUTHENTICODE_POLICY = Symbol("RELEASE_AUTHENTICODE_POLICY");
+
+export interface PublicReleaseView {
+  metadata: ReleaseMetadataV1;
+  downloadPath: string;
+  releaseId: string;
+  publishedAt: string;
+  expiresAt: string;
+  channel: string;
+  version: string;
+}
+
+@Injectable()
+export class PackageReleaseService {
+  private readonly logger = new Logger("PackageReleaseService");
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly rateLimit: RateLimitService,
+    private readonly trust: ReleaseTrustService,
+    @Inject(RELEASE_ARTIFACT_STORAGE) private readonly storage: ReleaseArtifactStorage,
+    @Inject(RELEASE_AUTHENTICODE_POLICY) private readonly authenticode: AuthenticodePolicy,
+  ) {}
+
+  async latest(query: ReleaseLatestQueryDto, clientIp: string): Promise<PublicReleaseView> {
+    await this.rateLimit.assert(`releases:public:${clientIp}`, 120, 60);
+    const productId = query.productId ?? config.defaultProductId;
+    const channel = assertReleaseChannel(query.channel ?? "stable");
+    const now = new Date();
+    const rows = await this.prisma.clientRelease.findMany({
+      where: { productId, channel, status: "published" },
+      orderBy: [{ releaseSequence: "desc" }, { publishedAt: "desc" }],
+      take: 20,
+    });
+    for (const row of rows) {
+      let metadata: ReleaseMetadataV1;
+      try {
+        metadata = JSON.parse(row.metadataJson) as ReleaseMetadataV1;
+      } catch {
+        this.logger.error(`stored release metadata is malformed releaseId=${row.id}`);
+        continue;
+      }
+      if (Date.parse(metadata.expiresAt) <= now.getTime()) continue;
+      if (query.hostVersion && compareSemver(metadata.minHostVersion, query.hostVersion) > 0) continue;
+      if (query.clientVersion && compareSemver(metadata.minClientVersion, query.clientVersion) > 0) continue;
+      return this.publicView(row.id, row.publishedAt, row.expiresAt, metadata);
+    }
+    throw new AppError("RELEASE_NOT_FOUND", "No published release matches the requested channel and compatibility");
+  }
+
+  async version(version: string, query: ReleaseVersionQueryDto, clientIp: string): Promise<PublicReleaseView> {
+    await this.rateLimit.assert(`releases:public:${clientIp}`, 120, 60);
+    const productId = query.productId ?? config.defaultProductId;
+    const channel = assertReleaseChannel(query.channel ?? "stable");
+    const row = await this.prisma.clientRelease.findUnique({
+      where: { productId_channel_version: { productId, channel, version } },
+    });
+    if (!row || row.status !== "published") {
+      throw new AppError("RELEASE_NOT_FOUND", "Release is not published");
+    }
+    let metadata: ReleaseMetadataV1;
+    try {
+      metadata = JSON.parse(row.metadataJson) as ReleaseMetadataV1;
+    } catch {
+      throw new AppError("RELEASE_INVALID", "Stored release metadata is malformed");
+    }
+    if (Date.parse(metadata.expiresAt) <= Date.now()) {
+      throw new AppError("RELEASE_NOT_FOUND", "Release metadata is expired");
+    }
+    if (query.hostVersion && compareSemver(metadata.minHostVersion, query.hostVersion) > 0) {
+      throw new AppError("RELEASE_INVALID", "Release requires a newer host version");
+    }
+    if (query.clientVersion && compareSemver(metadata.minClientVersion, query.clientVersion) > 0) {
+      throw new AppError("RELEASE_INVALID", "Release requires a newer client version");
+    }
+    return this.publicView(row.id, row.publishedAt, row.expiresAt, metadata);
+  }
+
+  async download(sha256: string, fileName: string): Promise<{ bytes: Buffer; size: number; fileName: string }> {
+    const storageKey = contentAddressedStorageKey(sha256, fileName);
+    const row = await this.prisma.clientRelease.findFirst({
+      where: { packageSha256: sha256, packageStorageKey: storageKey, status: "published" },
+      orderBy: { publishedAt: "desc" },
+    });
+    if (!row) throw new AppError("RELEASE_NOT_FOUND", "Release artifact is not published");
+    const bytes = await this.storage.read({
+      storageKey,
+      expectedSha256: row.packageSha256,
+      expectedSize: row.packageSizeBytes,
+    });
+    return { bytes, size: row.packageSizeBytes, fileName: row.packageFileName };
+  }
+
+  keyring() {
+    const keyring = this.trust.keyring();
+    return {
+      schema: keyring.schema,
+      version: keyring.version,
+      environment: keyring.environment,
+      generatedAt: keyring.generatedAt,
+      rootKeyId: keyring.rootKeyId,
+      keys: keyring.keys,
+      rootSignature: keyring.rootSignature,
+    };
+  }
+
+  async publish(input: AdminPackageReleasePublishDto, actorId: string, correlationId: string) {
+    try {
+      return await this.publishInternal(input, actorId, correlationId);
+    } catch (error) {
+      if (error instanceof ReleaseContractError) {
+        throw new AppError("RELEASE_INVALID", error.message, { reason: error.code });
+      }
+      throw error;
+    }
+  }
+
+  private async publishInternal(
+    input: AdminPackageReleasePublishDto,
+    actorId: string,
+    correlationId: string,
+  ) {
+    const now = new Date();
+    const verified = this.trust.verifyMetadata(input.metadataJson, { now });
+    const metadata = verified.metadata;
+    this.trust.verifyPackageManifest(input.packageManifestJson, metadata);
+    const authenticode = this.authenticode.assertPublishable(input.authenticode);
+    const product = await this.prisma.product.findUnique({ where: { id: metadata.productId } });
+    if (!product) throw new AppError("LICENSE_NOT_FOUND", "Product not found");
+    if (Date.parse(metadata.expiresAt) <= now.getTime()) {
+      throw new AppError("RELEASE_INVALID", "Release metadata is already expired");
+    }
+    const storageKey = contentAddressedStorageKey(metadata.packageSha256, metadata.packageFileName);
+    if (metadata.packageDownloadPath !== `/releases/artifacts/${storageKey}`) {
+      throw new AppError("RELEASE_INVALID", "packageDownloadPath must match content-addressed storage key");
+    }
+
+    let artifact: ImmutableArtifact;
+    try {
+      const bytes = await this.storage.read({
+        storageKey,
+        expectedSha256: metadata.packageSha256,
+        expectedSize: metadata.packageSize,
+      });
+      artifact = {
+        storageKey,
+        fileName: metadata.packageFileName,
+        sha256: metadata.packageSha256,
+        size: metadata.packageSize,
+        publicPath: metadata.packageDownloadPath,
+        createdAt: now.toISOString(),
+      };
+      // 读取已在 storage.read 内校验；这里再确认一次大小，防止适配器实现漂移。
+      if (bytes.length !== metadata.packageSize || sha256Hex(bytes) !== metadata.packageSha256) {
+        throw new AppError("RELEASE_INVALID", "Package artifact hash or size mismatch");
+      }
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      if (error instanceof ReleaseContractError) {
+        throw new AppError("RELEASE_INVALID", error.message, { reason: error.code });
+      }
+      throw error;
+    }
+
+    const existing = await this.prisma.clientRelease.findFirst({
+      where: { productId: metadata.productId, channel: metadata.channel, version: metadata.version },
+    });
+    if (existing) {
+      throw new AppError(
+        "RELEASE_CONFLICT",
+        "Release already exists; published metadata and package cannot be replaced silently",
+      );
+    }
+    const sequenceConflict = await this.prisma.clientRelease.findFirst({
+      where: {
+        productId: metadata.productId,
+        channel: metadata.channel,
+        releaseSequence: metadata.releaseSequence,
+      },
+    });
+    if (sequenceConflict) {
+      throw new AppError("RELEASE_CONFLICT", "releaseSequence is already used for this product/channel");
+    }
+
+    const recordId = `crel_${metadata.productId}_${metadata.channel}_${metadata.version}`;
+    let created;
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const release = await tx.clientRelease.create({
+          data: {
+            id: recordId,
+            productId: metadata.productId,
+            channel: metadata.channel,
+            version: metadata.version,
+            releaseSequence: metadata.releaseSequence,
+            status: "published",
+            packageFileName: metadata.packageFileName,
+            packageSizeBytes: metadata.packageSize,
+            packageSha256: metadata.packageSha256,
+            packageStorageKey: artifact.storageKey,
+            packageDownloadPath: metadata.packageDownloadPath,
+            packageManifestSha256: metadata.packageManifestSha256,
+            packageManifestKeyId: metadata.packageManifestKeyId,
+            metadataSha256: verified.metadataDigest,
+            metadataKeyId: metadata.keyId,
+            metadataJson: input.metadataJson,
+            minHostVersion: metadata.minHostVersion,
+            minBridgeVersion: metadata.minBridgeVersion,
+            minClientVersion: metadata.minClientVersion,
+            authenticodeStatus: authenticode.status,
+            authenticodeSignerThumbprint: authenticode.signerThumbprint ?? "",
+            authenticodeSubject: authenticode.signerSubject ?? "",
+            authenticodeTimestamped: authenticode.timestamped,
+            publishedAt: new Date(metadata.publishedAt),
+            expiresAt: new Date(metadata.expiresAt),
+          },
+        });
+        await this.audit.recordAdminSensitive(
+          {
+            actorId,
+            operation: "package_release.publish",
+            targetType: AUDIT_TARGET_TYPES.release,
+            targetId: release.id,
+            correlationId,
+            metadata: {
+              productId: metadata.productId,
+              channel: metadata.channel,
+              version: metadata.version,
+              releaseSequence: metadata.releaseSequence,
+              packageSha256Prefix: metadata.packageSha256.slice(0, 12),
+              packageSize: metadata.packageSize,
+              metadataKeyId: metadata.keyId,
+              packageManifestKeyId: metadata.packageManifestKeyId,
+              authenticodeMode: this.authenticode.isTestCertificate(authenticode) ? "test" : this.mode(),
+              reason: input.reason,
+            },
+          },
+          tx,
+        );
+        return release;
+      });
+    } catch (error) {
+      if (isPrismaUniqueViolation(error)) {
+        throw new AppError("RELEASE_CONFLICT", "Release or releaseSequence already exists");
+      }
+      throw error;
+    }
+    return this.adminView(created);
+  }
+
+  async withdraw(releaseId: string, actorId: string, correlationId: string, reason: string) {
+    const existing = await this.prisma.clientRelease.findUnique({ where: { id: releaseId } });
+    if (!existing) throw new AppError("RELEASE_NOT_FOUND", "Release not found");
+    if (existing.status === "withdrawn") return this.adminView(existing);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const release = await tx.clientRelease.update({
+        where: { id: existing.id },
+        data: { status: "withdrawn", withdrawnAt: new Date() },
+      });
+      await this.audit.recordAdminSensitive(
+        {
+          actorId,
+          operation: "package_release.withdraw",
+          targetType: AUDIT_TARGET_TYPES.release,
+          targetId: release.id,
+          correlationId,
+          metadata: {
+            productId: release.productId,
+            channel: release.channel,
+            version: release.version,
+            reason,
+          },
+        },
+        tx,
+      );
+      return release;
+    });
+    return this.adminView(updated);
+  }
+
+  async list(query: PackageReleaseListQueryDto) {
+    const limit = Math.min(Math.max(Number.parseInt(query.limit ?? "50", 10) || 50, 1), 200);
+    const rows = await this.prisma.clientRelease.findMany({
+      where: {
+        ...(query.productId ? { productId: query.productId } : {}),
+        ...(query.channel ? { channel: query.channel } : {}),
+        ...(query.status ? { status: query.status } : {}),
+      },
+      orderBy: [{ releaseSequence: "desc" }, { publishedAt: "desc" }],
+      take: limit,
+    });
+    return { releases: rows.map((row) => this.adminView(row)), count: rows.length };
+  }
+
+  private publicView(
+    releaseId: string,
+    publishedAt: Date,
+    expiresAt: Date,
+    metadata: ReleaseMetadataV1,
+  ): PublicReleaseView {
+    return {
+      metadata,
+      downloadPath: metadata.packageDownloadPath,
+      releaseId,
+      publishedAt: publishedAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+      channel: metadata.channel,
+      version: metadata.version,
+    };
+  }
+
+  private adminView(row: {
+    id: string;
+    status: string;
+    metadataJson: string;
+    packageSha256: string;
+    packageSizeBytes: number;
+    packageDownloadPath: string;
+    packageManifestSha256: string;
+    packageManifestKeyId: string;
+    metadataSha256: string;
+    metadataKeyId: string;
+    authenticodeStatus: string;
+    authenticodeSignerThumbprint: string;
+    authenticodeSubject: string;
+    authenticodeTimestamped: boolean;
+    publishedAt: Date;
+    expiresAt: Date;
+    withdrawnAt: Date | null;
+  }) {
+    let metadata: ReleaseMetadataV1 | null = null;
+    try {
+      metadata = JSON.parse(row.metadataJson) as ReleaseMetadataV1;
+    } catch {
+      metadata = null;
+    }
+    return {
+      releaseId: row.id,
+      status: row.status,
+      metadata,
+      package: {
+        sha256: row.packageSha256,
+        size: row.packageSizeBytes,
+        downloadPath: row.packageDownloadPath,
+        manifestSha256: row.packageManifestSha256,
+        manifestKeyId: row.packageManifestKeyId,
+      },
+      metadataSha256: row.metadataSha256,
+      metadataKeyId: row.metadataKeyId,
+      authenticode: {
+        status: row.authenticodeStatus,
+        signerThumbprint: row.authenticodeSignerThumbprint,
+        subject: row.authenticodeSubject,
+        timestamped: row.authenticodeTimestamped,
+      },
+      publishedAt: row.publishedAt.toISOString(),
+      expiresAt: row.expiresAt.toISOString(),
+      withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
+    };
+  }
+
+  private mode(): string {
+    return process.env.RELEASE_TRUST_MODE === "prod" ? "prod" : "test";
+  }
+}
+
+function isPrismaUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "P2002"
+  );
+}

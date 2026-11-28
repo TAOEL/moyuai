@@ -16,6 +16,7 @@ import { OpsModule } from "./ops/ops.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { PublicModule } from "./public/public.module";
+import { ReleaseModule } from "./releases/release.module";
 import { SyncModule } from "./sync/sync.module";
 import { WebModule } from "./web/web.module";
 
@@ -38,6 +39,7 @@ import { WebModule } from "./web/web.module";
     AdminModule,
     WebModule,
     PublicModule,
+    ReleaseModule,
   ],
   controllers: [HealthController],
 })
