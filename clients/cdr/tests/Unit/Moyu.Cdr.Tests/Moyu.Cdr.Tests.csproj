@@ -39,5 +39,9 @@
       <Link>TestData\module-signature-v1.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\..\..\..\tests\fixtures\release-signature-v1.json">
+      <Link>TestData\release-signature-v1.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>
