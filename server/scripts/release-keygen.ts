@@ -10,6 +10,10 @@ import {
 } from "../src/releases/release-keyring";
 import { RELEASE_SIGNATURE_ALGORITHM } from "../src/releases/release-contract";
 import { hardenWindowsReleaseKeyDirectory } from "./windows-key-acl";
+import {
+  assertReleaseKeyDirectoryOutsideRepository,
+  findRepositoryRoot,
+} from "./release-key-path";
 
 // 仅用于本地测试和开发环境的密钥生成器。生产根密钥由托管供应商离线生成，
 // 本项目不会、也不允许在这里生成生产私钥。
@@ -54,7 +58,10 @@ function main(): void {
   if (environment !== "test") {
     throw new Error("release-keygen only creates test keys; production keys are supplied by an offline vendor");
   }
-  const out = path.resolve(arg("out"));
+  const out = assertReleaseKeyDirectoryOutsideRepository(
+    path.resolve(arg("out")),
+    findRepositoryRoot(__dirname),
+  );
   const now = new Date();
   const validFrom = arg("valid-from", utcSecond(new Date(now.getTime() - 24 * 3600 * 1000)));
   const validTo = arg("valid-to", utcSecond(new Date(now.getTime() + 365 * 24 * 3600 * 1000)));

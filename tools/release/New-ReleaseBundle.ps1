@@ -112,6 +112,8 @@ try {
         "--package", $InstallerPath,
         "--output", $authenticodePath,
         "--key-id", $EvidenceKeyId,
+        "--keyring", (Join-Path $KeyDirectory "release-keyring.json"),
+        "--root-trust", (Join-Path $KeyDirectory "root-trust.json"),
         "--private-key", (Join-Path $KeyDirectory "authenticode-private.pem"),
         "--public-key", (Join-Path $KeyDirectory "authenticode-public.pem")
     )

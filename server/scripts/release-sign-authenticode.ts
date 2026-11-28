@@ -8,6 +8,12 @@ import {
   signAuthenticodeEvidence,
 } from "../src/releases/release-authenticode";
 import { RELEASE_SIGNATURE_ALGORITHM, sha256Hex } from "../src/releases/release-contract";
+import {
+  assertReleaseSigningKey,
+  parseReleaseKeyringJson,
+  parseReleaseRootTrustJson,
+  verifyReleaseKeyringRootSignature,
+} from "../src/releases/release-keyring";
 import { assertReleaseTrustMode } from "../src/releases/release-trust-config";
 
 /*
@@ -15,7 +21,15 @@ import { assertReleaseTrustMode } from "../src/releases/release-trust-config";
  * 只把本次实际观察到的 Status/Thumbprint/Subject/Timestamped 写进证据。
  * 调用者不能传入 status、thumbprint、subject 或 timestamped 覆盖事实。
  */
-const ALLOWED_ARGS = new Set(["package", "private-key", "public-key", "key-id", "output"]);
+const ALLOWED_ARGS = new Set([
+  "package",
+  "private-key",
+  "public-key",
+  "key-id",
+  "keyring",
+  "root-trust",
+  "output",
+]);
 
 function arg(name: string, fallback?: string): string {
   const prefix = `--${name}=`;
@@ -164,6 +178,24 @@ function main(): void {
   }
 
   const mode = assertReleaseTrustMode((process.env.RELEASE_TRUST_MODE ?? "").trim());
+  const keyring = parseReleaseKeyringJson(fs.readFileSync(path.resolve(arg("keyring")), "utf8"));
+  const rootTrust = parseReleaseRootTrustJson(fs.readFileSync(path.resolve(arg("root-trust")), "utf8"));
+  if (keyring.environment !== mode || rootTrust.environment !== mode) {
+    throw new Error("release keyring environment does not match RELEASE_TRUST_MODE");
+  }
+  if (!verifyReleaseKeyringRootSignature(keyring, rootTrust)) {
+    throw new Error("release keyring root signature is invalid");
+  }
+  const signingKey = assertReleaseSigningKey(
+    keyring,
+    arg("key-id"),
+    "authenticode-evidence",
+    new Date(),
+  );
+  if (signingKey.publicKeySpki !== suppliedPublic) {
+    throw new Error("authenticode evidence public key does not match the keyring");
+  }
+
   const trustedThumbprints =
     mode === "prod"
       ? configuredThumbprints(process.env.RELEASE_AUTHENTICODE_PROD_THUMBPRINTS)
