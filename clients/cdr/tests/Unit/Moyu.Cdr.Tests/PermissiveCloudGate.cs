@@ -30,6 +30,8 @@ namespace Moyu.Cdr.Tests
             };
         }
 
+        public string BaseUrl { get; set; } = Moyu.Cdr.Cloud.Modules.CloudEndpointConfig.DefaultBaseUrl;
+        public string ProductId { get; set; } = Moyu.Cdr.Cloud.Modules.CloudEndpointConfig.DefaultProductId;
         public CloudSessionState State { get; private set; }
 
         public CloudAuthResult Login(string email, string password)

@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Moyu.Cdr.Bridge.DTO;
 using Moyu.Cdr.Cloud;
+using Moyu.Cdr.Cloud.Modules;
 using Moyu.Cdr.Infrastructure.Logging;
 using Moyu.Cdr.Shared;
 using Newtonsoft.Json.Linq;
@@ -23,6 +24,21 @@ namespace Moyu.Cdr.Core.Tools.Cloud
         {
             var gate = Gate;
             if (gate == null) return CloudCommandSupport.NotConfigured(request);
+            try
+            {
+                // 模块列表是用户主动“检查更新”的入口；这里顺手刷新 keyring，
+                // 收到吊销后由 ModuleRuntimeGuard 立即拦住下一条业务命令。
+                await Task.Run(() => ModuleRuntimeGuard.RefreshTrust(), token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return ResponseDto.Fail(request.RequestId, ErrorCodes.TaskCancelled, "任务已取消。");
+            }
+            catch (Exception exception)
+            {
+                // 刷新失败不能让免费诊断命令失败；旧 keyring 状态继续生效。
+                Logger.Warn("cloud.modules keyring refresh failed: " + exception.Message);
+            }
             try
             {
                 var modules = await Task.Run(() => gate.ListModules(), token).ConfigureAwait(false);

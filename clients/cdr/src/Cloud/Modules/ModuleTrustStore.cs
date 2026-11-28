@@ -1,12 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Security.Cryptography;
 using System.Web.Script.Serialization;
 
 namespace Moyu.Cdr.Cloud.Modules
 {
+    public enum ModuleVerificationPurpose
+    {
+        // 新安装/更新：签发密钥必须仍为 active，且当前时间和签名时间都在有效期内。
+        NewInstall,
+        // 已安装版本：按清单 signedAt 判断密钥有效期；retired 密钥仍可验证旧包，
+        // revoked 一律拒绝，用于“密钥现在过期但旧包签名时有效”的离线启动。
+        Installed
+    }
+
     // T4-06：客户端信任锚只保存根公钥；keyring 由服务端下发，但必须先用本地
     // 根公钥验 rootSignature。私钥永远不进入客户端目录或进程环境。
     public sealed class ModuleTrustStore
@@ -21,7 +29,14 @@ namespace Moyu.Cdr.Cloud.Modules
             _keyring = keyring;
         }
 
-        public static ModuleTrustStore LoadFromJson(string keyringJson, string rootKeysJson, DateTime now)
+        public static ModuleTrustStore LoadFromProductionRoots(string keyringJson, DateTime now)
+        {
+            return LoadFromJson(keyringJson, ModuleRootTrust.LoadProductionRootsJson(), now);
+        }
+
+        // 生产代码只能通过内置/受保护根进入这里；显式 roots 仅供同程序集
+        // 的 keyring 缓存复用，公开 API 不接收模块目录里的 root-keys.json。
+        internal static ModuleTrustStore LoadFromJson(string keyringJson, string rootKeysJson, DateTime now)
         {
             var keyring = ModuleKeyringCodec.Parse(keyringJson);
             IDictionary<string, string> roots;
@@ -40,27 +55,17 @@ namespace Moyu.Cdr.Cloud.Modules
             return new ModuleTrustStore(keyring);
         }
 
-        public static ModuleTrustStore LoadFromFiles(string keyringPath, string rootKeysPath, DateTime now)
+        public ModuleManifestV1 Verify(ModuleManifestV1 manifest, byte[] packageBytes, DateTime now)
         {
-            if (string.IsNullOrWhiteSpace(keyringPath) || string.IsNullOrWhiteSpace(rootKeysPath))
-            {
-                throw new ModuleTrustException("MODULE_TRUST_NOT_CONFIGURED", "keyring and root key paths are required");
-            }
-            if (!File.Exists(keyringPath) || !File.Exists(rootKeysPath))
-            {
-                throw new ModuleTrustException("MODULE_TRUST_NOT_CONFIGURED", "keyring or root key file is missing");
-            }
-            var keyringJson = File.ReadAllText(keyringPath);
-            var rootsJson = File.ReadAllText(rootKeysPath);
-            if (keyringJson.IndexOf("PRIVATE KEY", StringComparison.Ordinal) >= 0 ||
-                rootsJson.IndexOf("PRIVATE KEY", StringComparison.Ordinal) >= 0)
-            {
-                throw new ModuleTrustException("MODULE_TRUST_PRIVATE_MATERIAL", "client trust files must not contain private keys");
-            }
-            return LoadFromJson(keyringJson, rootsJson, now);
+            // 兼容既有调用：默认按“已安装版本”判断，保留按 signedAt 验证旧包的能力。
+            return Verify(manifest, packageBytes, now, ModuleVerificationPurpose.Installed);
         }
 
-        public ModuleManifestV1 Verify(ModuleManifestV1 manifest, byte[] packageBytes, DateTime now)
+        public ModuleManifestV1 Verify(
+            ModuleManifestV1 manifest,
+            byte[] packageBytes,
+            DateTime now,
+            ModuleVerificationPurpose purpose)
         {
             if (manifest == null) throw new ModuleTrustException("MODULE_MANIFEST_INVALID", "manifest is missing");
             if (manifest.Algorithm != ModuleConstants.Algorithm)
@@ -76,7 +81,8 @@ namespace Moyu.Cdr.Cloud.Modules
             {
                 throw new ModuleTrustException("MODULE_ARTIFACT_SIZE_MISMATCH", "artifact size does not match manifest");
             }
-            var key = FindKey(manifest.KeyId, now);
+            var signedAt = ParseUtc(manifest.SignedAt, "manifest.signedAt");
+            var key = FindKeyForManifest(manifest.KeyId, signedAt, now, purpose);
             if (!ModuleSignatureVerifier.VerifyManifest(manifest, key.PublicKeySpki))
             {
                 throw new ModuleTrustException("MODULE_MANIFEST_SIGNATURE_INVALID", "manifest signature is invalid");
@@ -85,6 +91,77 @@ namespace Moyu.Cdr.Cloud.Modules
         }
 
         public ModuleKey FindKey(string keyId, DateTime now)
+        {
+            var key = FindKeyById(keyId);
+            if (string.Equals(key.Status, "revoked", StringComparison.Ordinal))
+            {
+                throw new ModuleTrustException("MODULE_SIGNING_KEY_REVOKED", "signing key is revoked");
+            }
+            if (ParseUtc(key.ValidFrom, "key.validFrom") > now ||
+                ParseUtc(key.ValidTo, "key.validTo") <= now)
+            {
+                throw new ModuleTrustException("MODULE_SIGNING_KEY_UNAVAILABLE", "signing key is outside its validity window");
+            }
+            return key;
+        }
+
+        public string GetKeyStatus(string keyId)
+        {
+            return FindKeyById(keyId).Status;
+        }
+
+        private ModuleKey FindKeyForManifest(
+            string keyId,
+            DateTime signedAt,
+            DateTime now,
+            ModuleVerificationPurpose purpose)
+        {
+            var key = FindKeyById(keyId);
+            if (string.Equals(key.Status, "revoked", StringComparison.Ordinal))
+            {
+                throw new ModuleTrustException("MODULE_SIGNING_KEY_REVOKED", "signing key is revoked");
+            }
+
+            var validFrom = ParseUtc(key.ValidFrom, "key.validFrom");
+            var validTo = ParseUtc(key.ValidTo, "key.validTo");
+            if (signedAt < validFrom || signedAt >= validTo)
+            {
+                // 旧包也可能在密钥有效窗口之外被签出；这里先拒绝，避免 retired
+                // 密钥被当成“永远可用”的万能钥匙。
+                throw new ModuleTrustException(
+                    "MODULE_SIGNING_KEY_SIGNED_OUTSIDE_VALIDITY",
+                    "manifest signedAt is outside the signing key validity window");
+            }
+
+            if (purpose == ModuleVerificationPurpose.NewInstall)
+            {
+                // 新安装/更新必须仍由 active 密钥签发，且下载当下密钥有效。
+                if (!string.Equals(key.Status, "active", StringComparison.Ordinal))
+                {
+                    throw new ModuleTrustException(
+                        "MODULE_SIGNING_KEY_NOT_ACTIVE",
+                        "new install requires an active signing key");
+                }
+                if (now < validFrom || now >= validTo)
+                {
+                    throw new ModuleTrustException(
+                        "MODULE_SIGNING_KEY_UNAVAILABLE",
+                        "signing key is outside its validity window");
+                }
+            }
+            else if (!string.Equals(key.Status, "active", StringComparison.Ordinal) &&
+                     !string.Equals(key.Status, "retired", StringComparison.Ordinal) &&
+                     !string.Equals(key.Status, "expired", StringComparison.Ordinal))
+            {
+                throw new ModuleTrustException(
+                    "MODULE_SIGNING_KEY_UNAVAILABLE",
+                    "signing key status is not usable for installed packages");
+            }
+
+            return key;
+        }
+
+        private ModuleKey FindKeyById(string keyId)
         {
             ModuleKey key = null;
             foreach (var candidate in _keyring.Keys)
@@ -99,16 +176,21 @@ namespace Moyu.Cdr.Cloud.Modules
             {
                 throw new ModuleTrustException("MODULE_SIGNING_KEY_UNAVAILABLE", "signing key is not in keyring");
             }
-            if (string.Equals(key.Status, "revoked", StringComparison.Ordinal))
-            {
-                throw new ModuleTrustException("MODULE_SIGNING_KEY_REVOKED", "signing key is revoked");
-            }
-            if (DateTime.Parse(key.ValidFrom, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) > now ||
-                DateTime.Parse(key.ValidTo, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) <= now)
-            {
-                throw new ModuleTrustException("MODULE_SIGNING_KEY_UNAVAILABLE", "signing key is outside its validity window");
-            }
             return key;
+        }
+
+        private static DateTime ParseUtc(string text, string label)
+        {
+            if (string.IsNullOrWhiteSpace(text) ||
+                !DateTime.TryParse(
+                    text,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal,
+                    out var parsed))
+            {
+                throw new ModuleTrustException("MODULE_MANIFEST_INVALID", label + " must be a UTC date");
+            }
+            return DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
         }
 
         private static IDictionary<string, string> ParseRootKeys(string json)

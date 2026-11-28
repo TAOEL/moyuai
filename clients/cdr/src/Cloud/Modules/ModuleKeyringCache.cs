@@ -7,9 +7,9 @@ using System.Web.Script.Serialization;
 
 namespace Moyu.Cdr.Cloud.Modules
 {
-    // T4-06：离线 keyring 缓存不是永久信任。新安装最多 7 天、已安装最多 30 天；
-    // 超过且无法刷新必须 fail-closed。lastSeenAt 用于发现系统时钟回拨，普通
-    // 文件不能提供强防回滚，因此只作为边界保护而不是 TPM 级证明。
+    // T4-06：离线 keyring 缓存不是永久信任。窗口由“当前版本是否曾成功 Ready”
+    // 决定：新装最多 7 天，已安装最多 30 天。fetchedAt 和 keyring.generatedAt
+    // 必须同时落在窗口内，防止“旧清单最近才下载”绕过年龄限制。
     public sealed class ModuleKeyringCache
     {
         public const int NewInstallMaxAgeDays = 7;
@@ -24,10 +24,18 @@ namespace Moyu.Cdr.Cloud.Modules
             public string KeyringJson { get; set; }
             public DateTime FetchedAt { get; set; }
             public DateTime LastSeenAt { get; set; }
+            public DateTime GeneratedAt { get; set; }
             public int KeyringVersion { get; set; }
+            public string KeyringFingerprint { get; set; }
+            public bool UsedCacheFallback { get; set; }
         }
 
-        public Result LoadCached(string cachePath, string rootKeysPath, bool installed, DateTime now)
+        public Result LoadCached(string cachePath, bool installed, DateTime now)
+        {
+            return LoadCachedCore(cachePath, ModuleRootTrust.LoadProductionRootsJson(), installed, now);
+        }
+
+        private Result LoadCachedCore(string cachePath, string rootsJson, bool installed, DateTime now)
         {
             var cache = ReadCache(cachePath);
             var fetchedAt = ParseUtc(cache, "fetchedAt");
@@ -44,54 +52,96 @@ namespace Moyu.Cdr.Cloud.Modules
             {
                 throw new ModuleTrustException("MODULE_CLOCK_ROLLBACK", "system clock moved backwards beyond tolerance");
             }
-            var maxAgeDays = installed ? InstalledMaxAgeDays : NewInstallMaxAgeDays;
-            if (now - fetchedAt > TimeSpan.FromDays(maxAgeDays))
-            {
-                throw new ModuleTrustException(
-                    "MODULE_KEYRING_STALE",
-                    "cached keyring is older than " + maxAgeDays + " days");
-            }
             var keyring = ModuleKeyringCodec.Parse(keyringJson);
             if (keyring.Version < version) throw Invalid("keyring version went backwards");
             var generatedAt = ParseUtcText(keyring.GeneratedAt, "keyring.generatedAt");
             if (generatedAt > now.AddMinutes(ClockToleranceMinutes)) throw Invalid("keyring generatedAt is in the future");
-            var trust = ModuleTrustStore.LoadFromJson(keyringJson, File.ReadAllText(rootKeysPath, Utf8NoBom), now);
+
+            var maxAgeDays = installed ? InstalledMaxAgeDays : NewInstallMaxAgeDays;
+            var maxAge = TimeSpan.FromDays(maxAgeDays);
+            if (now - fetchedAt > maxAge)
+            {
+                throw new ModuleTrustException(
+                    "MODULE_KEYRING_STALE",
+                    "cached keyring fetchedAt is older than " + maxAgeDays + " days");
+            }
+            if (now - generatedAt > maxAge)
+            {
+                // 发布方可以用“刚生成但内容很旧”的清单伪装新鲜；这里按清单实际
+                // 生成时间计算年龄，和 fetchedAt 同时卡住。
+                throw new ModuleTrustException(
+                    "MODULE_KEYRING_STALE",
+                    "cached keyring generatedAt is older than " + maxAgeDays + " days");
+            }
+
+            var trust = ModuleTrustStore.LoadFromJson(keyringJson, rootsJson, now);
             return new Result
             {
                 Trust = trust,
                 KeyringJson = keyringJson,
                 FetchedAt = fetchedAt,
                 LastSeenAt = lastSeenAt,
-                KeyringVersion = keyring.Version
+                GeneratedAt = generatedAt,
+                KeyringVersion = keyring.Version,
+                KeyringFingerprint = ModuleHashes.Sha256Hex(ModuleKeyringCodec.Canonicalize(keyring)),
+                UsedCacheFallback = true
             };
         }
 
-        public Result SaveAndLoad(string cachePath, string keyringJson, string rootKeysPath, DateTime now)
+        public Result SaveAndLoad(string cachePath, string keyringJson, DateTime now)
+        {
+            return SaveAndLoadCore(cachePath, keyringJson, ModuleRootTrust.LoadProductionRootsJson(), now);
+        }
+
+        private Result SaveAndLoadCore(string cachePath, string keyringJson, string rootsJson, DateTime now)
         {
             var keyring = ModuleKeyringCodec.Parse(keyringJson);
+            var generatedAt = ParseUtcText(keyring.GeneratedAt, "keyring.generatedAt");
+            if (generatedAt > now.AddMinutes(ClockToleranceMinutes))
+            {
+                throw Invalid("keyring generatedAt is in the future");
+            }
+            var fingerprint = ModuleHashes.Sha256Hex(ModuleKeyringCodec.Canonicalize(keyring));
             var previous = File.Exists(cachePath) ? ReadCache(cachePath) : null;
             if (previous != null)
             {
                 var previousVersion = ReadInt(previous, "keyringVersion");
+                var previousKeyringJson = ReadString(previous, "keyringJson");
+                var previousKeyring = ModuleKeyringCodec.Parse(previousKeyringJson);
+                var previousFingerprint = ModuleHashes.Sha256Hex(ModuleKeyringCodec.Canonicalize(previousKeyring));
+                var previousGeneratedAt = ParseUtcText(previousKeyring.GeneratedAt, "previous.keyring.generatedAt");
                 if (keyring.Version < previousVersion)
                 {
-                    throw Invalid("refusing to replace keyring with an older version");
+                    throw new ModuleTrustException(
+                        "MODULE_KEYRING_ROLLBACK",
+                        "refusing to replace keyring with an older version");
                 }
-                var previousFetchedAt = ParseUtc(previous, "fetchedAt");
-                var generatedAt = ParseUtcText(keyring.GeneratedAt, "keyring.generatedAt");
-                if (generatedAt < previousFetchedAt)
+                if (keyring.Version == previousVersion &&
+                    !string.Equals(fingerprint, previousFingerprint, StringComparison.Ordinal))
                 {
-                    throw Invalid("refusing to replace keyring with an older generatedAt");
+                    // 同版本内容变化无法区分“正常刷新”和“回滚/替换攻击”，
+                    // 发布方必须递增 keyring 版本才能下发吊销或轮换。
+                    throw new ModuleTrustException(
+                        "MODULE_KEYRING_VERSION_REUSED",
+                        "keyring version was reused with different content; publisher must increment version");
+                }
+                if (generatedAt < previousGeneratedAt)
+                {
+                    throw new ModuleTrustException(
+                        "MODULE_KEYRING_GENERATED_AT_ROLLBACK",
+                        "refusing to replace keyring with an older generatedAt");
                 }
             }
-            var trust = ModuleTrustStore.LoadFromJson(keyringJson, File.ReadAllText(rootKeysPath, Utf8NoBom), now);
+            var trust = ModuleTrustStore.LoadFromJson(keyringJson, rootsJson, now);
             var cache = new Dictionary<string, object>
             {
                 { "schema", "moyu.module.keyring-cache.v1" },
                 { "fetchedAt", FormatUtc(now) },
                 { "lastSeenAt", FormatUtc(now) },
                 { "keyringVersion", keyring.Version },
-                { "keyringJson", keyringJson }
+                { "keyringJson", keyringJson },
+                { "generatedAt", FormatUtc(generatedAt) },
+                { "keyringFingerprint", fingerprint }
             };
             WriteAtomic(cachePath, Serializer.Serialize(cache), now);
             return new Result
@@ -100,7 +150,10 @@ namespace Moyu.Cdr.Cloud.Modules
                 KeyringJson = keyringJson,
                 FetchedAt = now,
                 LastSeenAt = now,
-                KeyringVersion = keyring.Version
+                GeneratedAt = generatedAt,
+                KeyringVersion = keyring.Version,
+                KeyringFingerprint = fingerprint,
+                UsedCacheFallback = false
             };
         }
 
@@ -143,10 +196,23 @@ namespace Moyu.Cdr.Cloud.Modules
             File.WriteAllText(temp, content, Utf8NoBom);
             if (File.Exists(cachePath))
             {
-                var backup = cachePath + ".bak-" + now.ToString("yyyyMMddHHmmss");
-                File.Move(cachePath, backup);
+                // File.Replace 是原子替换，不会出现“旧文件已移走、新文件还没到”的
+                // 空窗；backup 只用于故障排查，不参与信任判断。
+                var backup = cachePath + ".bak-" + now.ToString("yyyyMMddHHmmss") + "-" + Guid.NewGuid().ToString("N");
+                try
+                {
+                    File.Replace(temp, cachePath, backup, true);
+                }
+                catch (PlatformNotSupportedException)
+                {
+                    File.Move(cachePath, backup);
+                    File.Move(temp, cachePath);
+                }
             }
-            File.Move(temp, cachePath);
+            else
+            {
+                File.Move(temp, cachePath);
+            }
         }
 
         private static DateTime ParseUtc(IDictionary<string, object> source, string key)

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>Moyu.Cdr.Smoke.Main</AssemblyName>
+    <RootNamespace>Moyu.Cdr.Smoke.Main</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SmokeAncillary\Moyu.Cdr.Smoke.Ancillary.csproj" />
+  </ItemGroup>
+</Project>

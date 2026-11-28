@@ -95,6 +95,10 @@ namespace Moyu.Cdr.Shared
                     return "当前授权不包含这个工具需要的权益";
                 case ErrorCodes.CloudUnavailable:
                     return "联网授权校验失败，请检查网络后重试";
+                case ErrorCodes.ModuleSigningKeyRevoked:
+                    return "当前运行版本的签名密钥已被吊销，请关闭并重新启动 CorelDRAW";
+                case ErrorCodes.ModuleStartupLockedUntilRestart:
+                    return "本次启动失败，已锁定当前进程；请重启 CorelDRAW 后再试或自动回退";
                 default:
                     return "未知错误，请查看本地日志";
             }

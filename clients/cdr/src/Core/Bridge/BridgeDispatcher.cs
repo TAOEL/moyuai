@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Moyu.Cdr.Bridge.Commands;
 using Moyu.Cdr.Bridge.DTO;
 using Moyu.Cdr.Cloud;
+using Moyu.Cdr.Cloud.Modules;
 using Moyu.Cdr.Core.Tools.Cloud;
 using Moyu.Cdr.Infrastructure.Logging;
 using Moyu.Cdr.Infrastructure.State;
@@ -128,6 +129,17 @@ namespace Moyu.Cdr.Core.Bridge
             if (!_commands.TryGetValue(request.Action, out var command))
             {
                 return ResponseDto.Fail(request.RequestId, ErrorCodes.InvalidPayload, $"未知操作：{request.Action}");
+            }
+
+            // 运行中吊销：keyring 刷新拿到 revoked 后，当前进程实际运行的版本
+            // 即使 active.json 已指向待重启的新版本，也必须立即拦住后续业务命令。
+            if (!IsFreeAction(request.Action) && ModuleRuntimeGuard.IsBlocked)
+            {
+                _logger.Warn("Runtime module signing key revoked; denied " + request.Action);
+                return ResponseDto.Fail(
+                    request.RequestId,
+                    ErrorCodes.ModuleSigningKeyRevoked,
+                    "当前运行版本的签名密钥已被吊销，请关闭并重新启动 CorelDRAW。");
             }
 
             // 授权门放在状态机与命令执行之前：被拒时绝不进入忙态，更不会碰画布。

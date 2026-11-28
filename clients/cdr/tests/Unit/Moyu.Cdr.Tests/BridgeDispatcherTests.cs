@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -7,9 +8,11 @@ using Moyu.Cdr.Bridge.Commands;
 using Moyu.Cdr.Bridge.DTO;
 using Moyu.Cdr.Core.Bridge;
 using Moyu.Cdr.Core.Tools;
+using Moyu.Cdr.Cloud.Modules;
 using Moyu.Cdr.Infrastructure.Logging;
 using Moyu.Cdr.Infrastructure.State;
 using Moyu.Cdr.Shared;
+using Moyu.Cdr.Tests.Support;
 
 namespace Moyu.Cdr.Tests
 {
@@ -141,6 +144,61 @@ namespace Moyu.Cdr.Tests
             Assert.AreEqual(ErrorCodes.TaskCancelled, response.ErrorCode);
             Assert.IsFalse(command.WasExecuted);
             Assert.AreEqual(PluginState.Preheating, stateMachine.Current);
+        }
+
+        [TestMethod]
+        public async Task RuntimeRevocationDeniesNextBusinessCommand()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "moyu-runtime-revoked-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                var active = ModuleTestPackage.Build(
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Moyu.Cdr.Host.dll"),
+                    null,
+                    root,
+                    "module.test.runtime",
+                    "1.0.0",
+                    new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc),
+                    "Moyu.Cdr.Host.dll",
+                    null,
+                    "active",
+                    false);
+                var revoked = ModuleTestPackage.Build(
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Moyu.Cdr.Host.dll"),
+                    null,
+                    Path.Combine(root, "revoked"),
+                    "module.test.runtime.revoked",
+                    "1.0.0",
+                    new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc),
+                    "Moyu.Cdr.Host.dll",
+                    null,
+                    "revoked",
+                    false);
+                var now = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc);
+                var activeTrust = ModuleTestTrust.Create(active.KeyringPath, active.RootKeysPath, now);
+                var revokedTrust = ModuleTestTrust.Create(revoked.KeyringPath, revoked.RootKeysPath, now);
+
+                ModuleRuntimeGuard.ResetForTests();
+                ModuleRuntimeGuard.MarkRunning("module.test.runtime", "1.0.0", "release-2026-11", activeTrust);
+                // 模拟运行中收到新的 keyring：下一条业务命令必须被当前运行版本拦截。
+                ModuleRuntimeGuard.SetTrustRefresh(() => revokedTrust);
+                ModuleRuntimeGuard.RefreshTrust();
+
+                var command = new TokenProbeCommand(false);
+                var dispatcher = new BridgeDispatcher(new[] { command }, new PluginStateMachine(), new MemoryLogger());
+                var response = await dispatcher.DispatchAsync(
+                    new RequestDto { RequestId = "runtime-revoked", Action = command.Action },
+                    CancellationToken.None);
+
+                Assert.IsFalse(response.Success);
+                Assert.AreEqual(ErrorCodes.ModuleSigningKeyRevoked, response.ErrorCode);
+                Assert.IsFalse(command.WasExecuted);
+            }
+            finally
+            {
+                ModuleRuntimeGuard.ResetForTests();
+            }
         }
 
         private sealed class TokenProbeCommand : IBridgeCommand

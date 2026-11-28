@@ -7,6 +7,8 @@ namespace Moyu.Cdr.Cloud
     // entitlements, revoked licenses) without a live Cloud API.
     public interface ICloudAccessGate
     {
+        string BaseUrl { get; }
+        string ProductId { get; }
         CloudSessionState State { get; }
         CloudAuthResult Login(string email, string password);
         CloudDeviceInfo EnsureDevice();

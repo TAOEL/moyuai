@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
+using Moyu.Cdr.Cloud.Modules;
 using Moyu.Cdr.Host.Lifecycle;
 using Moyu.Cdr.Infrastructure.Config;
+using Moyu.Cdr.Tests.Support;
 
 namespace Moyu.Cdr.HostHarness
 {
@@ -13,6 +16,24 @@ namespace Moyu.Cdr.HostHarness
         [STAThread]
         private static void Main(string[] args)
         {
+            if (Array.IndexOf(args, "--prepare-module-smoke") >= 0)
+            {
+                Environment.ExitCode = RunPrepareModuleSmoke(args) ? 0 : 1;
+                return;
+            }
+
+            if (Array.IndexOf(args, "--module-load-smoke") >= 0)
+            {
+                Environment.ExitCode = RunModuleLoadSmoke(args) ? 0 : 1;
+                return;
+            }
+
+            if (Array.IndexOf(args, "--module-bootstrap-smoke") >= 0)
+            {
+                Environment.ExitCode = RunModuleBootstrapSmoke(args) ? 0 : 1;
+                return;
+            }
+
             var app = new Application
             {
                 ShutdownMode = HasAutomationArgument(args) ? ShutdownMode.OnExplicitShutdown : ShutdownMode.OnMainWindowClose
@@ -136,6 +157,284 @@ namespace Moyu.Cdr.HostHarness
             {
                 lifecycleManager?.Dispose();
             }
+        }
+
+        // 隔离验证“首装 -> 真实 Host Ready -> 启动确认 -> 运行中吊销”。
+        // 只使用临时安装根和测试根；不接触真实 CorelDRAW。
+        private static bool RunModuleBootstrapSmoke(string[] args)
+        {
+            var root = ReadRequiredArgument(args, "--install-root");
+            var reportPath = ReadArgumentValue(args, "--report");
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            var passed = false;
+            string? error = null;
+            app.Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                try
+                {
+                    passed = await ExecuteModuleBootstrapSmoke(root, reportPath).ConfigureAwait(true);
+                }
+                catch (Exception exception)
+                {
+                    error = exception.GetType().Name + ": " + exception.Message;
+                    Console.Error.WriteLine(exception);
+                }
+                finally
+                {
+                    app.Shutdown();
+                }
+            }));
+            app.Run();
+            if (!string.IsNullOrWhiteSpace(reportPath))
+            {
+                File.WriteAllText(
+                    reportPath,
+                    "{\"passed\":" + (passed ? "true" : "false")
+                    + ",\"error\":\"" + (error ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"")
+                    + "\",\"installRoot\":\"" + root.Replace("\\", "\\\\") + "\"}");
+            }
+            Console.WriteLine(passed ? "MODULE_BOOTSTRAP PASSED" : "MODULE_BOOTSTRAP FAILED");
+            if (!passed && !string.IsNullOrWhiteSpace(error)) Console.WriteLine("- " + error);
+            return passed;
+        }
+
+        private static async Task<bool> ExecuteModuleBootstrapSmoke(string root, string? reportPath)
+        {
+            ModuleRuntimeGuard.ResetForTests();
+            Directory.CreateDirectory(root);
+            var mainPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Moyu.Cdr.Host.dll");
+            var fixture = ModuleTestBootstrapPackage.Build(
+                mainPath,
+                root,
+                "module.test.bootstrap",
+                "1.0.0",
+                DateTime.UtcNow);
+            var cachePath = ModuleLayout.GetKeyringCachePath(root);
+            var keyringJson = File.ReadAllText(fixture.KeyringPath);
+            var bootstrapper = new ModuleBootstrapper((installed, now) =>
+                ModuleTestTrust.SaveAndLoadCache(cachePath, keyringJson, fixture.RootKeysPath, now));
+
+            var result = await Task.Run(() => bootstrapper.Prepare(root, DateTime.UtcNow)).ConfigureAwait(true);
+            var active = new ModuleActivationStore(root).ReadActive();
+            if (active == null) throw new InvalidOperationException("active.json was not written");
+            if (!File.Exists(Path.Combine(result.VersionDirectory, "install-record.json")))
+            {
+                throw new InvalidOperationException("install-record.json was not written");
+            }
+            if (!File.Exists(cachePath)) throw new InvalidOperationException("keyring cache was not written");
+
+            InstalledModuleLoader.EnsureAssemblyResolverWithTrust(result.VersionDirectory, result.Trust);
+            var hostAssembly = InstalledModuleLoader.LoadFromTrust(
+                result.VersionDirectory,
+                result.RelativeAssemblyPath,
+                result.Trust,
+                DateTime.UtcNow);
+            var entryType = hostAssembly.GetType("Moyu.Cdr.Host.Addons.AddonEntry", throwOnError: true);
+            var show = entryType.GetMethod(
+                "ShowFromExternal",
+                BindingFlags.Public | BindingFlags.Static,
+                null,
+                new[] { typeof(string), typeof(object) },
+                null);
+            var isReady = entryType.GetMethod("IsReadyForStartupConfirmation", BindingFlags.Public | BindingFlags.Static);
+            var snapshotText = entryType.GetMethod("GetStartupSnapshotText", BindingFlags.Public | BindingFlags.Static);
+            show.Invoke(null, new object[] { "/", (object)null! });
+
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (DateTime.UtcNow < deadline)
+            {
+                if ((bool)isReady.Invoke(null, null)) break;
+                await Task.Delay(150).ConfigureAwait(true);
+            }
+            if (!(bool)isReady.Invoke(null, null))
+            {
+                var snapshot = (string)snapshotText.Invoke(null, null);
+                bootstrapper.RecordStartupFailure(result, snapshot, DateTime.UtcNow);
+                throw new InvalidOperationException("host did not become Ready: " + snapshot);
+            }
+            bootstrapper.ConfirmStartup(result, DateTime.UtcNow);
+            if (!ModuleVersionStateStore.HasSuccessfulStart(result.VersionDirectory))
+            {
+                throw new InvalidOperationException("version-state.json was not written after Ready");
+            }
+            if (File.Exists(new ModuleActivationStore(root).AttemptPath))
+            {
+                throw new InvalidOperationException("activation attempt was not cleared after Ready");
+            }
+
+            // 运行中吊销：active 已指向当前版本，吊销后下一条业务命令必须被拦。
+            var revoked = ModuleTestPackage.Build(
+                mainPath,
+                null,
+                Path.Combine(root, "revoked"),
+                "module.test.revoked",
+                "1.0.0",
+                DateTime.UtcNow,
+                "Moyu.Cdr.Host.dll",
+                null,
+                "revoked",
+                false);
+            var revokedTrust = ModuleTestTrust.Create(revoked.KeyringPath, revoked.RootKeysPath, DateTime.UtcNow);
+            ModuleRuntimeGuard.ObserveTrust(revokedTrust);
+            if (!ModuleRuntimeGuard.IsBlocked)
+            {
+                throw new InvalidOperationException("runtime revocation did not block the current version");
+            }
+
+            if (!string.IsNullOrWhiteSpace(reportPath))
+            {
+                // 报告由外层统一写；这里只把关键结果打到 stdout，便于脚本断言。
+                Console.WriteLine("- Version: " + result.Version);
+                Console.WriteLine("- VersionDirectory: " + result.VersionDirectory);
+                Console.WriteLine("- RuntimeBlocked: true");
+            }
+            return true;
+        }
+
+        // 隔离进程生成真实签名包；只用于测试宿主，不进入生产程序。
+        private static bool RunPrepareModuleSmoke(string[] args)
+        {
+            try
+            {
+                var mainPath = ReadRequiredArgument(args, "--main");
+                var ancillaryPath = ReadArgumentValue(args, "--ancillary");
+                var outputRoot = ReadRequiredArgument(args, "--out");
+                var moduleKey = ReadArgumentValue(args, "--module-key") ?? "module.smoke.component";
+                var version = ReadArgumentValue(args, "--version") ?? "1.0.0";
+                var mainEntryName = ReadArgumentValue(args, "--main-entry") ?? string.Empty;
+                var ancillaryEntryName = ReadArgumentValue(args, "--ancillary-entry") ?? string.Empty;
+                var fixture = ModuleTestPackage.Build(
+                    mainPath,
+                    ancillaryPath ?? string.Empty,
+                    outputRoot,
+                    moduleKey,
+                    version,
+                    DateTime.UtcNow,
+                    mainEntryName,
+                    ancillaryEntryName);
+                Console.WriteLine("MODULE_PREPARE PASSED");
+                Console.WriteLine("- InstallDirectory: " + fixture.InstallDirectory);
+                Console.WriteLine("- KeyringPath: " + fixture.KeyringPath);
+                Console.WriteLine("- RootKeysPath: " + fixture.RootKeysPath);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine("MODULE_PREPARE FAILED: " + exception.GetType().FullName + ": " + exception.Message);
+                return false;
+            }
+        }
+
+        // 隔离进程验证“主 DLL 自己触发附属 DLL 加载”：normal 模式不注册解析器，
+        // 依赖 CLR 按主 DLL 目录正常查找；resolver 模式只依赖 AssemblyResolve 回调。
+        // 两种模式都先给主 DLL 过 package.zip 门禁，并在调用后打印附属 DLL 的实际路径。
+        private static bool RunModuleLoadSmoke(string[] args)
+        {
+            var loadMode = "normal";
+            var resolverEvents = 0;
+            try
+            {
+                var installDirectory = ReadRequiredArgument(args, "--install-dir");
+                var keyringPath = ReadRequiredArgument(args, "--keyring");
+                var rootKeysPath = ReadRequiredArgument(args, "--root-keys");
+                var relativeAssembly = ReadRequiredArgument(args, "--main");
+                loadMode = (ReadArgumentValue(args, "--load-mode") ?? "normal").Trim();
+                var invokeType = ReadRequiredArgument(args, "--invoke-type");
+                var invokeMethod = ReadRequiredArgument(args, "--invoke-method");
+                var stageAncillaryPath = ReadArgumentValue(args, "--stage-ancillary");
+                var now = DateTime.UtcNow;
+
+                var mainAssembly = ModuleTestTrust.LoadAssembly(
+                    installDirectory,
+                    relativeAssembly,
+                    keyringPath,
+                    rootKeysPath,
+                    now);
+                var invoke = CreateInvoker(mainAssembly, invokeType, invokeMethod);
+                if (string.Equals(loadMode, "resolver", StringComparison.OrdinalIgnoreCase))
+                {
+                    var counter = new ResolveEventHandler((sender, eventArgs) =>
+                    {
+                        resolverEvents++;
+                        return null;
+                    });
+                    // 计数器必须先于门禁解析器注册，并在真正调用主 DLL 期间保持；
+                    // 这样能证明失败后的第二次加载确实经过 AssemblyResolve。
+                    AppDomain.CurrentDomain.AssemblyResolve += counter;
+                    ModuleTestTrust.EnsureResolver(installDirectory, keyringPath, rootKeysPath, now);
+                }
+                else if (!string.Equals(loadMode, "normal", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ArgumentException("--load-mode must be normal or resolver.");
+                }
+
+                // 解析器拒绝场景必须在主 DLL 过门禁之后再放入未签/篡改附属 DLL，
+                // 否则主 DLL 加载前的同目录预检会先拒绝，测不到 AssemblyResolve 回调。
+                if (!string.IsNullOrWhiteSpace(stageAncillaryPath))
+                {
+                    var stagedName = Path.GetFileName(stageAncillaryPath);
+                    File.Copy(stageAncillaryPath, Path.Combine(installDirectory, stagedName), true);
+                }
+
+                var result = invoke();
+
+                Console.WriteLine("MODULE_LOAD_SMOKE PASSED");
+                Console.WriteLine("- LoadMode: " + loadMode);
+                Console.WriteLine("- MainPath: " + mainAssembly.Location);
+                Console.WriteLine("- MainAssembly: " + mainAssembly.FullName);
+                Console.WriteLine("- MainResult: " + result);
+                if (string.Equals(loadMode, "resolver", StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine("- ResolverEvents: " + resolverEvents);
+                }
+                return true;
+            }
+            catch (Exception exception)
+            {
+                var inner = exception is TargetInvocationException && exception.InnerException != null
+                    ? exception.InnerException
+                    : exception;
+                Console.Error.WriteLine("MODULE_LOAD_SMOKE FAILED: " + inner.GetType().FullName + ": " + inner.Message);
+                if (string.Equals(loadMode, "resolver", StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.Error.WriteLine("- ResolverEvents: " + resolverEvents);
+                }
+                return false;
+            }
+        }
+
+        private static Func<object> CreateInvoker(Assembly mainAssembly, string invokeType, string invokeMethod)
+        {
+            var type = mainAssembly.GetType(invokeType, throwOnError: true);
+            var method = type.GetMethod(
+                invokeMethod,
+                BindingFlags.Public | BindingFlags.Static,
+                binder: null,
+                types: Type.EmptyTypes,
+                modifiers: null);
+            if (method == null)
+            {
+                throw new MissingMethodException(invokeType, invokeMethod);
+            }
+            return () =>
+            {
+                var result = method.Invoke(null, new object[0]);
+                if (result == null)
+                {
+                    throw new InvalidOperationException("main assembly returned null.");
+                }
+                return result;
+            };
+        }
+
+        private static string ReadRequiredArgument(string[] args, string name)
+        {
+            var value = ReadArgumentValue(args, name);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(name + " is required.");
+            }
+            return value!;
         }
 
         private static async Task RunPanelStressAsync(PluginLifecycleManager lifecycleManager, int count, int delayMs, string? reportPath)

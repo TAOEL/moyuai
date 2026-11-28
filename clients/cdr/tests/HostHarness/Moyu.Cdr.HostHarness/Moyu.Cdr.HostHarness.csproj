@@ -9,6 +9,20 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 与单元测试共用同一份测试专用 trust/打包代码；它只存在于 tests 下，
+         不会进入生产程序集。 -->
+    <Compile Include="..\..\Support\ModuleTestSupport.cs" Link="Support\ModuleTestSupport.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Cloud\Moyu.Cdr.Cloud.csproj" />
     <ProjectReference Include="..\..\..\src\Host\Moyu.Cdr.Host.csproj" />
   </ItemGroup>
 </Project>

@@ -132,7 +132,7 @@ WebView2 Runtime 缺失被视为 fatal Web UI 故障，生命周期会进入 `Re
 - `DockHostMode`：Dock 宿主模式，默认 `Debug`；可选值为 `Debug`、`CorelDocker`。`CorelDocker` 当前只用于真实 Docker 接入占位，未确认官方 API 前会回退到调试宿主。
 - `FloatingDock`：CorelDRAW 宿主悬浮 Dock 配置，默认 `DisplayMode = IconText`、`Orientation = Horizontal`、`ThemeMode = Dark`；偏好设置修改后由 Web UI 通过 `moyu.uiHost` 同步给 Native Dock 并写入本地配置。
 - `NativePanel`：独立 WPF 工具窗口配置，默认开启窗口位置和参数保存；其中 `WindowTopmost` 只表示在 CorelDRAW 宿主内部保持前置意图，不允许启用 WPF 全局 `Topmost` 遮挡第三方软件；`SaveWindowPosition` 控制主窗口和标题栏弹层位置持久化，`SaveToolSettings` 控制工具字段默认值保存，`ToolSettings` 按工具 key 存储字段值。
-- `Cloud`：云授权配置，`BaseUrl` 默认 `http://127.0.0.1:3000`，`ProductId` 默认 `prod_moyu`；优先级为环境变量 `MOYU_CLOUD_BASE_URL`（兼容旧 `DESIGNSTUDIO_CLOUD_BASE_URL`）> `settings.json` 的 `Cloud.BaseUrl` > 代码默认值。设备密钥与会话令牌不进入该配置段。
+- `Cloud`：云授权配置，`BaseUrl` 默认 `http://127.0.0.1:3000`，`ProductId` 默认 `prod_moyu`。Host、Shell 和更新下载客户端统一由 `CloudEndpointConfig.Resolve(installRoot, cloudConfigBaseUrl, cloudConfigProductId)` 解析，优先级为：`MOYU_CLOUD_BASE_URL` > `MOYU_CLOUD_URL` > 旧 `DESIGNSTUDIO_CLOUD_BASE_URL` > 安装根 `Config\settings.json` 的 `Cloud.BaseUrl` / `Cloud.ProductId` > 仅在 settings 文件不存在时的 `cloudConfig` 兼容回退 > 产品默认值。Endpoint 必须是绝对 URI；生产必须 HTTPS，HTTP 仅允许 loopback，且拒绝 userinfo/query/fragment。settings 文件存在但损坏或 Cloud 段缺 `BaseUrl` 时直接失败，不回退到另一套配置；设备密钥与会话令牌不进入该配置段。
 
 独立 WPF 工具窗口的主按钮只允许进入标准命令链路：`WPF Panel -> RequestDto -> BridgeDispatcher -> Command -> Service -> Adapter`。当前验证入口收敛为浏览器 Web 预览和 CorelDRAW 26 真实宿主；已移除旧 WPF 独立预览器，避免维护一套与真实宿主差异较大的预览壳。
 

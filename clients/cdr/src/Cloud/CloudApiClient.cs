@@ -578,6 +578,8 @@ namespace Moyu.Cdr.Cloud
             request.ReadWriteTimeout = 60000;
             request.Accept = "application/zip";
             request.UserAgent = "DESIGNSTUDIO-CDR/0.1.0";
+            // 下载请求携带 Bearer token；禁止自动重定向，避免把凭据带到另一 origin。
+            request.AllowAutoRedirect = false;
             request.Headers["Authorization"] = "Bearer " + accessToken;
             request.Headers["X-Correlation-Id"] = NewCorrelationId();
             request.ContentLength = 0;
@@ -603,7 +605,7 @@ namespace Moyu.Cdr.Cloud
                 var response = exception.Response as HttpWebResponse;
                 if (response == null)
                 {
-                    throw new CloudApiException("NETWORK_ERROR", exception.Message, 0, null);
+                    throw CloudTransportErrorClassifier.ToCloudException(exception);
                 }
                 var text = ReadBody(response);
                 throw ParseError(response.StatusCode, text);
@@ -639,6 +641,8 @@ namespace Moyu.Cdr.Cloud
             request.ReadWriteTimeout = 15000;
             request.Accept = "application/json";
             request.UserAgent = "DESIGNSTUDIO-CDR/0.1.0";
+            // 认证请求不允许跟随 3xx；否则 Authorization 可能被带到不同 origin。
+            request.AllowAutoRedirect = false;
             request.Headers["X-Correlation-Id"] = correlationId ?? NewCorrelationId();
             if (!string.IsNullOrEmpty(accessToken))
             {
@@ -676,11 +680,7 @@ namespace Moyu.Cdr.Cloud
                 var response = exception.Response as HttpWebResponse;
                 if (response == null)
                 {
-                    throw new CloudApiException(
-                        "NETWORK_ERROR",
-                        exception.Message,
-                        0,
-                        null);
+                    throw CloudTransportErrorClassifier.ToCloudException(exception);
                 }
                 var text = ReadBody(response);
                 throw ParseError(response.StatusCode, text);

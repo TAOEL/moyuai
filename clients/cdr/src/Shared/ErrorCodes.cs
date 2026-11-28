@@ -16,6 +16,8 @@ namespace Moyu.Cdr.Shared
         public const string OnlineRequired = "ONLINE_REQUIRED";
         public const string EntitlementRequired = "ENTITLEMENT_REQUIRED";
         public const string CloudUnavailable = "CLOUD_UNAVAILABLE";
+        public const string ModuleSigningKeyRevoked = "MODULE_SIGNING_KEY_REVOKED";
+        public const string ModuleStartupLockedUntilRestart = "MODULE_STARTUP_LOCKED_UNTIL_RESTART";
         public const string Unknown = "UNKNOWN_ERROR";
     }
 }

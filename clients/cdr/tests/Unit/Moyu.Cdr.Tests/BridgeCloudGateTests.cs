@@ -202,6 +202,8 @@ namespace Moyu.Cdr.Tests
                 _exception = exception;
             }
 
+            public string BaseUrl => Moyu.Cdr.Cloud.Modules.CloudEndpointConfig.DefaultBaseUrl;
+            public string ProductId => Moyu.Cdr.Cloud.Modules.CloudEndpointConfig.DefaultProductId;
             public CloudSessionState State => new CloudSessionState();
             public CloudAuthResult Login(string email, string password) => throw _exception;
             public CloudDeviceInfo EnsureDevice() => throw _exception;

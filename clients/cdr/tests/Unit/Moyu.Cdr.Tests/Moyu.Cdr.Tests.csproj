@@ -10,6 +10,11 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
   </ItemGroup>
   <ItemGroup>
+    <!-- 测试专用信任/打包装配只编译进测试程序集；生产 Cloud 程序集没有从
+         任意 root 文件加载的入口，Release 也无需排除任何门禁用例。 -->
+    <Compile Include="..\..\Support\ModuleTestSupport.cs" Link="Support\ModuleTestSupport.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="PresentationCore" />
     <Reference Include="PresentationFramework" />
     <Reference Include="System.Drawing" />
@@ -20,6 +25,7 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\AddonShell\Moyu.Cdr.AddonShell.csproj" />
     <ProjectReference Include="..\..\..\src\Bridge\Moyu.Cdr.Bridge.csproj" />
     <ProjectReference Include="..\..\..\src\Cloud\Moyu.Cdr.Cloud.csproj" />
     <ProjectReference Include="..\..\..\src\Core\Moyu.Cdr.Core.csproj" />

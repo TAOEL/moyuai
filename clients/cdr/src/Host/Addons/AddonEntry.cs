@@ -1,6 +1,7 @@
 using Moyu.Cdr.Host.Lifecycle;
 using Moyu.Cdr.Host.Environment;
 using Moyu.Cdr.Infrastructure.Logging;
+using Moyu.Cdr.Shared;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -161,6 +162,33 @@ namespace Moyu.Cdr.Host.Addons
         public static void ShowFromExternal(string route, object? corelApplication)
         {
             StartLifecycleCore(route, corelApplication);
+        }
+
+        // Shell 只能把“启动成功”当作生命周期 Ready 且 Dock 面板真实可见；
+        // ShowFromExternal 返回不代表成功，因为 Start 会吞异常并转 Faulted。
+        public static bool IsReadyForStartupConfirmation()
+        {
+            lock (LifecycleSync)
+            {
+                if (!s_lifecycleStarted || s_lifecycleManager == null) return false;
+                var snapshot = s_lifecycleManager.GetStabilitySnapshot();
+                return snapshot.State == PluginState.Ready &&
+                    snapshot.HasDockPanel &&
+                    snapshot.IsPanelVisible;
+            }
+        }
+
+        public static string GetStartupSnapshotText()
+        {
+            lock (LifecycleSync)
+            {
+                if (!s_lifecycleStarted || s_lifecycleManager == null) return "lifecycle-not-started";
+                var snapshot = s_lifecycleManager.GetStabilitySnapshot();
+                return "State=" + snapshot.State
+                    + ";HasDockPanel=" + snapshot.HasDockPanel
+                    + ";IsPanelVisible=" + snapshot.IsPanelVisible
+                    + ";Host=" + snapshot.ActiveDockPanelHostType;
+            }
         }
 
         private static void StartLifecycleCore(string route = "/", object? corelApplication = null)
