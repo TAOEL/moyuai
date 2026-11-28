@@ -8087,6 +8087,16 @@
           "downloadUrl",
           "signature",
           "signatureKeyId",
+          "manifestJson",
+          "manifestHash",
+          "signatureAlgorithm",
+          "verificationStatus",
+          "verifiedAt",
+          "verifiedBy",
+          "keyringVersion",
+          "artifactKey",
+          "artifactContentType",
+          "signedAt",
           "status",
           "publishedAt",
           "createdAt",
@@ -8131,13 +8141,79 @@
             "type": "integer"
           },
           "downloadUrl": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "signature": {
             "type": "string"
           },
           "signatureKeyId": {
             "type": "string"
+          },
+          "manifestJson": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manifestHash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signatureAlgorithm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "legacy-unverified"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "verifiedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "keyringVersion": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "artifactKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artifactContentType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           },
           "notes": {
             "type": [

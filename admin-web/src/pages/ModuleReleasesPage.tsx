@@ -12,7 +12,6 @@ import {
   Flex,
   Form,
   Input,
-  InputNumber,
   Modal,
   Result,
   Select,
@@ -35,28 +34,15 @@ import {
 } from "../api/client";
 import type {
   AdminModuleRelease,
-  AdminModuleReleaseInput,
   AdminPrincipal,
 } from "../api/types";
 import { StepUpModal } from "../components/StepUpModal";
+import {
+  buildModuleReleasePayload,
+  type ModuleReleaseFormValues,
+} from "./moduleReleasePayload";
 
 const SEMVER_PATTERN = /^[0-9]+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-
-interface ReleaseFormValues {
-  moduleKey: string;
-  host: string;
-  channel: "stable" | "beta";
-  version: string;
-  minHostVersion: string;
-  minBridgeVersion: string;
-  sha256: string;
-  sizeBytes: number;
-  downloadUrl: string;
-  signature: string;
-  signatureKeyId: string;
-  notes?: string;
-  reason: string;
-}
 
 function friendlyError(error: unknown, fallback: string): string {
   if (isPermissionDenied(error)) {
@@ -78,9 +64,21 @@ function sizeText(bytes: number): string {
   return `${bytes} B`;
 }
 
+function validateManifestJson(value: string): Promise<void> {
+  try {
+    const parsed = JSON.parse(value) as { schema?: string };
+    if (parsed.schema !== "moyu.module.manifest.v1") {
+      return Promise.reject(new Error("Manifest schema 必须是 moyu.module.manifest.v1"));
+    }
+    return Promise.resolve();
+  } catch (error) {
+    return Promise.reject(error instanceof Error ? error : new Error("Manifest JSON 不合法"));
+  }
+}
+
 /*
- * T-ADMIN-12：模块发布管理。
- * 签名只做正则格式校验，服务端不验证真实 RSA/Ed25519 签名；页面必须明确这一点。
+ * T4-06：Admin 只提交 artifactRef + Manifest。服务端从只读制品复算 hash/size，
+ * 再用 keyring 做 RSA-PSS 验签；页面不得再暗示“签名只做格式校验”。
  */
 export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
   const canRead = session.permissions.includes("product.read");
@@ -95,7 +93,7 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
   const [status, setStatus] = useState<string | undefined>(undefined);
 
   const [publishOpen, setPublishOpen] = useState(false);
-  const [publishForm] = Form.useForm<ReleaseFormValues>();
+  const [publishForm] = Form.useForm<ModuleReleaseFormValues>();
   const [withdrawTarget, setWithdrawTarget] = useState<AdminModuleRelease | null>(null);
   const [withdrawForm] = Form.useForm<{ reason: string }>();
   const [busy, setBusy] = useState(false);
@@ -147,29 +145,12 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
     publishForm.setFieldsValue({
       host: "cdr",
       channel: "stable",
-      minHostVersion: "1.0.0",
-      minBridgeVersion: "1.0.0",
-      sizeBytes: 1024,
       reason: "",
     });
   }
 
-  async function submitPublish(values: ReleaseFormValues) {
-    const payload: AdminModuleReleaseInput = {
-      moduleKey: values.moduleKey.trim(),
-      host: values.host,
-      channel: values.channel,
-      version: values.version.trim(),
-      minHostVersion: values.minHostVersion.trim(),
-      minBridgeVersion: values.minBridgeVersion.trim(),
-      sha256: values.sha256.trim().toLowerCase(),
-      sizeBytes: Number(values.sizeBytes),
-      downloadUrl: values.downloadUrl.trim(),
-      signature: values.signature.trim(),
-      signatureKeyId: values.signatureKeyId.trim(),
-      notes: values.notes?.trim() || undefined,
-      reason: values.reason.trim(),
-    };
+  async function submitPublish(values: ModuleReleaseFormValues) {
+    const payload = buildModuleReleasePayload(values);
     const action = async () => {
       await publishModuleRelease(payload);
       message.success(`模块 ${payload.moduleKey} 的 ${payload.channel}/${payload.version} 已发布。`);
@@ -238,8 +219,8 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
       ),
     },
     {
-      title: "包",
-      width: 250,
+      title: "制品 / Manifest",
+      width: 270,
       render: (_value, release) => (
         <div>
           <Space size={6}>
@@ -254,21 +235,37 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
           </Space>
           <Typography.Text
             className="admin-muted"
-            ellipsis={{ tooltip: release.downloadUrl }}
-            style={{ display: "block", maxWidth: 230 }}
+            ellipsis={{ tooltip: release.artifactKey ?? "无制品引用" }}
+            style={{ display: "block", maxWidth: 250 }}
           >
-            {release.downloadUrl}
+            {release.artifactKey ?? "无制品引用"}
+          </Typography.Text>
+          <Typography.Text
+            className="admin-muted"
+            copyable={release.manifestHash ? { text: release.manifestHash } : false}
+            style={{ display: "block", maxWidth: 250 }}
+          >
+            Manifest：{release.manifestHash ? shortHash(release.manifestHash) : "缺失"}
           </Typography.Text>
         </div>
       ),
     },
     {
-      title: "签名",
-      width: 150,
+      title: "验签",
+      width: 175,
       render: (_value, release) => (
         <div>
-          <Tag>{release.signatureKeyId}</Tag>
-          <div className="admin-muted">仅格式校验</div>
+          {release.verificationStatus === "verified" ? (
+            <Tag color="green">已验签</Tag>
+          ) : (
+            <Tag color="orange">未验签历史记录</Tag>
+          )}
+          <div className="admin-muted">
+            {release.signatureKeyId} · {release.signatureAlgorithm ?? "未知算法"}
+          </div>
+          <div className="admin-muted">
+            keyring v{release.keyringVersion ?? "?"}
+          </div>
         </div>
       ),
     },
@@ -318,7 +315,7 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
               <CloudUploadOutlined /> 模块发布
             </Typography.Title>
             <Typography.Paragraph className="admin-muted" style={{ marginBottom: 0 }}>
-              维护模块安装包的版本、哈希、下载地址与签名 key。公开目录只返回最新 stable 版本；
+              维护模块安装包版本、制品引用与签名 Manifest。公开目录只返回最新且已验签的 stable 版本；
               撤回最新版后会回退到上一条仍为 published 的 stable 记录。
             </Typography.Paragraph>
           </div>
@@ -340,10 +337,10 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
       </Card>
 
       <Alert
-        type="warning"
+        type="success"
         showIcon
-        message="签名只做格式校验，未做真实签名验签"
-        description="服务端只检查 signature 的字符格式与宽度，不会用公钥验证包内容。请只发布会由发布流水线生成、并已人工核对过哈希的安装包。"
+        message="发布时服务端会读取只读制品并做真实 RSA-PSS 验签"
+        description="提交 artifactRef 和 Manifest 后，服务端从 MODULE_ARTIFACT_ROOT 读取制品，重算 SHA-256/大小，并用 keyring 公钥验证 Manifest 签名；签名错误、制品不匹配或未验签历史记录都不会作为可安装版本下发。"
       />
       {!canPublish ? (
         <Alert
@@ -426,10 +423,10 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
         }
       >
         <Alert
-          type="warning"
+          type="info"
           showIcon
-          message="发布后将立即成为该渠道的最新版本"
-          description="公开目录只消费 stable；beta 可用于灰度验证。签名只做格式校验，不做真实验签。"
+          message="发布后不会立即变成可安装版本，必须先通过服务端验签"
+          description="服务端读取只读制品并复算 hash/大小，再用 keyring 验证 Manifest 的 RSA-PSS 签名；验证失败会拒绝发布，不会写入 verified 记录。"
           style={{ marginBottom: 18 }}
         />
         {actionError ? (
@@ -489,86 +486,39 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
             >
               <Input placeholder="1.2.3" maxLength={64} />
             </Form.Item>
-            <Form.Item
-              name="minHostVersion"
-              label="最低宿主版本"
-              rules={[
-                { required: true, message: "请输入最低宿主版本" },
-                { pattern: SEMVER_PATTERN, message: "必须是 semver" },
-              ]}
-              style={{ minWidth: 160, flex: 1 }}
-            >
-              <Input placeholder="1.0.0" maxLength={64} />
-            </Form.Item>
-            <Form.Item
-              name="minBridgeVersion"
-              label="最低桥版本"
-              rules={[
-                { required: true, message: "请输入最低桥版本" },
-                { pattern: SEMVER_PATTERN, message: "必须是 semver" },
-              ]}
-              style={{ minWidth: 160, flex: 1 }}
-            >
-              <Input placeholder="1.0.0" maxLength={64} />
-            </Form.Item>
           </Flex>
 
           <Form.Item
-            name="sha256"
-            label="SHA-256"
+            name="artifactRef"
+            label="制品引用 artifactRef"
             rules={[
-              { required: true, message: "请输入 SHA-256" },
-              { pattern: /^[a-f0-9]{64}$/, message: "SHA-256 必须是 64 位小写十六进制" },
+              { required: true, message: "请输入制品引用" },
+              {
+                pattern: /^artifact-[A-Za-z0-9][A-Za-z0-9._-]{7,119}$/,
+                message: "格式为 artifact- 开头，后接 8–120 位字母、数字、点、下划线或连字符",
+              },
             ]}
           >
-            <Input placeholder="64 位小写十六进制" maxLength={64} />
-          </Form.Item>
-
-          <Flex gap={12} wrap>
-            <Form.Item
-              name="sizeBytes"
-              label="包大小（字节）"
-              rules={[{ required: true, message: "请输入包大小" }]}
-              style={{ minWidth: 190, flex: 1 }}
-            >
-              <InputNumber min={1} max={536870912} precision={0} style={{ width: "100%" }} />
-            </Form.Item>
-            <Form.Item
-              name="signatureKeyId"
-              label="签名 Key ID"
-              rules={[
-                { required: true, message: "请输入签名 Key ID" },
-                { pattern: /^[A-Za-z0-9._-]{3,64}$/, message: "3–64 位字母、数字、点、下划线或连字符" },
-              ]}
-              style={{ minWidth: 220, flex: 1 }}
-            >
-              <Input placeholder="例如 release-key-2026" maxLength={64} />
-            </Form.Item>
-          </Flex>
-
-          <Form.Item
-            name="downloadUrl"
-            label="下载地址"
-            rules={[
-              { required: true, message: "请输入下载地址" },
-              { pattern: /^https:\/\/.+/i, message: "下载地址必须是 https:// 开头" },
-              { max: 2048 },
-            ]}
-          >
-            <Input placeholder="https://cdn.example.com/module/1.2.3.zip" maxLength={2048} />
+            <Input placeholder="例如 artifact-moyu-host-1.2.3.zip" maxLength={128} />
           </Form.Item>
 
           <Form.Item
-            name="signature"
-            label="签名"
+            name="manifestJson"
+            label="签名 Manifest JSON"
             rules={[
-              { required: true, message: "请输入签名" },
-              { min: 40, message: "签名至少 40 个字符" },
-              { max: 8192 },
-              { pattern: /^[A-Za-z0-9+/=]{40,8192}$/, message: "签名只允许 base64 字符" },
+              { required: true, message: "请输入 Manifest JSON" },
+              { max: 32768 },
+              {
+                validator: (_rule, value: string) =>
+                  value ? validateManifestJson(value) : Promise.resolve(),
+              },
             ]}
           >
-            <Input.TextArea rows={3} maxLength={8192} placeholder="由发布流水线生成的 base64 签名" />
+            <Input.TextArea
+              rows={10}
+              maxLength={32768}
+              placeholder='粘贴完整 Manifest，包含 "schema": "moyu.module.manifest.v1" 和 signature'
+            />
           </Form.Item>
 
           <Form.Item name="notes" label="发布说明">

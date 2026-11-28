@@ -105,8 +105,37 @@ for (const required of [
   "AdminUserListResponse",
   "AdminUserDetailResponse",
   "AdminUserStatusResult",
+  "AdminModuleRelease",
 ]) {
   assert(schemaNames.includes(required), `missing schema ${required}`);
+}
+
+const moduleRelease = contract.components.schemas.AdminModuleRelease;
+for (const field of [
+  "downloadUrl",
+  "manifestJson",
+  "manifestHash",
+  "signatureAlgorithm",
+  "verificationStatus",
+  "verifiedAt",
+  "verifiedBy",
+  "keyringVersion",
+  "artifactKey",
+  "artifactContentType",
+  "signedAt",
+]) {
+  assert(moduleRelease.required.includes(field), `AdminModuleRelease required missing ${field}`);
+  assert(moduleRelease.properties[field], `AdminModuleRelease properties missing ${field}`);
+}
+assert(
+  moduleRelease.properties.downloadUrl.type.includes("null"),
+  "AdminModuleRelease downloadUrl must allow null after verified releases stop exposing permanent URLs",
+);
+for (const field of ["manifestJson", "manifestHash", "signatureAlgorithm", "verifiedAt", "verifiedBy", "artifactKey", "artifactContentType", "signedAt"]) {
+  assert(
+    moduleRelease.properties[field].type.includes("null"),
+    `AdminModuleRelease ${field} must allow null for legacy rows`,
+  );
 }
 
 const fixturesDir = path.join(root, "contracts", "fixtures", "admin");

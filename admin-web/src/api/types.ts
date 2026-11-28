@@ -288,7 +288,11 @@ export interface AdminCreditAdjustResult {
   balance: number;
 }
 
-/* T-ADMIN-12：模块发布台账。签名只做格式校验，服务端不验证真实签名。 */
+/*
+ * T-ADMIN-12：模块发布台账。
+ * 发布时只提交“只读制品引用 + Manifest”，服务端从制品和 Manifest 重算并验签；
+ * 页面不再提交 sha256/sizeBytes/downloadUrl/signature，避免把台账字段当成事实。
+ */
 export interface AdminModuleRelease {
   id: string;
   moduleKey: string;
@@ -301,9 +305,19 @@ export interface AdminModuleRelease {
   minBridgeVersion: string;
   sha256: string;
   sizeBytes: number;
-  downloadUrl: string;
+  downloadUrl: string | null;
   signature: string;
   signatureKeyId: string;
+  manifestJson: string | null;
+  manifestHash: string | null;
+  signatureAlgorithm: string | null;
+  verificationStatus: "verified" | "legacy-unverified" | string;
+  verifiedAt: string | null;
+  verifiedBy: string | null;
+  keyringVersion: number | null;
+  artifactKey: string | null;
+  artifactContentType: string | null;
+  signedAt: string | null;
   notes: string | null;
   status: "published" | "withdrawn" | string;
   publishedAt: string;
@@ -317,13 +331,8 @@ export interface AdminModuleReleaseInput {
   host: string;
   channel: "stable" | "beta";
   version: string;
-  minHostVersion: string;
-  minBridgeVersion: string;
-  sha256: string;
-  sizeBytes: number;
-  downloadUrl: string;
-  signature: string;
-  signatureKeyId: string;
+  artifactRef: string;
+  manifestJson: string;
   notes?: string;
   reason: string;
 }

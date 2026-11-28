@@ -32,13 +32,13 @@ describe("ModuleReleasesPage", () => {
     expect(html).not.toContain("<table");
   });
 
-  it("只读管理员能看到台账字段和签名只做格式校验警示，但没有发布入口", () => {
+  it("只读管理员能看到台账字段和真实验签提示，但没有发布入口", () => {
     const html = renderPage(["product.read"]);
 
-    for (const header of ["模块", "渠道 / 版本", "包", "签名", "状态", "发布时间"]) {
+    for (const header of ["模块", "渠道 / 版本", "制品 / Manifest", "验签", "状态", "发布时间"]) {
       expect(html).toContain(header);
     }
-    expect(html).toContain("签名只做格式校验，未做真实签名验签");
+    expect(html).toContain("发布时服务端会读取只读制品并做真实 RSA-PSS 验签");
     expect(html).toContain("当前账号只有 product.read");
     expect(html).not.toContain("发布新版本");
   });

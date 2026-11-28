@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { AppModule } from "../src/app.module";
+import { createModuleTrustFixture, type ModuleTrustFixture } from "./module-test-package";
 import { AdminBootstrapService } from "../src/admin/admin-bootstrap.service";
 import { AdminPrincipalService } from "../src/admin/admin-principal.service";
 import { ADMIN_ROLES, type AdminPermission } from "../src/admin/admin-policy";
@@ -25,6 +28,30 @@ interface ApiResult {
   body: any;
 }
 
+const adminContract = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "../../contracts/admin-api.v1.json"), "utf8"),
+);
+
+// T4-06：发布成功响应必须和 Admin 契约一致。页面实际读取 artifactKey/
+// manifestHash/verificationStatus/keyringVersion 等验签字段，不能只在类型里写。
+function assertModuleReleaseContract(body: any): void {
+  const schema = adminContract.components.schemas.AdminModuleRelease;
+  for (const field of schema.required) {
+    expect(body).toHaveProperty(field);
+  }
+  for (const field of Object.keys(body)) {
+    expect(schema.properties[field]).toBeDefined();
+  }
+  expect(schema.properties.downloadUrl.type).toContain("null");
+  expect(body.downloadUrl).toBeNull();
+  expect(body.verificationStatus).toBe("verified");
+  expect(body.artifactKey).toBeTruthy();
+  expect(body.manifestHash).toMatch(/^[a-f0-9]{64}$/);
+  expect(body.signatureAlgorithm).toBe("RSA-PSS-SHA256");
+  expect(body.signatureKeyId).toBe("release-2026-11");
+  expect(body.keyringVersion).toBe(1);
+}
+
 let app: INestApplication;
 let prisma: PrismaService;
 let baseUrl: string;
@@ -35,6 +62,7 @@ let bootstrap: AdminBootstrapService;
 let audit: AuditService;
 let tokens: TokenService;
 let adminKeyRotation: AdminKeyRotationService;
+let moduleTrust: ModuleTrustFixture;
 let sequence = 0;
 
 function next(prefix: string): string {
@@ -157,6 +185,13 @@ async function createLicense(userId: string, validTo = new Date(Date.now() + 864
 }
 
 beforeAll(async () => {
+  // T4-06：Admin 发布必须使用隔离的临时密钥和只读制品目录；私钥只在
+  // 测试进程内存里生成，不写仓库、不写数据库、不进入普通环境变量。
+  moduleTrust = createModuleTrustFixture();
+  process.env.MODULE_KEYRING_PATH = moduleTrust.keyringPath;
+  process.env.MODULE_ROOT_KEYS_PATH = moduleTrust.rootKeysPath;
+  process.env.MODULE_ARTIFACT_ROOT = moduleTrust.dir;
+
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
@@ -195,7 +230,11 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await app.close();
+  if (app) await app.close();
+  delete process.env.MODULE_KEYRING_PATH;
+  delete process.env.MODULE_ROOT_KEYS_PATH;
+  delete process.env.MODULE_ARTIFACT_ROOT;
+  moduleTrust?.cleanup();
 });
 
 describe("C2 admin authentication and isolation", () => {
@@ -1879,18 +1918,23 @@ describe("T-ADMIN-12 module release management", () => {
     const token = login.body.tokens.accessToken as string;
 
     function releaseBody(version: string, channel = "stable") {
+      const artifactRef = `artifact-${moduleKey}-${version}.zip`;
+      const pkg = moduleTrust.createPackage({
+        moduleKey,
+        version,
+        artifactRef,
+        entries: [
+          { name: "Moyu.Cdr.Host.dll", bytes: Buffer.from(`host-${version}`) },
+          { name: "Addons/Moyu.Cdr.Helper.dll", bytes: Buffer.from(`helper-${version}`) },
+        ],
+      });
       return {
         moduleKey,
         host: "cdr",
         channel,
         version,
-        minHostVersion: "1.0.0",
-        minBridgeVersion: "1.0.0",
-        sha256: "a".repeat(64),
-        sizeBytes: 1024,
-        downloadUrl: `https://cdn.example.test/${moduleKey}/${version}.zip`,
-        signature: "A".repeat(64),
-        signatureKeyId: "test-key-01",
+        artifactRef: pkg.artifactRef,
+        manifestJson: pkg.manifestJson,
         notes: "验收发布",
         reason: "验收模块发布",
       };
@@ -1913,6 +1957,10 @@ describe("T-ADMIN-12 module release management", () => {
     expect(v1.status).toBe(200);
     expect(v1.body.version).toBe("1.0.0");
     expect(v1.body.status).toBe("published");
+    expect(v1.body.verificationStatus).toBe("verified");
+    expect(v1.body.downloadUrl).toBeNull();
+    expect(v1.body.artifactKey).toBe(releaseBody("1.0.0").artifactRef);
+    assertModuleReleaseContract(v1.body);
 
     const beta = await api("/admin/modules/releases", {
       method: "POST",
@@ -1938,24 +1986,57 @@ describe("T-ADMIN-12 module release management", () => {
     );
     expect(stableOnly.body.map((item: any) => item.version)).toEqual(["2.0.0", "1.0.0"]);
 
-    const invalidSha = await api("/admin/modules/releases", {
-      method: "POST",
-      token,
-      body: { ...releaseBody("2.1.0"), sha256: "not-a-sha" },
-    });
-    expect(invalidSha.status).toBe(400);
+    const good = releaseBody("2.1.0");
+    const originalManifest = JSON.parse(good.manifestJson);
+    const originalSignature = originalManifest.signature as string;
+    const tamperedFirst = originalSignature[0] === "A" ? "B" : "A";
+    const tamperedSignature = {
+      ...good,
+      manifestJson: JSON.stringify({
+        ...originalManifest,
+        signature: `${tamperedFirst}${originalSignature.slice(1)}`,
+      }),
+    };
     const invalidSignature = await api("/admin/modules/releases", {
       method: "POST",
       token,
-      body: { ...releaseBody("2.1.0"), signature: "bad signature" },
+      body: tamperedSignature,
     });
     expect(invalidSignature.status).toBe(400);
-    const invalidUrl = await api("/admin/modules/releases", {
+    expect(invalidSignature.body.error.message).toMatch(/signature is invalid/i);
+
+    // 制品字节和 Manifest 里的 packageHash/packageSize 不匹配，必须在发布阶段拒绝。
+    const differentArtifact = moduleTrust.createPackage({
+      moduleKey,
+      version: "2.1.0",
+      artifactRef: `artifact-${moduleKey}-2.1.0-different.zip`,
+      entries: [{ name: "Moyu.Cdr.Host.dll", bytes: Buffer.from("different bytes") }],
+    });
+    const mismatchedArtifact = await api("/admin/modules/releases", {
       method: "POST",
       token,
-      body: { ...releaseBody("2.1.0"), downloadUrl: "http://cdn.example.test/a.zip" },
+      body: { ...good, artifactRef: differentArtifact.artifactRef },
     });
-    expect(invalidUrl.status).toBe(400);
+    expect(mismatchedArtifact.status).toBe(400);
+    expect(mismatchedArtifact.body.error.code).toBe("INVALID_ARGUMENT");
+    expect(mismatchedArtifact.body.error.message).toMatch(/artifact hash does not match manifest/i);
+
+    const invalidRef = await api("/admin/modules/releases", {
+      method: "POST",
+      token,
+      body: { ...good, artifactRef: "../escape.zip" },
+    });
+    expect(invalidRef.status).toBe(400);
+
+    // 被拒版本不能留下半条发布记录，否则列表会误显示“已发布但未验签”。
+    expect(
+      await prisma.moduleRelease.count({ where: { moduleKey, version: "2.1.0" } }),
+    ).toBe(0);
+    const rejectedList = await api(
+      `/admin/modules/releases?moduleKey=${encodeURIComponent(moduleKey)}&status=published`,
+      { token },
+    );
+    expect(rejectedList.body.some((item: any) => item.version === "2.1.0")).toBe(false);
 
     const auditor = await createAdminUser("auditor");
     const auditorLogin = await adminLogin(auditor);
