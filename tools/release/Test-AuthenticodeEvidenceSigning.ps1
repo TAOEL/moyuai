@@ -51,7 +51,10 @@ function Invoke-EvidenceSigner(
     [string]$Thumbprints,
     [string]$Mode = "test",
     [string]$NodeEnv = "test",
-    [string[]]$ExtraArguments = @()
+    [string[]]$ExtraArguments = @(),
+    [string]$KeyId = "release-test-2026-13",
+    [string]$PrivateKeyName = "authenticode-private.pem",
+    [string]$PublicKeyName = "authenticode-public.pem"
 ) {
     $previousMode = $env:RELEASE_TRUST_MODE
     $previousTest = $env:RELEASE_AUTHENTICODE_TEST_THUMBPRINTS
@@ -69,9 +72,11 @@ function Invoke-EvidenceSigner(
                 "scripts/release-sign-authenticode.ts",
                 "--package", $PackagePath,
                 "--output", $OutputPath,
-                "--key-id", "release-test-2026-13",
-                "--private-key", (Join-Path $keyDir "authenticode-private.pem"),
-                "--public-key", (Join-Path $keyDir "authenticode-public.pem")
+                "--key-id", $KeyId,
+                "--keyring", (Join-Path $keyDir "release-keyring.json"),
+                "--root-trust", (Join-Path $keyDir "root-trust.json"),
+                "--private-key", (Join-Path $keyDir $PrivateKeyName),
+                "--public-key", (Join-Path $keyDir $PublicKeyName)
             ) + $ExtraArguments
             return Invoke-Process $npx $args
         }
@@ -122,6 +127,16 @@ public class T407Probe {
     Assert-True ($unsigned.ExitCode -ne 0) "unsigned file unexpectedly produced evidence"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "unsigned.json"))) "unsigned evidence file exists"
 
+    $unsignedForgedStatus = Invoke-EvidenceSigner $unsignedPath (Join-Path $WorkRoot "unsigned-forged-status.json") $systemThumbprint "test" "test" @("--status=valid")
+    $results.unsignedForgedStatus = [ordered]@{ exitCode = $unsignedForgedStatus.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "unsigned-forged-status.json")) }
+    Assert-True ($unsignedForgedStatus.ExitCode -ne 0) "unsigned file with forged --status unexpectedly produced evidence"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "unsigned-forged-status.json"))) "unsigned forged status evidence exists"
+
+    $unsignedForgedThumbprint = Invoke-EvidenceSigner $unsignedPath (Join-Path $WorkRoot "unsigned-forged-thumbprint.json") $systemThumbprint "test" "test" @("--thumbprint=$systemThumbprint")
+    $results.unsignedForgedThumbprint = [ordered]@{ exitCode = $unsignedForgedThumbprint.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "unsigned-forged-thumbprint.json")) }
+    Assert-True ($unsignedForgedThumbprint.ExitCode -ne 0) "unsigned file with forged --thumbprint unexpectedly produced evidence"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "unsigned-forged-thumbprint.json"))) "unsigned forged thumbprint evidence exists"
+
     $corrupt = Invoke-EvidenceSigner $corruptPath (Join-Path $WorkRoot "corrupt.json") $systemThumbprint
     $results.corrupt = [ordered]@{ exitCode = $corrupt.ExitCode; authenticodeStatus = [string]$corruptStatus; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "corrupt.json")) }
     Assert-True ($corrupt.ExitCode -ne 0) "corrupt signed file unexpectedly produced evidence"
@@ -131,6 +146,11 @@ public class T407Probe {
     $results.wrongCertificate = [ordered]@{ exitCode = $wrongCert.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "wrong-cert.json")) }
     Assert-True ($wrongCert.ExitCode -ne 0) "non-whitelisted signer unexpectedly produced evidence"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "wrong-cert.json"))) "non-whitelisted evidence file exists"
+
+    $emptyWhitelist = Invoke-EvidenceSigner $validPath (Join-Path $WorkRoot "empty-whitelist.json") ""
+    $results.emptyPublisherWhitelist = [ordered]@{ exitCode = $emptyWhitelist.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "empty-whitelist.json")) }
+    Assert-True ($emptyWhitelist.ExitCode -ne 0) "empty publisher whitelist was accepted"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "empty-whitelist.json"))) "empty whitelist evidence file exists"
 
     $forgedStatus = Invoke-EvidenceSigner $validPath (Join-Path $WorkRoot "forged-status.json") $systemThumbprint "test" "test" @("--status=valid")
     $results.forgedStatusArgument = [ordered]@{ exitCode = $forgedStatus.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "forged-status.json")) }
@@ -146,6 +166,29 @@ public class T407Probe {
     $results.productionTestMode = [ordered]@{ exitCode = $productionTest.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "production-test.json")) }
     Assert-True ($productionTest.ExitCode -ne 0) "production+test trust mode was accepted"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "production-test.json"))) "production+test evidence file exists"
+
+    $testKeyringInProduction = Invoke-EvidenceSigner $validPath (Join-Path $WorkRoot "test-keyring-production.json") $systemThumbprint "prod" "test"
+    $results.testKeyringInProduction = [ordered]@{ exitCode = $testKeyringInProduction.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "test-keyring-production.json")) }
+    Assert-True ($testKeyringInProduction.ExitCode -ne 0) "test keyring was accepted in production trust mode"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "test-keyring-production.json"))) "test keyring production evidence file exists"
+
+    $metadataKey = Invoke-EvidenceSigner -PackagePath $validPath -OutputPath (Join-Path $WorkRoot "metadata-key.json") -Thumbprints $systemThumbprint -Mode "test" -NodeEnv "test" -KeyId "release-test-2026-12" -PrivateKeyName "metadata-private.pem" -PublicKeyName "metadata-public.pem"
+    $results.metadataKeyImpersonation = [ordered]@{ exitCode = $metadataKey.ExitCode; outputCreated = (Test-Path -LiteralPath (Join-Path $WorkRoot "metadata-key.json")) }
+    Assert-True ($metadataKey.ExitCode -ne 0) "metadata key was accepted as an evidence key"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "metadata-key.json"))) "metadata key evidence file exists"
+
+    $insideRepoOut = Join-Path $repoRoot "server\test\.t4-07-should-not-exist"
+    Push-Location $serverRoot
+    try {
+        & $npx "ts-node" "--project" "tsconfig.json" "--transpile-only" "scripts/release-keygen.ts" "--out" $insideRepoOut 2>&1 | Out-Null
+        $insideRepoExit = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+    $results.keyOutputInsideRepo = [ordered]@{ exitCode = $insideRepoExit; directoryCreated = (Test-Path -LiteralPath $insideRepoOut) }
+    Assert-True ($insideRepoExit -ne 0) "release-keygen accepted a key output inside the repository"
+    Assert-True (-not (Test-Path -LiteralPath $insideRepoOut)) "release-keygen created a key directory inside the repository"
 
     $valid = Invoke-EvidenceSigner $validPath $evidencePath $systemThumbprint
     $results.valid = [ordered]@{ exitCode = $valid.ExitCode; outputCreated = (Test-Path -LiteralPath $evidencePath) }
