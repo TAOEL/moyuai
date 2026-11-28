@@ -5,6 +5,7 @@ import { ValidationPipe, Logger } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
 import { CloudExceptionFilter } from "./common/cloud-exception.filter";
+import { installRequestBodyLimits } from "./common/request-body-limits";
 import { config, loadEnv } from "./config";
 import { assertVerifyDatabaseUrl } from "./config/database-url-guard";
 
@@ -29,11 +30,10 @@ async function bootstrap(): Promise<void> {
       process.exit(1);
     }
   }
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: true });
-  // T4-07：完整安装包的 signed package manifest 会逐文件列出安装内容，
-  // 真实包可能有数千个文件，默认 100KB JSON 上限不够。只有已鉴权的 Admin
-  // 发布接口会用到这个上限，公开接口仍只接收很小的查询参数。
-  app.useBodyParser("json", { limit: "8mb" });
+  // bodyParser 关闭后由 installRequestBodyLimits 自己安装：
+  // 默认全局仍是 100KB，只有 Admin 完整安装包发布路由允许 8MB。
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  installRequestBodyLimits(app);
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

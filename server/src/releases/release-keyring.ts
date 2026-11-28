@@ -20,7 +20,11 @@ export const RELEASE_KEYRING_SCHEMA = "moyu.release.keyring.v1";
 export const RELEASE_ROOT_TRUST_SCHEMA = "moyu.release.root-trust.v1";
 export const RELEASE_KEYRING_HEADER = "MOYU-RELEASE-KEYRING-V1";
 export const RELEASE_TRUST_ENVIRONMENTS = ["test", "prod"] as const;
-export const RELEASE_KEY_PURPOSES = ["release-metadata", "package-manifest"] as const;
+export const RELEASE_KEY_PURPOSES = [
+  "release-metadata",
+  "package-manifest",
+  "authenticode-evidence",
+] as const;
 export const RELEASE_ROOT_PURPOSES = ["release-keyring", "release-keyring-recovery"] as const;
 
 export type ReleaseTrustEnvironment = (typeof RELEASE_TRUST_ENVIRONMENTS)[number];
@@ -97,9 +101,16 @@ function statusOf(value: unknown, label: string): ReleaseKeyStatus {
 }
 
 function purposeOf(value: unknown, label: string): ReleaseKeyPurpose {
-  const text = requiredString(value, "RELEASE_TRUST_INVALID", label, 14, 16);
-  if (text !== "release-metadata" && text !== "package-manifest") {
-    fail("RELEASE_TRUST_INVALID", `${label} must be release-metadata|package-manifest`);
+  const text = requiredString(value, "RELEASE_TRUST_INVALID", label, 14, 21);
+  if (
+    text !== "release-metadata" &&
+    text !== "package-manifest" &&
+    text !== "authenticode-evidence"
+  ) {
+    fail(
+      "RELEASE_TRUST_INVALID",
+      `${label} must be release-metadata|package-manifest|authenticode-evidence`,
+    );
   }
   return text;
 }

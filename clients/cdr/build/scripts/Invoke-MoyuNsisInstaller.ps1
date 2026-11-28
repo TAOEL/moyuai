@@ -70,16 +70,18 @@ function Resolve-PackageRoot {
 function Ensure-7ZipTools {
     $toolDir = Join-Path $repoRoot "artifacts\installer-tools\7zip"
     $exePath = Join-Path $toolDir "7z.exe"
-    $dllPath = Join-Path $toolDir "7z.dll"
-    if ((Test-Path -LiteralPath $exePath) -and (Test-Path -LiteralPath $dllPath)) {
+    if (Test-Path -LiteralPath $exePath) {
         return $toolDir
     }
 
-    New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
-    $base = "https://raw.githubusercontent.com/leeqia/nsNiuniuSkin/main"
-    Invoke-WebRequest -Uri "$base/7z.exe" -Headers @{ 'User-Agent' = 'Codex' } -OutFile $exePath
-    Invoke-WebRequest -Uri "$base/7z.dll" -Headers @{ 'User-Agent' = 'Codex' } -OutFile $dllPath
-    return $toolDir
+    # T4-07 供应链约束：不擅自下载未知二进制。优先使用本机已安装的 7-Zip；
+    # 找不到就明确报错，由负责人决定安装位置，而不是从 GitHub 拉工具。
+    $systemSevenZip = Get-Command 7z.exe -ErrorAction SilentlyContinue
+    if ($systemSevenZip) {
+        return (Split-Path -Parent $systemSevenZip.Source)
+    }
+
+    throw "7-Zip was not found. Install it locally or provide artifacts\\installer-tools\\7zip\\7z.exe; refusing to download an unverified binary."
 }
 
 if ([string]::IsNullOrWhiteSpace($PackagePath)) {

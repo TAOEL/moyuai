@@ -59,17 +59,21 @@ function main(): void {
   const rootKeyId = arg("root-key-id", "root-test-0001");
   const metadataKeyId = arg("metadata-key-id", "release-test-2026-11");
   const manifestKeyId = arg("manifest-key-id", "release-test-2026-12");
+  const evidenceKeyId = arg("evidence-key-id", "release-test-2026-13");
   fs.mkdirSync(out, { recursive: true });
 
   const root = makePair();
   const metadata = makePair();
   const manifest = makePair();
+  const evidence = makePair();
   writePrivate(path.join(out, "root-private.pem"), root.privateKeyPem);
   writePrivate(path.join(out, "metadata-private.pem"), metadata.privateKeyPem);
   writePrivate(path.join(out, "manifest-private.pem"), manifest.privateKeyPem);
+  writePrivate(path.join(out, "authenticode-private.pem"), evidence.privateKeyPem);
   fs.writeFileSync(path.join(out, "root-public.pem"), root.publicKeyPem, "utf8");
   fs.writeFileSync(path.join(out, "metadata-public.pem"), metadata.publicKeyPem, "utf8");
   fs.writeFileSync(path.join(out, "manifest-public.pem"), manifest.publicKeyPem, "utf8");
+  fs.writeFileSync(path.join(out, "authenticode-public.pem"), evidence.publicKeyPem, "utf8");
 
   const roots: ReleaseRootKey[] = [
     {
@@ -110,6 +114,18 @@ function main(): void {
       revokedAt: null,
       revokedReason: null,
     },
+    {
+      keyId: evidenceKeyId,
+      algorithm: RELEASE_SIGNATURE_ALGORITHM,
+      publicKeySpki: evidence.publicKeySpki,
+      fingerprint: evidence.fingerprint,
+      purpose: "authenticode-evidence",
+      status: "active",
+      validFrom,
+      validTo,
+      revokedAt: null,
+      revokedReason: null,
+    },
   ];
   const rootTrust = {
     schema: RELEASE_ROOT_TRUST_SCHEMA,
@@ -130,7 +146,7 @@ function main(): void {
   fs.writeFileSync(path.join(out, "root-trust.json"), JSON.stringify(rootTrust, null, 2) + "\n", "utf8");
   fs.writeFileSync(path.join(out, "release-keyring.json"), JSON.stringify(keyring, null, 2) + "\n", "utf8");
   process.stdout.write(`Test-only release trust material written to ${out}\n`);
-  process.stdout.write(`keyring=${metadataKeyId}/${manifestKeyId} root=${rootKeyId}\n`);
+  process.stdout.write(`keyring=${metadataKeyId}/${manifestKeyId}/${evidenceKeyId} root=${rootKeyId}\n`);
 }
 
 try {

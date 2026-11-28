@@ -4,6 +4,7 @@ import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { RateLimitService } from "../common/rate-limit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { ClientRelease } from "@prisma/client";
 import { config } from "../config";
 import {
   AdminPackageReleasePublishDto,
@@ -11,7 +12,7 @@ import {
   ReleaseLatestQueryDto,
   ReleaseVersionQueryDto,
 } from "../admin/admin-package-release.dto";
-import { AuthenticodeEvidence, AuthenticodePolicy } from "./release-authenticode";
+import { AuthenticodePolicy, authenticodeEvidenceDigest } from "./release-authenticode";
 import {
   ImmutableArtifact,
   RELEASE_ARTIFACT_STORAGE,
@@ -60,9 +61,12 @@ export class PackageReleaseService {
     for (const row of rows) {
       let metadata: ReleaseMetadataV1;
       try {
-        metadata = JSON.parse(row.metadataJson) as ReleaseMetadataV1;
-      } catch {
-        this.logger.error(`stored release metadata is malformed releaseId=${row.id}`);
+        metadata = this.revalidateStoredMetadata(row);
+      } catch (error) {
+        this.logger.error(
+          `stored release metadata failed revalidation releaseId=${row.id} ` +
+            `reason=${error instanceof Error ? error.message : String(error)}`,
+        );
         continue;
       }
       if (Date.parse(metadata.expiresAt) <= now.getTime()) continue;
@@ -85,9 +89,9 @@ export class PackageReleaseService {
     }
     let metadata: ReleaseMetadataV1;
     try {
-      metadata = JSON.parse(row.metadataJson) as ReleaseMetadataV1;
+      metadata = this.revalidateStoredMetadata(row);
     } catch {
-      throw new AppError("RELEASE_INVALID", "Stored release metadata is malformed");
+      throw new AppError("RELEASE_INVALID", "Stored release metadata failed signature or binding revalidation");
     }
     if (Date.parse(metadata.expiresAt) <= Date.now()) {
       throw new AppError("RELEASE_NOT_FOUND", "Release metadata is expired");
@@ -114,6 +118,36 @@ export class PackageReleaseService {
       expectedSize: row.packageSizeBytes,
     });
     return { bytes, size: row.packageSizeBytes, fileName: row.packageFileName };
+  }
+
+  /*
+   * 数据库不是可信输入：即使发布时验过签，也不能把 row.metadataJson 直接
+   * 当公开结果。每次读取都重新走签名、有效期和数据库列绑定，避免库内被
+   * 篡改后把未复验的元数据发给客户端。
+   */
+  private revalidateStoredMetadata(row: ClientRelease): ReleaseMetadataV1 {
+    const { metadata } = this.trust.verifyMetadata(row.metadataJson, { now: new Date() });
+    if (
+      metadata.productId !== row.productId ||
+      metadata.channel !== row.channel ||
+      metadata.version !== row.version ||
+      metadata.releaseSequence !== row.releaseSequence ||
+      metadata.packageFileName !== row.packageFileName ||
+      metadata.packageSize !== row.packageSizeBytes ||
+      metadata.packageSha256 !== row.packageSha256 ||
+      metadata.packageDownloadPath !== row.packageDownloadPath ||
+      metadata.packageManifestSha256 !== row.packageManifestSha256 ||
+      metadata.packageManifestKeyId !== row.packageManifestKeyId ||
+      metadata.keyId !== row.metadataKeyId ||
+      Date.parse(metadata.publishedAt) !== row.publishedAt.getTime() ||
+      Date.parse(metadata.expiresAt) !== row.expiresAt.getTime()
+    ) {
+      throw new ReleaseContractError(
+        "RELEASE_ROW_MISMATCH",
+        "stored release row does not match the signed metadata",
+      );
+    }
+    return metadata;
   }
 
   keyring() {
@@ -149,7 +183,15 @@ export class PackageReleaseService {
     const verified = this.trust.verifyMetadata(input.metadataJson, { now });
     const metadata = verified.metadata;
     this.trust.verifyPackageManifest(input.packageManifestJson, metadata);
-    const authenticode = this.authenticode.assertPublishable(input.authenticode);
+    const authenticode = this.authenticode.assertPublishable(
+      this.trust.verifyAuthenticodeEvidence(
+        input.authenticode,
+        metadata.packageSha256,
+        metadata.packageSize,
+        now,
+      ),
+    );
+    const authenticodeEvidenceDigestValue = authenticodeEvidenceDigest(input.authenticode);
     const product = await this.prisma.product.findUnique({ where: { id: metadata.productId } });
     if (!product) throw new AppError("LICENSE_NOT_FOUND", "Product not found");
     if (Date.parse(metadata.expiresAt) <= now.getTime()) {
@@ -236,6 +278,8 @@ export class PackageReleaseService {
             authenticodeSignerThumbprint: authenticode.signerThumbprint ?? "",
             authenticodeSubject: authenticode.signerSubject ?? "",
             authenticodeTimestamped: authenticode.timestamped,
+            authenticodeEvidenceKeyId: authenticode.keyId,
+            authenticodeEvidenceSha256: authenticodeEvidenceDigestValue,
             publishedAt: new Date(metadata.publishedAt),
             expiresAt: new Date(metadata.expiresAt),
           },
@@ -257,6 +301,8 @@ export class PackageReleaseService {
               metadataKeyId: metadata.keyId,
               packageManifestKeyId: metadata.packageManifestKeyId,
               authenticodeMode: this.authenticode.isTestCertificate(authenticode) ? "test" : this.mode(),
+              authenticodeEvidenceKeyId: authenticode.keyId,
+              authenticodeEvidenceSha256: authenticodeEvidenceDigestValue,
               reason: input.reason,
             },
           },
@@ -349,6 +395,8 @@ export class PackageReleaseService {
     authenticodeSignerThumbprint: string;
     authenticodeSubject: string;
     authenticodeTimestamped: boolean;
+    authenticodeEvidenceKeyId: string;
+    authenticodeEvidenceSha256: string;
     publishedAt: Date;
     expiresAt: Date;
     withdrawnAt: Date | null;
@@ -377,6 +425,8 @@ export class PackageReleaseService {
         signerThumbprint: row.authenticodeSignerThumbprint,
         subject: row.authenticodeSubject,
         timestamped: row.authenticodeTimestamped,
+        evidenceKeyId: row.authenticodeEvidenceKeyId,
+        evidenceSha256: row.authenticodeEvidenceSha256,
       },
       publishedAt: row.publishedAt.toISOString(),
       expiresAt: row.expiresAt.toISOString(),

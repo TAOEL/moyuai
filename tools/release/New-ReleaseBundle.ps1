@@ -3,8 +3,10 @@ param(
     [Parameter(Mandatory = $true)][string]$InstallerPath,
     [Parameter(Mandatory = $true)][string]$KeyDirectory,
     [Parameter(Mandatory = $true)][string]$MetadataKeyId,
+    [Parameter(Mandatory = $true)][string]$EvidenceKeyId,
     [Parameter(Mandatory = $true)][int]$ReleaseSequence,
     [Parameter(Mandatory = $true)][string]$AuthenticodeThumbprints,
+
     [ValidateSet("stable", "beta")][string]$Channel = "stable",
     [string]$Version,
     [string]$ProductId = "prod_moyu",
@@ -42,6 +44,8 @@ foreach ($item in @(
     @{ Name = "metadata private key"; Path = (Join-Path $KeyDirectory "metadata-private.pem") },
     @{ Name = "metadata public key"; Path = (Join-Path $KeyDirectory "metadata-public.pem") },
     @{ Name = "manifest public key"; Path = (Join-Path $KeyDirectory "manifest-public.pem") },
+    @{ Name = "Authenticode evidence private key"; Path = (Join-Path $KeyDirectory "authenticode-private.pem") },
+    @{ Name = "Authenticode evidence public key"; Path = (Join-Path $KeyDirectory "authenticode-public.pem") },
     @{ Name = "release keyring"; Path = (Join-Path $KeyDirectory "release-keyring.json") },
     @{ Name = "release root trust"; Path = (Join-Path $KeyDirectory "root-trust.json") }
 )) {
@@ -90,6 +94,35 @@ try {
     & $npx @metadataArgs
     if ($LASTEXITCODE -ne 0) { throw "release-sign-metadata failed with exit code $LASTEXITCODE" }
 
+    $signature = Get-AuthenticodeSignature -LiteralPath $InstallerPath
+    if ($signature.Status -ne [System.Management.Automation.SignatureStatus]::Valid) {
+        throw "Installer Authenticode status is not Valid: $($signature.Status)"
+    }
+    if ($null -eq $signature.SignerCertificate) { throw "Installer has no signer certificate" }
+    $allowedThumbprints = $AuthenticodeThumbprints.Split(",").Trim().ToUpperInvariant()
+    $actualThumbprint = $signature.SignerCertificate.Thumbprint.ToUpperInvariant()
+    if ($allowedThumbprints -notcontains $actualThumbprint) {
+        throw "Installer signer thumbprint is not in AuthenticodeThumbprints"
+    }
+
+    # 只有真实 Get-AuthenticodeSignature 验证通过后，才让独立发布密钥签这份
+    # 证据；Admin 请求中的普通 status/thumbprint 不足以证明安装包签名状态。
+    $evidenceTimestampedFlag = "--timestamped=false"
+    if ($null -ne $signature.TimeStamperCertificate) { $evidenceTimestampedFlag = "--timestamped=true" }
+    $evidenceArgs = @(
+        "ts-node", "--project", "tsconfig.json", "--transpile-only", "scripts/release-sign-authenticode.ts",
+        "--package", $InstallerPath,
+        "--output", $authenticodePath,
+        "--key-id", $EvidenceKeyId,
+        "--private-key", (Join-Path $KeyDirectory "authenticode-private.pem"),
+        "--public-key", (Join-Path $KeyDirectory "authenticode-public.pem"),
+        "--thumbprint", $actualThumbprint,
+        "--subject", $signature.SignerCertificate.Subject,
+        $evidenceTimestampedFlag
+    )
+    & $npx @evidenceArgs
+    if ($LASTEXITCODE -ne 0) { throw "release-sign-authenticode failed with exit code $LASTEXITCODE" }
+
     $verifyArgs = @(
         "ts-node", "--project", "tsconfig.json", "--transpile-only", "scripts/release-verify.ts",
         "--metadata", $metadataPath,
@@ -98,6 +131,8 @@ try {
         "--keyring", (Join-Path $KeyDirectory "release-keyring.json"),
         "--root-trust", (Join-Path $KeyDirectory "root-trust.json"),
         "--staging-root", $StagingRoot,
+        "--authenticode", $authenticodePath,
+        "--test-thumbprints", $AuthenticodeThumbprints,
         "--mode", "test"
     )
     & $npx @verifyArgs
@@ -113,23 +148,9 @@ $actualSize = (Get-Item -LiteralPath $InstallerPath).Length
 if ($metadata.packageSha256 -ne $actualHash) { throw "metadata packageSha256 does not match installer" }
 if ([long]$metadata.packageSize -ne [long]$actualSize) { throw "metadata packageSize does not match installer" }
 
-$signature = Get-AuthenticodeSignature -LiteralPath $InstallerPath
-if ($signature.Status -ne [System.Management.Automation.SignatureStatus]::Valid) {
-    throw "Installer Authenticode status is not Valid: $($signature.Status)"
-}
-if ($null -eq $signature.SignerCertificate) { throw "Installer has no signer certificate" }
-$allowedThumbprints = $AuthenticodeThumbprints.Split(",").Trim().ToUpperInvariant()
-if ($allowedThumbprints -notcontains $signature.SignerCertificate.Thumbprint.ToUpperInvariant()) {
-    throw "Installer signer thumbprint is not in AuthenticodeThumbprints"
-}
-$evidence = [ordered]@{
-    status = "valid"
-    signerThumbprint = $signature.SignerCertificate.Thumbprint.ToUpperInvariant()
-    signerSubject = $signature.SignerCertificate.Subject
-    timestamped = ($null -ne $signature.TimeStamperCertificate)
-    checkedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
-}
-$evidence | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $authenticodePath -Encoding UTF8
+$evidence = Get-Content -LiteralPath $authenticodePath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($evidence.packageSha256 -ne $actualHash) { throw "Authenticode evidence packageSha256 does not match installer" }
+if ([long]$evidence.packageSize -ne [long]$actualSize) { throw "Authenticode evidence packageSize does not match installer" }
 
 $manifestHash = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $summary = [ordered]@{
@@ -147,6 +168,8 @@ $summary = [ordered]@{
     packageManifestSha256 = $metadata.packageManifestSha256
     packageManifestFileSha256 = $manifestHash
     authenticode = $authenticodePath
+    authenticodeEvidenceKeyId = $evidence.keyId
+    authenticodeEvidenceSha256 = (Get-FileHash -LiteralPath $authenticodePath -Algorithm SHA256).Hash.ToLowerInvariant()
     generatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
 }
 $summary | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $summaryPath -Encoding UTF8

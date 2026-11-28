@@ -14,6 +14,7 @@ import { PrismaService } from "../src/prisma/prisma.service";
 import { LocalDevReleaseArtifactStorage } from "../src/releases/release-artifact-store";
 import {
   createReleaseTrustFixture,
+  makeAuthenticodeEvidence,
   makePackageManifest,
   makeReleaseMetadata,
   TEST_AUTHENTICODE_THUMBPRINT,
@@ -102,24 +103,25 @@ async function createAdmin(): Promise<void> {
   expect(stepUpResponse.status).toBe(200);
 }
 
-function authenticode(overrides: Record<string, unknown> = {}) {
-  return {
-    status: "valid",
-    signerThumbprint: TEST_AUTHENTICODE_THUMBPRINT,
-    signerSubject: "CN=Moyu Test Signing",
-    timestamped: true,
-    checkedAt: "2026-11-28T00:11:00Z",
-    ...overrides,
-  };
-}
-
-function publishBody(metadataJson: string, packageManifestJson: string, overrides: Record<string, unknown> = {}) {
+function publishBody(
+  metadataJson: string,
+  packageManifestJson: string,
+  packageBytes: Buffer,
+  authenticodeOptions: {
+    thumbprint?: string;
+    subject?: string;
+    timestamped?: boolean;
+    checkedAt?: string;
+    keyId?: string;
+    privateKeyPem?: string;
+    status?: "valid" | "unsigned" | "invalid";
+  } = {},
+) {
   return {
     metadataJson,
     packageManifestJson,
-    authenticode: authenticode(),
+    authenticode: makeAuthenticodeEvidence(trust, packageBytes, authenticodeOptions),
     reason: "T4-07 e2e publish",
-    ...overrides,
   };
 }
 
@@ -185,7 +187,7 @@ describe("T4-07 public release service and admin publish", () => {
     const publish = await api("/admin/package-releases", {
       method: "POST",
       token: adminToken,
-      body: publishBody(JSON.stringify(metadata), JSON.stringify(manifest)),
+      body: publishBody(JSON.stringify(metadata), JSON.stringify(manifest), packageBytes),
     });
     expect(publish.status).toBe(201);
     expect(publish.body.status).toBe("published");
@@ -212,6 +214,26 @@ describe("T4-07 public release service and admin publish", () => {
     expect(download.headers.get("x-moyu-artifact-sha256")).toBe(metadata.packageSha256);
   });
 
+  it("revalidates signed metadata read from the database", async () => {
+    const row = await prisma.clientRelease.findFirst({
+      where: { productId: PRODUCT_ID, channel: "stable", version: "0.1.0" },
+    });
+    expect(row).not.toBeNull();
+    const original = row!.metadataJson;
+    try {
+      await prisma.clientRelease.update({
+        where: { id: row!.id },
+        data: { metadataJson: original.replace('"version":"0.1.0"', '"version":"9.9.9"') },
+      });
+      const latest = await api(`/releases/latest?productId=${PRODUCT_ID}&channel=stable`);
+      expect(latest.status).toBe(404);
+      const byVersion = await api(`/releases/0.1.0?productId=${PRODUCT_ID}&channel=stable`);
+      expect(byVersion.status).toBe(400);
+    } finally {
+      await prisma.clientRelease.update({ where: { id: row!.id }, data: { metadataJson: original } });
+    }
+  });
+
   it("keeps stable and beta channels separate and exposes compatibility filtering", async () => {
     const betaManifest = makePackageManifest(trust, { version: "0.2.0" });
     const betaBytes = Buffer.from("beta-installer-bytes", "utf8");
@@ -229,7 +251,7 @@ describe("T4-07 public release service and admin publish", () => {
     const publish = await api("/admin/package-releases", {
       method: "POST",
       token: adminToken,
-      body: publishBody(JSON.stringify(betaMetadata), JSON.stringify(betaManifest)),
+      body: publishBody(JSON.stringify(betaMetadata), JSON.stringify(betaManifest), betaBytes),
     });
     expect(publish.status).toBe(201);
 
@@ -295,39 +317,67 @@ describe("T4-07 public release service and admin publish", () => {
     const versionConflict = await api("/admin/package-releases", {
       method: "POST",
       token: adminToken,
-      body: publishBody(JSON.stringify(metadata), JSON.stringify(manifest)),
+      body: publishBody(JSON.stringify(metadata), JSON.stringify(manifest), packageBytes),
     });
     expect(versionConflict.status).toBe(409);
 
+    const nextBytes = Buffer.from("next");
     const nextManifest = makePackageManifest(trust, { version: "0.3.0" });
-    const nextMetadata = makeReleaseMetadata(trust, Buffer.from("next"), nextManifest, {
+    const nextMetadata = makeReleaseMetadata(trust, nextBytes, nextManifest, {
       version: "0.3.0",
       sequence: 1,
     });
     await storage.putImmutable({
       fileName: nextMetadata.packageFileName,
-      bytes: Buffer.from("next"),
+      bytes: nextBytes,
       expectedSha256: nextMetadata.packageSha256,
       expectedSize: nextMetadata.packageSize,
     });
     const sequenceConflict = await api("/admin/package-releases", {
       method: "POST",
       token: adminToken,
-      body: publishBody(JSON.stringify(nextMetadata), JSON.stringify(nextManifest)),
+      body: publishBody(JSON.stringify(nextMetadata), JSON.stringify(nextManifest), nextBytes),
     });
     expect(sequenceConflict.status).toBe(409);
 
     const untrusted = await api("/admin/package-releases", {
       method: "POST",
       token: adminToken,
-      body: publishBody(JSON.stringify(nextMetadata), JSON.stringify(nextManifest), {
-        authenticode: authenticode({ signerThumbprint: "C".repeat(40) }),
+      body: publishBody(JSON.stringify(nextMetadata), JSON.stringify(nextManifest), nextBytes, {
+        thumbprint: "C".repeat(40),
       }),
     });
     expect(untrusted.status).toBe(400);
 
+    const forged = await api("/admin/package-releases", {
+      method: "POST",
+      token: adminToken,
+      body: {
+        ...publishBody(JSON.stringify(nextMetadata), JSON.stringify(nextManifest), nextBytes),
+        authenticode: {
+          status: "valid",
+          signerThumbprint: TEST_AUTHENTICODE_THUMBPRINT,
+          signerSubject: "CN=Moyu Test Signing",
+          timestamped: true,
+          checkedAt: "2026-11-28T00:06:00Z",
+        },
+      },
+    });
+    expect(forged.status).toBe(400);
+
+    const replayed = await api("/admin/package-releases", {
+      method: "POST",
+      token: adminToken,
+      body: {
+        ...publishBody(JSON.stringify(nextMetadata), JSON.stringify(nextManifest), nextBytes),
+        authenticode: makeAuthenticodeEvidence(trust, Buffer.from("other-package")),
+      },
+    });
+    expect(replayed.status).toBe(400);
+
+    const expiredBytes = Buffer.from("expired");
     const expiredManifest = makePackageManifest(trust, { version: "0.4.0" });
-    const expiredMetadata = makeReleaseMetadata(trust, Buffer.from("expired"), expiredManifest, {
+    const expiredMetadata = makeReleaseMetadata(trust, expiredBytes, expiredManifest, {
       version: "0.4.0",
       sequence: 4,
       publishedAt: "2026-01-01T00:00:00Z",
@@ -336,14 +386,14 @@ describe("T4-07 public release service and admin publish", () => {
     });
     await storage.putImmutable({
       fileName: expiredMetadata.packageFileName,
-      bytes: Buffer.from("expired"),
+      bytes: expiredBytes,
       expectedSha256: expiredMetadata.packageSha256,
       expectedSize: expiredMetadata.packageSize,
     });
     const expired = await api("/admin/package-releases", {
       method: "POST",
       token: adminToken,
-      body: publishBody(JSON.stringify(expiredMetadata), JSON.stringify(expiredManifest)),
+      body: publishBody(JSON.stringify(expiredMetadata), JSON.stringify(expiredManifest), expiredBytes),
     });
     expect(expired.status).toBe(400);
   });
@@ -351,7 +401,7 @@ describe("T4-07 public release service and admin publish", () => {
   it("rejects unsigned admin access and tampered metadata signatures", async () => {
     const noAuth = await api("/admin/package-releases", {
       method: "POST",
-      body: publishBody(JSON.stringify(metadata), JSON.stringify(manifest)),
+      body: publishBody(JSON.stringify(metadata), JSON.stringify(manifest), packageBytes),
     });
     expect(noAuth.status).toBe(401);
 
@@ -359,7 +409,7 @@ describe("T4-07 public release service and admin publish", () => {
     const tampered = await api("/admin/package-releases", {
       method: "POST",
       token: adminToken,
-      body: publishBody(JSON.stringify(tamperedMetadata), JSON.stringify(manifest)),
+      body: publishBody(JSON.stringify(tamperedMetadata), JSON.stringify(manifest), packageBytes),
     });
     expect(tampered.status).toBe(400);
   });

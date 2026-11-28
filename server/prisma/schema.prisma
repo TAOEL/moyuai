@@ -316,6 +316,8 @@ model ClientRelease {
   authenticodeSignerThumbprint String
   authenticodeSubject          String
   authenticodeTimestamped      Boolean
+  authenticodeEvidenceKeyId    String    @default("")
+  authenticodeEvidenceSha256   String    @default("")
   publishedAt                  DateTime
   expiresAt                    DateTime
   withdrawnAt                  DateTime?

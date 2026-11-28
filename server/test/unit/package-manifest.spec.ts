@@ -120,6 +120,36 @@ describe("T4-07 signed package manifest", () => {
     }
   });
 
+  it("rejects Windows junction/reparse points that escape staging", () => {
+    if (process.platform !== "win32") return;
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "moyu-package-junction-"));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "moyu-package-outside-"));
+    try {
+      fs.mkdirSync(path.join(root, "App"), { recursive: true });
+      fs.mkdirSync(path.join(outside, "Sub"), { recursive: true });
+      fs.writeFileSync(path.join(outside, "Sub", "payload.dll"), "outside-payload");
+      fs.symlinkSync(path.join(outside, "Sub"), path.join(root, "App", "Sub"), "junction");
+      const junctionManifest = signPackageManifest(
+        {
+          ...manifest,
+          files: [
+            {
+              path: "App/Sub/payload.dll",
+              size: Buffer.byteLength("outside-payload"),
+              sha256: sha256Hex("outside-payload"),
+            },
+          ],
+          requiredFiles: ["App/Sub/payload.dll"],
+        },
+        fixture.manifest.privateKeyPem,
+      );
+      expect(() => verifyPackageDirectory(root, junctionManifest)).toThrow(/reparse|symbolic link/i);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   it("rejects duplicate JSON keys before parsing", () => {
     const raw = JSON.stringify(manifest).replace(
       '"version":"0.1.0"',

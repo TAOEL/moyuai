@@ -40,7 +40,7 @@ try {
         "--key-id", $ManifestKeyId,
         "--private-key", (Join-Path $KeyDirectory "manifest-private.pem"),
         "--public-key", (Join-Path $KeyDirectory "manifest-public.pem"),
-        "--required", $requiredCsv
+        "--required=$requiredCsv"
     )
     & $npx @manifestArgs
     if ($LASTEXITCODE -ne 0) { throw "release-manifest failed with exit code $LASTEXITCODE" }

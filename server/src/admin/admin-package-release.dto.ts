@@ -2,16 +2,36 @@ import { Type } from "class-transformer";
 import {
   IsBoolean,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   Length,
   Matches,
+  Max,
+  Min,
   ValidateNested,
 } from "class-validator";
 import { AdminReasonDto } from "../admin/admin.dto";
 
 export class AuthenticodeEvidenceDto {
+  @IsIn(["moyu.authenticode-evidence.v1"])
+  schema: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(1)
+  contractVersion: number;
+
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/)
+  packageSha256: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(2000000000)
+  packageSize: number;
+
   @IsIn(["valid", "unsigned", "invalid"])
   status: string;
 
@@ -31,6 +51,17 @@ export class AuthenticodeEvidenceDto {
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
   checkedAt: string;
+
+  @IsIn(["RSA-PSS-SHA256"])
+  algorithm: string;
+
+  @IsString()
+  @Matches(/^release-(test|prod)-[0-9]{4}-[0-9]{2}$/)
+  keyId: string;
+
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{40,8192}$/)
+  signature: string;
 }
 
 // 管理端只接收“已经签好名的元数据和包清单”，绝不接收私钥。服务端只负责

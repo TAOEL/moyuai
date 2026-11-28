@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   createReleaseTrustFixture,
+  makeAuthenticodeEvidence,
   makePackageManifest,
   makeReleaseMetadata,
   resignKeyring,
@@ -56,8 +57,38 @@ describe("T4-07 release trust service", () => {
     expect(verified.metadataDigest).toBe(releaseMetadataDigest(metadata));
     expect(verified.keyringVersion).toBe(1);
     expect(() => service.verifyPackageManifest(JSON.stringify(manifest), metadata)).not.toThrow();
-    expect(service.keyring().keys).toHaveLength(2);
+    expect(service.keyring().keys).toHaveLength(3);
     expect(service.rootTrust().environment).toBe("test");
+  });
+
+  it("verifies an independently signed Authenticode proof and binds it to the package", () => {
+    writeTrust();
+    const evidence = makeAuthenticodeEvidence(fixture, packageBytes);
+    const service = new ReleaseTrustService();
+    expect(
+      service.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+      ).keyId,
+    ).toBe(fixture.evidenceKeyId);
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize + 1,
+        new Date("2026-11-28T00:07:00Z"),
+      ),
+    ).toThrow(/different package/i);
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        { ...evidence, signerSubject: "CN=Evil", signature: evidence.signature },
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+      ),
+    ).toThrow(/signature is invalid/i);
   });
 
   it("is fail-closed when trust files are missing or contain private material", () => {
@@ -123,6 +154,50 @@ describe("T4-07 release trust service", () => {
         { ...metadata, packageManifestSha256: packageManifestDigest({ ...manifest, version: "0.1.2" }) },
       ),
     ).toThrow(/version mismatch/i);
+  });
+
+  it("rejects evidence key purpose mismatch and revocation", () => {
+    const wrongPurpose = resignKeyring(fixture, {
+      mutateKeys: (keys) =>
+        keys.map((key) =>
+          key.keyId === fixture.evidenceKeyId ? { ...key, purpose: "package-manifest" as const } : key,
+        ),
+    });
+    writeTrust(wrongPurpose.keyring, wrongPurpose.rootTrust);
+    const evidence = makeAuthenticodeEvidence(fixture, packageBytes);
+    const service = new ReleaseTrustService();
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+      ),
+    ).toThrow(/wrong purpose/i);
+
+    const revoked = resignKeyring(fixture, {
+      mutateKeys: (keys) =>
+        keys.map((key) =>
+          key.keyId === fixture.evidenceKeyId
+            ? {
+                ...key,
+                status: "revoked" as const,
+                revokedAt: "2026-11-28T01:00:00Z",
+                revokedReason: "test-compromise",
+              }
+            : key,
+        ),
+    });
+    writeTrust(revoked.keyring, revoked.rootTrust);
+    const second = new ReleaseTrustService();
+    expect(() =>
+      second.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+      ),
+    ).toThrow(/missing, revoked, wrong purpose/i);
   });
 
   it("rejects expired metadata and wrong signing key purpose", () => {

@@ -42,7 +42,14 @@ function main(): void {
   if (evidencePath) {
     process.env.RELEASE_AUTHENTICODE_TEST_THUMBPRINTS = arg("test-thumbprints", "");
     process.env.RELEASE_AUTHENTICODE_PROD_THUMBPRINTS = arg("prod-thumbprints", "");
-    AuthenticodePolicy.fromEnvironment().assertPublishable(JSON.parse(fs.readFileSync(evidencePath, "utf8")));
+    const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8")) as unknown;
+    const verifiedEvidence = trust.verifyAuthenticodeEvidence(
+      evidence,
+      verified.metadata.packageSha256,
+      verified.metadata.packageSize,
+      now,
+    );
+    AuthenticodePolicy.fromEnvironment().assertPublishable(verifiedEvidence);
   }
   process.stdout.write(
     `verified product=${verified.metadata.productId} channel=${verified.metadata.channel} version=${verified.metadata.version} ` +

@@ -31,4 +31,11 @@ describe("admin policy constants match the approved contract", () => {
       contract.sensitiveOperations.map((operation) => operation.operation),
     );
   });
+
+  it("does not grant release.write to non-owner roles", () => {
+    for (const role of ["ops", "secops", "auditor"] as const) {
+      expect(permissionsForRole(role)).not.toContain("release.write");
+    }
+    expect(permissionsForRole("owner")).toContain("release.write");
+  });
 });

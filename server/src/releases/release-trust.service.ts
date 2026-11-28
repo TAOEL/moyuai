@@ -20,6 +20,12 @@ import {
   verifyReleaseMetadataSignature,
 } from "./release-metadata";
 import { packageManifestDigest, parsePackageManifestJson, verifyPackageManifestSignature } from "./package-manifest";
+import {
+  AuthenticodeEvidence,
+  assertAuthenticodeEvidenceBindsPackage,
+  normalizeAuthenticodeEvidence,
+  verifyAuthenticodeEvidenceSignature,
+} from "./release-authenticode";
 
 export interface LoadedReleaseTrust {
   environment: ReleaseTrustEnvironment;
@@ -166,6 +172,55 @@ export class ReleaseTrustService {
     if (!verifyPackageManifestSignature(manifest, publicKeyPemOf(key))) {
       throw new ReleaseContractError("PACKAGE_MANIFEST_SIGNATURE_INVALID", "package manifest signature is invalid");
     }
+  }
+
+  /*
+   * Authenticode 证据不是普通 JSON 声明：它必须由 keyring 中 purpose 为
+   * authenticode-evidence 的独立私钥签名，并绑定本次安装包的 SHA-256 和大小。
+   * 这样即使调用者拥有 Admin 发布权限，也不能把另一份安装包的有效证明重放到
+   * 当前安装包，或伪造 status=valid。
+   */
+  verifyAuthenticodeEvidence(
+    input: unknown,
+    packageSha256: string,
+    packageSize: number,
+    now: Date = new Date(),
+  ): AuthenticodeEvidence {
+    let evidence: AuthenticodeEvidence;
+    try {
+      evidence = normalizeAuthenticodeEvidence(input);
+    } catch (error) {
+      if (error instanceof ReleaseContractError) throw error;
+      throw new ReleaseContractError("AUTHENTICODE_EVIDENCE_INVALID", "authenticode evidence is invalid");
+    }
+    assertAuthenticodeEvidenceBindsPackage(evidence, packageSha256, packageSize);
+    const checkedAtMs = Date.parse(evidence.checkedAt);
+    if (checkedAtMs > now.getTime() + 300000) {
+      throw new ReleaseContractError(
+        "AUTHENTICODE_EVIDENCE_NOT_YET_VALID",
+        "authenticode evidence checkedAt is too far in the future",
+      );
+    }
+    const trust = this.load();
+    const key = findReleaseVerificationKey(
+      trust.keyring,
+      evidence.keyId,
+      "authenticode-evidence",
+      now,
+    );
+    if (!key) {
+      throw new ReleaseContractError(
+        "AUTHENTICODE_EVIDENCE_KEY_UNAVAILABLE",
+        "authenticode evidence key is missing, revoked, wrong purpose or outside its validity",
+      );
+    }
+    if (!verifyAuthenticodeEvidenceSignature(evidence, publicKeyPemOf(key))) {
+      throw new ReleaseContractError(
+        "AUTHENTICODE_EVIDENCE_SIGNATURE_INVALID",
+        "authenticode evidence signature is invalid",
+      );
+    }
+    return evidence;
   }
 
   private requiredEnvironment(): ReleaseTrustEnvironment {

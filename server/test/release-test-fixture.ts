@@ -24,6 +24,13 @@ import {
 } from "../src/releases/package-manifest";
 import { contentAddressedStorageKey } from "../src/releases/release-artifact-store";
 import { RELEASE_SIGNATURE_ALGORITHM, sha256Hex } from "../src/releases/release-contract";
+import {
+  AUTHENTICODE_EVIDENCE_CONTRACT_VERSION,
+  AUTHENTICODE_EVIDENCE_SCHEMA,
+  type AuthenticodeEvidence,
+  type AuthenticodeStatus,
+  signAuthenticodeEvidence,
+} from "../src/releases/release-authenticode";
 
 export interface KeyMaterial {
   privateKeyPem: string;
@@ -53,23 +60,28 @@ export interface ReleaseFixture {
   root: KeyMaterial;
   metadata: KeyMaterial;
   manifest: KeyMaterial;
+  authenticode: KeyMaterial;
   rootTrust: ReleaseRootTrustV1;
   keyring: ReleaseKeyringV1;
   metadataKeyId: string;
   manifestKeyId: string;
+  evidenceKeyId: string;
 }
 
 export function createReleaseTrustFixture(options: {
   metadataKeyId?: string;
   manifestKeyId?: string;
+  evidenceKeyId?: string;
   rootKeyId?: string;
 } = {}): ReleaseFixture {
   const root = makeKeyMaterial();
   const metadata = makeKeyMaterial();
   const manifest = makeKeyMaterial();
+  const authenticode = makeKeyMaterial();
   const rootKeyId = options.rootKeyId ?? "root-test-0001";
   const metadataKeyId = options.metadataKeyId ?? "release-test-2026-11";
   const manifestKeyId = options.manifestKeyId ?? "release-test-2026-12";
+  const evidenceKeyId = options.evidenceKeyId ?? "release-test-2026-13";
   const rootKeys: ReleaseRootKey[] = [
     {
       rootKeyId,
@@ -109,6 +121,18 @@ export function createReleaseTrustFixture(options: {
       revokedAt: null,
       revokedReason: null,
     },
+    {
+      keyId: evidenceKeyId,
+      algorithm: RELEASE_SIGNATURE_ALGORITHM,
+      publicKeySpki: authenticode.publicKeySpki,
+      fingerprint: authenticode.fingerprint,
+      purpose: "authenticode-evidence",
+      status: "active",
+      validFrom: TRUST_TIME.validFrom,
+      validTo: TRUST_TIME.validTo,
+      revokedAt: null,
+      revokedReason: null,
+    },
   ];
   const rootTrust: ReleaseRootTrustV1 = {
     schema: RELEASE_ROOT_TRUST_SCHEMA,
@@ -126,7 +150,17 @@ export function createReleaseTrustFixture(options: {
     },
     root.privateKeyPem,
   );
-  return { root, metadata, manifest, rootTrust, keyring, metadataKeyId, manifestKeyId };
+  return {
+    root,
+    metadata,
+    manifest,
+    authenticode,
+    rootTrust,
+    keyring,
+    metadataKeyId,
+    manifestKeyId,
+    evidenceKeyId,
+  };
 }
 
 export function resignKeyring(
@@ -270,3 +304,37 @@ export function makeReleaseMetadata(
 }
 
 export const TEST_AUTHENTICODE_THUMBPRINT = "A".repeat(40);
+
+export function makeAuthenticodeEvidence(
+  fixture: ReleaseFixture,
+  packageBytes: Buffer,
+  options: {
+    thumbprint?: string;
+    subject?: string;
+    timestamped?: boolean;
+    checkedAt?: string;
+    keyId?: string;
+    privateKeyPem?: string;
+    status?: AuthenticodeStatus;
+  } = {},
+): AuthenticodeEvidence {
+  return signAuthenticodeEvidence(
+    {
+      schema: AUTHENTICODE_EVIDENCE_SCHEMA,
+      contractVersion: AUTHENTICODE_EVIDENCE_CONTRACT_VERSION,
+      packageSha256: sha256Hex(packageBytes),
+      packageSize: packageBytes.length,
+      status: options.status ?? "valid",
+      signerThumbprint:
+        options.status && options.status !== "valid"
+          ? null
+          : (options.thumbprint ?? TEST_AUTHENTICODE_THUMBPRINT),
+      signerSubject: options.subject ?? "CN=Moyu Test Signing",
+      timestamped: options.timestamped ?? true,
+      checkedAt: options.checkedAt ?? "2026-11-28T00:06:00Z",
+      algorithm: RELEASE_SIGNATURE_ALGORITHM,
+      keyId: options.keyId ?? fixture.evidenceKeyId,
+    },
+    options.privateKeyPem ?? fixture.authenticode.privateKeyPem,
+  );
+}
