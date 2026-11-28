@@ -1,0 +1,141 @@
+import crypto, { generateKeyPairSync } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  RELEASE_KEYRING_SCHEMA,
+  RELEASE_ROOT_TRUST_SCHEMA,
+  type ReleaseKey,
+  type ReleaseRootKey,
+  signReleaseKeyring,
+} from "../src/releases/release-keyring";
+import { RELEASE_SIGNATURE_ALGORITHM } from "../src/releases/release-contract";
+
+// 仅用于本地测试和开发环境的密钥生成器。生产根密钥由托管供应商离线生成，
+// 本项目不会、也不允许在这里生成生产私钥。
+function arg(name: string, fallback?: string): string {
+  const index = process.argv.indexOf(`--${name}`);
+  if (index < 0) {
+    if (fallback !== undefined) return fallback;
+    throw new Error(`missing --${name}`);
+  }
+  return process.argv[index + 1];
+}
+
+function utcSecond(date: Date): string {
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+function writePrivate(filePath: string, privateKeyPem: string): void {
+  fs.writeFileSync(filePath, privateKeyPem, { mode: 0o600 });
+  try {
+    fs.chmodSync(filePath, 0o600);
+  } catch {
+    // Windows 上 chmod 只影响读写属性；密钥仍只写入指定测试目录。
+  }
+}
+
+function makePair(): { privateKeyPem: string; publicKeyPem: string; publicKeySpki: string; fingerprint: string } {
+  const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const privateKeyPem = pair.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+  const publicKeyPem = pair.publicKey.export({ format: "pem", type: "spki" }).toString();
+  const der = pair.publicKey.export({ format: "der", type: "spki" });
+  return {
+    privateKeyPem,
+    publicKeyPem,
+    publicKeySpki: der.toString("base64url"),
+    fingerprint: crypto.createHash("sha256").update(der).digest("base64url"),
+  };
+}
+
+function main(): void {
+  const environment = arg("environment", "test");
+  if (environment !== "test") {
+    throw new Error("release-keygen only creates test keys; production keys are supplied by an offline vendor");
+  }
+  const out = path.resolve(arg("out"));
+  const now = new Date();
+  const validFrom = arg("valid-from", utcSecond(new Date(now.getTime() - 24 * 3600 * 1000)));
+  const validTo = arg("valid-to", utcSecond(new Date(now.getTime() + 365 * 24 * 3600 * 1000)));
+  const rootKeyId = arg("root-key-id", "root-test-0001");
+  const metadataKeyId = arg("metadata-key-id", "release-test-2026-11");
+  const manifestKeyId = arg("manifest-key-id", "release-test-2026-12");
+  fs.mkdirSync(out, { recursive: true });
+
+  const root = makePair();
+  const metadata = makePair();
+  const manifest = makePair();
+  writePrivate(path.join(out, "root-private.pem"), root.privateKeyPem);
+  writePrivate(path.join(out, "metadata-private.pem"), metadata.privateKeyPem);
+  writePrivate(path.join(out, "manifest-private.pem"), manifest.privateKeyPem);
+  fs.writeFileSync(path.join(out, "root-public.pem"), root.publicKeyPem, "utf8");
+  fs.writeFileSync(path.join(out, "metadata-public.pem"), metadata.publicKeyPem, "utf8");
+  fs.writeFileSync(path.join(out, "manifest-public.pem"), manifest.publicKeyPem, "utf8");
+
+  const roots: ReleaseRootKey[] = [
+    {
+      rootKeyId,
+      algorithm: RELEASE_SIGNATURE_ALGORITHM,
+      publicKeySpki: root.publicKeySpki,
+      fingerprint: root.fingerprint,
+      purpose: "release-keyring",
+      status: "active",
+      validFrom,
+      validTo,
+      revokedAt: null,
+      revokedReason: null,
+    },
+  ];
+  const keys: ReleaseKey[] = [
+    {
+      keyId: metadataKeyId,
+      algorithm: RELEASE_SIGNATURE_ALGORITHM,
+      publicKeySpki: metadata.publicKeySpki,
+      fingerprint: metadata.fingerprint,
+      purpose: "release-metadata",
+      status: "active",
+      validFrom,
+      validTo,
+      revokedAt: null,
+      revokedReason: null,
+    },
+    {
+      keyId: manifestKeyId,
+      algorithm: RELEASE_SIGNATURE_ALGORITHM,
+      publicKeySpki: manifest.publicKeySpki,
+      fingerprint: manifest.fingerprint,
+      purpose: "package-manifest",
+      status: "active",
+      validFrom,
+      validTo,
+      revokedAt: null,
+      revokedReason: null,
+    },
+  ];
+  const rootTrust = {
+    schema: RELEASE_ROOT_TRUST_SCHEMA,
+    environment: "test" as const,
+    roots,
+  };
+  const keyring = signReleaseKeyring(
+    {
+      schema: RELEASE_KEYRING_SCHEMA,
+      version: 1,
+      environment: "test",
+      generatedAt: utcSecond(now),
+      rootKeyId,
+      keys,
+    },
+    root.privateKeyPem,
+  );
+  fs.writeFileSync(path.join(out, "root-trust.json"), JSON.stringify(rootTrust, null, 2) + "\n", "utf8");
+  fs.writeFileSync(path.join(out, "release-keyring.json"), JSON.stringify(keyring, null, 2) + "\n", "utf8");
+  process.stdout.write(`Test-only release trust material written to ${out}\n`);
+  process.stdout.write(`keyring=${metadataKeyId}/${manifestKeyId} root=${rootKeyId}\n`);
+}
+
+try {
+  main();
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.exit(1);
+}

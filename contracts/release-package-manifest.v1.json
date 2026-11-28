@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://moyu.local/contracts/release-package-manifest.v1.json",
+  "title": "Moyu Signed Package Manifest v1",
+  "description": "T4-07 安装包内部逐文件签名清单。files 按小写路径排序，Windows 路径按大小写不敏感去重；禁止路径穿越、绝对路径、ADS、保留设备名和危险可执行扩展名。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "contractVersion",
+    "productId",
+    "version",
+    "installRoot",
+    "dataRoot",
+    "signedAt",
+    "files",
+    "requiredFiles",
+    "algorithm",
+    "keyId",
+    "signature"
+  ],
+  "properties": {
+    "schema": { "const": "moyu.package.manifest.v1" },
+    "contractVersion": { "const": 1 },
+    "productId": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{2,63}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "installRoot": { "const": "program-files" },
+    "dataRoot": { "const": "local-app-data" },
+    "signedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "size", "sha256"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "相对路径，必须使用 / 分隔；禁止 ..、盘符、UNC、ADS、尾随点/空格、Windows 保留设备名。"
+          },
+          "size": { "type": "integer", "minimum": 0, "maximum": 2000000000 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "requiredFiles": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": { "type": "string", "minLength": 1, "maxLength": 512 }
+    },
+    "algorithm": { "const": "RSA-PSS-SHA256" },
+    "keyId": { "type": "string", "pattern": "^release-(test|prod)-[0-9]{4}-[0-9]{2}$" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{40,8192}$" }
+  }
+}

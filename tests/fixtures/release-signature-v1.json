@@ -1,0 +1,182 @@
+{
+  "schema": "moyu.release.fixture.v1",
+  "testOnly": true,
+  "description": "T4-07 cross-language RSA-PSS-SHA256 release metadata and package manifest vectors",
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "algorithm": "RSA-PSS-SHA256",
+  "metadataPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApHTAcAPAX+vccP/N6K0E\nl+2qTqYxyy0UCKm4hC1q1Vy+1+q2eelY0ed4sgVLNpeqO42f6xPILY5gr3Qh7+aG\nxwlkMNKfGHD5wCjr/k2EDRch6XGc6HDqnOQQVqVkblAPG2GzLFQwIqqWufg28EhS\nJPRlBv5sJNnsl3MfKVv4STyIaK3sg0pvhkoGGJhtOosrDfS8j50go4t4HG7OfPV/\n6KdE1merjg7gxNdWDRzghkB3Wt+FUvV2XV+PFWXeu7m8NKjykEfMAVRM7v7xC4Xd\naIeUGa+e/gyYCcu6e+5bWNQJMn0dlnOa9GgKJEWE09KsYAzP5GfVtY9caccOG21v\nqQIDAQAB\n-----END PUBLIC KEY-----\n",
+  "manifestPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmuepj0bWAcbbmN2T5U09\nQi3H6QibDiOj5UyH7PZS5oznggPsa6n+OINZU5FtLOvOb+B1Qsv1hqAX7GI1PDnQ\nQVA9vurkbV8S/WF4E92dFY7abxgiuHk2lVIEPh2Ju3fhl7QfK/EQO3QZb31bReK1\nRkxBLKGMJuZDhHqrfZl8f18BEl+dTYPUsnpyZiTyfQ59kcSlgTPo2E62rfGhoaGy\nV92ukrt27wPoACHHMJefPBMIWyuQqzEP4Lxcx9JNSUYMIB6fXRbReqmRaXuKRAeS\n73I4yofP0Tw8guHk5UqVGdWznCzAwpe1svCAnWuh1tqkqK3MB0/g0xr7BnxGvt7W\n0wIDAQAB\n-----END PUBLIC KEY-----\n",
+  "wrongPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwwrro0XyZQu3RoRxdWgQ\nMjzZnDwXq/i1APSwEtgF+2moWjguYggeUFg2cgUGeual9gKbHeTZO3UhEgeqYnQA\nfxLoBvm3nAY++yRprEpIz6Y+6yYWbmiwqQGawgvJgXPjFIhG7ZwC/UUnC+hEbHFW\niREeYQ2SssZ3NNP8XprpVqCxDq+tWS7HzOLcGlyxajj6hdFLRhJdpvhtWGpiS/UV\nOoXb69tapsQ3ZA92Z4XNZ2IlmlUj0eEqK8apjjwhNqO1JJBzteA+8pTysWQ3EQFP\npQDOi7HCyNakjWmZKdsGbRaJBjaY6QvZy3JhCc7HjuxHn7IJkv1ULnnQTNaj4eg3\n3QIDAQAB\n-----END PUBLIC KEY-----\n",
+  "metadata": {
+    "schema": "moyu.release.metadata.v1",
+    "contractVersion": 1,
+    "productId": "prod_moyu",
+    "channel": "stable",
+    "version": "0.2.0",
+    "releaseSequence": 7,
+    "publishedAt": "2026-11-28T00:10:00Z",
+    "expiresAt": "2027-05-28T00:10:00Z",
+    "signedAt": "2026-11-28T00:09:00Z",
+    "minHostVersion": "25.0.0",
+    "minBridgeVersion": "1.0.0",
+    "minClientVersion": "0.1.0",
+    "packageFormat": "nsis-exe",
+    "packageFileName": "Moyu.Cdr-Setup-v0.2.0-20261128-000000.exe",
+    "packageSize": 30,
+    "packageSha256": "9e22efb071eb623a11628442ff708443770198743363f7cd31c33b5c230a7662",
+    "packageDownloadPath": "/releases/artifacts/sha256/9e22efb071eb623a11628442ff708443770198743363f7cd31c33b5c230a7662/Moyu.Cdr-Setup-v0.2.0-20261128-000000.exe",
+    "packageManifestSha256": "2030509d0f6f61c5154800df13da949113884a2a5009fe576f38bb4af6024838",
+    "packageManifestKeyId": "release-test-2026-12",
+    "algorithm": "RSA-PSS-SHA256",
+    "keyId": "release-test-2026-11",
+    "signature": "KOlFCsZ9tNPr95Bd8OfMObkxIRroGYx7xMc6ihxToiQcNkcs8HO9wfqQlZfJlrL01yEIQFcgj9rAMvRTHe75Erm5Y2cZNY62P2neNXaS9sX0sUgBsaR7TrTx0yxlaqZ8_V8TSjtm75oq5Du3DfyLfF80gnzKKlSU3uwzsQUaNQLJQJKe7hQs3OUZxGdHcsNPBhQPVCRJp2by0FXn3jl9KT2XYbyFPr00OFBX-lezYdVLPaBfkdIncLqZUIXeZgi3DEpR6e1D4HZyCl-MbNR5F9ZMNoii1-ZGOIJhJX4OZQZceCqv9hrRi7-Ezx3gUtn3MuBlftriXbUuNAVBFZOzGw"
+  },
+  "metadataCanonicalBase64": "TU9ZVS1SRUxFQVNFLU1FVEFEQVRBLVYxCnNjaGVtYT1tb3l1LnJlbGVhc2UubWV0YWRhdGEudjEKY29udHJhY3RWZXJzaW9uPTEKcHJvZHVjdElkPXByb2RfbW95dQpjaGFubmVsPXN0YWJsZQp2ZXJzaW9uPTAuMi4wCnJlbGVhc2VTZXF1ZW5jZT03CnB1Ymxpc2hlZEF0PTIwMjYtMTEtMjhUMDA6MTA6MDBaCmV4cGlyZXNBdD0yMDI3LTA1LTI4VDAwOjEwOjAwWgpzaWduZWRBdD0yMDI2LTExLTI4VDAwOjA5OjAwWgptaW5Ib3N0VmVyc2lvbj0yNS4wLjAKbWluQnJpZGdlVmVyc2lvbj0xLjAuMAptaW5DbGllbnRWZXJzaW9uPTAuMS4wCnBhY2thZ2VGb3JtYXQ9bnNpcy1leGUKcGFja2FnZUZpbGVOYW1lPU1veXUuQ2RyLVNldHVwLXYwLjIuMC0yMDI2MTEyOC0wMDAwMDAuZXhlCnBhY2thZ2VTaXplPTMwCnBhY2thZ2VTaGEyNTY9OWUyMmVmYjA3MWViNjIzYTExNjI4NDQyZmY3MDg0NDM3NzAxOTg3NDMzNjNmN2NkMzFjMzNiNWMyMzBhNzY2MgpwYWNrYWdlRG93bmxvYWRQYXRoPS9yZWxlYXNlcy9hcnRpZmFjdHMvc2hhMjU2LzllMjJlZmIwNzFlYjYyM2ExMTYyODQ0MmZmNzA4NDQzNzcwMTk4NzQzMzYzZjdjZDMxYzMzYjVjMjMwYTc2NjIvTW95dS5DZHItU2V0dXAtdjAuMi4wLTIwMjYxMTI4LTAwMDAwMC5leGUKcGFja2FnZU1hbmlmZXN0U2hhMjU2PTIwMzA1MDlkMGY2ZjYxYzUxNTQ4MDBkZjEzZGE5NDkxMTM4ODRhMmE1MDA5ZmU1NzZmMzhiYjRhZjYwMjQ4MzgKcGFja2FnZU1hbmlmZXN0S2V5SWQ9cmVsZWFzZS10ZXN0LTIwMjYtMTIKYWxnb3JpdGhtPVJTQS1QU1MtU0hBMjU2CmtleUlkPXJlbGVhc2UtdGVzdC0yMDI2LTExCg==",
+  "metadataDigest": "687a769c46c05eab16293b5af14d0ff7c4cd27f2319ad77f24c3e22a39a302e8",
+  "tamperedMetadata": {
+    "schema": "moyu.release.metadata.v1",
+    "contractVersion": 1,
+    "productId": "prod_moyu",
+    "channel": "stable",
+    "version": "0.3.0",
+    "releaseSequence": 7,
+    "publishedAt": "2026-11-28T00:10:00Z",
+    "expiresAt": "2027-05-28T00:10:00Z",
+    "signedAt": "2026-11-28T00:09:00Z",
+    "minHostVersion": "25.0.0",
+    "minBridgeVersion": "1.0.0",
+    "minClientVersion": "0.1.0",
+    "packageFormat": "nsis-exe",
+    "packageFileName": "Moyu.Cdr-Setup-v0.2.0-20261128-000000.exe",
+    "packageSize": 30,
+    "packageSha256": "9e22efb071eb623a11628442ff708443770198743363f7cd31c33b5c230a7662",
+    "packageDownloadPath": "/releases/artifacts/sha256/9e22efb071eb623a11628442ff708443770198743363f7cd31c33b5c230a7662/Moyu.Cdr-Setup-v0.2.0-20261128-000000.exe",
+    "packageManifestSha256": "2030509d0f6f61c5154800df13da949113884a2a5009fe576f38bb4af6024838",
+    "packageManifestKeyId": "release-test-2026-12",
+    "algorithm": "RSA-PSS-SHA256",
+    "keyId": "release-test-2026-11",
+    "signature": "KOlFCsZ9tNPr95Bd8OfMObkxIRroGYx7xMc6ihxToiQcNkcs8HO9wfqQlZfJlrL01yEIQFcgj9rAMvRTHe75Erm5Y2cZNY62P2neNXaS9sX0sUgBsaR7TrTx0yxlaqZ8_V8TSjtm75oq5Du3DfyLfF80gnzKKlSU3uwzsQUaNQLJQJKe7hQs3OUZxGdHcsNPBhQPVCRJp2by0FXn3jl9KT2XYbyFPr00OFBX-lezYdVLPaBfkdIncLqZUIXeZgi3DEpR6e1D4HZyCl-MbNR5F9ZMNoii1-ZGOIJhJX4OZQZceCqv9hrRi7-Ezx3gUtn3MuBlftriXbUuNAVBFZOzGw"
+  },
+  "manifest": {
+    "schema": "moyu.package.manifest.v1",
+    "contractVersion": 1,
+    "productId": "prod_moyu",
+    "version": "0.2.0",
+    "installRoot": "program-files",
+    "dataRoot": "local-app-data",
+    "signedAt": "2026-11-28T00:05:00Z",
+    "files": [
+      {
+        "path": "App/Moyu.Cdr.AddonShell.dll",
+        "size": 23,
+        "sha256": "905203d2672c1d081222dbdd8a1894afe87567aa17e7e3fc4ff08433df99a278"
+      },
+      {
+        "path": "App/Moyu.Cdr.Host.dll",
+        "size": 16,
+        "sha256": "5c0cd5701f3ccf2da75283184cea0f2919792e785de2aa74157297cdee9a39b9"
+      },
+      {
+        "path": "App/WebUI/assets/index.js",
+        "size": 29,
+        "sha256": "c33a43b82e6b15f49aa214f85bf92595024f789fc039b38789ca4c5406907ff5"
+      },
+      {
+        "path": "App/WebUI/index.html",
+        "size": 43,
+        "sha256": "2625893072b1c36c977d80822c8c960217f06e60e689c6a39de2f7ef94c01083"
+      },
+      {
+        "path": "installer/Install-Moyu.Cdr.ps1",
+        "size": 28,
+        "sha256": "6fa236e2d2c2d9672c404e2ab3a715a4e0b4e9d1c2e46c9cfd7b0da96132de23"
+      }
+    ],
+    "requiredFiles": [
+      "App/Moyu.Cdr.AddonShell.dll",
+      "App/Moyu.Cdr.Host.dll",
+      "App/WebUI/assets/index.js",
+      "App/WebUI/index.html",
+      "installer/Install-Moyu.Cdr.ps1"
+    ],
+    "algorithm": "RSA-PSS-SHA256",
+    "keyId": "release-test-2026-12",
+    "signature": "HlWim--nxK40MQRA4Qosq51GQW2lznLLP_Goymkdb86vwbr0PBQynRWZktvJ5-PuA9792UMvmCgQolBDqZjq9Can3U2d0akURsGuc1c4BJUcgDu79oyyqRoYzAywoZ0UWXrEQKzUDzoMBmXbmIN-i2gEIkx16gcq8zineOcgjPceIO-zvBVPeKGwnSSQ13gMe39XM6gUJ_jM4d-1M5qPkPKztExDQjn4qJ7XX1Iq4Xax72w5dfIyC2D4tCN6QFj0s4_VEWogjN-8GwQ2S1cauY1bhcmOOGHgT3STKfWN-N_-JnzSSVIWh9IkK1qiucTUYIX4IXamfsuy7-BOEVEfWA"
+  },
+  "manifestCanonicalBase64": "TU9ZVS1QQUNLQUdFLU1BTklGRVNULVYxCnNjaGVtYT1tb3l1LnBhY2thZ2UubWFuaWZlc3QudjEKY29udHJhY3RWZXJzaW9uPTEKcHJvZHVjdElkPXByb2RfbW95dQp2ZXJzaW9uPTAuMi4wCmluc3RhbGxSb290PXByb2dyYW0tZmlsZXMKZGF0YVJvb3Q9bG9jYWwtYXBwLWRhdGEKc2lnbmVkQXQ9MjAyNi0xMS0yOFQwMDowNTowMFoKZmlsZUNvdW50PTUKZmlsZT1BcHAvTW95dS5DZHIuQWRkb25TaGVsbC5kbGx8MjN8OTA1MjAzZDI2NzJjMWQwODEyMjJkYmRkOGExODk0YWZlODc1NjdhYTE3ZTdlM2ZjNGZmMDg0MzNkZjk5YTI3OApmaWxlPUFwcC9Nb3l1LkNkci5Ib3N0LmRsbHwxNnw1YzBjZDU3MDFmM2NjZjJkYTc1MjgzMTg0Y2VhMGYyOTE5NzkyZTc4NWRlMmFhNzQxNTcyOTdjZGVlOWEzOWI5CmZpbGU9QXBwL1dlYlVJL2Fzc2V0cy9pbmRleC5qc3wyOXxjMzNhNDNiODJlNmIxNWY0OWFhMjE0Zjg1YmY5MjU5NTAyNGY3ODlmYzAzOWIzODc4OWNhNGM1NDA2OTA3ZmY1CmZpbGU9QXBwL1dlYlVJL2luZGV4Lmh0bWx8NDN8MjYyNTg5MzA3MmIxYzM2Yzk3N2Q4MDgyMmM4Yzk2MDIxN2YwNmU2MGU2ODljNmEzOWRlMmY3ZWY5NGMwMTA4MwpmaWxlPWluc3RhbGxlci9JbnN0YWxsLU1veXUuQ2RyLnBzMXwyOHw2ZmEyMzZlMmQyYzJkOTY3MmM0MDRlMmFiM2E3MTVhNGUwYjRlOWQxYzJlNDZjOWNmZDdiMGRhOTYxMzJkZTIzCnJlcXVpcmVkPUFwcC9Nb3l1LkNkci5BZGRvblNoZWxsLmRsbApyZXF1aXJlZD1BcHAvTW95dS5DZHIuSG9zdC5kbGwKcmVxdWlyZWQ9QXBwL1dlYlVJL2Fzc2V0cy9pbmRleC5qcwpyZXF1aXJlZD1BcHAvV2ViVUkvaW5kZXguaHRtbApyZXF1aXJlZD1pbnN0YWxsZXIvSW5zdGFsbC1Nb3l1LkNkci5wczEKYWxnb3JpdGhtPVJTQS1QU1MtU0hBMjU2CmtleUlkPXJlbGVhc2UtdGVzdC0yMDI2LTEyCg==",
+  "manifestDigest": "2030509d0f6f61c5154800df13da949113884a2a5009fe576f38bb4af6024838",
+  "tamperedManifest": {
+    "schema": "moyu.package.manifest.v1",
+    "contractVersion": 1,
+    "productId": "prod_moyu",
+    "version": "0.2.0",
+    "installRoot": "program-files",
+    "dataRoot": "local-app-data",
+    "signedAt": "2026-11-28T00:05:00Z",
+    "files": [
+      {
+        "path": "App/Moyu.Cdr.AddonShell.dll",
+        "size": 24,
+        "sha256": "905203d2672c1d081222dbdd8a1894afe87567aa17e7e3fc4ff08433df99a278"
+      },
+      {
+        "path": "App/Moyu.Cdr.Host.dll",
+        "size": 16,
+        "sha256": "5c0cd5701f3ccf2da75283184cea0f2919792e785de2aa74157297cdee9a39b9"
+      },
+      {
+        "path": "App/WebUI/assets/index.js",
+        "size": 29,
+        "sha256": "c33a43b82e6b15f49aa214f85bf92595024f789fc039b38789ca4c5406907ff5"
+      },
+      {
+        "path": "App/WebUI/index.html",
+        "size": 43,
+        "sha256": "2625893072b1c36c977d80822c8c960217f06e60e689c6a39de2f7ef94c01083"
+      },
+      {
+        "path": "installer/Install-Moyu.Cdr.ps1",
+        "size": 28,
+        "sha256": "6fa236e2d2c2d9672c404e2ab3a715a4e0b4e9d1c2e46c9cfd7b0da96132de23"
+      }
+    ],
+    "requiredFiles": [
+      "App/Moyu.Cdr.AddonShell.dll",
+      "App/Moyu.Cdr.Host.dll",
+      "App/WebUI/assets/index.js",
+      "App/WebUI/index.html",
+      "installer/Install-Moyu.Cdr.ps1"
+    ],
+    "algorithm": "RSA-PSS-SHA256",
+    "keyId": "release-test-2026-12",
+    "signature": "HlWim--nxK40MQRA4Qosq51GQW2lznLLP_Goymkdb86vwbr0PBQynRWZktvJ5-PuA9792UMvmCgQolBDqZjq9Can3U2d0akURsGuc1c4BJUcgDu79oyyqRoYzAywoZ0UWXrEQKzUDzoMBmXbmIN-i2gEIkx16gcq8zineOcgjPceIO-zvBVPeKGwnSSQ13gMe39XM6gUJ_jM4d-1M5qPkPKztExDQjn4qJ7XX1Iq4Xax72w5dfIyC2D4tCN6QFj0s4_VEWogjN-8GwQ2S1cauY1bhcmOOGHgT3STKfWN-N_-JnzSSVIWh9IkK1qiucTUYIX4IXamfsuy7-BOEVEfWA"
+  },
+  "package": {
+    "fileName": "Moyu.Cdr-Setup-v0.2.0-20261128-000000.exe",
+    "size": 30,
+    "sha256": "9e22efb071eb623a11628442ff708443770198743363f7cd31c33b5c230a7662",
+    "bytesBase64": "VDQtMDctTlNJUy1wYWNrYWdlLWZpeHR1cmUtdjEK"
+  },
+  "files": [
+    {
+      "path": "App/Moyu.Cdr.AddonShell.dll",
+      "contentBase64": "YWRkb24tc2hlbGwtZml4dHVyZS12MQo="
+    },
+    {
+      "path": "App/Moyu.Cdr.Host.dll",
+      "contentBase64": "aG9zdC1maXh0dXJlLXYxCg=="
+    },
+    {
+      "path": "App/WebUI/index.html",
+      "contentBase64": "PCFkb2N0eXBlIGh0bWw+PHRpdGxlPm1veXUgZml4dHVyZTwvdGl0bGU+Cg=="
+    },
+    {
+      "path": "App/WebUI/assets/index.js",
+      "contentBase64": "Y29uc29sZS5sb2coJ21veXUgZml4dHVyZScpOwo="
+    },
+    {
+      "path": "installer/Install-Moyu.Cdr.ps1",
+      "contentBase64": "V3JpdGUtT3V0cHV0ICdtb3l1IGZpeHR1cmUnCg=="
+    }
+  ]
+}
