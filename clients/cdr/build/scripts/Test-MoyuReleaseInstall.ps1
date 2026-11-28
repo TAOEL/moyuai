@@ -126,11 +126,12 @@ try {
     Test-PathRequired $confirmedManifestScript "confirmed registration manifest helper" $failures | Out-Null
     Test-PathRequired $installStateScript "real host install state checker" $failures | Out-Null
     Test-PathRequired (Join-Path $sourcePath "Moyu.Cdr.Host.dll") "package Host DLL" $failures | Out-Null
+    Test-PathRequired (Join-Path $sourcePath "Moyu.Cdr.AddonShell.dll") "package AddonShell DLL" $failures | Out-Null
     Test-PathRequired (Join-Path $sourcePath "WebUI\index.html") "package WebUI" $failures | Out-Null
 
     $registrationPlanDirectory = Join-Path $installRootFull "RegistrationPlan"
     if (Test-Path -LiteralPath $registrationPlanScript) {
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $registrationPlanScript -InstalledAssemblyPath (Join-Path $installRootFull "App\Moyu.Cdr.Host.dll") -OutputDirectory $registrationPlanDirectory | Out-Host
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $registrationPlanScript -InstalledAssemblyPath (Join-Path $installRootFull "App\Moyu.Cdr.AddonShell.dll") -OutputDirectory $registrationPlanDirectory | Out-Host
         if ($LASTEXITCODE -ne 0) {
             Add-Failure $failures "Registration plan script failed with exit code $LASTEXITCODE."
         }
@@ -189,12 +190,14 @@ try {
     }
 
     $installedHost = Join-Path $installRootFull "App\Moyu.Cdr.Host.dll"
+    $installedShell = Join-Path $installRootFull "App\Moyu.Cdr.AddonShell.dll"
     $installedWebUi = Join-Path $installRootFull "App\WebUI\index.html"
     $installedConfig = Join-Path $installRootFull "Config\settings.json"
     $installedLogs = Join-Path $installRootFull "Logs"
     $installedManifest = Join-Path $installRootFull "install-manifest.json"
 
     Test-PathRequired $installedHost "installed Host DLL" $failures | Out-Null
+    Test-PathRequired $installedShell "installed AddonShell DLL" $failures | Out-Null
     Test-PathRequired $installedWebUi "installed WebUI" $failures | Out-Null
     Test-PathRequired $installedConfig "installed settings.json" $failures | Out-Null
     Test-PathRequired $installedLogs "installed Logs directory" $failures | Out-Null
@@ -218,8 +221,8 @@ try {
             Add-Failure $failures "Registered smoke registry Name value is incorrect."
         }
 
-        if ([string]$registryItem.AssemblyPath -ne $installedHost) {
-            Add-Failure $failures "Registered smoke registry AssemblyPath value is incorrect."
+        if ([string]$registryItem.AssemblyPath -ne $installedShell) {
+            Add-Failure $failures "Registered smoke registry AssemblyPath must point to AddonShell."
         }
 
         if ([string]$registryItem.CorelVersionIdentifier -ne $CorelVersionIdentifier) {

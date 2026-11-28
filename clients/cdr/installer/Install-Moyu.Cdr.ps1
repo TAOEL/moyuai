@@ -230,16 +230,24 @@ if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
 $sourceFull = [System.IO.Path]::GetFullPath($SourcePath)
 $installRootFull = [System.IO.Path]::GetFullPath($InstallRoot)
 $appDirectory = Join-Path $installRootFull "App"
+$addonsDirectory = Join-Path $installRootFull "Addons"
+$moduleDirectory = Join-Path $addonsDirectory "Moyu.Cdr"
+$trustDirectory = Join-Path $installRootFull "Trust"
 $configDirectory = Join-Path $installRootFull "Config"
 $logDirectory = Join-Path $installRootFull "Logs"
 $settingsPath = Join-Path $configDirectory "settings.json"
 $manifestPath = Join-Path $installRootFull "install-manifest.json"
 
 $hostDll = Join-Path $sourceFull "Moyu.Cdr.Host.dll"
+$shellDll = Join-Path $sourceFull "Moyu.Cdr.AddonShell.dll"
 $webUiIndex = Join-Path $sourceFull "WebUI\index.html"
 
 if (-not (Test-Path -LiteralPath $hostDll)) {
     throw "Moyu.Cdr.Host.dll is missing: $hostDll"
+}
+
+if (-not (Test-Path -LiteralPath $shellDll)) {
+    throw "Moyu.Cdr.AddonShell.dll is missing: $shellDll"
 }
 
 if (-not (Test-Path -LiteralPath $webUiIndex)) {
@@ -255,7 +263,7 @@ if ($PreviewCorelDrawRegistration) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $previewScript `
         -ManifestPath $CorelDrawRegistrationManifestPath `
         -InstallRoot $installRootFull `
-        -AssemblyPath (Join-Path $appDirectory "Moyu.Cdr.Host.dll") `
+        -AssemblyPath (Join-Path $appDirectory "Moyu.Cdr.AddonShell.dll") `
         -FailOnError | Out-Host
 
     if ($LASTEXITCODE -ne 0) {
@@ -272,7 +280,7 @@ if ($RegisterCorelDrawAddIn -and -not [string]::IsNullOrWhiteSpace($CorelDrawReg
     Assert-NoTargetCorelDrawProcess @($registrationTargets | ForEach-Object { [string]$_.CorelVersionIdentifier })
 }
 
-New-Item -ItemType Directory -Force -Path $installRootFull, $configDirectory, $logDirectory | Out-Null
+New-Item -ItemType Directory -Force -Path $installRootFull, $addonsDirectory, $moduleDirectory, $trustDirectory, $configDirectory, $logDirectory | Out-Null
 
 if (Test-Path -LiteralPath $appDirectory) {
     if (-not $Force) {
@@ -285,7 +293,36 @@ if (Test-Path -LiteralPath $appDirectory) {
 
 New-Item -ItemType Directory -Force -Path $appDirectory | Out-Null
 Get-ChildItem -LiteralPath $sourceFull -Force | ForEach-Object {
+    # Addons/Trust 在 App 外，-Force 只替换 App，不会删掉已安装版本或 keyring 缓存。
     Copy-Item -LiteralPath $_.FullName -Destination $appDirectory -Recurse -Force
+}
+
+# 随包清单只在缓存缺失时落盘；升级不得覆盖用户已有的 fetchedAt/keyring 缓存。
+$sourceRoot = Split-Path -Parent $sourceFull
+$sourceTrust = Join-Path $sourceRoot "Trust"
+if (-not (Test-Path -LiteralPath $sourceTrust)) {
+    $sourceTrust = Join-Path $sourceFull "Trust"
+}
+if (Test-Path -LiteralPath $sourceTrust) {
+    Get-ChildItem -LiteralPath $sourceTrust -File -Force | ForEach-Object {
+        $target = Join-Path $trustDirectory $_.Name
+        if (-not (Test-Path -LiteralPath $target)) {
+            Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+        }
+    }
+}
+
+# 首装载荷放在 App 外；没有载荷时安装仍可完成，但首次点击会明确报缺包。
+$sourcePayload = Join-Path $sourceRoot "Payload\module"
+if (-not (Test-Path -LiteralPath $sourcePayload)) {
+    $sourcePayload = Join-Path $sourceFull "Payload\module"
+}
+$bootstrapModuleDirectory = Join-Path $moduleDirectory "bootstrap\module"
+if (Test-Path -LiteralPath $sourcePayload) {
+    New-Item -ItemType Directory -Force -Path $bootstrapModuleDirectory | Out-Null
+    Get-ChildItem -LiteralPath $sourcePayload -File -Force | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination $bootstrapModuleDirectory -Force
+    }
 }
 
 Initialize-Config $settingsPath
@@ -294,7 +331,7 @@ $registryWritten = $false
 $registeredPaths = New-Object "System.Collections.Generic.List[string]"
 $registeredEntries = New-Object "System.Collections.Generic.List[object]"
 if ($RegisterCorelDrawAddIn) {
-    $assemblyPath = Join-Path $appDirectory "Moyu.Cdr.Host.dll"
+    $assemblyPath = Join-Path $appDirectory "Moyu.Cdr.AddonShell.dll"
 
     if (-not [string]::IsNullOrWhiteSpace($CorelDrawRegistrationManifestPath)) {
         $targets = $registrationTargets
@@ -329,9 +366,13 @@ $manifest = [ordered]@{
     SourcePath = $sourceFull
     InstallRoot = $installRootFull
     AppDirectory = $appDirectory
+    AddonsDirectory = $addonsDirectory
+    ModuleDirectory = $moduleDirectory
+    TrustDirectory = $trustDirectory
     ConfigDirectory = $configDirectory
     LogDirectory = $logDirectory
     HostAssembly = (Join-Path $appDirectory "Moyu.Cdr.Host.dll")
+    ShellAssembly = (Join-Path $appDirectory "Moyu.Cdr.AddonShell.dll")
     WebUiIndex = (Join-Path $appDirectory "WebUI\index.html")
     RegisterCorelDrawAddIn = [bool]$RegisterCorelDrawAddIn
     CorelDrawAddInRegistryPath = $CorelDrawAddInRegistryPath

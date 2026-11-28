@@ -337,7 +337,7 @@ $missingTargetVersions = @($targetVersions | Where-Object { -not $_.Found } | Fo
 
 if ([string]::IsNullOrWhiteSpace($InstalledAssemblyPath)) {
     $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
-    $InstalledAssemblyPath = Join-Path $localAppData "Moyu.Cdr\App\Moyu.Cdr.Host.dll"
+    $InstalledAssemblyPath = Join-Path $localAppData "Moyu.Cdr\App\Moyu.Cdr.AddonShell.dll"
 }
 
 $status = if ($typeLibs.Count -gt 0) { "NEEDS_CONFIRMATION" } else { "CORELDRAW_NOT_FOUND" }

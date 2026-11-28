@@ -64,7 +64,7 @@ if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($AssemblyPath)) {
-    $AssemblyPath = Join-Path ([System.IO.Path]::GetFullPath($InstallRoot)) "App\Moyu.Cdr.Host.dll"
+    $AssemblyPath = Join-Path ([System.IO.Path]::GetFullPath($InstallRoot)) "App\Moyu.Cdr.AddonShell.dll"
 }
 
 $failures = New-Object "System.Collections.Generic.List[string]"

@@ -105,9 +105,11 @@ $zipPath = Join-Path $outputFull "$packageId.zip"
 
 $hostDll = Join-Path $sourceFull "Moyu.Cdr.Host.dll"
 $webUiIndex = Join-Path $sourceFull "WebUI\index.html"
+$shellSource = Join-Path $repoRoot "src\AddonShell\bin\$Configuration\net48"
+$shellDll = Join-Path $shellSource "Moyu.Cdr.AddonShell.dll"
 
 if (-not $SkipPrerequisites) {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoRoot "installer\Test-MoyuInstallPrerequisites.ps1") -SourcePath $sourceFull -Configuration $Configuration -FailOnError | Out-Host
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoRoot "installer\Test-MoyuInstallPrerequisites.ps1") -SourcePath $sourceFull -ShellSourcePath $shellSource -Configuration $Configuration -FailOnError | Out-Host
     if ($LASTEXITCODE -ne 0) {
         throw "Install prerequisites failed with exit code $LASTEXITCODE."
     }
@@ -121,6 +123,10 @@ if (-not (Test-Path -LiteralPath $webUiIndex)) {
     throw "WebUI index is missing: $webUiIndex"
 }
 
+if (-not (Test-Path -LiteralPath $shellDll)) {
+    throw "Moyu.Cdr.AddonShell.dll is missing: $shellDll"
+}
+
 New-Item -ItemType Directory -Force -Path $outputFull | Out-Null
 if (Test-Path -LiteralPath $stageRoot) {
     Assert-ChildPath $outputFull $stageRoot
@@ -129,6 +135,8 @@ if (Test-Path -LiteralPath $stageRoot) {
 
 New-Item -ItemType Directory -Force -Path $stageRoot, $docsStage | Out-Null
 Copy-DirectoryContents $sourceFull $appStage
+# CorelDRAW 的注册入口改为 AddonShell；Host 仍由 Shell 在门禁通过后动态加载。
+Copy-DirectoryContents $shellSource $appStage
 Copy-DirectoryContents (Join-Path $repoRoot "installer") $installerStage
 Copy-DirectoryContents (Join-Path $repoRoot "tools") $toolsStage
 

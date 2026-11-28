@@ -780,6 +780,7 @@ $root = $resolved.Root
 $failures = New-Object "System.Collections.Generic.List[string]"
 $requiredFiles = @(
     "App\Moyu.Cdr.Host.dll",
+    "App\Moyu.Cdr.AddonShell.dll",
     "App\WebUI\index.html",
     "App\Assets\RapidOCR\python.exe",
     "App\Assets\RapidOCR\rapidocr_worker.py",

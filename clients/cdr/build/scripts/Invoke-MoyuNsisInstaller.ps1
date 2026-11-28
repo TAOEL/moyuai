@@ -119,6 +119,7 @@ try {
 
     foreach ($required in @(
         "App\Moyu.Cdr.Host.dll",
+        "App\Moyu.Cdr.AddonShell.dll",
         "App\WebUI\index.html",
         "installer\Install-Moyu.Cdr.ps1",
         "installer\Uninstall-Moyu.Cdr.ps1",
