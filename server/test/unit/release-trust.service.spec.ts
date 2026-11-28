@@ -11,6 +11,7 @@ import {
 import { ReleaseTrustService } from "../../src/releases/release-trust.service";
 import { packageManifestDigest } from "../../src/releases/package-manifest";
 import { releaseMetadataDigest } from "../../src/releases/release-metadata";
+import { signAuthenticodeEvidence } from "../../src/releases/release-authenticode";
 
 describe("T4-07 release trust service", () => {
   const fixture = createReleaseTrustFixture();
@@ -198,6 +199,24 @@ describe("T4-07 release trust service", () => {
         new Date("2026-11-28T00:07:00Z"),
       ),
     ).toThrow(/missing, revoked, wrong purpose/i);
+  });
+
+  it("rejects evidence signed with the metadata key id and purpose", () => {
+    writeTrust();
+    const { signature: _signature, ...payload } = makeAuthenticodeEvidence(fixture, packageBytes);
+    const forged = signAuthenticodeEvidence(
+      { ...payload, keyId: fixture.metadataKeyId },
+      fixture.metadata.privateKeyPem,
+    );
+    const service = new ReleaseTrustService();
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        forged,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+      ),
+    ).toThrow(/missing, revoked, wrong purpose|making key unavailable|wrong purpose/i);
   });
 
   it("rejects expired metadata and wrong signing key purpose", () => {
