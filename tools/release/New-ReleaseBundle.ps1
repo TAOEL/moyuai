@@ -20,8 +20,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $serverRoot = Join-Path $repoRoot "server"
@@ -105,23 +104,31 @@ try {
         throw "Installer signer thumbprint is not in AuthenticodeThumbprints"
     }
 
-    # 只有真实 Get-AuthenticodeSignature 验证通过后，才让独立发布密钥签这份
-    # 证据；Admin 请求中的普通 status/thumbprint 不足以证明安装包签名状态。
-    $evidenceTimestampedFlag = "--timestamped=false"
-    if ($null -ne $signature.TimeStamperCertificate) { $evidenceTimestampedFlag = "--timestamped=true" }
+    # 外层保留一次预检查，便于尽早失败；但真正的安全门禁在
+    # release-sign-authenticode.ts 内部，脚本会重新调用 Windows 验证，
+    # 不接受调用者传入 status/thumbprint/subject/timestamped。
     $evidenceArgs = @(
         "ts-node", "--project", "tsconfig.json", "--transpile-only", "scripts/release-sign-authenticode.ts",
         "--package", $InstallerPath,
         "--output", $authenticodePath,
         "--key-id", $EvidenceKeyId,
         "--private-key", (Join-Path $KeyDirectory "authenticode-private.pem"),
-        "--public-key", (Join-Path $KeyDirectory "authenticode-public.pem"),
-        "--thumbprint", $actualThumbprint,
-        "--subject", $signature.SignerCertificate.Subject,
-        $evidenceTimestampedFlag
+        "--public-key", (Join-Path $KeyDirectory "authenticode-public.pem")
     )
-    & $npx @evidenceArgs
-    if ($LASTEXITCODE -ne 0) { throw "release-sign-authenticode failed with exit code $LASTEXITCODE" }
+    $previousTrustMode = $env:RELEASE_TRUST_MODE
+    $previousTestThumbprints = $env:RELEASE_AUTHENTICODE_TEST_THUMBPRINTS
+    try {
+        $env:RELEASE_TRUST_MODE = "test"
+        $env:RELEASE_AUTHENTICODE_TEST_THUMBPRINTS = $AuthenticodeThumbprints
+        & $npx @evidenceArgs
+        if ($LASTEXITCODE -ne 0) { throw "release-sign-authenticode failed with exit code $LASTEXITCODE" }
+    }
+    finally {
+        if ($null -eq $previousTrustMode) { Remove-Item Env:RELEASE_TRUST_MODE -ErrorAction SilentlyContinue }
+        else { $env:RELEASE_TRUST_MODE = $previousTrustMode }
+        if ($null -eq $previousTestThumbprints) { Remove-Item Env:RELEASE_AUTHENTICODE_TEST_THUMBPRINTS -ErrorAction SilentlyContinue }
+        else { $env:RELEASE_AUTHENTICODE_TEST_THUMBPRINTS = $previousTestThumbprints }
+    }
 
     $verifyArgs = @(
         "ts-node", "--project", "tsconfig.json", "--transpile-only", "scripts/release-verify.ts",

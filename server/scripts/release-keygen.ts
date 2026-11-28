@@ -9,6 +9,7 @@ import {
   signReleaseKeyring,
 } from "../src/releases/release-keyring";
 import { RELEASE_SIGNATURE_ALGORITHM } from "../src/releases/release-contract";
+import { hardenWindowsReleaseKeyDirectory } from "./windows-key-acl";
 
 // 仅用于本地测试和开发环境的密钥生成器。生产根密钥由托管供应商离线生成，
 // 本项目不会、也不允许在这里生成生产私钥。
@@ -30,7 +31,8 @@ function writePrivate(filePath: string, privateKeyPem: string): void {
   try {
     fs.chmodSync(filePath, 0o600);
   } catch {
-    // Windows 上 chmod 只影响读写属性；密钥仍只写入指定测试目录。
+    // Windows 上 chmod 只影响只读属性，不能替代 ACL；真正的隔离由
+    // hardenWindowsReleaseKeyDirectory 在全部文件写完后统一设置。
   }
 }
 
@@ -145,6 +147,7 @@ function main(): void {
   );
   fs.writeFileSync(path.join(out, "root-trust.json"), JSON.stringify(rootTrust, null, 2) + "\n", "utf8");
   fs.writeFileSync(path.join(out, "release-keyring.json"), JSON.stringify(keyring, null, 2) + "\n", "utf8");
+  hardenWindowsReleaseKeyDirectory(out);
   process.stdout.write(`Test-only release trust material written to ${out}\n`);
   process.stdout.write(`keyring=${metadataKeyId}/${manifestKeyId}/${evidenceKeyId} root=${rootKeyId}\n`);
 }

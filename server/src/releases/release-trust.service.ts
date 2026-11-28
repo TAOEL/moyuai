@@ -20,6 +20,7 @@ import {
   verifyReleaseMetadataSignature,
 } from "./release-metadata";
 import { packageManifestDigest, parsePackageManifestJson, verifyPackageManifestSignature } from "./package-manifest";
+import { assertReleaseTrustMode } from "./release-trust-config";
 import {
   AuthenticodeEvidence,
   assertAuthenticodeEvidenceBindsPackage,
@@ -224,14 +225,7 @@ export class ReleaseTrustService {
   }
 
   private requiredEnvironment(): ReleaseTrustEnvironment {
-    const mode = (process.env.RELEASE_TRUST_MODE ?? "").trim();
-    if (mode !== "test" && mode !== "prod") {
-      throw new ReleaseContractError(
-        "RELEASE_TRUST_NOT_CONFIGURED",
-        "RELEASE_TRUST_MODE must be test|prod; production trust is fail-closed until configured",
-      );
-    }
-    return mode;
+    return assertReleaseTrustMode((process.env.RELEASE_TRUST_MODE ?? "").trim());
   }
 
   private readTrustFile(filePath: string, label: string): string {

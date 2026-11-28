@@ -16,6 +16,7 @@ import {
   signCanonical,
   verifyCanonical,
 } from "./release-contract";
+import { assertReleaseTrustMode } from "./release-trust-config";
 
 export const AUTHENTICODE_EVIDENCE_SCHEMA = "moyu.authenticode-evidence.v1";
 export const AUTHENTICODE_EVIDENCE_CONTRACT_VERSION = 1;
@@ -240,13 +241,10 @@ export class AuthenticodePolicy {
   static fromEnvironment(): AuthenticodePolicy {
     const configuredMode = (process.env.RELEASE_TRUST_MODE ?? "").trim();
     // 开发/测试环境允许未配置信任模式时启动，但发布动作仍会因为白名单为空而
-    // fail-closed；生产环境必须显式配置，避免把测试证书误当成生产证书。
-    const mode =
-      configuredMode ||
-      (process.env.NODE_ENV === "production" ? "" : "test");
-    if (mode !== "test" && mode !== "prod") {
-      fail("AUTHENTICODE_POLICY_INVALID", "RELEASE_TRUST_MODE must be test|prod before verifying Authenticode evidence");
-    }
+    // fail-closed；生产环境必须显式配置，且绝不允许复用测试信任模式。
+    const mode = assertReleaseTrustMode(
+      configuredMode || (process.env.NODE_ENV === "production" ? "" : "test"),
+    );
     const testThumbprints = configuredThumbprints(process.env.RELEASE_AUTHENTICODE_TEST_THUMBPRINTS);
     const prodThumbprints = configuredThumbprints(process.env.RELEASE_AUTHENTICODE_PROD_THUMBPRINTS);
     if (mode === "prod" && prodThumbprints.length === 0) {
