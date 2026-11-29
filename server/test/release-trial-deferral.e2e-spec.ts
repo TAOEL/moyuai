@@ -109,6 +109,10 @@ function packageFor(version: string, channel: "stable" | "beta" | "trial", bytes
   return { bytes, manifest, metadata };
 }
 
+function utcSecond(date: Date): string {
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
 async function publish(version: string, channel: "stable" | "beta" | "trial", bytesText: string) {
   const item = packageFor(version, channel, bytesText);
   await storage.putImmutable({
@@ -120,7 +124,10 @@ async function publish(version: string, channel: "stable" | "beta" | "trial", by
   const body = {
     metadataJson: JSON.stringify(item.metadata),
     packageManifestJson: JSON.stringify(item.manifest),
-    authenticode: makeAuthenticodeEvidence(trust, item.bytes, { status: "unsigned" }),
+    authenticode: makeAuthenticodeEvidence(trust, item.bytes, {
+      status: "unsigned",
+      checkedAt: utcSecond(new Date()),
+    }),
     reason: "T4-07 trial e2e publish",
   };
   return { item, body };
@@ -199,6 +206,78 @@ describe("T4-07 trial-only Authenticode deferral", () => {
     const download = await fetch(`${baseUrl}${item.metadata.packageDownloadPath}`);
     expect(download.status).toBe(200);
     expect(Buffer.from(await download.arrayBuffer()).equals(item.bytes)).toBe(true);
+  });
+
+  it("rejects stale and future trial evidence at the real publish entry", async () => {
+    const stale = packageFor("1.1.0", "trial", "stale-trial-package");
+    await storage.putImmutable({
+      fileName: stale.metadata.packageFileName,
+      bytes: stale.bytes,
+      expectedSha256: stale.metadata.packageSha256,
+      expectedSize: stale.metadata.packageSize,
+    });
+    const staleResult = await api("/admin/package-releases", {
+      method: "POST",
+      token: adminToken,
+      body: {
+        metadataJson: JSON.stringify(stale.metadata),
+        packageManifestJson: JSON.stringify(stale.manifest),
+        authenticode: makeAuthenticodeEvidence(trust, stale.bytes, {
+          status: "unsigned",
+          checkedAt: "2026-11-28T00:06:00Z",
+        }),
+        reason: "stale trial evidence",
+      },
+    });
+    expect(staleResult.status).toBe(400);
+
+    const future = packageFor("1.2.0", "trial", "future-trial-package");
+    await storage.putImmutable({
+      fileName: future.metadata.packageFileName,
+      bytes: future.bytes,
+      expectedSha256: future.metadata.packageSha256,
+      expectedSize: future.metadata.packageSize,
+    });
+    const futureResult = await api("/admin/package-releases", {
+      method: "POST",
+      token: adminToken,
+      body: {
+        metadataJson: JSON.stringify(future.metadata),
+        packageManifestJson: JSON.stringify(future.manifest),
+        authenticode: makeAuthenticodeEvidence(trust, future.bytes, {
+          status: "unsigned",
+          checkedAt: utcSecond(new Date(Date.now() + 10 * 60 * 1000)),
+        }),
+        reason: "future trial evidence",
+      },
+    });
+    expect(futureResult.status).toBe(400);
+  });
+
+  it("rejects a different signed manifest even when the trial evidence still matches the package", async () => {
+    const item = packageFor("1.3.0", "trial", "wrong-manifest-trial-package");
+    await storage.putImmutable({
+      fileName: item.metadata.packageFileName,
+      bytes: item.bytes,
+      expectedSha256: item.metadata.packageSha256,
+      expectedSize: item.metadata.packageSize,
+    });
+    // 另一个版本清单由可信 key 正常签名；签名有效，但摘要与 metadata 不一致。
+    const otherManifest = makePackageManifest(trust, { version: "1.3.1" });
+    const result = await api("/admin/package-releases", {
+      method: "POST",
+      token: adminToken,
+      body: {
+        metadataJson: JSON.stringify(item.metadata),
+        packageManifestJson: JSON.stringify(otherManifest),
+        authenticode: makeAuthenticodeEvidence(trust, item.bytes, {
+          status: "unsigned",
+          checkedAt: utcSecond(new Date()),
+        }),
+        reason: "signed but mismatched manifest",
+      },
+    });
+    expect(result.status).toBe(400);
   });
 
   it("rejects unsigned stable/beta and invalid trial evidence", async () => {

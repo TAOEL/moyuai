@@ -186,6 +186,7 @@ export class ReleaseTrustService {
     packageSha256: string,
     packageSize: number,
     now: Date = new Date(),
+    policy: { maxAgeMs?: number } = {},
   ): AuthenticodeEvidence {
     let evidence: AuthenticodeEvidence;
     try {
@@ -201,6 +202,21 @@ export class ReleaseTrustService {
         "AUTHENTICODE_EVIDENCE_NOT_YET_VALID",
         "authenticode evidence checkedAt is too far in the future",
       );
+    }
+    if (policy.maxAgeMs !== undefined) {
+      // 上限必须由服务端策略传入，不能让 Admin 通过 evidence 内容自行延长。
+      if (!Number.isSafeInteger(policy.maxAgeMs) || policy.maxAgeMs <= 0) {
+        throw new ReleaseContractError(
+          "AUTHENTICODE_EVIDENCE_POLICY_INVALID",
+          "authenticode evidence max age must be a positive integer",
+        );
+      }
+      if (checkedAtMs < now.getTime() - policy.maxAgeMs) {
+        throw new ReleaseContractError(
+          "AUTHENTICODE_EVIDENCE_STALE",
+          "authenticode evidence checkedAt is older than the allowed freshness window",
+        );
+      }
     }
     const trust = this.load();
     const key = findReleaseVerificationKey(

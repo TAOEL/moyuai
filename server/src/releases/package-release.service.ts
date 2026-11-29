@@ -12,7 +12,12 @@ import {
   ReleaseLatestQueryDto,
   ReleaseVersionQueryDto,
 } from "../admin/admin-package-release.dto";
-import { AuthenticodePolicy, authenticodeEvidenceDigest, type AuthenticodeAcceptance } from "./release-authenticode";
+import {
+  AUTHENTICODE_TRIAL_EVIDENCE_MAX_AGE_MS,
+  AuthenticodePolicy,
+  authenticodeEvidenceDigest,
+  type AuthenticodeAcceptance,
+} from "./release-authenticode";
 import {
   ImmutableArtifact,
   RELEASE_ARTIFACT_STORAGE,
@@ -191,6 +196,9 @@ export class PackageReleaseService {
           metadata.packageSha256,
           metadata.packageSize,
           now,
+          metadata.channel === "trial"
+            ? { maxAgeMs: AUTHENTICODE_TRIAL_EVIDENCE_MAX_AGE_MS }
+            : {},
         ),
         { channel: metadata.channel },
       );

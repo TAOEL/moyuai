@@ -201,6 +201,28 @@ describe("T4-07 release trust service", () => {
     ).toThrow(/missing, revoked, wrong purpose/i);
   });
 
+  it("rejects evidence from an expired evidence key at publish verification time", () => {
+    const expired = resignKeyring(fixture, {
+      mutateKeys: (keys) =>
+        keys.map((key) =>
+          key.keyId === fixture.evidenceKeyId
+            ? { ...key, validTo: "2026-11-28T00:00:00Z" }
+            : key,
+        ),
+    });
+    writeTrust(expired.keyring, expired.rootTrust);
+    const evidence = makeAuthenticodeEvidence(fixture, packageBytes);
+    const service = new ReleaseTrustService();
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+      ),
+    ).toThrow(/missing, revoked, wrong purpose or outside its validity/i);
+  });
+
   it("rejects evidence signed with the metadata key id and purpose", () => {
     writeTrust();
     const { signature: _signature, ...payload } = makeAuthenticodeEvidence(fixture, packageBytes);
@@ -217,6 +239,56 @@ describe("T4-07 release trust service", () => {
         new Date("2026-11-28T00:07:00Z"),
       ),
     ).toThrow(/missing, revoked, wrong purpose|making key unavailable|wrong purpose/i);
+  });
+
+  it("enforces the configured evidence freshness window and future skew", () => {
+    writeTrust();
+    const evidence = makeAuthenticodeEvidence(fixture, packageBytes, {
+      checkedAt: "2026-11-28T00:06:00Z",
+    });
+    const service = new ReleaseTrustService();
+    const maxAge = { maxAgeMs: 24 * 60 * 60 * 1000 };
+
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T23:00:00Z"),
+        maxAge,
+      ),
+    ).not.toThrow();
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-29T00:06:01Z"),
+        maxAge,
+      ),
+    ).toThrow(/older than the allowed freshness window/i);
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        evidence,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+        { maxAgeMs: -1 },
+      ),
+    ).toThrow(/max age must be a positive integer/i);
+
+    const future = makeAuthenticodeEvidence(fixture, packageBytes, {
+      checkedAt: "2026-11-28T00:20:00Z",
+    });
+    expect(() =>
+      service.verifyAuthenticodeEvidence(
+        future,
+        metadata.packageSha256,
+        metadata.packageSize,
+        new Date("2026-11-28T00:07:00Z"),
+        maxAge,
+      ),
+    ).toThrow(/too far in the future/i);
   });
 
   it("rejects expired metadata and wrong signing key purpose", () => {

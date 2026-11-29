@@ -22,6 +22,9 @@ import type { ReleaseChannel } from "./release-metadata";
 export const AUTHENTICODE_EVIDENCE_SCHEMA = "moyu.authenticode-evidence.v1";
 export const AUTHENTICODE_EVIDENCE_CONTRACT_VERSION = 1;
 export const AUTHENTICODE_EVIDENCE_HEADER = "MOYU-AUTHENTICODE-EVIDENCE-V1";
+// 试用未签名 evidence 是“刚刚检查过”的事实，不是长期通行证。
+// 24 小时上限用于限制旧 evidence 被反复搬运；不把它做成调用者可控参数。
+export const AUTHENTICODE_TRIAL_EVIDENCE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const KEY_ID_PATTERN = /^release-(test|prod)-[0-9]{4}-[0-9]{2}$/;
 
 export type AuthenticodeStatus = "valid" | "unsigned" | "invalid";
