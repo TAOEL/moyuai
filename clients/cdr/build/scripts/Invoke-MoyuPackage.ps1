@@ -4,6 +4,9 @@
     [string]$SourcePath,
     [string]$OutputDirectory,
     [string]$Timestamp,
+    # RapidOCR 运行时（python.exe + site-packages + 模型）。默认取 artifacts\ocr-runtime\RapidOCR，
+    # 该目录不进 Git（体积 270MB 级二进制），由团队按 build/README 一次性准备。
+    [string]$OcrRuntimePath,
     [switch]$SkipPrerequisites,
     [switch]$NoZip
 )
@@ -137,6 +140,34 @@ New-Item -ItemType Directory -Force -Path $stageRoot, $docsStage | Out-Null
 Copy-DirectoryContents $sourceFull $appStage
 # CorelDRAW 的注册入口改为 AddonShell；Host 仍由 Shell 在门禁通过后动态加载。
 Copy-DirectoryContents $shellSource $appStage
+
+# RapidOCR 运行时是外部大二进制（python.exe + site-packages + onnx 模型），不进 Git。
+# 发布包必须带上它，否则本地 OCR 在客户机上必然不可用；缺失时直接失败，避免又发一个"看起来完整"的包。
+$ocrRuntimeFull = if ([string]::IsNullOrWhiteSpace($OcrRuntimePath)) {
+    Join-Path $repoRoot "artifacts\ocr-runtime\RapidOCR"
+} else {
+    [System.IO.Path]::GetFullPath($OcrRuntimePath)
+}
+
+$ocrRequired = @(
+    "python.exe",
+    "rapidocr_worker.py",
+    "Lib\site-packages\onnxruntime\capi\onnxruntime.dll",
+    "Lib\site-packages\rapidocr\__init__.py",
+    "Lib\site-packages\rapidocr\models\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+    "Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx",
+    "Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx",
+    "Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx"
+)
+
+$ocrMissing = @($ocrRequired | Where-Object { -not (Test-Path -LiteralPath (Join-Path $ocrRuntimeFull $_) -PathType Leaf) })
+if ($ocrMissing.Count -gt 0) {
+    throw ("RapidOCR runtime is incomplete at '{0}'. Missing: {1}. See build/README.md (RapidOCR runtime) for how to prepare it." -f $ocrRuntimeFull, ($ocrMissing -join ', '))
+}
+
+$ocrStage = Join-Path $appStage "Assets\RapidOCR"
+Copy-DirectoryContents $ocrRuntimeFull $ocrStage
+
 Copy-DirectoryContents (Join-Path $repoRoot "installer") $installerStage
 Copy-DirectoryContents (Join-Path $repoRoot "tools") $toolsStage
 
@@ -177,6 +208,8 @@ $manifest = [ordered]@{
     StageRoot = $stageRoot
     HostAssembly = "App\Moyu.Cdr.Host.dll"
     WebUiIndex = "App\WebUI\index.html"
+    OcrRuntime = "App\Assets\RapidOCR"
+    OcrRuntimeSource = $ocrRuntimeFull
     Installer = "installer\Install-Moyu.Cdr.ps1"
     # ZIP 手动分发入口：解压后双击包根的 install.cmd。
     ZipEntryPoint = "install.cmd"
