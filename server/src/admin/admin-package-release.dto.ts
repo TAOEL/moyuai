@@ -140,4 +140,11 @@ export class ReleaseArtifactParamsDto {
   fileName: string;
 }
 
+export class ReleaseManifestParamsDto {
+  // 只接受 64 位小写十六进制摘要，直接对应签名 Metadata 的 packageManifestSha256。
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/)
+  sha256: string;
+}
+
 export class ReleaseLatestQueryDto extends ReleaseVersionQueryDto {}

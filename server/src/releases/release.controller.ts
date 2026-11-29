@@ -15,6 +15,7 @@ import { AppError } from "../common/errors";
 import {
   ReleaseArtifactParamsDto,
   ReleaseLatestQueryDto,
+  ReleaseManifestParamsDto,
   ReleaseVersionQueryDto,
 } from "../admin/admin-package-release.dto";
 import { PackageReleaseService } from "./package-release.service";
@@ -69,6 +70,29 @@ export class ReleasePublicController {
     response.setHeader("X-Moyu-Artifact-Sha256", params.sha256);
     response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     return new StreamableFile(artifact.bytes);
+  }
+
+  /*
+   * T4-08 卡 2 补充：Package Manifest sidecar 公开只读接口。
+   * - 不需要登录/Token，和 /releases/latest 同等级；
+   * - 不做长期缓存：撤回后 CDN 失效能力尚未证明，先按 no-store 处理；
+   * - 原样返回存储字节，服务端已在读取时用 packageManifestSha256 复核内容。
+   */
+  @Get("manifests/:sha256")
+  async manifest(
+    @Param() params: ReleaseManifestParamsDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const manifest = await this.releases.manifest(params.sha256);
+    this.logger.log(
+      `release manifest served digest=${params.sha256} bytes=${manifest.size}`,
+    );
+    response.setHeader("Content-Type", "application/json; charset=utf-8");
+    response.setHeader("Content-Length", String(manifest.size));
+    response.setHeader("ETag", `"manifest-${params.sha256}"`);
+    response.setHeader("X-Moyu-Manifest-Sha256", params.sha256);
+    response.setHeader("Cache-Control", "no-store");
+    return new StreamableFile(manifest.bytes);
   }
 
   @Get(":version")

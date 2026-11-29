@@ -24,6 +24,10 @@ import {
   ReleaseArtifactStorage,
   contentAddressedStorageKey,
 } from "./release-artifact-store";
+import {
+  RELEASE_MANIFEST_STORAGE,
+  ReleaseManifestStore,
+} from "./release-manifest-store";
 import { ReleaseContractError, compareSemver, sha256Hex } from "./release-contract";
 import { ReleaseMetadataV1, assertReleaseChannel } from "./release-metadata";
 import { ReleaseTrustService } from "./release-trust.service";
@@ -50,6 +54,7 @@ export class PackageReleaseService {
     private readonly rateLimit: RateLimitService,
     private readonly trust: ReleaseTrustService,
     @Inject(RELEASE_ARTIFACT_STORAGE) private readonly storage: ReleaseArtifactStorage,
+    @Inject(RELEASE_MANIFEST_STORAGE) private readonly manifests: ReleaseManifestStore,
     @Inject(RELEASE_AUTHENTICODE_POLICY) private readonly authenticode: AuthenticodePolicy,
   ) {}
 
@@ -123,6 +128,33 @@ export class PackageReleaseService {
       expectedSize: row.packageSizeBytes,
     });
     return { bytes, size: row.packageSizeBytes, fileName: row.packageFileName };
+  }
+
+  /*
+   * T4-08 卡 2 补充：公开读取 Package Manifest sidecar。
+   *
+   * 只允许读取“已发布且未撤回”记录所声明的清单摘要；草稿、撤回、不存在
+   * 一律 404，避免把撤回包的清单继续当公开资源。返回的是存储里的原始
+   * 签名字节，不做 JSON 解析后重新序列化。
+   */
+  async manifest(digest: string): Promise<{ bytes: Buffer; size: number; digest: string }> {
+    const row = await this.prisma.clientRelease.findFirst({
+      where: { packageManifestSha256: digest, status: "published" },
+      orderBy: { publishedAt: "desc" },
+    });
+    if (!row) throw new AppError("RELEASE_NOT_FOUND", "Release manifest is not published");
+    let bytes: Buffer;
+    try {
+      bytes = await this.manifests.read({ digest });
+    } catch (error) {
+      if (error instanceof ReleaseContractError) {
+        // 存储缺失或内容被改动都属于 fail-closed：不降级成“没有清单”。
+        this.logger.error(`release manifest read failed digest=${digest} reason=${error.code}`);
+        throw new AppError("RELEASE_NOT_FOUND", "Release manifest is not available");
+      }
+      throw error;
+    }
+    return { bytes, size: bytes.length, digest };
   }
 
   /*
@@ -271,6 +303,7 @@ export class PackageReleaseService {
       throw error;
     }
 
+    // 版本/序号冲突先判，避免为一次注定失败的发布写入孤儿 sidecar。
     const existing = await this.prisma.clientRelease.findFirst({
       where: { productId: metadata.productId, channel: metadata.channel, version: metadata.version },
     });
@@ -289,6 +322,33 @@ export class PackageReleaseService {
     });
     if (sequenceConflict) {
       throw new AppError("RELEASE_CONFLICT", "releaseSequence is already used for this product/channel");
+    }
+
+    /*
+     * sidecar 必须在数据库写入前落盘并读回复验。
+     * 顺序反过来就会出现“记录已 published、客户端却拿不到清单”的半成品发布，
+     * 客户端在安装前验证阶段会直接失败。这里失败就是整次发布失败，不产生记录。
+     */
+    const manifestBytes = Buffer.from(input.packageManifestJson, "utf8");
+    let manifestStorageKey: string;
+    try {
+      const stored = await this.manifests.put({
+        digest: metadata.packageManifestSha256,
+        bytes: manifestBytes,
+      });
+      manifestStorageKey = stored.storageKey;
+      const readBack = await this.manifests.read({ digest: metadata.packageManifestSha256 });
+      if (!readBack.equals(manifestBytes)) {
+        throw new ReleaseContractError(
+          "RELEASE_MANIFEST_UNSTABLE",
+          "stored package manifest does not round-trip byte-for-byte",
+        );
+      }
+    } catch (error) {
+      if (error instanceof ReleaseContractError) {
+        throw new AppError("RELEASE_INVALID", error.message, { reason: error.code });
+      }
+      throw error;
     }
 
     const recordId = `crel_${metadata.productId}_${metadata.channel}_${metadata.version}`;
@@ -348,6 +408,7 @@ export class PackageReleaseService {
               authenticodeDisposition,
               authenticodeEvidenceKeyId: authenticode.keyId,
               authenticodeEvidenceSha256: authenticodeEvidenceDigestValue,
+              manifestStorageKey,
               reason: input.reason,
             },
           },
@@ -463,6 +524,8 @@ export class PackageReleaseService {
         downloadPath: row.packageDownloadPath,
         manifestSha256: row.packageManifestSha256,
         manifestKeyId: row.packageManifestKeyId,
+        // 客户端安装前拉取清单的公开地址；键名只由摘要决定，不含可猜测的随机段。
+        manifestPath: `/releases/manifests/${row.packageManifestSha256}`,
       },
       metadataSha256: row.metadataSha256,
       metadataKeyId: row.metadataKeyId,

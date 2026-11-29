@@ -40,6 +40,8 @@ let adminSecret = "";
 let sequence = 0;
 let tempRoot = "";
 let storage: LocalDevReleaseArtifactStorage;
+// T4-08 卡 2 补充：beta 包发布后把清单原文和摘要留给后面的 sidecar 交付用例。
+let betaRelease: { manifestJson: string; digest: string } | null = null;
 const trust = createReleaseTrustFixture();
 const packageBytes = Buffer.from("fake-but-hashed-nsis-installer-bytes", "utf8");
 const manifest = makePackageManifest(trust);
@@ -254,11 +256,16 @@ describe("T4-07 public release service and admin publish", () => {
       body: publishBody(JSON.stringify(betaMetadata), JSON.stringify(betaManifest), betaBytes),
     });
     expect(publish.status).toBe(201);
-
+    betaRelease = {
+      manifestJson: JSON.stringify(betaManifest),
+      digest: betaMetadata.packageManifestSha256,
+    };
     const stable = await api(`/releases/latest?productId=${PRODUCT_ID}&channel=stable`);
     expect(stable.body.metadata.version).toBe("0.1.0");
     const beta = await api(`/releases/latest?productId=${PRODUCT_ID}&channel=beta`);
     expect(beta.body.metadata.version).toBe("0.2.0");
+    // 客户端拿到的是签名 Metadata 里的摘要，必须能直接用它换到清单原文。
+    expect(beta.body.metadata.packageManifestSha256).toBe(betaMetadata.packageManifestSha256);
     const incompatible = await api(
       `/releases/latest?productId=${PRODUCT_ID}&channel=beta&hostVersion=20.0.0`,
     );
@@ -412,5 +419,110 @@ describe("T4-07 public release service and admin publish", () => {
       body: publishBody(JSON.stringify(tamperedMetadata), JSON.stringify(manifest), packageBytes),
     });
     expect(tampered.status).toBe(400);
+  });
+});
+
+/*
+ * T4-08 卡 2 补充：Package Manifest sidecar 的公开交付契约。
+ * 用例依赖前面已经发布/撤回的状态，按顺序执行。
+ */
+describe("T4-08 package manifest sidecar delivery", () => {
+  function sidecarPath(digest: string): string {
+    return path.join(
+      process.env.RELEASE_LOCAL_STORAGE_ROOT as string,
+      "release-manifests",
+      "sha256",
+      `${digest}.json`,
+    );
+  }
+
+  it("serves the exact signed manifest bytes by digest without any authentication", async () => {
+    expect(betaRelease).not.toBeNull();
+    const { manifestJson, digest } = betaRelease!;
+    const response = await fetch(`${baseUrl}/releases/manifests/${digest}`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("etag")).toBe(`"manifest-${digest}"`);
+    expect(response.headers.get("x-moyu-manifest-sha256")).toBe(digest);
+    // 必须逐字节等于发布时提交的签名 JSON：不能解析后重新序列化。
+    const body = Buffer.from(await response.arrayBuffer());
+    expect(body.toString("utf8")).toBe(manifestJson);
+  });
+
+  it("hides withdrawn, draft and unknown manifest digests behind 404 and rejects malformed digests", async () => {
+    // 0.1.0 已被撤回：sidecar 文件还在磁盘上，但公开读取必须 404。
+    const withdrawn = await api(`/releases/manifests/${metadata.packageManifestSha256}`);
+    expect(withdrawn.status).toBe(404);
+
+    // 草稿记录声明的摘要同样不可公开读取。
+    const draft = await api(`/releases/manifests/${"e".repeat(64)}`);
+    expect(draft.status).toBe(404);
+
+    const unknown = await api(`/releases/manifests/${"a".repeat(64)}`);
+    expect(unknown.status).toBe(404);
+
+    // 非 64 位小写 hex 直接被 DTO 拦下，避免打到存储层。
+    const malformed = await api("/releases/manifests/not-a-digest");
+    expect(malformed.status).toBe(400);
+    const uppercase = await api(`/releases/manifests/${"A".repeat(64)}`);
+    expect(uppercase.status).toBe(400);
+  });
+
+  it("stops serving a manifest as soon as the stored sidecar no longer matches its digest", async () => {
+    const { manifestJson, digest } = betaRelease!;
+    const file = sidecarPath(digest);
+    const original = fs.readFileSync(file);
+    try {
+      // 保持 JSON 结构合法但改动一个受摘要覆盖的字段，触发存储读取时的摘要复核。
+      const tamperedJson = JSON.parse(manifestJson);
+      tamperedJson.version = "0.2.1";
+      fs.writeFileSync(file, JSON.stringify(tamperedJson), "utf8");
+      const tampered = await api(`/releases/manifests/${digest}`);
+      expect(tampered.status).toBe(404);
+    } finally {
+      fs.writeFileSync(file, original);
+    }
+    const restored = await api(`/releases/manifests/${digest}`);
+    expect(restored.status).toBe(200);
+  });
+
+  it("fails the whole publish and creates no record when the sidecar cannot be stored", async () => {
+    const version = "0.6.0";
+    const bytes = Buffer.from("sidecar-failure-installer", "utf8");
+    const releaseManifest = makePackageManifest(trust, { version });
+    const releaseMetadata = makeReleaseMetadata(trust, bytes, releaseManifest, {
+      version,
+      sequence: 60,
+    });
+    const digest = releaseMetadata.packageManifestSha256;
+    await storage.putImmutable({
+      fileName: releaseMetadata.packageFileName,
+      bytes,
+      expectedSha256: releaseMetadata.packageSha256,
+      expectedSize: releaseMetadata.packageSize,
+    });
+    // 预先在 sidecar 键位放一份不同字节，模拟“同摘要已有冲突内容”。
+    const file = sidecarPath(digest);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"occupied":true}', "utf8");
+    try {
+      const publish = await api("/admin/package-releases", {
+        method: "POST",
+        token: adminToken,
+        body: publishBody(JSON.stringify(releaseMetadata), JSON.stringify(releaseManifest), bytes),
+      });
+      expect(publish.status).toBe(400);
+      expect(JSON.stringify(publish.body)).toContain("RELEASE_MANIFEST_IMMUTABLE_CONFLICT");
+      const row = await prisma.clientRelease.findFirst({
+        where: { productId: PRODUCT_ID, version },
+      });
+      // 半成品发布是禁止的：sidecar 没落稳就不能出现 published 记录。
+      expect(row).toBeNull();
+      const missing = await api(`/releases/manifests/${digest}`);
+      expect(missing.status).toBe(404);
+    } finally {
+      fs.rmSync(file, { force: true });
+    }
   });
 });
