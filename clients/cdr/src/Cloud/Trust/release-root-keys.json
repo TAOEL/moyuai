@@ -1,0 +1,5 @@
+{
+  "schema": "moyu.release.root-trust.v1",
+  "environment": "prod",
+  "roots": []
+}
