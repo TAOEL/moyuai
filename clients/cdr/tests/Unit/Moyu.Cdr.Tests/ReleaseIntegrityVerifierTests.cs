@@ -335,6 +335,7 @@ namespace Moyu.Cdr.Tests
                 var source = new FixtureArtifactSource(fixture.PackageBytes);
                 var service = new ReleasePackageAcquisitionService(
                     new FakeFeed(fixture.KeyringJson.Replace("\"version\":1", "\"version\":2")),
+                    new FakeManifestSource(fixture.ManifestJson),
                     new ReleaseTrustStore(fixture.RootTrust),
                     new ReleaseDownloader(source),
                     new ReleaseIntegrityVerifier(
@@ -345,7 +346,6 @@ namespace Moyu.Cdr.Tests
                     new Uri("https://updates.example.test/"),
                     fixture.Metadata,
                     targetDirectory,
-                    fixture.ManifestJson,
                     AuthenticodePolicy.Required,
                     new[] { "aabbcc" },
                     null,
@@ -370,6 +370,7 @@ namespace Moyu.Cdr.Tests
                 var source = new BlockingArtifactSource(fixture.PackageBytes);
                 var service = new ReleasePackageAcquisitionService(
                     new FakeFeed(fixture.KeyringJson),
+                    new FakeManifestSource(fixture.ManifestJson),
                     new ReleaseTrustStore(fixture.RootTrust),
                     new ReleaseDownloader(source),
                     new ReleaseIntegrityVerifier(
@@ -380,7 +381,6 @@ namespace Moyu.Cdr.Tests
                     new Uri("https://updates.example.test/"),
                     fixture.Metadata,
                     targetDirectory,
-                    fixture.ManifestJson,
                     AuthenticodePolicy.Required,
                     new[] { "aabbcc" },
                     null,
@@ -390,7 +390,6 @@ namespace Moyu.Cdr.Tests
                     new Uri("https://updates.example.test/"),
                     fixture.Metadata,
                     targetDirectory,
-                    fixture.ManifestJson,
                     AuthenticodePolicy.Required,
                     new[] { "aabbcc" },
                     null,
@@ -414,6 +413,7 @@ namespace Moyu.Cdr.Tests
                 var targetDirectory = Path.Combine(root, "downloads");
                 var service = new ReleasePackageAcquisitionService(
                     new FakeFeed(fixture.KeyringJson),
+                    new FakeManifestSource(fixture.ManifestJson),
                     new ReleaseTrustStore(fixture.RootTrust),
                     new ReleaseDownloader(new FixtureArtifactSource(fixture.PackageBytes)),
                     new ReleaseIntegrityVerifier(
@@ -424,7 +424,6 @@ namespace Moyu.Cdr.Tests
                     new Uri("https://updates.example.test/"),
                     fixture.Metadata,
                     targetDirectory,
-                    fixture.ManifestJson,
                     AuthenticodePolicy.Required,
                     new[] { "aabbcc" },
                     null,
@@ -452,6 +451,7 @@ namespace Moyu.Cdr.Tests
                 var targetDirectory = Path.Combine(root, "downloads");
                 var service = new ReleasePackageAcquisitionService(
                     new FakeFeed(fixture.KeyringJson),
+                    new FakeManifestSource(fixture.ManifestJson),
                     new ReleaseTrustStore(fixture.RootTrust),
                     new ReleaseDownloader(new FixtureArtifactSource(fixture.PackageBytes)),
                     new ReleaseIntegrityVerifier(
@@ -467,12 +467,190 @@ namespace Moyu.Cdr.Tests
                     new Uri("https://updates.example.test/"),
                     fixture.Metadata,
                     targetDirectory,
-                    fixture.ManifestJson,
                     AuthenticodePolicy.Required,
                     new[] { "aabbcc" },
                     null,
                     CancellationToken.None));
                 Assert.IsFalse(File.Exists(Path.Combine(targetDirectory, fixture.Metadata.PackageFileName)));
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void AcquisitionFetchesManifestSidecarBySignedDigest()
+        {
+            var fixture = new IntegrityFixture();
+            var root = NewTempRoot();
+            try
+            {
+                var targetDirectory = Path.Combine(root, "downloads");
+                var manifests = new FakeManifestSource(fixture.ManifestJson);
+                var service = new ReleasePackageAcquisitionService(
+                    new FakeFeed(fixture.KeyringJson),
+                    manifests,
+                    new ReleaseTrustStore(fixture.RootTrust),
+                    new ReleaseDownloader(new FixtureArtifactSource(fixture.PackageBytes)),
+                    new ReleaseIntegrityVerifier(
+                        new ReleaseTrustStore(fixture.RootTrust),
+                        new FakeAuthenticode(ValidCheck("aabbcc"))));
+
+                var result = service.Acquire(
+                    new Uri("https://updates.example.test/"),
+                    fixture.Metadata,
+                    targetDirectory,
+                    AuthenticodePolicy.Required,
+                    new[] { "aabbcc" },
+                    null,
+                    CancellationToken.None);
+
+                // 关键契约：清单必须按签名 Metadata 里声明的摘要去取，调用方无权指定。
+                Assert.AreEqual(1, manifests.Calls);
+                Assert.AreEqual(fixture.Metadata.PackageManifestSha256, manifests.LastDigest);
+                Assert.IsNotNull(result.Manifest);
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void AcquisitionStopsBeforeDownloadWhenManifestSidecarIsUnavailable()
+        {
+            var fixture = new IntegrityFixture();
+            var root = NewTempRoot();
+            try
+            {
+                var targetDirectory = Path.Combine(root, "downloads");
+                var artifacts = new BlockingArtifactSource(fixture.PackageBytes);
+                var service = new ReleasePackageAcquisitionService(
+                    new FakeFeed(fixture.KeyringJson),
+                    new FakeManifestSource(new byte[0], "RELEASE_MANIFEST_NOT_FOUND"),
+                    new ReleaseTrustStore(fixture.RootTrust),
+                    new ReleaseDownloader(artifacts),
+                    new ReleaseIntegrityVerifier(
+                        new ReleaseTrustStore(fixture.RootTrust),
+                        new FakeAuthenticode(ValidCheck("aabbcc"))));
+
+                AssertCode("RELEASE_MANIFEST_NOT_FOUND", () => service.Acquire(
+                    new Uri("https://updates.example.test/"),
+                    fixture.Metadata,
+                    targetDirectory,
+                    AuthenticodePolicy.Required,
+                    new[] { "aabbcc" },
+                    null,
+                    CancellationToken.None));
+                // 清单拿不到就不该开始下载，也不该留下任何可执行文件。
+                Assert.IsFalse(artifacts.Started.IsSet, "download must not start without a manifest");
+                Assert.IsFalse(File.Exists(Path.Combine(targetDirectory, fixture.Metadata.PackageFileName)));
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void AcquisitionRejectsManifestThatDoesNotMatchSignedDigest()
+        {
+            var fixture = new IntegrityFixture();
+            var root = NewTempRoot();
+            try
+            {
+                var targetDirectory = Path.Combine(root, "downloads");
+                // 模拟服务端/MITM 换了一份别的清单：签名可能有效，但摘要绑定必须失败。
+                fixture.Metadata.PackageManifestSha256 = new string('a', 64);
+                var service = new ReleasePackageAcquisitionService(
+                    new FakeFeed(fixture.KeyringJson),
+                    new FakeManifestSource(fixture.ManifestJson),
+                    new ReleaseTrustStore(fixture.RootTrust),
+                    new ReleaseDownloader(new FixtureArtifactSource(fixture.PackageBytes)),
+                    new ReleaseIntegrityVerifier(
+                        new ReleaseTrustStore(fixture.RootTrust),
+                        new FakeAuthenticode(ValidCheck("aabbcc"))));
+
+                AssertCode("RELEASE_MANIFEST_DIGEST_INVALID", () => service.Acquire(
+                    new Uri("https://updates.example.test/"),
+                    fixture.Metadata,
+                    targetDirectory,
+                    AuthenticodePolicy.Required,
+                    new[] { "aabbcc" },
+                    null,
+                    CancellationToken.None));
+                Assert.IsFalse(File.Exists(Path.Combine(targetDirectory, fixture.Metadata.PackageFileName)));
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void AcquisitionRejectsManifestWithBrokenSignatureFromSidecar()
+        {
+            var fixture = new IntegrityFixture();
+            var root = NewTempRoot();
+            try
+            {
+                var targetDirectory = Path.Combine(root, "downloads");
+                var tampered = (IDictionary<string, object>)fixture.ManifestObject;
+                tampered["version"] = "0.9.0";
+                var service = new ReleasePackageAcquisitionService(
+                    new FakeFeed(fixture.KeyringJson),
+                    new FakeManifestSource(Serializer.Serialize(tampered)),
+                    new ReleaseTrustStore(fixture.RootTrust),
+                    new ReleaseDownloader(new FixtureArtifactSource(fixture.PackageBytes)),
+                    new ReleaseIntegrityVerifier(
+                        new ReleaseTrustStore(fixture.RootTrust),
+                        new FakeAuthenticode(ValidCheck("aabbcc"))));
+
+                AssertCode("RELEASE_MANIFEST_SIGNATURE_INVALID", () => service.Acquire(
+                    new Uri("https://updates.example.test/"),
+                    fixture.Metadata,
+                    targetDirectory,
+                    AuthenticodePolicy.Required,
+                    new[] { "aabbcc" },
+                    null,
+                    CancellationToken.None));
+                Assert.IsFalse(File.Exists(Path.Combine(targetDirectory, fixture.Metadata.PackageFileName)));
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        [TestMethod]
+        public void AcquisitionRejectsReleaseWithoutManifestDigest()
+        {
+            var fixture = new IntegrityFixture();
+            var root = NewTempRoot();
+            try
+            {
+                var targetDirectory = Path.Combine(root, "downloads");
+                fixture.Metadata.PackageManifestSha256 = string.Empty;
+                var manifests = new FakeManifestSource(fixture.ManifestJson);
+                var service = new ReleasePackageAcquisitionService(
+                    new FakeFeed(fixture.KeyringJson),
+                    manifests,
+                    new ReleaseTrustStore(fixture.RootTrust),
+                    new ReleaseDownloader(new FixtureArtifactSource(fixture.PackageBytes)),
+                    new ReleaseIntegrityVerifier(
+                        new ReleaseTrustStore(fixture.RootTrust),
+                        new FakeAuthenticode(ValidCheck("aabbcc"))));
+
+                AssertCode("RELEASE_MANIFEST_REQUIRED", () => service.Acquire(
+                    new Uri("https://updates.example.test/"),
+                    fixture.Metadata,
+                    targetDirectory,
+                    AuthenticodePolicy.Required,
+                    new[] { "aabbcc" },
+                    null,
+                    CancellationToken.None));
+                Assert.AreEqual(0, manifests.Calls);
             }
             finally
             {
@@ -589,6 +767,37 @@ namespace Moyu.Cdr.Tests
             public string FetchKeyring()
             {
                 return _keyring;
+            }
+        }
+
+        private sealed class FakeManifestSource : IReleaseManifestSource
+        {
+            private readonly byte[] _bytes;
+            private readonly string? _failureCode;
+
+            public FakeManifestSource(string json)
+            {
+                _bytes = Encoding.UTF8.GetBytes(json);
+            }
+
+            public FakeManifestSource(byte[] bytes, string? failureCode = null)
+            {
+                _bytes = bytes;
+                _failureCode = failureCode;
+            }
+
+            public string? LastDigest { get; private set; }
+            public int Calls { get; private set; }
+
+            public byte[] FetchManifest(string digest)
+            {
+                Calls++;
+                LastDigest = digest;
+                if (_failureCode != null)
+                {
+                    throw new ReleaseManifestSourceException(_failureCode, "fake manifest failure", null);
+                }
+                return _bytes;
             }
         }
 
