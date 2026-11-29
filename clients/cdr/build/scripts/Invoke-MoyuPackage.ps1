@@ -101,7 +101,7 @@ $toolsStage = Join-Path $stageRoot "tools"
 $docsStage = Join-Path $stageRoot "docs"
 $manifestPath = Join-Path $stageRoot "package-manifest.json"
 $checksumPath = Join-Path $stageRoot "SHA256SUMS.txt"
-$zipPath = Join-Path $outputFull "$packageId.zip"
+$zipPath = Join-Path $outputFull "Moyu.Cdr-$Version.zip"
 
 $hostDll = Join-Path $sourceFull "Moyu.Cdr.Host.dll"
 $webUiIndex = Join-Path $sourceFull "WebUI\index.html"
@@ -140,6 +140,10 @@ Copy-DirectoryContents $shellSource $appStage
 Copy-DirectoryContents (Join-Path $repoRoot "installer") $installerStage
 Copy-DirectoryContents (Join-Path $repoRoot "tools") $toolsStage
 
+# ZIP 手动分发入口放包根：用户解压后直接双击 install.cmd，不必进子目录找脚本。
+Copy-FileIfExists (Join-Path $repoRoot "installer\install.cmd") (Join-Path $stageRoot "install.cmd")
+Copy-FileIfExists (Join-Path $repoRoot "installer\Install-Moyu.Cdr.Release.ps1") (Join-Path $stageRoot "Install-Moyu.Cdr.Release.ps1")
+
 Copy-FileIfExists (Join-Path $repoRoot "README.md") (Join-Path $stageRoot "README.md")
 Copy-FileIfExists (Join-Path $repoRoot "VERSION") (Join-Path $stageRoot "VERSION")
 Copy-FileIfExists (Join-Path $repoRoot "CHANGELOG.md") (Join-Path $stageRoot "CHANGELOG.md")
@@ -174,6 +178,9 @@ $manifest = [ordered]@{
     HostAssembly = "App\Moyu.Cdr.Host.dll"
     WebUiIndex = "App\WebUI\index.html"
     Installer = "installer\Install-Moyu.Cdr.ps1"
+    # ZIP 手动分发入口：解压后双击包根的 install.cmd。
+    ZipEntryPoint = "install.cmd"
+    ReleaseInstaller = "Install-Moyu.Cdr.Release.ps1"
     Uninstaller = "installer\Uninstall-Moyu.Cdr.ps1"
     ValidationRecordGenerator = "tools\validation\New-MoyuRealHostValidationRecord.ps1"
     RuntimeSafety = [ordered]@{

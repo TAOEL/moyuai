@@ -211,7 +211,9 @@ FunctionEnd
 Function ExtractFunc
   SetOutPath "$PLUGINSDIR"
   File /oname=app.7z "${APP_7Z_PATH}"
-  SetOutPath "$INSTDIR"
+  ; 先解到临时 staging，再由安装核心做"备份旧 App → 换新 App"。
+  ; 旧实现直接解到 $INSTDIR 再把 $INSTDIR\App 当源目录，等于先删源再复制，必然装不出可用版本。
+  SetOutPath "$PLUGINSDIR\stage"
   GetFunctionAddress $R9 ExtractCallback
   Nsis7z::ExtractWithCallback "$PLUGINSDIR\app.7z" $R9
   Delete "$PLUGINSDIR\app.7z"
@@ -234,10 +236,15 @@ Function ExtractCallback
 FunctionEnd
 
 Function PostInstall
-  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\installer\Install-Moyu.Cdr.ps1" -SourcePath "$INSTDIR\App" -InstallRoot "$INSTDIR" -Force'
+  ; EXE 与 ZIP 共用同一个安装核心：备份旧 App → staging 换新 → 失败自动回滚。
+  nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\stage\installer\Install-Moyu.Cdr.Release.ps1" -PackageRoot "$PLUGINSDIR\stage" -InstallRoot "$INSTDIR" -Force'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Moyu.Cdr 安装脚本执行失败，错误码：$0"
+    ${If} $0 == "3"
+      MessageBox MB_ICONSTOP "检测到 CorelDRAW 正在运行，请完全退出 CorelDRAW 后重新安装。安装未修改现有版本。"
+    ${Else}
+      MessageBox MB_ICONSTOP "Moyu.Cdr 安装失败，错误码：$0。安装未完成，已尽量保留原版本。"
+    ${EndIf}
     Abort
   ${EndIf}
 
