@@ -513,20 +513,43 @@ namespace Moyu.Cdr.Cloud.Releases
         public string MetadataKeyPem(ReleaseKeyring keyring, ReleaseMetadataV1 metadata)
         {
             if (keyring == null || metadata == null) return null;
+            return KeyPem(
+                keyring,
+                metadata.KeyId,
+                ReleaseTrustConstants.MetadataPurpose,
+                metadata.SignedAt);
+        }
+
+        public string ManifestKeyPem(ReleaseKeyring keyring, PackageManifestV1 manifest)
+        {
+            if (keyring == null || manifest == null) return null;
+            return KeyPem(
+                keyring,
+                manifest.KeyId,
+                ReleaseTrustConstants.ManifestPurpose,
+                manifest.SignedAt);
+        }
+
+        private static string KeyPem(
+            ReleaseKeyring keyring,
+            string keyId,
+            string purpose,
+            string signedAtText)
+        {
             ReleaseKeyringKey key = null;
             foreach (var candidate in keyring.Keys)
             {
-                if (candidate.KeyId == metadata.KeyId)
+                if (candidate.KeyId == keyId)
                 {
                     key = candidate;
                     break;
                 }
             }
             if (key == null) return null;
-            if (key.Purpose != ReleaseTrustConstants.MetadataPurpose) return null;
+            if (key.Purpose != purpose) return null;
             if (key.Status == "revoked") return null;
             var signedAt = DateTime.Parse(
-                metadata.SignedAt,
+                signedAtText,
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
             if (DateTime.Parse(key.ValidFrom,

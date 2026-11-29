@@ -90,6 +90,11 @@ namespace Moyu.Cdr.Cloud.Releases
             _timeoutMilliseconds = timeoutMilliseconds <= 0 ? 15000 : timeoutMilliseconds;
         }
 
+        public string BaseUrl
+        {
+            get { return _baseUrl; }
+        }
+
         public string FetchLatest(
             string productId,
             string channel,
