@@ -43,5 +43,10 @@
       <Link>TestData\release-signature-v1.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- T4-08：危险扩展名黑名单与服务端共用同一份基准，端到端规则漂移会直接测红。 -->
+    <Content Include="..\..\..\..\..\tests\fixtures\release-input-validation-v1.json">
+      <Link>TestData\release-input-validation-v1.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 </Project>

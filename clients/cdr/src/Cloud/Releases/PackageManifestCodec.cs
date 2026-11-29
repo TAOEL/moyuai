@@ -13,15 +13,24 @@ namespace Moyu.Cdr.Cloud.Releases
         private static readonly Regex WindowsForbidden = new Regex(@"[<>:""|?*\u0000-\u001F]", RegexOptions.CultureInvariant);
         private static readonly Regex WindowsReserved =
             new Regex(@"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // 与服务端 DANGEROUS_EXTENSIONS 保持完全一致：多一个或少一个都会让
+        // “同一份清单两端结论不同”，这是安装门禁不能接受的差异。
         private static readonly HashSet<string> DangerousExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            ".lnk", ".url", ".scf", ".reg", ".bat", ".cmd", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta"
+            ".lnk", ".url", ".scf", ".reg", ".bat", ".cmd", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta",
+            ".msi", ".msp"
         };
 
         public static PackageManifestV1 Parse(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) throw Invalid("manifest JSON is required");
             if (json.IndexOf('\r') >= 0) throw Invalid("manifest JSON must not contain CR");
+            // 与服务端一致：U+FFFD 意味着上游做过有损解码，清单内容已经被改写，
+            // 继续解析等于在“被动过手”的清单上验签。
+            if (json.IndexOf('\uFFFD') >= 0)
+            {
+                throw Invalid("manifest JSON must not contain U+FFFD replacement characters");
+            }
             object raw;
             try
             {
