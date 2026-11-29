@@ -256,3 +256,43 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\Test-MoyuCorelRegi
 - 注册表写入默认必须走 `CONFIRMED` manifest；直接路径只允许受控测试。
 - manifest 注册必须为 `CONFIRMED`，并且只处理显式启用且确认信息完整的目标项。
 - WebView2 Runtime 缺失不会阻止安装，但会在运行时进入 WPF 降级面板；发布前仍应提示用户安装 Runtime。
+
+## 当前版本的两条手动分发路线（T4-08）
+
+当前版本明确**不做数字签名**，两种安装包都由人工分发、人工双击安装：
+
+| 路线 | 产物 | 入口 |
+| --- | --- | --- |
+| ZIP | `Moyu.Cdr-<version>.zip` | 解压后双击包根 `install.cmd` |
+| EXE | `Moyu.Cdr-Setup-v<version>-<timestamp>.exe` | 双击 EXE，按界面提示安装 |
+
+两条路线共用同一个安装核心 `Install-Moyu.Cdr.Release.ps1`：先校验发布包、检查 CorelDRAW 是否在运行，再把新版本复制到 staging，把旧 `App` 改名为备份，最后用 staging 顶上；任一步失败会把备份搬回，不留半安装状态。EXE 通过 NSIS 解压到临时目录后调用同一个脚本。
+
+### `install.cmd`
+
+ZIP 包根的双击入口。它只对**本次进程**放行执行策略（`-ExecutionPolicy Bypass`），不修改系统 ExecutionPolicy，然后把参数转交给 `Install-Moyu.Cdr.Release.ps1`。
+
+### `Install-Moyu.Cdr.Release.ps1`
+
+参数：
+
+- `-PackageRoot`：解压后的包根（内含 `App\`），默认脚本所在目录。
+- `-InstallRoot`：安装根目录，默认 `%LOCALAPPDATA%\Moyu.Cdr`。
+- `-Force`：覆盖已有安装。
+- `-SkipProcessCheck`：跳过 CorelDRAW 进程检查（仅测试用）。
+- `-KeepBackups`：保留备份份数，默认 1。
+- `-TestFailAfterSwap`：仅测试回滚用的故障注入开关。
+
+退出码：`0` 成功、`2` 发布包不完整、`3` CorelDRAW 正在运行、`4` 权限不足、`1` 其他失败。
+
+安装后可用同一目录下的卸载脚本移除：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\installer\Uninstall-Moyu.Cdr.ps1" -InstallRoot "$env:LOCALAPPDATA\Moyu.Cdr"
+```
+
+说明：
+
+- 未签名导致的 SmartScreen / “未知发布者” / UAC 提示属于当前版本预期行为，不构成安装失败。
+- SHA-256 只用于校验文件完整性（`SHA256SUMS.txt`、`package-manifest.json`），不代表发布者身份。
+- 自动更新链路当前仍只认 `nsis-exe`；ZIP 只用于人工分发与人工安装。
