@@ -47,6 +47,15 @@ describe("T4-07 release metadata contract", () => {
     expect(releaseMetadataDigest(reordered)).toBe(releaseMetadataDigest(metadata));
   });
 
+  it("accepts an explicit trial channel without changing production channels", () => {
+    const trial = makeReleaseMetadata(fixture, packageBytes, manifest, { channel: "trial" });
+    expect(trial.channel).toBe("trial");
+    expect(verifyReleaseMetadataSignature(trial, fixture.metadata.publicKeyPem)).toBe(true);
+    expect(() =>
+      normalizeReleaseMetadata({ ...metadata, channel: "canary" }),
+    ).toThrow(/channel must be stable\|beta\|trial/i);
+  });
+
   it("verifies a legal RSA-PSS signature and rejects field tampering", () => {
     expect(verifyReleaseMetadataSignature(metadata, fixture.metadata.publicKeyPem)).toBe(true);
     const tampered = { ...metadata, version: "0.1.1" };

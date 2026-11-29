@@ -22,7 +22,7 @@ import {
 export const RELEASE_METADATA_SCHEMA = "moyu.release.metadata.v1";
 export const RELEASE_METADATA_CONTRACT_VERSION = 1;
 export const RELEASE_METADATA_HEADER = "MOYU-RELEASE-METADATA-V1";
-export const RELEASE_CHANNELS = ["stable", "beta"] as const;
+export const RELEASE_CHANNELS = ["stable", "beta", "trial"] as const;
 export type ReleaseChannel = (typeof RELEASE_CHANNELS)[number];
 
 const PRODUCT_ID_PATTERN = /^[a-z][a-z0-9_-]{2,63}$/;
@@ -117,8 +117,8 @@ export function normalizeReleaseMetadata(input: unknown): ReleaseMetadataV1 {
     64,
   );
   const channel = requiredString(root.channel, "RELEASE_METADATA_INVALID", "channel", 4, 6);
-  if (channel !== "stable" && channel !== "beta") {
-    fail("RELEASE_METADATA_INVALID", "channel must be stable|beta");
+  if (channel !== "stable" && channel !== "beta" && channel !== "trial") {
+    fail("RELEASE_METADATA_INVALID", "channel must be stable|beta|trial");
   }
   const version = requiredPattern(root.version, "RELEASE_METADATA_INVALID", "version", VERSION_PATTERN, 5, 40);
   const releaseSequence = requiredInteger(
@@ -362,8 +362,8 @@ export function assertReleaseApplicable(
 }
 
 export function assertReleaseChannel(channel: string): ReleaseChannel {
-  if (channel !== "stable" && channel !== "beta") {
-    fail("RELEASE_CHANNEL_INVALID", "channel must be stable|beta");
+  if (channel !== "stable" && channel !== "beta" && channel !== "trial") {
+    fail("RELEASE_CHANNEL_INVALID", "channel must be stable|beta|trial");
   }
   return channel;
 }

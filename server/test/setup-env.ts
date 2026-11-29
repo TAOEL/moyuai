@@ -25,6 +25,8 @@ process.env.RATE_LIMIT_DISABLED = "true";
 process.env.RELEASE_TRUST_MODE = "test";
 process.env.RELEASE_AUTHENTICODE_TEST_THUMBPRINTS = "A".repeat(40);
 process.env.RELEASE_AUTHENTICODE_PROD_THUMBPRINTS = "";
+// 测试默认显式允许 trial 延期；stable/beta 仍然只接受白名单 valid 签名。
+process.env.RELEASE_AUTHENTICODE_TRIAL_DEFERRAL = "allow";
 // 通知投递 worker 默认在测试里关闭：它会异步把 queued 消费成 delivered，
 // 打断「提交后仍是 queued」这类断言。需要测 worker 的 spec 自己开，并在 afterAll 关回去。
 process.env.DS_NOTIFY_WORKER_ENABLED = "false";

@@ -264,7 +264,7 @@ export function makeReleaseMetadata(
   options: {
     version?: string;
     sequence?: number;
-    channel?: "stable" | "beta";
+    channel?: "stable" | "beta" | "trial";
     metadataKeyId?: string;
     privateKeyPem?: string;
     publishedAt?: string;
@@ -329,8 +329,14 @@ export function makeAuthenticodeEvidence(
         options.status && options.status !== "valid"
           ? null
           : (options.thumbprint ?? TEST_AUTHENTICODE_THUMBPRINT),
-      signerSubject: options.subject ?? "CN=Moyu Test Signing",
-      timestamped: options.timestamped ?? true,
+      signerSubject:
+        options.status && options.status !== "valid"
+          ? null
+          : (options.subject ?? "CN=Moyu Test Signing"),
+      timestamped:
+        options.status && options.status !== "valid"
+          ? false
+          : (options.timestamped ?? true),
       checkedAt: options.checkedAt ?? "2026-11-28T00:06:00Z",
       algorithm: RELEASE_SIGNATURE_ALGORITHM,
       keyId: options.keyId ?? fixture.evidenceKeyId,

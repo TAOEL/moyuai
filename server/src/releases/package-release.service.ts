@@ -12,7 +12,7 @@ import {
   ReleaseLatestQueryDto,
   ReleaseVersionQueryDto,
 } from "../admin/admin-package-release.dto";
-import { AuthenticodePolicy, authenticodeEvidenceDigest } from "./release-authenticode";
+import { AuthenticodePolicy, authenticodeEvidenceDigest, type AuthenticodeAcceptance } from "./release-authenticode";
 import {
   ImmutableArtifact,
   RELEASE_ARTIFACT_STORAGE,
@@ -183,14 +183,48 @@ export class PackageReleaseService {
     const verified = this.trust.verifyMetadata(input.metadataJson, { now });
     const metadata = verified.metadata;
     this.trust.verifyPackageManifest(input.packageManifestJson, metadata);
-    const authenticode = this.authenticode.assertPublishable(
-      this.trust.verifyAuthenticodeEvidence(
-        input.authenticode,
-        metadata.packageSha256,
-        metadata.packageSize,
-        now,
-      ),
-    );
+    let authenticodeAcceptance: AuthenticodeAcceptance;
+    try {
+      authenticodeAcceptance = this.authenticode.assertPublishable(
+        this.trust.verifyAuthenticodeEvidence(
+          input.authenticode,
+          metadata.packageSha256,
+          metadata.packageSize,
+          now,
+        ),
+        { channel: metadata.channel },
+      );
+    } catch (error) {
+      // 失败发布不产生 ClientRelease 记录，但必须留下可区分的审计事实；
+      // 审计失败不能覆盖原始拒绝原因，因此单独兜底记录日志。
+      try {
+        await this.audit.recordAdminSensitive({
+          actorId,
+          operation: "package_release.publish_rejected",
+          targetType: AUDIT_TARGET_TYPES.release,
+          targetId: `crel_${metadata.productId}_${metadata.channel}_${metadata.version}`,
+          correlationId,
+          metadata: {
+            productId: metadata.productId,
+            channel: metadata.channel,
+            version: metadata.version,
+            stage: "authenticode",
+            outcome: "failed",
+            reason: input.reason,
+            reasonCode: error instanceof AppError || error instanceof ReleaseContractError
+              ? error.code
+              : "AUTHENTICODE_INVALID",
+          },
+        });
+      } catch (auditError) {
+        this.logger.warn(
+          `failed to record rejected package release audit: ${auditError instanceof Error ? auditError.message : String(auditError)}`,
+        );
+      }
+      throw error;
+    }
+    const authenticode = authenticodeAcceptance.evidence;
+    const authenticodeDisposition = authenticodeAcceptance.disposition;
     const authenticodeEvidenceDigestValue = authenticodeEvidenceDigest(input.authenticode);
     const product = await this.prisma.product.findUnique({ where: { id: metadata.productId } });
     if (!product) throw new AppError("LICENSE_NOT_FOUND", "Product not found");
@@ -275,6 +309,7 @@ export class PackageReleaseService {
             minBridgeVersion: metadata.minBridgeVersion,
             minClientVersion: metadata.minClientVersion,
             authenticodeStatus: authenticode.status,
+            authenticodeDisposition,
             authenticodeSignerThumbprint: authenticode.signerThumbprint ?? "",
             authenticodeSubject: authenticode.signerSubject ?? "",
             authenticodeTimestamped: authenticode.timestamped,
@@ -301,6 +336,8 @@ export class PackageReleaseService {
               metadataKeyId: metadata.keyId,
               packageManifestKeyId: metadata.packageManifestKeyId,
               authenticodeMode: this.authenticode.isTestCertificate(authenticode) ? "test" : this.mode(),
+              authenticodeStatus: authenticode.status,
+              authenticodeDisposition,
               authenticodeEvidenceKeyId: authenticode.keyId,
               authenticodeEvidenceSha256: authenticodeEvidenceDigestValue,
               reason: input.reason,
@@ -392,6 +429,7 @@ export class PackageReleaseService {
     metadataSha256: string;
     metadataKeyId: string;
     authenticodeStatus: string;
+    authenticodeDisposition: string;
     authenticodeSignerThumbprint: string;
     authenticodeSubject: string;
     authenticodeTimestamped: boolean;
@@ -422,6 +460,7 @@ export class PackageReleaseService {
       metadataKeyId: row.metadataKeyId,
       authenticode: {
         status: row.authenticodeStatus,
+        disposition: row.authenticodeDisposition,
         signerThumbprint: row.authenticodeSignerThumbprint,
         subject: row.authenticodeSubject,
         timestamped: row.authenticodeTimestamped,

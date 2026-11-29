@@ -17,6 +17,7 @@ import {
   verifyCanonical,
 } from "./release-contract";
 import { assertReleaseTrustMode } from "./release-trust-config";
+import type { ReleaseChannel } from "./release-metadata";
 
 export const AUTHENTICODE_EVIDENCE_SCHEMA = "moyu.authenticode-evidence.v1";
 export const AUTHENTICODE_EVIDENCE_CONTRACT_VERSION = 1;
@@ -24,6 +25,12 @@ export const AUTHENTICODE_EVIDENCE_HEADER = "MOYU-AUTHENTICODE-EVIDENCE-V1";
 const KEY_ID_PATTERN = /^release-(test|prod)-[0-9]{4}-[0-9]{2}$/;
 
 export type AuthenticodeStatus = "valid" | "unsigned" | "invalid";
+export type AuthenticodeDisposition = "verified" | "trial_deferred";
+
+export interface AuthenticodeAcceptance {
+  evidence: AuthenticodeEvidence;
+  disposition: AuthenticodeDisposition;
+}
 
 /*
  * 为什么证据必须自带包哈希、包大小和独立签名：
@@ -53,6 +60,12 @@ export interface AuthenticodePolicyConfig {
   mode: "test" | "prod";
   testThumbprints: string[];
   prodThumbprints: string[];
+  // 只有显式配置 allow 时，trial 渠道才允许 unsigned 证据；stable/beta 永远不受影响。
+  trialDeferralAllowed?: boolean;
+}
+
+export interface AuthenticodePolicyContext {
+  channel: ReleaseChannel;
 }
 
 function thumbprint(value: string): string {
@@ -71,6 +84,14 @@ function configuredThumbprints(value: string | undefined): string[] {
     }
   }
   return items;
+}
+
+export function parseTrialDeferralSetting(value: string | undefined): boolean {
+  const normalized = (value ?? "").trim().toLowerCase();
+  // 缺省和 deny 都是关闭；不认识的配置直接失败，避免拼写错误被当成允许。
+  if (normalized === "" || normalized === "deny") return false;
+  if (normalized === "allow") return true;
+  fail("AUTHENTICODE_POLICY_INVALID", "RELEASE_AUTHENTICODE_TRIAL_DEFERRAL must be allow|deny");
 }
 
 export function normalizeAuthenticodeEvidence(input: unknown): AuthenticodeEvidence {
@@ -250,15 +271,46 @@ export class AuthenticodePolicy {
     if (mode === "prod" && prodThumbprints.length === 0) {
       fail("AUTHENTICODE_POLICY_INVALID", "production Authenticode publisher thumbprint is not configured");
     }
-    return new AuthenticodePolicy({ mode, testThumbprints, prodThumbprints });
+    const trialDeferralAllowed = parseTrialDeferralSetting(
+      process.env.RELEASE_AUTHENTICODE_TRIAL_DEFERRAL,
+    );
+    return new AuthenticodePolicy({ mode, testThumbprints, prodThumbprints, trialDeferralAllowed });
   }
 
   /*
    * 这里只做“已验证证据”的策略判断；证据签名和包绑定由
    * ReleaseTrustService.verifyAuthenticodeEvidence 负责。调用方不能把
    * Admin 直接提交的普通 JSON 传进来绕过签名验证。
+   *
+   * trial 延期是唯一的非严格分支：必须由服务端环境显式 allow，且只接受
+   * signed status=unsigned（无 signer identity、无时间戳）。stable/beta 和
+   * status=invalid 都不会进入延期分支，因此不能误放行正式发行。
    */
-  assertPublishable(evidence: AuthenticodeEvidence): AuthenticodeEvidence {
+  assertPublishable(
+    evidence: AuthenticodeEvidence,
+    context: AuthenticodePolicyContext = { channel: "stable" },
+  ): AuthenticodeAcceptance {
+    if (context.channel === "trial") {
+      if (!this.config.trialDeferralAllowed) {
+        fail(
+          "AUTHENTICODE_TRIAL_DEFERRAL_DISABLED",
+          "trial Authenticode deferral is not explicitly enabled",
+        );
+      }
+      if (evidence.status === "invalid") {
+        fail("AUTHENTICODE_INVALID", "trial installer Authenticode evidence is invalid");
+      }
+      if (evidence.status === "unsigned") {
+        if (evidence.signerThumbprint !== null || evidence.signerSubject !== null || evidence.timestamped) {
+          fail(
+            "AUTHENTICODE_TRIAL_EVIDENCE_INCONSISTENT",
+            "unsigned trial evidence must not claim a signer identity or timestamp",
+          );
+        }
+        return { evidence, disposition: "trial_deferred" };
+      }
+    }
+
     if (evidence.status !== "valid") {
       fail("AUTHENTICODE_INVALID", "release installer must have a valid Authenticode signature");
     }
@@ -272,7 +324,7 @@ export class AuthenticodePolicy {
     if (!allowed.includes(thumbprint(evidence.signerThumbprint))) {
       fail("AUTHENTICODE_UNTRUSTED", `Authenticode publisher is not trusted in ${this.config.mode} mode`);
     }
-    return evidence;
+    return { evidence, disposition: "verified" };
   }
 
   isTestCertificate(evidence: AuthenticodeEvidence): boolean {

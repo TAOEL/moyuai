@@ -313,6 +313,7 @@ model ClientRelease {
   minBridgeVersion             String
   minClientVersion             String
   authenticodeStatus           String
+  authenticodeDisposition      String    @default("verified")
   authenticodeSignerThumbprint String
   authenticodeSubject          String
   authenticodeTimestamped      Boolean

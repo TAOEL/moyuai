@@ -96,7 +96,7 @@ export class PackageReleaseListQueryDto {
   productId?: string;
 
   @IsOptional()
-  @IsIn(["stable", "beta"])
+  @IsIn(["stable", "beta", "trial"])
   channel?: string;
 
   @IsOptional()
@@ -116,7 +116,7 @@ export class ReleaseVersionQueryDto {
   productId?: string;
 
   @IsOptional()
-  @IsIn(["stable", "beta"])
+  @IsIn(["stable", "beta", "trial"])
   channel?: string;
 
   @IsOptional()

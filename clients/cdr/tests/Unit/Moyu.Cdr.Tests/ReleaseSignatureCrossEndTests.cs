@@ -28,6 +28,18 @@ namespace Moyu.Cdr.Tests
         }
 
         [TestMethod]
+        public void ExplicitTrialChannelIsParsedButUnknownChannelsAreRejected()
+        {
+            var fixture = ReadFixture();
+            var metadata = (IDictionary<string, object>)fixture["metadata"];
+            metadata["channel"] = "trial";
+            var parsed = ReleaseMetadataCodec.Parse(ToJson(metadata));
+            Assert.AreEqual("trial", parsed.Channel);
+            metadata["channel"] = "canary";
+            AssertReleaseInvalid(() => ReleaseMetadataCodec.Parse(ToJson(metadata)), "RELEASE_METADATA_INVALID");
+        }
+
+        [TestMethod]
         public void ManifestFixtureMatchesServerCanonicalAndSignature()
         {
             var fixture = ReadFixture();

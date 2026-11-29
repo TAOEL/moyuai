@@ -53,7 +53,7 @@ namespace Moyu.Cdr.Cloud.Releases
                 Signature = ReleaseJson.Base64Url(root["signature"], "RELEASE_METADATA_INVALID", "signature", 40, 8192)
             };
             if (metadata.Schema != ReleaseConstants.MetadataSchema) throw Invalid("unsupported metadata schema");
-            if (metadata.Channel != "stable" && metadata.Channel != "beta") throw Invalid("channel must be stable|beta");
+            if (metadata.Channel != "stable" && metadata.Channel != "beta" && metadata.Channel != "trial") throw Invalid("channel must be stable|beta|trial");
             if (metadata.PackageFormat != "nsis-exe") throw Invalid("packageFormat must be nsis-exe");
             if (metadata.Algorithm != ReleaseConstants.Algorithm) throw Invalid("algorithm must be RSA-PSS-SHA256");
             if (string.CompareOrdinal(metadata.ExpiresAt, metadata.PublishedAt) <= 0)
