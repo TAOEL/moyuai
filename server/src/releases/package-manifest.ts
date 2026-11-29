@@ -236,6 +236,11 @@ export function normalizePackageManifest(input: unknown): PackageManifestV1 {
 }
 
 export function parsePackageManifestJson(raw: string): PackageManifestV1 {
+  // 严格输入校验：出现 U+FFFD 说明上游把非法 UTF-8 做成了“替换字符”，
+  // 此时再往下解析等于在一份被悄悄改写过的清单上验签，必须直接拒绝。
+  if (typeof raw === "string" && raw.includes("\uFFFD")) {
+    fail("PACKAGE_MANIFEST_INVALID", "package manifest must not contain U+FFFD replacement characters");
+  }
   return normalizePackageManifest(parseJsonStrict(raw, "PACKAGE_MANIFEST_INVALID", "package manifest"));
 }
 

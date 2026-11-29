@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { TextDecoder } from "node:util";
 import { Logger } from "@nestjs/common";
 import {
   PACKAGE_MANIFEST_FILE_NAME,
@@ -29,6 +30,9 @@ export const RELEASE_MANIFEST_MAX_BYTES = 8 * 1024 * 1024;
 
 const MANIFEST_KEY_PATTERN = /^release-manifests\/sha256\/[a-f0-9]{64}\.json$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
+// U+FFFD（替换字符）的 UTF-8 编码；出现即说明上游曾用有损解码处理过这份字节。
+const REPLACEMENT_CHARACTER_BYTES = Buffer.from([0xef, 0xbf, 0xbd]);
+const STRICT_UTF8_DECODER = new TextDecoder("utf-8", { fatal: true });
 
 export interface StoredReleaseManifest {
   storageKey: string;
@@ -57,7 +61,7 @@ export function manifestSidecarKey(digest: string): string {
  */
 export function manifestSidecarDigest(bytes: Buffer): string {
   assertManifestBytes(bytes);
-  const text = bytes.toString("utf8");
+  const text = decodeStrictUtf8(bytes);
   const manifest = parsePackageManifestJson(text);
   // 清单自身不允许出现在文件列表里，否则摘要会循环依赖。
   const selfLower = PACKAGE_MANIFEST_FILE_NAME.toLowerCase();
@@ -79,9 +83,28 @@ function assertManifestBytes(bytes: Buffer): void {
   if (bytes.length > RELEASE_MANIFEST_MAX_BYTES) {
     throw new ReleaseContractError("RELEASE_MANIFEST_TOO_LARGE", "manifest exceeds the sidecar size budget");
   }
-  // 拒绝 BOM 和替换字符，避免“存进去的是 A、读出来变成 B”。
+  // 拒绝 BOM 和替换字符（U+FFFD 的 UTF-8 编码），避免“存进去的是 A、读出来变成 B”。
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
     throw new ReleaseContractError("RELEASE_MANIFEST_INVALID", "manifest must not start with a UTF-8 BOM");
+  }
+  if (bytes.includes(REPLACEMENT_CHARACTER_BYTES)) {
+    throw new ReleaseContractError(
+      "RELEASE_MANIFEST_INVALID",
+      "manifest must not contain U+FFFD replacement characters",
+    );
+  }
+}
+
+/*
+ * 严格 UTF-8 解码：非法字节直接失败，不允许被替换字符悄悄改写清单内容。
+ * 用 TextDecoder(fatal: true) 而不是 Buffer#toString("utf8")，后者会把坏字节
+ * 替换成 U+FFFD 后继续往下走，等于把“编码事故”变成“内容事故”。
+ */
+function decodeStrictUtf8(bytes: Buffer): string {
+  try {
+    return STRICT_UTF8_DECODER.decode(bytes);
+  } catch {
+    throw new ReleaseContractError("RELEASE_MANIFEST_INVALID", "manifest bytes are not valid UTF-8");
   }
 }
 

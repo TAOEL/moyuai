@@ -113,3 +113,36 @@ describe("T4-08 package manifest sidecar storage", () => {
     }
   });
 });
+
+/*
+ * T4-08 验收补充：sidecar 必须严格 UTF-8 解码。
+ * 旧实现用 Buffer#toString("utf8")，坏字节会被悄悄换成 U+FFFD 再继续解析，
+ * 等于把“存储编码事故”变成“清单内容事故”。
+ */
+describe("T4-08 manifest sidecar strict UTF-8", () => {
+  it("rejects invalid UTF-8 bytes instead of substituting replacement characters", () => {
+    const trust = createReleaseTrustFixture();
+    const bytes = Buffer.from(JSON.stringify(makePackageManifest(trust)), "utf8");
+    const marker = Buffer.from('"version":"', "utf8");
+    const start = bytes.indexOf(marker) + marker.length;
+    expect(start).toBeGreaterThan(marker.length);
+    const corrupted = Buffer.from(bytes);
+    corrupted[start] = 0xff;
+    expect(() => manifestSidecarDigest(corrupted)).toThrow(/not valid UTF-8/i);
+  });
+
+  it("rejects bytes that already contain U+FFFD replacement characters", () => {
+    const trust = createReleaseTrustFixture();
+    const polluted = JSON.stringify(makePackageManifest(trust)).replace('"version":"', '"version":"\uFFFD');
+    const bytes = Buffer.from(polluted, "utf8");
+    expect(bytes.includes(Buffer.from([0xef, 0xbf, 0xbd]))).toBe(true);
+    expect(() => manifestSidecarDigest(bytes)).toThrow(/U\+FFFD/i);
+  });
+
+  it("keeps the canonical digest unchanged for clean bytes", () => {
+    const trust = createReleaseTrustFixture();
+    const manifest = makePackageManifest(trust);
+    const bytes = Buffer.from(JSON.stringify(manifest), "utf8");
+    expect(manifestSidecarDigest(bytes)).toBe(packageManifestDigest(manifest));
+  });
+});

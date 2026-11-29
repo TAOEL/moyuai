@@ -159,3 +159,46 @@ describe("T4-07 signed package manifest", () => {
   });
 });
 
+/*
+ * T4-08 验收补充：输入验证与跨端规则一致性。
+ * 危险扩展名以 tests/fixtures/release-input-validation-v1.json 为唯一基准，
+ * 客户端 PackageManifestCodec 读同一份 fixture 做镜像断言。
+ */
+describe("T4-08 manifest input validation parity", () => {
+  const parityManifest = makePackageManifest(createReleaseTrustFixture());
+  const validationFixture = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, "..", "..", "..", "tests", "fixtures", "release-input-validation-v1.json"),
+      "utf8",
+    ),
+  ) as { schema: string; dangerousExtensions: string[] };
+
+  it("rejects every dangerous extension listed in the shared cross-end fixture", () => {
+    expect(validationFixture.schema).toBe("moyu.release.input-validation.v1");
+    expect(validationFixture.dangerousExtensions.length).toBeGreaterThan(0);
+    for (const extension of validationFixture.dangerousExtensions) {
+      expect(() => normalizePackagePath(`App/payload${extension}`, "file path")).toThrow(
+        /forbidden executable extension/i,
+      );
+    }
+  });
+
+  it("still allows browser scripts under the WebUI directory", () => {
+    expect(normalizePackagePath("App/WebUI/assets/index.js", "file path")).toBe("App/WebUI/assets/index.js");
+  });
+
+  it("rejects manifests that contain U+FFFD replacement characters", () => {
+    const polluted = JSON.stringify(parityManifest).replace('"version":"0.1.0"', '"version":"0.1.0\uFFFD"');
+    expect(polluted).toContain("\uFFFD");
+    expect(() => parsePackageManifestJson(polluted)).toThrow(/U\+FFFD/i);
+  });
+
+  it("keeps the canonical digest unchanged for clean input", () => {
+    expect(packageManifestDigest(parsePackageManifestJson(JSON.stringify(parityManifest)))).toBe(
+      packageManifestDigest(parityManifest),
+    );
+  });
+});
+
+
+

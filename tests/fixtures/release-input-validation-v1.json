@@ -1,0 +1,21 @@
+{
+  "schema": "moyu.release.input-validation.v1",
+  "description": "危险扩展名黑名单的唯一基准。服务端 package-manifest.ts 的 DANGEROUS_EXTENSIONS 与 C# PackageManifestCodec.DangerousExtensions 必须逐项拒绝此处列出的扩展名，任何一端增删都必须同步并更新本文件。",
+  "dangerousExtensions": [
+    ".lnk",
+    ".url",
+    ".scf",
+    ".reg",
+    ".bat",
+    ".cmd",
+    ".vbs",
+    ".vbe",
+    ".js",
+    ".jse",
+    ".wsf",
+    ".wsh",
+    ".hta",
+    ".msi",
+    ".msp"
+  ]
+}
