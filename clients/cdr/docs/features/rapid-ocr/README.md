@@ -24,6 +24,8 @@ Assets/RapidOCR/
 
 模型和 Python 运行时随 Host 产物复制，不进入 AI 模型池，也不需要用户单独配置 API Key。
 
+该运行时是外部大二进制（约 270 MB），**不放进 Git**：构建机需先准备到 `clients/cdr/artifacts/ocr-runtime/RapidOCR`（或用 `Invoke-MoyuPackage.ps1 -OcrRuntimePath` 指定），打包时复制进 `App/Assets/RapidOCR`。缺少任一关键文件时打包脚本直接失败，不再产出缺少 OCR 运行时的发布包。准备步骤见 `build/README.md` 的「RapidOCR 运行时准备」。
+
 ## 当前边界
 
 - V1 只识别文字行，不识别表格结构、合并单元格或表头语义。

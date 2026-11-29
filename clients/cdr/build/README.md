@@ -107,7 +107,35 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build/scripts/Invoke-MoyuNsi
   -Timestamp 20260817-181500
 ```
 
-安装器使用 NSIS 3 Unicode、`nsNiuniuSkin` 自定义无边框皮肤窗口、`skin.zip` 视觉资源和 `app.7z` 安装载荷；当前预览版只复制 Moyu.Cdr 运行文件、工具和文档，并复用 `Install-Moyu.Cdr.ps1` 初始化目录、配置和日志，不自动注册 CorelDRAW。
+安装器使用 NSIS 3 Unicode、`nsNiuniuSkin` 自定义无边框皮肤窗口、`skin.zip` 视觉资源和 `app.7z` 安装载荷；当前预览版只复制 Moyu.Cdr 运行文件、工具和文档。EXE 会把载荷解压到临时 staging，再调用与 ZIP 共用的 `Install-Moyu.Cdr.Release.ps1`（备份旧 `App` → 换新 → 失败回滚），不自动注册 CorelDRAW。
+
+## RapidOCR 运行时准备
+
+`Assets/RapidOCR` 是外部大二进制运行时（`python.exe` + `Lib/site-packages` + ONNX 模型，约 270 MB / 2390 个文件），**不进 Git**，由构建机一次性准备：
+
+- 默认路径：`clients/cdr/artifacts/ocr-runtime/RapidOCR`（`artifacts/` 已在 `.gitignore` 中）。
+- 也可用 `Invoke-MoyuPackage.ps1 -OcrRuntimePath <目录>` 指向别处。
+- 必需文件（缺失即构建失败，不再产出"看起来完整"的包）：
+
+```text
+python.exe
+rapidocr_worker.py
+Lib\site-packages\onnxruntime\capi\onnxruntime.dll
+Lib\site-packages\rapidocr\__init__.py
+Lib\site-packages\rapidocr\models\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx
+Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx
+Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx
+Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx
+```
+
+准备完成后自检（应输出 3.12.x 与 onnxruntime 版本）：
+
+```powershell
+.\artifacts\ocr-runtime\RapidOCR\python.exe -c "import rapidocr, onnxruntime; print(onnxruntime.__version__)"
+```
+
+打包时该目录会被复制到 `App/Assets/RapidOCR`，因此 ZIP 和 EXE 都自带完整运行时；`Test-MoyuPackage.ps1` 的"RapidOCR 运行时入口 / ONNX Runtime / PP-OCRv5 关键模型"检查项即校验这 8 个文件。
+
 
 ## 发布包验证
 
