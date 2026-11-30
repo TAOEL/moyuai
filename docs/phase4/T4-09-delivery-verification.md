@@ -354,7 +354,43 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 - 打开 CorelDRAW → 打开 Dock → 等 20 秒，右下角应出现“发现新版本 0.1.4”卡片；点“立即查看”应打开下载页。
 - 面板红点：Dock → 我的账号 → 打开账号面板 → 卡片右上应显示“有新版本 0.1.4”。
 
-## 十二、回退方式
+## 十二、第八轮（2026-11-30 18:00 之后）：外链发布（网盘）与 B 方案（私钥在服务器）
+
+### 12.1 需求与裁决
+
+用户要“上传到百度网盘，后台填网盘链接 + 版本号 + SHA256 就能发布新版本，CDR 里弹提示”。裁决：
+
+- 保留两条发布通道：**直链发布**（本机自托管 / S3 / OSS，可自动下载校验）+ **外链发布**（网盘，只能提示 + 跳转浏览器）
+- 签名私钥**放服务器（B 方案）**，后台点一下就发布；代价是服务器被攻破即可伪造更新，用户已知悉并选择
+
+### 12.2 服务端
+
+- `release-metadata.ts`：新增 `RELEASE_EXTERNAL_DOWNLOAD_HOSTS`（`pan.baidu.com` / `yun.baidu.com` / `eyun.baidu.com`）与 `assertExternalDownloadHost`；`packageDownloadPath` 允许“站内内容寻址路径”或“https 外链”二选一，外链必须命中白名单（含 `pan.baidu.com.evil.com` 这类仿冒域名拒绝）。站内路径的原有校验（必须含 `/sha256/<sha>/`、文件名一致）保持不变。
+- `package-release.service.ts`：新增 `publishExternal()` —— 不读制品、不校验 manifest，改为用本机私钥签 metadata，落库时 `authenticodeStatus=external`、`authenticodeDisposition=external_link`（如实标记“没有包本体可验签”）；审计动作 `package_release.publish_external`，记录下载 URL 与原因。
+- 新增路由 `POST /admin/package-releases/external`（`release.write` + step-up），DTO `AdminPackageReleaseExternalDto` 校验版本、文件名、格式、https、SHA256、大小。
+- 配置：私钥放 `server/keys/prod/metadata-{private,public}.pem`（`keys/` 已 gitignore），`.env` 新增 `RELEASE_METADATA_PRIVATE_KEY_PATH` / `RELEASE_METADATA_PUBLIC_KEY_PATH` / `RELEASE_METADATA_KEY_ID=release-prod-2026-11`。
+
+### 12.3 客户端
+
+- `ReleaseContract.cs`：下载路径允许 https 外链，同样做网盘域名白名单（`pan.baidu.com.evil.com` 被拒）；站内路径继续可用。
+- `ReleaseMetadataCodec.cs`：外链模式下跳过“下载路径必须由 SHA256 与文件名拼出”的校验，签名仍覆盖整条 URL。
+- `MoyuUpdateSection`：新增 `IsExternalDownload`，外链时文案改为“网盘下载”，按钮变成“打开网盘下载”。
+- `MoyuUpdateToast`：外链时副标题提示“网盘下载，下载后按提示手动安装”。
+
+### 12.4 验证
+
+- 服务端 `npm run build` + `npx jest --runInBand`：**24 suites / 142 tests 通过**（新增 `release-external-publish.spec.ts` 4 例）。
+- 客户端 `dotnet test`：**459 通过 / 0 失败**（新增 `ReleaseExternalDownloadPathTests` 5 例：站内路径、网盘 https、非白名单、http、仿冒域名）。
+- 实跑外链发布（beta 渠道，避免影响试用通道）：`POST /admin/package-releases/external` → 201，`crel_prod_moyu_beta_0.1.6`；`/releases/latest?channel=beta` 返回 `packageDownloadPath=https://pan.baidu.com/s/1MoyuDemo2026`；同刻 `trial` 仍是 0.1.5 站内直链，未受影响。
+- 0.1.5（含客户端外链支持）已按直链发布（sequence 6），ZIP 132,011,241 B / SHA256 `4c550f48b2a9801f86d73ee03f53c98cdecb128a834400206150bd2d2a535e26`；**因 CorelDRAW 正在运行，落盘部署待用户关闭后再执行**。
+
+### 12.5 已知限制
+
+- 外链模式没有包本体，服务端无法验 Authenticode，也不生成 manifest；客户端只提示 + 打开浏览器，安装前需自行核对版本号（后续给安装脚本加 `-ExpectedSha256`）。
+- 网盘链接是网页不是文件流：做不到自动下载、断点续传、下载前校验哈希。
+- 后台发布页（admin-web 表单）尚未做，目前用 `t4-09-evidence\publish-external.ps1` 一条命令发布（登录 + step-up + 发布全自动）。
+
+## 十三、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
 - 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
