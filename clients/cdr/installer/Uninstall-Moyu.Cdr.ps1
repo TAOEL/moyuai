@@ -143,6 +143,68 @@ function Assert-NoTargetCorelDrawProcess {
     }
 }
 
+function Test-CorelVersionRunning {
+    param([string]$ProgramsDirectory)
+
+    if ([string]::IsNullOrWhiteSpace($ProgramsDirectory)) { return $false }
+    $prefix = [System.IO.Path]::GetFullPath($ProgramsDirectory).TrimEnd('\') + '\'
+    $running = @(Get-Process CorelDRW -ErrorAction SilentlyContinue | Where-Object {
+        $path = ""
+        try { $path = [string]$_.Path } catch { $path = "" }
+        if ([string]::IsNullOrWhiteSpace($path)) { return $false }
+        [System.IO.Path]::GetFullPath($path).StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)
+    })
+    return ($running.Count -gt 0)
+}
+
+function Remove-CorelDrawAddon {
+    param(
+        $Entry,
+        [System.Collections.Generic.List[string]]$Removed,
+        [System.Collections.Generic.List[string]]$Warnings
+    )
+
+    # T4-09：安装器会把插件目录部署到 Programs64\Addons\Moyu.Cdr，
+    # 卸载时必须一并清掉，否则用户会看到"卸载了入口还在，点开就报错"。
+    if (-not $Entry -or [string]$Entry.Status -ne "DEPLOYED") { return }
+
+    $target = [string]$Entry.TargetDirectory
+    if ([string]::IsNullOrWhiteSpace($target)) { return }
+    if (-not (Test-Path -LiteralPath $target)) { return }
+
+    if (Test-CorelVersionRunning ([string]$Entry.ProgramsDirectory)) {
+        $Warnings.Add("CorelDRAW 正在运行，未移除插件目录：$target") | Out-Null
+        return
+    }
+
+    # 只删自己部署的目录：认插件清单里的 Product，避免误删用户手工放的版本。
+    $addonManifestPath = Join-Path $target "moyu-cdr-addon-install-manifest.json"
+    if (-not (Test-Path -LiteralPath $addonManifestPath)) {
+        $Warnings.Add("缺少插件清单，保留目录：$target") | Out-Null
+        return
+    }
+    try {
+        $addonManifest = Get-Content -LiteralPath $addonManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    }
+    catch {
+        $Warnings.Add("插件清单无法解析，保留目录：$target") | Out-Null
+        return
+    }
+    if ([string]$addonManifest.Product -ne "Moyu.Cdr") {
+        $Warnings.Add("插件目录 Product 不匹配，保留：$target") | Out-Null
+        return
+    }
+
+    Remove-PathWithRetry $target
+    $Removed.Add($target) | Out-Null
+
+    $backup = [string]$Entry.BackupDirectory
+    if (-not [string]::IsNullOrWhiteSpace($backup) -and (Test-Path -LiteralPath $backup)) {
+        [System.IO.Directory]::Move($backup, $target)
+        $Removed.Add("已恢复安装前的插件版本：$target") | Out-Null
+    }
+}
+
 if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
     $InstallRoot = Get-DefaultInstallRoot
 }
@@ -155,6 +217,21 @@ $manifestPath = Join-Path $installRootFull "install-manifest.json"
 
 if ($UnregisterCorelDrawAddIn -and -not [string]::IsNullOrWhiteSpace($CorelDrawRegistrationManifestPath)) {
     Assert-NoTargetCorelDrawProcess @(Get-RegistrationVersionsFromManifest $CorelDrawRegistrationManifestPath)
+}
+
+$removedCorelAddons = New-Object "System.Collections.Generic.List[string]"
+$corelAddonWarnings = New-Object "System.Collections.Generic.List[string]"
+if (Test-Path -LiteralPath $manifestPath) {
+    # 先读安装清单再删：清插件目录要靠里面的 CorelDrawAddons 记录。
+    try {
+        $installManifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($entry in @($installManifest.CorelDrawAddons)) {
+            Remove-CorelDrawAddon -Entry $entry -Removed $removedCorelAddons -Warnings $corelAddonWarnings
+        }
+    }
+    catch {
+        $corelAddonWarnings.Add("读取安装清单失败，未清理宿主插件目录：$($_.Exception.Message)") | Out-Null
+    }
 }
 
 foreach ($path in @($appDirectory, $manifestPath)) {
@@ -208,6 +285,19 @@ Write-Host "Moyu.Cdr uninstall completed." -ForegroundColor Green
 Write-Host "InstallRoot: $installRootFull"
 Write-Host "ConfigRemoved: $RemoveConfig"
 Write-Host "LogsRemoved: $RemoveLogs"
+if ($removedCorelAddons.Count -gt 0) {
+    Write-Host "RemovedCorelAddons:"
+    foreach ($path in $removedCorelAddons.ToArray()) {
+        Write-Host "  - $path"
+    }
+}
+
+if ($corelAddonWarnings.Count -gt 0) {
+    Write-Host "CorelAddonWarnings:" -ForegroundColor Yellow
+    foreach ($warning in $corelAddonWarnings.ToArray()) {
+        Write-Host "  - $warning" -ForegroundColor Yellow
+    }
+}
 if ($UnregisterCorelDrawAddIn) {
     Write-Host "UnregisteredPaths:"
     foreach ($path in $removedRegistryPaths.ToArray()) {

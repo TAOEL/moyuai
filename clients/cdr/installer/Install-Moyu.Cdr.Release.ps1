@@ -11,7 +11,13 @@ param(
     # 保留几份历史备份（默认 1 份）。备份用于本次安装失败回滚，以及下次升级的兜底。
     [int]$KeepBackups = 1,
     # 仅用于测试回滚：在"新版本已就位、清单还没写"的位置强制失败。
-    [switch]$TestFailAfterSwap
+    [switch]$TestFailAfterSwap,
+    # T4-09：CorelDRAW 只从 Programs64\Addons\<名字>\ 加载插件，装到
+    # %LOCALAPPDATA% 的 App 不会被宿主看到。这里指定要部署的 CorelDRAW
+    # Programs64 目录；不指定时自动探测本机所有已安装版本。
+    [string[]]$CorelProgramsDirectories,
+    # 只装 App、不动 CorelDRAW 安装目录（排查问题或非 Windows 环境用）。
+    [switch]$SkipCorelAddonDeploy
 )
 
 $ErrorActionPreference = "Stop"
@@ -233,6 +239,200 @@ function Copy-SideContent {
     }
 }
 
+function Get-DefaultCorelProgramsDirectories {
+    # 只认 "CorelDRAW Graphics Suite\<数字>\Programs64"，且目录里真有 CorelDRW.exe。
+    # 这样不会把 Corel 其它产品（Painter 等）误当宿主，也不会碰用户没装的版本。
+    $results = New-Object "System.Collections.Generic.List[string]"
+    $roots = @(
+        (Join-Path ([Environment]::GetFolderPath("ProgramFiles")) "Corel\CorelDRAW Graphics Suite")
+    )
+    $programFilesX86 = [Environment]::GetFolderPath("ProgramFilesX86")
+    if (-not [string]::IsNullOrWhiteSpace($programFilesX86)) {
+        $roots += (Join-Path $programFilesX86 "Corel\CorelDRAW Graphics Suite")
+    }
+
+    foreach ($root in $roots) {
+        if ([string]::IsNullOrWhiteSpace($root) -or -not (Test-Path -LiteralPath $root)) { continue }
+        Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
+            if ($_.Name -notmatch '^\d+$') { return }
+            $programs = Join-Path $_.FullName "Programs64"
+            if (Test-Path -LiteralPath (Join-Path $programs "CorelDRW.exe")) {
+                $results.Add($programs) | Out-Null
+            }
+        }
+    }
+
+    return @($results)
+}
+
+function Test-CorelVersionRunning {
+    param([string]$ProgramsDirectory)
+
+    # 逐个版本判断，而不是"有 CDR 在跑就全跳过"：升级 26 时用户开着 27 不应阻止安装。
+    $prefix = [System.IO.Path]::GetFullPath($ProgramsDirectory).TrimEnd('\') + '\'
+    $running = @(Get-Process CorelDRW -ErrorAction SilentlyContinue | Where-Object {
+        $path = ""
+        try { $path = [string]$_.Path } catch { $path = "" }
+        if ([string]::IsNullOrWhiteSpace($path)) { return $false }
+        [System.IO.Path]::GetFullPath($path).StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)
+    })
+    return ($running.Count -gt 0)
+}
+
+function New-CorelAddonUiFiles {
+    param([string]$AddonName)
+
+    # 两块 XSLT 是 CorelDRAW 识别插件入口的唯一方式：AppUI 声明 wpfhost 条目，
+    # UserUI 把它挂到标准工具栏末尾。GUID 必须与客户端 AddonShell 里的图标项一致。
+    $itemGuid = "733cfe74-d453-42b8-8d35-cd85c9a2a3c1"
+    $legacyToolbarGuid = "9ed84d98-2f9a-48cd-a3f4-c12772e2c424"
+    $standardToolbarGuid = "c2b44f69-6dec-444e-a37e-5dbf7ff43dae"
+    $hostedType = "Addons\$AddonName\Moyu.Cdr.AddonShell.dll,Moyu.Cdr.AddonShell.Addons.AddonEntry"
+
+    $appUi = @"
+<?xml version="1.0" encoding="UTF-8" ?>
+<xsl:stylesheet version="1.0"
+                xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+                xmlns:frmwrk="Corel Framework Data">
+  <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
+  <frmwrk:uiconfig>
+    <frmwrk:applicationInfo userConfiguration="true" />
+  </frmwrk:uiconfig>
+  <xsl:template match="node()|@*">
+    <xsl:copy>
+      <xsl:apply-templates select="node()|@*"/>
+    </xsl:copy>
+  </xsl:template>
+  <xsl:template match="uiConfig/items">
+    <xsl:copy>
+      <xsl:apply-templates select="node()|@*"/>
+      <itemData guid="$itemGuid"
+                type="wpfhost"
+                hostedType="$hostedType"
+                enable="true">
+      </itemData>
+    </xsl:copy>
+  </xsl:template>
+  <xsl:template match="uiConfig/commandBars/commandBarData[@guid='$standardToolbarGuid']/toolbar[not(item[@guidRef='$itemGuid'])]">
+    <xsl:copy>
+      <xsl:apply-templates select="@*|node()"/>
+      <item guidRef="$itemGuid"/>
+    </xsl:copy>
+  </xsl:template>
+  <xsl:template match="uiConfig/commandBars/commandBarData[@guid='$legacyToolbarGuid']"/>
+  <xsl:template match="uiConfig/containers//toolbar[@guidRef='$legacyToolbarGuid']"/>
+</xsl:stylesheet>
+"@
+    $userUi = @"
+<?xml version="1.0" encoding="UTF-8" ?>
+<xsl:stylesheet version="1.0"
+                xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+                xmlns:frmwrk="Corel Framework Data"
+                exclude-result-prefixes="frmwrk">
+  <xsl:output method="xml" encoding="UTF-8" indent="yes"/>
+  <frmwrk:uiconfig>
+    <frmwrk:compositeNode xPath="/uiConfig/commandBars/commandBarData[@guid='$standardToolbarGuid']"/>
+    <frmwrk:compositeNode xPath="/uiConfig/commandBars/commandBarData[@guid='$legacyToolbarGuid']"/>
+  </frmwrk:uiconfig>
+  <xsl:template match="node()|@*">
+    <xsl:copy>
+      <xsl:apply-templates select="node()|@*"/>
+    </xsl:copy>
+  </xsl:template>
+  <xsl:template match="uiConfig/commandBars/commandBarData[@guid='$standardToolbarGuid']/toolbar[not(item[@guidRef='$itemGuid'])]">
+    <xsl:copy>
+      <xsl:apply-templates select="@*|node()"/>
+      <item guidRef="$itemGuid"/>
+    </xsl:copy>
+  </xsl:template>
+  <xsl:template match="uiConfig/commandBars/commandBarData[@guid='$legacyToolbarGuid']"/>
+  <xsl:template match="uiConfig/containers//toolbar[@guidRef='$legacyToolbarGuid']"/>
+</xsl:stylesheet>
+"@
+
+    return [ordered]@{
+        AppUi = $appUi
+        UserUi = $userUi
+        HostedType = $hostedType
+        StandardToolbarGuid = $standardToolbarGuid
+        LegacyToolbarGuid = $legacyToolbarGuid
+    }
+}
+
+function Deploy-CorelDrawAddon {
+    param(
+        [string]$ProgramsDirectory,
+        [string]$AppSource,
+        [string]$AddonName = "Moyu.Cdr"
+    )
+
+    $programsFull = [System.IO.Path]::GetFullPath($ProgramsDirectory)
+    $addonsRoot = Join-Path $programsFull "Addons"
+    if (-not (Test-Path -LiteralPath $addonsRoot -PathType Container)) {
+        throw "COREL_ADDONS_MISSING: 找不到 CorelDRAW 的 Addons 目录：$addonsRoot"
+    }
+
+    $target = Join-Path $addonsRoot $AddonName
+    $backup = $null
+
+    # 备份必须放在 Addons 之外。CorelDRAW 会把 Addons 下任何带 CorelDrw.addon
+    # 标记的目录都当插件加载，备份留在里面就会出现“新旧两套同时加载”。
+    if (Test-Path -LiteralPath $target) {
+        $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddHHmmss")
+        $backup = Join-Path $programsFull ("Moyu.Cdr.backup-" + $stamp)
+        [System.IO.Directory]::Move($target, $backup)
+    }
+
+    try {
+        New-Item -ItemType Directory -Force -Path $target | Out-Null
+        Get-ChildItem -LiteralPath $AppSource -Force | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force
+        }
+
+        $ui = New-CorelAddonUiFiles -AddonName $AddonName
+        $ui.AppUi | Set-Content -LiteralPath (Join-Path $target "AppUI.xslt") -Encoding UTF8
+        $ui.UserUi | Set-Content -LiteralPath (Join-Path $target "UserUI.xslt") -Encoding UTF8
+        # 0 字节标记文件是 CorelDRAW 判断"这个目录是插件"的依据。
+        New-Item -ItemType File -Force -Path (Join-Path $target "CorelDrw.addon") | Out-Null
+
+        $addonManifest = [ordered]@{
+            Product = "Moyu.Cdr"
+            InstalledAt = (Get-Date).ToString("o")
+            CorelProgramsDirectory = $programsFull
+            AddonsRoot = $addonsRoot
+            AddonName = $AddonName
+            TargetDirectory = $target
+            SourcePath = $AppSource
+            HostedType = $ui.HostedType
+            ToolbarMount = "StandardToolbarEnd"
+            StandardToolbarGuid = $ui.StandardToolbarGuid
+            LegacyToolbarGuid = $ui.LegacyToolbarGuid
+            Marker = "CorelDrw.addon"
+            AutoLoadEnabled = $true
+            DeployedBy = "Moyu.Cdr installer (release-script)"
+        }
+        $addonManifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $target "moyu-cdr-addon-install-manifest.json") -Encoding UTF8
+    }
+    catch {
+        # 半成品必须清掉并把旧版本搬回来，否则宿主里会留下一个打不开的插件。
+        if (Test-Path -LiteralPath $target) {
+            Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        if ($backup -and (Test-Path -LiteralPath $backup)) {
+            [System.IO.Directory]::Move($backup, $target)
+            $backup = $null
+        }
+        throw
+    }
+
+    return [pscustomobject]@{
+        ProgramsDirectory = $programsFull
+        TargetDirectory = $target
+        BackupDirectory = $(if ($backup) { $backup } else { "" })
+        Status = "DEPLOYED"
+    }
+}
+
 # ---------------- 主流程 ----------------
 
 if ([string]::IsNullOrWhiteSpace($PackageRoot)) {
@@ -245,6 +445,8 @@ $appBackupPath = $null
 $appDeployed = $false
 $appBackedUp = $false
 $exitCode = $script:ExitOk
+# 已部署到 CorelDRAW 宿主目录的插件记录，失败回滚时要逐个清掉并恢复旧版本。
+$script:deployedCorelAddons = @()
 
 try {
     $packageFull = [System.IO.Path]::GetFullPath($PackageRoot)
@@ -352,6 +554,36 @@ try {
     [System.IO.Directory]::Move($stagingApp, $appDirectory)
     $appDeployed = $true
 
+    # 3.5) 部署宿主插件目录。CorelDRAW 只从 Programs64\Addons\<名字>\ 加载插件，
+    # 只把 DLL 装进 App 目录宿主是看不到的——这一步才是"装完菜单里真有入口"的关键。
+    $corelAddonResults = @()
+    if (-not $SkipCorelAddonDeploy) {
+        $corelTargets = if ($CorelProgramsDirectories) { @($CorelProgramsDirectories) } else { @(Get-DefaultCorelProgramsDirectories) }
+        if ($corelTargets.Count -eq 0) {
+            Write-Step "未检测到已安装的 CorelDRAW，跳过宿主插件部署（App 已安装，但宿主看不到入口）。"
+        }
+        foreach ($corelTarget in $corelTargets) {
+            if (Test-CorelVersionRunning $corelTarget) {
+                Write-Step "跳过 $corelTarget：该版本 CorelDRAW 正在运行，关闭后重跑安装即可。"
+                $corelAddonResults += [pscustomobject]@{
+                    ProgramsDirectory = [System.IO.Path]::GetFullPath($corelTarget)
+                    TargetDirectory = (Join-Path (Join-Path $corelTarget "Addons") "Moyu.Cdr")
+                    BackupDirectory = ""
+                    Status = "SKIPPED_CORELDRAW_RUNNING"
+                }
+                continue
+            }
+
+            $deployedAddon = Deploy-CorelDrawAddon -ProgramsDirectory $corelTarget -AppSource $appDirectory
+            $corelAddonResults += $deployedAddon
+            $script:deployedCorelAddons += $deployedAddon
+            Write-Step "已部署宿主插件：$($deployedAddon.TargetDirectory)"
+        }
+    }
+    else {
+        Write-Step "已跳过宿主插件部署（-SkipCorelAddonDeploy）。"
+    }
+
     if ($TestFailAfterSwap) {
         throw "TEST_INJECTED_FAILURE: 回滚测试注入（新版本已就位、清单未写）"
     }
@@ -378,6 +610,9 @@ try {
         PackageFormat = "zip"
         InstallMode = "release-script"
         BackupDirectory = $(if ($appBackupPath) { $appBackupPath } else { "" })
+        # 卸载脚本靠这一节找到并清理 Programs64 下的插件目录。
+        CorelDrawAddons = @($corelAddonResults)
+        CorelDrawAddonDeployedCount = @($corelAddonResults | Where-Object { $_.Status -eq "DEPLOYED" }).Count
     }
     $installManifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
 
@@ -411,6 +646,13 @@ try {
     if ($appBackupPath) {
         Write-Host "  旧版本备份：$appBackupPath"
     }
+    $deployedCorel = @($corelAddonResults | Where-Object { $_.Status -eq "DEPLOYED" })
+    foreach ($addon in $deployedCorel) {
+        Write-Host "  已注册宿主：$($addon.TargetDirectory)"
+    }
+    if (-not $SkipCorelAddonDeploy -and $deployedCorel.Count -eq 0) {
+        Write-Host "  未注册宿主插件：没有可用 CorelDRAW，或有版本正在运行被跳过。" -ForegroundColor Yellow
+    }
     Write-Host ""
     Write-Host "提示：当前版本未做数字签名，Windows 可能提示未知发布者，属预期现象。" -ForegroundColor Yellow
     $exitCode = $script:ExitOk
@@ -429,6 +671,18 @@ catch {
 
     # 回滚：把半成品挪走，再把备份原样搬回 App。绝不留在"既没新版本也没旧版本"的状态。
     try {
+        # 先撤掉已部署到 CorelDRAW 的插件：App 都要回滚了，插件留着只会指向错误内容。
+        foreach ($addon in @($script:deployedCorelAddons)) {
+            if (-not $addon) { continue }
+            if ($addon.TargetDirectory -and (Test-Path -LiteralPath $addon.TargetDirectory)) {
+                Remove-Item -LiteralPath $addon.TargetDirectory -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            if ($addon.BackupDirectory -and (Test-Path -LiteralPath $addon.BackupDirectory)) {
+                [System.IO.Directory]::Move($addon.BackupDirectory, $addon.TargetDirectory)
+                Write-Step "已恢复 CorelDRAW 插件旧版本：$($addon.TargetDirectory)"
+            }
+        }
+
         if ($appDeployed -and (Test-Path -LiteralPath $appDirectory)) {
             $failedRoot = Join-Path $installRootFull (".failed-" + (Get-Date).ToUniversalTime().ToString("yyyyMMddHHmmss"))
             New-Item -ItemType Directory -Force -Path $failedRoot | Out-Null
