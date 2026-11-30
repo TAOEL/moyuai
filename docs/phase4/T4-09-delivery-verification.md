@@ -80,18 +80,12 @@ EXIT=0
 1. **在线模块热更新停用**：`检查更新` 置灰。恢复它需要 ① 模块根公钥落地（`Trust\root-keys.json` 当前为空）② 发布包内置签名载荷 ③ 客户端切回 `ModuleBootstrapper`。对应旧方案 A′。
 2. **供应链门禁降级**：扁平分发下 Host 不做验签加载，只靠安装包整体校验（SHA256SUMS 非签名）。需要安全侧确认接受范围，或补 Authenticode/模块签名。
 3. **签名策略冲突**：模块签名 ≠ Authenticode，但当前"一律不签名"裁决未区分二者，需在 T4-10 明确口径。
-4. **多版本默认部署**：安装器默认部署到本机所有已安装 CorelDRAW 版本（含 27）。本轮验证用 `-CorelProgramsDirectories` 只装 26；交付话术与验收清单要写清"默认全量部署"是否符合预期。
-5. **EXE 安装器已重打、未双击验证**：新 EXE `t4-09-dist\Moyu.Cdr-Setup-v0.1.0-20261130-154211.exe`（约 98.7 MB）由同一 stage 目录产出，NSIS 内部调用的就是本次改过的 `Install-Moyu.Cdr.Release.ps1`（安装）与 `Uninstall-Moyu.Cdr.ps1`（卸载），所以宿主部署/清理会随 ZIP 一起生效。真机双击（UAC/SmartScreen → 成功）仍需人工确认。
+4. **多版本默认部署**：已裁决**保留全量部署**，并已在 25/26/27 上验证文件指纹一致（见第七节）；27 只验证了"部署一致 + 启动无报错"，未做点击复验。
+5. **EXE 安装器不可用（阻塞）**：实测双击报"加载资源文件失败：install.xml"，`/S` 静默也不成立，详见 7.2。交付暂以 ZIP 为准，EXE 需单独修皮肤资源。
 6. **安装矩阵未复跑**：`Test-MoyuReleaseInstallZip.ps1` 的 7 个场景仍是 11 号报告口径，本轮只覆盖了"真机覆盖安装 + 宿主部署"。
-7. **历史备份清理**：`Programs64` 下现有两份备份（`Moyu.Cdr.backup-20261130-145610` 手工备份的 11-24 Debug 构建、`Moyu.Cdr.backup-20261130073205` 安装器备份）。功能无影响，确认稳定后可手工删除。
+7. **历史备份**：已删 11-24 Debug 旧构建备份（`backup-20261130-145610`），当前仍有 3 份当前版本备份（26 两份、27 一份），确认稳定后可再清。
 
-## 六、回退方式
-
-- 代码：`git revert <本次提交>` 或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1`
-- 宿主插件：删 `...\26\Programs64\Addons\Moyu.Cdr`，把 `...\26\Programs64\Moyu.Cdr.backup-<时间戳>` 改名回 `Addons\Moyu.Cdr`
-- 安装目录：`%LOCALAPPDATA%\Moyu.Cdr\.backup\20261130073205\App` 搬回 `App`
-
-## 七、第二轮补充验证（2026-11-30 15:40 前后）
+## 六、第二轮补充验证（2026-11-30 15:40 前后）
 
 全部在**沙盒安装根 / 未使用的 CDR25** 上做，不碰现役的 CDR26 安装：
 
@@ -104,3 +98,34 @@ EXIT=0
    - 卸载：`RemovedCorelAddons: - ...\25\Programs64\Addons\Moyu.Cdr`，`EXIT_UNINSTALL=0`
    - 结果：25 的插件目录与沙盒 `App`/清单全部清掉，CDR25 回到"从未装过"的原状
 3. **EXE 重打**：`Moyu.Cdr-Setup-v0.1.0-20261130-154211.exe`（98,715,264 B 级），由同一 stage 构建，NSIS 内调用的就是本次改过的安装/卸载脚本。双击真机安装仍待人工执行。
+
+## 七、第三轮（2026-11-30 16:00 前后）：多版本默认部署 / EXE 真机 / 备份清理
+
+### 7.1 多版本默认部署（通过）
+
+不带 `-CorelProgramsDirectories` 跑一次发布脚本，宿主插件被同时部署到 **25 / 26 / 27** 三个版本，三者文件数与指纹完全一致：
+
+| 版本 | 文件数 | AddonShell | Host | `CorelDrw.addon` | xslt |
+| :--- | --- | --- | --- | --- | --- |
+| 25 | 2424 | `E47EF45A5F11` | `2B2485D93BEF` | 有 | 2 |
+| 26 | 2424 | `E47EF45A5F11` | `2B2485D93BEF` | 有 | 2 |
+| 27 | 2424 | `E47EF45A5F11` | `2B2485D93BEF` | 有 | 2 |
+
+结论：**默认全版本部署保留**（真实用户多版本共存，装一次就都能用），要收窄范围用 `-CorelProgramsDirectories`。27（CorelDRAW 2026）已能正常启动、无插件加载报错，但**未在 27 上做点击复验**（工具栏自定义图标定位耗时，26 已验证整条链路）。
+
+### 7.2 EXE 安装器：提权已修，但被皮肤资源缺陷挡住（阻塞）
+
+- **提权修复**：`RequestExecutionLevel user` → `admin`。原因：扁平分发要写 `CorelDRAW\...\Programs64\Addons`，属 `Program Files`，普通权限必然 `Access Denied` → 安装核心返回 `4` 并整体回滚，用户会看到"装完没插件"。
+- **新发现的阻塞缺陷**：从资源管理器启动 EXE 后，安装器弹窗直接报 **"加载资源文件失败：install.xml"**（Duilib 皮肤初始化失败），根本没进入安装流程。这条与我们的安装脚本无关，是 NSIS 皮肤资源（`nsNiuniuSkin` + `skin.zip`）自身的问题。
+- **静默安装（`/S`）不可用**：实测 `/S` 既不跳过界面也不释放 `app.7z`，最终以 `-196608` 失败；该值已定位为"PowerShell 找不到 `-File` 脚本"的标准退出码（`powershell -File C:\nope\nope.ps1` 复现同值）。相关实验代码已回退，`Moyu.Cdr.nsi` 中留了注释说明"静默需单独做解耦，不要在页面回调里塞半个实现"。
+- **因此：EXE 当前不可作为交付物**，本轮交付仍以 ZIP 为准；EXE 待皮肤资源单独修复后再验。
+
+### 7.3 备份清理
+
+删除 `...\26\Programs64\Moyu.Cdr.backup-20261130-145610`（11-24 Debug 旧构建，2434 文件，含遗留 `QiTu*` DLL）。其余三份是当前版本自身的备份，未动：`26\...\backup-20261130073205`、`26\...\backup-20261130080541`、`27\...\backup-20261130080545`。
+
+## 八、回退方式
+
+- 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
+- 宿主插件：删 `<Programs64>\Addons\Moyu.Cdr`，把 `<Programs64>\Moyu.Cdr.backup-<时间戳>` 改名回 `Addons\Moyu.Cdr`
+- 安装目录：`%LOCALAPPDATA%\Moyu.Cdr\.backup\<时间戳>\App` 搬回 `App`
