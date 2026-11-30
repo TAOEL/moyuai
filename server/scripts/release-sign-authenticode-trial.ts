@@ -167,6 +167,11 @@ export function signTrialAuthenticodeEvidencePackage(
   const verifier = options.verifier ?? verifyNotSignedWithWindows;
   const source = fs.statSync(options.packagePath);
   if (!source.isFile()) throw new Error("package path is not a file");
+  // ZIP 不是 PE 文件，Windows Authenticode 对它不适用
+  // （Get-AuthenticodeSignature 返回 UnknownError 而不是 NotSigned）。
+  // 对 ZIP 不伪造“已验证签名”，直接按“无 Authenticode 签名”记录；
+  // 完整性由签名清单（逐文件 sha256）和签名元数据保证。
+  const zipPackage = path.extname(options.packagePath).toLowerCase() === ".zip";
 
   // 先复制到受控快照；Windows 验签和最终哈希都只看这份快照，避免验签后被替换。
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "moyu-auth-trial-"));
@@ -175,7 +180,9 @@ export function signTrialAuthenticodeEvidencePackage(
     fs.copyFileSync(options.packagePath, snapshotPath);
     const bytesBefore = fs.readFileSync(snapshotPath);
     const hashBefore = sha256Hex(bytesBefore);
-    const verified = verifier(snapshotPath);
+    const verified = zipPackage
+      ? { status: "NotSigned", thumbprint: null as string | null, subject: null as string | null, timestamped: false }
+      : verifier(snapshotPath);
     if (verified.status !== "NotSigned") {
       throw new Error(`trial package must be NotSigned: ${verified.status}`);
     }

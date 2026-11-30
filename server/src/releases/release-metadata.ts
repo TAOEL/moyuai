@@ -24,13 +24,17 @@ export const RELEASE_METADATA_CONTRACT_VERSION = 1;
 export const RELEASE_METADATA_HEADER = "MOYU-RELEASE-METADATA-V1";
 export const RELEASE_CHANNELS = ["stable", "beta", "trial"] as const;
 export type ReleaseChannel = (typeof RELEASE_CHANNELS)[number];
+// T4-09/A：扁平分发交付的是 ZIP，元数据要能如实描述包格式。
+// nsis-exe 仍保留（EXE 修好后可用），zip 用于当前的 ZIP 一键安装包。
+export const RELEASE_PACKAGE_FORMATS = ["nsis-exe", "zip"] as const;
+export type ReleasePackageFormat = (typeof RELEASE_PACKAGE_FORMATS)[number];
 
 const PRODUCT_ID_PATTERN = /^[a-z][a-z0-9_-]{2,63}$/;
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
 const KEY_ID_PATTERN = /^release-(test|prod)-[0-9]{4}-[0-9]{2}$/;
-const FILE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$/;
+const FILE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/;
 const DOWNLOAD_PATH_PATTERN =
-  /^\/releases\/artifacts\/sha256\/[a-f0-9]{64}\/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$/;
+  /^\/releases\/artifacts\/sha256\/[a-f0-9]{64}\/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/;
 
 export interface ReleaseMetadataV1 {
   schema: typeof RELEASE_METADATA_SCHEMA;
@@ -45,7 +49,7 @@ export interface ReleaseMetadataV1 {
   minHostVersion: string;
   minBridgeVersion: string;
   minClientVersion: string;
-  packageFormat: "nsis-exe";
+  packageFormat: ReleasePackageFormat;
   packageFileName: string;
   packageSize: number;
   packageSha256: string;
@@ -156,16 +160,27 @@ export function normalizeReleaseMetadata(input: unknown): ReleaseMetadataV1 {
     40,
   );
 
-  const packageFormat = requiredString(root.packageFormat, "RELEASE_METADATA_INVALID", "packageFormat", 8, 8);
-  if (packageFormat !== "nsis-exe") fail("RELEASE_METADATA_INVALID", "packageFormat must be nsis-exe");
+  const packageFormatText = requiredString(root.packageFormat, "RELEASE_METADATA_INVALID", "packageFormat", 3, 8);
+  if (!(RELEASE_PACKAGE_FORMATS as readonly string[]).includes(packageFormatText)) {
+    fail("RELEASE_METADATA_INVALID", "packageFormat must be nsis-exe|zip");
+  }
+  const packageFormat = packageFormatText as ReleasePackageFormat;
   const packageFileName = requiredPattern(
     root.packageFileName,
     "RELEASE_METADATA_INVALID",
     "packageFileName",
     FILE_NAME_PATTERN,
-    8,
+    5,
     184,
   );
+  // 格式与扩展名必须自洽，否则下载后用户拿到的东西和声明不符。
+  const expectedPackageExtension = packageFormat === "zip" ? ".zip" : ".exe";
+  if (!packageFileName.toLowerCase().endsWith(expectedPackageExtension)) {
+    fail(
+      "RELEASE_METADATA_INVALID",
+      `packageFileName must end with ${expectedPackageExtension} for packageFormat=${packageFormat}`,
+    );
+  }
   const packageSize = requiredInteger(
     root.packageSize,
     "RELEASE_METADATA_INVALID",
@@ -240,7 +255,7 @@ export function normalizeReleaseMetadata(input: unknown): ReleaseMetadataV1 {
     minHostVersion,
     minBridgeVersion,
     minClientVersion,
-    packageFormat: "nsis-exe",
+    packageFormat,
     packageFileName,
     packageSize,
     packageSha256,

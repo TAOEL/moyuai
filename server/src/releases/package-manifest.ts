@@ -103,12 +103,22 @@ export function normalizePackagePath(value: unknown, label = "file path"): strin
   }
   const lower = text.toLowerCase();
   const extension = path.posix.extname(lower);
-  // WebUI 的浏览器脚本是正常安装内容；其他目录下的 .js 仍视为可执行风险。
+  // 白名单按“谁会用这个脚本”划线，而不是按扩展名一刀切：
+  // - app/webui/**：我们自己的前端脚本，浏览器里跑；
+  // - app/assets/rapidocr/**：随包附带的 Python/OCR 运行时第三方资源，我方不执行；
+  // - 根目录 install.cmd：ZIP 包唯一入口，用户双击它才开始安装。
+  // 其余目录（尤其 installer/**）里的 .cmd/.js 仍然拒绝，避免"清单放行、安装器顺手执行"。
   const webUiScript = extension === ".js" && (lower.startsWith("app/webui/") || lower.startsWith("webui/"));
-  if (DANGEROUS_EXTENSIONS.has(extension) && !webUiScript) {
+  const ocrRuntimeResource = extension === ".js" && lower.startsWith("app/assets/rapidocr/");
+  // .cmd 只放行两个已知的安装入口：根目录 install.cmd，以及 installer 里同名的旧入口。
+  const rootEntryCommand = extension === ".cmd" && (lower === "install.cmd" || lower === "installer/install.cmd");
+  if (DANGEROUS_EXTENSIONS.has(extension) && !webUiScript && !ocrRuntimeResource && !rootEntryCommand) {
     fail("PACKAGE_MANIFEST_INVALID", `${label} has a forbidden executable extension ${extension}`);
   }
-  if (extension === ".ps1" && !lower.startsWith("installer/") && !lower.startsWith("tools/")) {
+  // 根目录的 Install-Moyu.Cdr.Release.ps1 是 install.cmd 唯一调用的安装核心，
+  // 扁平包必须带它；其他根目录脚本仍拒绝，避免包里随便放个 ps1 就被入口执行。
+  const rootReleaseInstaller = extension === ".ps1" && lower === "install-moyu.cdr.release.ps1";
+  if (extension === ".ps1" && !lower.startsWith("installer/") && !lower.startsWith("tools/") && !rootReleaseInstaller) {
     fail("PACKAGE_MANIFEST_INVALID", `${label} PowerShell scripts are only allowed under installer/ or tools/`);
   }
   return text;

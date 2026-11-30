@@ -88,9 +88,10 @@ namespace Moyu.Cdr.Cloud.Releases
         private static readonly Regex KeyIdPattern = new Regex(@"^release-(test|prod)-[0-9]{4}-[0-9]{2}$", RegexOptions.CultureInvariant);
         private static readonly Regex Base64UrlPattern = new Regex(@"^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant);
         private static readonly Regex UtcSecondPattern = new Regex(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", RegexOptions.CultureInvariant);
-        private static readonly Regex FileNamePattern = new Regex(@"^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$", RegexOptions.CultureInvariant);
+        private static readonly Regex FileNamePattern = new Regex(@"^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$", RegexOptions.CultureInvariant);
+        // 下载路径与制品文件名同口径：扁平分发只出 ZIP，但保留 .exe 兼容旧发布记录。
         private static readonly Regex DownloadPathPattern =
-            new Regex(@"^/releases/artifacts/sha256/[a-f0-9]{64}/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$", RegexOptions.CultureInvariant);
+            new Regex(@"^/releases/artifacts/sha256/[a-f0-9]{64}/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$", RegexOptions.CultureInvariant);
         private static readonly Regex ReasonPattern = new Regex(@"^[A-Za-z0-9._:-]{1,80}$", RegexOptions.CultureInvariant);
 
         public static void RequireExactKeys(IDictionary<string, object> map, string[] expected, string code, string label)

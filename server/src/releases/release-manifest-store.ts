@@ -201,10 +201,14 @@ export class LocalDevReleaseManifestStore implements ReleaseManifestStore {
   }
 }
 
+// T4-09/A：单机自托管（接口与制品同机、Nginx 直出）时允许 prod 信任模式用本地盘，
+// 但必须显式打开 RELEASE_ALLOW_LOCAL_DEV_IN_PROD，默认仍 fail-closed。
+// 与 release-artifact-store 的同名开关保持同一口径，避免两处存储一个能起一个不能。
 export function createReleaseManifestStore(): ReleaseManifestStore {
   const driver = (process.env.RELEASE_STORAGE_DRIVER ?? "local-dev").trim();
+  const selfHosted = (process.env.RELEASE_ALLOW_LOCAL_DEV_IN_PROD ?? "").trim() === "true";
   if (driver === "local-dev") {
-    if (process.env.RELEASE_TRUST_MODE === "prod" || process.env.NODE_ENV === "production") {
+    if ((process.env.RELEASE_TRUST_MODE === "prod" || process.env.NODE_ENV === "production") && !selfHosted) {
       throw new ReleaseContractError(
         "RELEASE_STORAGE_NOT_CONFIGURED",
         "local-dev release storage is forbidden in production mode",

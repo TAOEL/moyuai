@@ -16,6 +16,11 @@ namespace Moyu.Cdr.AddonShell.Addons
     public sealed class AddonEntry : UserControl, IDisposable
     {
         private const int StartupReadyTimeoutSeconds = 20;
+
+        // T4-09/A：本次交付没有代码签名证书，服务端 stable/beta 渠道强制要求有效
+        // Authenticode，未签名发行包只能落在 trial 渠道（服务端需显式
+        // RELEASE_AUTHENTICODE_TRIAL_DEFERRAL=allow）。买到证书、EXE 修好后改回 stable。
+        private const string ReleaseChannel = "trial";
         private object? _corelApplication;
         private bool _loaded;
         private bool _disposed;
@@ -327,7 +332,8 @@ namespace Moyu.Cdr.AddonShell.Addons
                         endpoint.BaseUrl,
                         15000,
                         IsLoopbackBaseUrl(endpoint.BaseUrl)),
-                    endpoint.ProductId);
+                    endpoint.ProductId,
+                    ReleaseChannel);
                 var result = await Task.Run(
                     () => checker.Check(DateTime.UtcNow, clientVersion, hostVersion)).ConfigureAwait(true);
 

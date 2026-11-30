@@ -39,7 +39,15 @@ function main(): void {
   const outputPath = path.resolve(arg("output"));
   const productId = arg("product", "prod_moyu");
   const channel = arg("channel", "stable");
-  if (channel !== "stable" && channel !== "beta") throw new Error("--channel must be stable or beta");
+  // trial 渠道用于“未签名、Authenticode 延后”的试用发行，发布时由服务端策略再判。
+  if (channel !== "stable" && channel !== "beta" && channel !== "trial") {
+    throw new Error("--channel must be stable, beta or trial");
+  }
+  // T4-09/A：扁平分发交付 ZIP，格式必须如实写进元数据；默认仍是 nsis-exe。
+  const packageFormat = arg("package-format", "nsis-exe");
+  if (packageFormat !== "nsis-exe" && packageFormat !== "zip") {
+    throw new Error("--package-format must be nsis-exe or zip");
+  }
   const version = arg("version");
   const releaseSequence = Number(arg("sequence"));
   if (!Number.isInteger(releaseSequence) || releaseSequence < 1) throw new Error("--sequence must be a positive integer");
@@ -78,7 +86,7 @@ function main(): void {
       minHostVersion: arg("min-host-version", "0.0.0"),
       minBridgeVersion: arg("min-bridge-version", "0.0.0"),
       minClientVersion: arg("min-client-version", "0.0.0"),
-      packageFormat: "nsis-exe",
+      packageFormat,
       packageFileName,
       packageSize: packageBytes.length,
       packageSha256,

@@ -41,7 +41,7 @@ namespace Moyu.Cdr.Cloud.Releases
                 MinHostVersion = ReleaseJson.Semver(root["minHostVersion"], "RELEASE_METADATA_INVALID", "minHostVersion"),
                 MinBridgeVersion = ReleaseJson.Semver(root["minBridgeVersion"], "RELEASE_METADATA_INVALID", "minBridgeVersion"),
                 MinClientVersion = ReleaseJson.Semver(root["minClientVersion"], "RELEASE_METADATA_INVALID", "minClientVersion"),
-                PackageFormat = ReleaseJson.Text(root["packageFormat"], "RELEASE_METADATA_INVALID", "packageFormat", 8, 8),
+                PackageFormat = ReleaseJson.Text(root["packageFormat"], "RELEASE_METADATA_INVALID", "packageFormat", 3, 8),
                 PackageFileName = ReleaseJson.FileName(root["packageFileName"], "RELEASE_METADATA_INVALID", "packageFileName"),
                 PackageSize = ReleaseJson.Integer(root["packageSize"], "RELEASE_METADATA_INVALID", "packageSize", 1, ReleaseConstants.MaxPackageSize),
                 PackageSha256 = ReleaseJson.Sha256(root["packageSha256"], "RELEASE_METADATA_INVALID", "packageSha256"),
@@ -54,7 +54,16 @@ namespace Moyu.Cdr.Cloud.Releases
             };
             if (metadata.Schema != ReleaseConstants.MetadataSchema) throw Invalid("unsupported metadata schema");
             if (metadata.Channel != "stable" && metadata.Channel != "beta" && metadata.Channel != "trial") throw Invalid("channel must be stable|beta|trial");
-            if (metadata.PackageFormat != "nsis-exe") throw Invalid("packageFormat must be nsis-exe");
+            // T4-09/A：扁平分发交付 ZIP，元数据里 packageFormat 允许 nsis-exe|zip。
+            if (metadata.PackageFormat != "nsis-exe" && metadata.PackageFormat != "zip")
+            {
+                throw Invalid("packageFormat must be nsis-exe|zip");
+            }
+            var expectedExtension = metadata.PackageFormat == "zip" ? ".zip" : ".exe";
+            if (!metadata.PackageFileName.EndsWith(expectedExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                throw Invalid("packageFileName must match packageFormat");
+            }
             if (metadata.Algorithm != ReleaseConstants.Algorithm) throw Invalid("algorithm must be RSA-PSS-SHA256");
             if (string.CompareOrdinal(metadata.ExpiresAt, metadata.PublishedAt) <= 0)
             {

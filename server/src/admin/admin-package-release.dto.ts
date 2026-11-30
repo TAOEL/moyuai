@@ -136,7 +136,8 @@ export class ReleaseArtifactParamsDto {
   sha256: string;
 
   @IsString()
-  @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$/)
+  // 下载路由参数与存储层同口径：允许 .exe 与 .zip 两种制品。
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/)
   fileName: string;
 }
 

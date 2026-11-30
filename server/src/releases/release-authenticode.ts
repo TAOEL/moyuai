@@ -271,12 +271,27 @@ export class AuthenticodePolicy {
     );
     const testThumbprints = configuredThumbprints(process.env.RELEASE_AUTHENTICODE_TEST_THUMBPRINTS);
     const prodThumbprints = configuredThumbprints(process.env.RELEASE_AUTHENTICODE_PROD_THUMBPRINTS);
-    if (mode === "prod" && prodThumbprints.length === 0) {
-      fail("AUTHENTICODE_POLICY_INVALID", "production Authenticode publisher thumbprint is not configured");
-    }
+    // T4-09/A：当前没有采购代码签名证书，只发“未签名试用版”。
+    // 这个开关不允许降低 stable/beta 的门槛（那两个渠道仍然必须有白名单内的有效签名，
+    // 白名单为空时发布必然被拒），它只是让服务端在“只发 trial”的阶段能启动。
+    const unsignedTrialOnly =
+      (process.env.RELEASE_AUTHENTICODE_PROD_UNSIGNED_TRIAL ?? "").trim() === "true";
     const trialDeferralAllowed = parseTrialDeferralSetting(
       process.env.RELEASE_AUTHENTICODE_TRIAL_DEFERRAL,
     );
+    if (mode === "prod" && prodThumbprints.length === 0) {
+      if (!unsignedTrialOnly) {
+        fail("AUTHENTICODE_POLICY_INVALID", "production Authenticode publisher thumbprint is not configured");
+      }
+      if (!trialDeferralAllowed) {
+        // 既没有签名白名单、又不允许 trial 延期，等于任何版本都发不出去；
+        // 这种配置一定是用错了，直接拒绝启动比运行时才发现要好。
+        fail(
+          "AUTHENTICODE_POLICY_INVALID",
+          "unsigned trial mode requires RELEASE_AUTHENTICODE_TRIAL_DEFERRAL=allow",
+        );
+      }
+    }
     return new AuthenticodePolicy({ mode, testThumbprints, prodThumbprints, trialDeferralAllowed });
   }
 

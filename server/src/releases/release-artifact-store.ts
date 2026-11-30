@@ -29,8 +29,10 @@ export interface ReleaseArtifactStorage {
   }): Promise<Buffer>;
 }
 
-const ARTIFACT_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$/;
-const STORAGE_KEY_PATTERN = /^sha256\/[a-f0-9]{64}\/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.exe$/;
+// 扁平分发（B 路线）只交付 ZIP，安装包不再固定为 .exe；
+// 允许的扩展名必须与 release-metadata.ts 的 RELEASE_PACKAGE_FORMATS 保持一致。
+const ARTIFACT_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/;
+const STORAGE_KEY_PATTERN = /^sha256\/[a-f0-9]{64}\/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/;
 
 export function contentAddressedStorageKey(sha256: string, fileName: string): string {
   if (!/^[a-f0-9]{64}$/.test(sha256)) {
@@ -152,10 +154,15 @@ export class LocalDevReleaseArtifactStorage implements ReleaseArtifactStorage {
 
 // 生产适配器边界已显式留出，但未指定供应商前必须 fail-closed。
 // 这样不会把本地目录误写成生产对象存储，也不会偷偷选择云厂商。
+//
+// T4-09/A 例外：裁决改为“单机自托管发布”——接口与制品放同一台机器、由 Nginx 直出。
+// 只有显式设置 RELEASE_ALLOW_LOCAL_DEV_IN_PROD=true 才允许 prod 信任模式使用本地盘，
+// 默认仍然拒绝，避免以后有人只改 RELEASE_TRUST_MODE 就悄悄退回本地存储。
 export function createReleaseArtifactStorage(): ReleaseArtifactStorage {
   const driver = (process.env.RELEASE_STORAGE_DRIVER ?? "local-dev").trim();
+  const selfHosted = (process.env.RELEASE_ALLOW_LOCAL_DEV_IN_PROD ?? "").trim() === "true";
   if (driver === "local-dev") {
-    if (process.env.RELEASE_TRUST_MODE === "prod" || process.env.NODE_ENV === "production") {
+    if ((process.env.RELEASE_TRUST_MODE === "prod" || process.env.NODE_ENV === "production") && !selfHosted) {
       throw new ReleaseContractError(
         "RELEASE_STORAGE_NOT_CONFIGURED",
         "local-dev release storage is forbidden in production mode",
