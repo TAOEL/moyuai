@@ -124,6 +124,12 @@ async function createAdmin(): Promise<void> {
   expect(stepUp.status).toBe(200);
 }
 
+// 服务端只接受“秒级 UTC”时间串；这里取 1 分钟前，既能落在 24 小时新鲜度窗口内，
+// 也避免与服务器时钟的秒级误差撞上“未来时间”判定。
+function recentEvidenceTimestamp(): string {
+  return new Date(Date.now() - 60_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
 async function publishTrial(version: string, seq: number) {
   const bytes = unsignedPeBytes;
   const manifest = makePackageManifest(trust, { version });
@@ -150,7 +156,10 @@ async function publishTrial(version: string, seq: number) {
       authenticode: makeAuthenticodeEvidence(trust, bytes, {
         status: "unsigned",
         thumbprint: TEST_AUTHENTICODE_THUMBPRINT,
-        checkedAt: "2026-11-29T02:00:00Z",
+        // 为什么不用固定时间：服务端 trial 渠道要求 Authenticode 证据在 24 小时内
+        // （AUTHENTICODE_TRIAL_EVIDENCE_MAX_AGE_MS）。写死过去的时间会让这条用例
+        // 在 24 小时后必然失败（时间炸弹），与服务端行为是否正确无关。
+        checkedAt: recentEvidenceTimestamp(),
       }),
       reason: "T4-08 sidecar cross-end e2e",
     },
