@@ -166,6 +166,8 @@ npx ts-node scripts/release-keygen.ts --environment prod `
 
 **新交付包**：`C:\Users\Administrator\Desktop\DEo\doubao\t4-09-dist\Moyu.Cdr-0.1.0.zip`，132,002,416 B，SHA256 `C5DBFD2C1E9D4232B66122CA8228B8DE2D4F4EEAE03ECE32491206A73342248D`（旧包 `C09F4DE1…` 作废）。
 
+> 后续：该 0.1.0 包在第五轮被发现“客户端只认 .exe 下载路径”，已重发 **0.1.1**（见第九节），0.1.0 仅作为历史记录保留。
+
 ### 8.4 服务端启用方式与实测阻塞（2026-11-30 17:00）
 
 服务端读取信任材料是**文件路径 + 环境变量**（`server/src/releases/release-trust.service.ts`）：
@@ -194,12 +196,65 @@ RELEASE_ROOT_TRUST_PATH=<发布机>\release-keys\prod\root-trust.json
 - `release-keys\prod` 里的四个 `*-private.pem` 是**更新体系的最高权限**，丢了就无法再签新版本（只能重发带新根公钥的客户端），泄露则任何人都能签出“看起来合法”的更新。建议至少备份两份到离线介质。
 - 每 12 个月轮换一次 keyring：生成新 `release-prod-YYYY-MM` 密钥 → 用 root 私钥重签 keyring → 发布 `version+1` 的 keyring（客户端自动拉取）；root 本身到期前要换的话，必须同时重打包客户端根公钥。
 
-## 九、回退方式
+## 九、第五轮（2026-11-30 17:00 之后）：本机自托管在线更新链路打通
+
+用户裁决：在线更新的制品存放走 **A 本机自托管**（放开“prod 信任模式禁用本地盘存储”的限制，只允许本机目录，制品与接口同机）。
+
+### 9.1 服务端为扁平 ZIP 放宽的规则（全部显式开关，默认仍 fail-closed）
+
+| # | 位置 | 原行为 | 现在的行为 |
+| :--- | :--- | :--- | :--- |
+| 1 | `release-artifact-store.ts` | prod 信任模式 + `local-dev` 驱动直接拒绝启动 | 新增 `RELEASE_ALLOW_LOCAL_DEV_IN_PROD=true` 才放行 |
+| 2 | `release-manifest-store.ts` | 同上 | 同开关，两处存储口径一致 |
+| 3 | `release-authenticode.ts` | prod 必须配置 `RELEASE_AUTHENTICODE_PROD_THUMBPRINTS` | 新增 `RELEASE_AUTHENTICODE_PROD_UNSIGNED_TRIAL=true`，且必须与 `RELEASE_AUTHENTICODE_TRIAL_DEFERRAL=allow` 同时使用；stable/beta 仍强制有效签名 |
+| 4 | `package-manifest.ts` | 路径白名单只放行 `app/webui/**/*.js` | 追加放行 `app/assets/rapidocr/**/*.js`、根 `install.cmd`、`installer/install.cmd`、根 `install-moyu.cdr.release.ps1` |
+| 5 | `release-metadata.ts` | `packageFormat` 只能是 `nsis-exe` | `RELEASE_PACKAGE_FORMATS = ["nsis-exe","zip"]`，格式与扩展名必须自洽 |
+| 6 | `release-artifact-store.ts` / `admin-package-release.dto.ts` | 制品名与下载路由参数只认 `.exe` | 允许 `.exe|zip` |
+| 7 | 客户端 `ReleaseContract.cs` / `ReleaseMetadataCodec.cs` | 同上（只认 `.exe`，且 `packageFormat` 长度受限） | 允许 `zip`，下载路径正则同步放宽 |
+
+### 9.2 管理员发布链路（实测走通）
+
+`/auth/register` → `/auth/verify-email`（`DEV_EXPOSE_EMAIL_TOKENS=true` 时 token 打在服务端日志）→ `admin:bootstrap consume`（要求邮箱已验证）→ `/admin/auth/login`（密码 + TOTP）→ **`/admin/auth/step-up`（发布属敏感写操作，必须二次 TOTP 提权，否则 403 `Admin step-up authentication required`）** → `POST /admin/package-releases`。
+
+### 9.3 两次发布
+
+| 版本 | 结果 | 说明 |
+| :--- | :--- | :--- |
+| 0.1.0（sequence 1） | 发布成功后被**撤回** | 包内客户端只认 `.exe` 下载路径，遇到 ZIP 会 `packageDownloadPath has invalid format`；已 `withdraw`，理由写进审计 |
+| 0.1.1（sequence 2） | **published** | 客户端修正后重打包，产物 `132,002,559 B`，SHA256 `54a2c08d…f4eb` |
+
+`/releases/latest?productId=prod_moyu&channel=trial&hostVersion=0.0.9` 返回 `version=0.1.1 sequence=2`，`/releases/artifacts/sha256/54a2c08d…/Moyu.Cdr-0.1.1.zip` 返回 `200` + `Content-Length=132002559`，`/releases/manifests/<sha>` 返回 `200`。
+
+### 9.4 客户端真实链路验证（真实 DLL + 真实 HTTP）
+
+脚本 `刀-t4-08-verify\verify-release-update-check.ps1`（PowerShell 5.1，UTF-8 BOM）直接加载 Release 构建的 `Moyu.Cdr.Cloud.dll`，请求 `http://127.0.0.1:3000`：
+
+| 场景 | 输入 | 结果 |
+| :--- | :--- | :--- |
+| 1 | 当前 0.1.0 | `Available latest=0.1.1` |
+| 1b | 当前 0.1.1 | `UpToDate latest=0.1.1` |
+| 2 | 当前 0.0.9 | `Available sequence=2`，给出 ZIP 下载路径、`packageFormat=zip`、`packageSize=132002559` 与 SHA256 |
+| 3 | 空根信任 | 抛 `release root trust is not configured`（fail-closed，不会降级成“已是最新”） |
+
+日志：`t4-09-evidence\update-check-live-0.1.1.log`。
+
+### 9.5 尚未完成：0.1.1 落盘部署（被运行中的 CorelDRAW 挡住）
+
+`Install-Moyu.Cdr.Release.ps1` 安装核心有全局门禁：只要任一 CorelDRAW 在运行就 `exit 3` 回滚。实测本机 `CorelDRW.exe`（PID 41884）正打开用户实档 `E:\2026\实体\F 枫驰汇\枫驰汇.cdr`，因此**未强行结束进程**，部署与界面点击复验留待用户关闭 CorelDRAW 后执行：
+
+```powershell
+pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clients\cdr\installer\Install-Moyu.Cdr.Release.ps1' -PackageRoot 'C:\Users\Administrator\Desktop\DEo\doubao\t4-09-dist\moyu-cdr-v0.1.1-20261130-170608'
+```
+
+### 9.6 本轮回归
+
+- 客户端 `dotnet test clients\cdr\Moyu.Cdr.sln -c Release`：**438 通过 / 0 失败**
+- 服务端 `npm run build` + `npx jest --runInBand`：**23 suites / 138 tests 通过**
+- 0.1.1 打包校验：`Test-MoyuPackage` → `FileCount=2563 ChecksumEntryCount=2561 Status=OK`
+
+## 十、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
 - 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
-- 宿主插件：删 `<Programs64>\Addons\Moyu.Cdr`，把 `<Programs64>\Moyu.Cdr.backup-<时间戳>` 改名回 `Addons\Moyu.Cdr`
-- 安装目录：`%LOCALAPPDATA%\Moyu.Cdr\.backup\<时间戳>\App` 搬回 `App`
-
 - 宿主插件：删 `<Programs64>\Addons\Moyu.Cdr`，把 `<Programs64>\Moyu.Cdr.backup-<时间戳>` 改名回 `Addons\Moyu.Cdr`
 - 安装目录：`%LOCALAPPDATA%\Moyu.Cdr\.backup\<时间戳>\App` 搬回 `App`
