@@ -285,32 +285,37 @@ ZIP 包根的双击入口。它只对**本次进程**放行执行策略（`-Exec
 
 退出码：`0` 成功、`2` 发布包不完整、`3` CorelDRAW 正在运行、`4` 权限不足、`1` 其他失败。
 
-### 装完之后：注册到 CorelDRAW（必做）
+### 装完之后：宿主目录由安装器自动部署（T4-09 起）
 
-安装核心只负责把文件装到磁盘，**不会自动注册** CorelDRAW 插件（`install-manifest.json` 里的 `RegisterCorelDrawAddIn` 为 `false`）。不注册的话，CorelDRAW 里看不到墨鱼面板 —— 这一步漏掉，表现就是"装完像没装"。
+**真机结论**：CorelDRAW 认插件的机制不是 HKCU 注册表，而是
+`<Programs64>\Addons\<插件名>\` 目录 + 一个 **0 字节** 的 `CorelDrw.addon` 标记文件 + `AppUI.xslt` / `UserUI.xslt` 两份 UI 模板。目录里有标记，宿主启动就会加载；没有，注册表写什么都不管用（此前 README 写的 HKCU 方向是错的，已在 T4-09 纠正）。
 
-注册使用的仍是本目录的 `Install-Moyu.Cdr.ps1`，指向**同一个安装根**，并额外带注册开关：
+因此发布脚本 `Install-Moyu.Cdr.Release.ps1` 现在会：
+
+1. 自动探测本机 `C:\Program Files\Corel\CorelDRAW Graphics Suite\<版本号>\Programs64`（只认目录里真有 `CorelDRW.exe` 的版本）；
+2. 把 `App` 内容平铺复制进 `<Programs64>\Addons\Moyu.Cdr\`，写好 `AppUI.xslt`、`UserUI.xslt`、`CorelDrw.addon` 与 `moyu-cdr-addon-install-manifest.json`；
+3. 旧插件目录改名成 `<Programs64>\Moyu.Cdr.backup-<时间戳>` 保留，**备份故意放在 `Addons` 之外**——放进去会被宿主当成第二个插件一起加载，出现"新旧两套同时挂着"；
+4. 把这次部署的目标目录写进安装根下的 `install-manifest.json`（`CorelDrawAddons` 字段），卸载脚本靠它清理并恢复旧版本。
+
+可选参数：
 
 ```powershell
-# 1) 先只读预览将要写入的注册表路径（不写注册表）
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\installer\Install-Moyu.Cdr.ps1" `
-  -InstallRoot "$env:LOCALAPPDATA\Moyu.Cdr" `
-  -PreviewCorelDrawRegistration `
-  -CorelDrawRegistrationManifestPath "C:\path\to\moyu-cdr-coreldraw-registration-manifest.confirmed.json"
+# 只部署到指定版本（例如只装 CDR 26，不动别的版本）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Moyu.Cdr.Release.ps1 `
+  -PackageRoot "D:\Moyu.Cdr-0.1.0.zip" -Force `
+  -CorelProgramsDirectories "C:\Program Files\Corel\CorelDRAW Graphics Suite\26\Programs64"
 
-# 2) 预览确认无误后再真正写入
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\installer\Install-Moyu.Cdr.ps1" `
-  -InstallRoot "$env:LOCALAPPDATA\Moyu.Cdr" `
-  -RegisterCorelDrawAddIn `
-  -CorelDrawRegistrationManifestPath "C:\path\to\moyu-cdr-coreldraw-registration-manifest.confirmed.json"
+# 只装 App、完全不碰 CorelDRAW 目录（排查问题用）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Moyu.Cdr.Release.ps1 -PackageRoot "D:\..." -Force -SkipCorelAddonDeploy
 ```
 
-两点约束：
+约束：
 
-- 必须先安装成功再注册：注册写入的是安装根下的 `App\Moyu.Cdr.AddonShell.dll`，App 还没落盘就注册等于指了个空路径。
-- manifest 必须是 `CONFIRMED` 且目标项 `Enabled = true`；现成 manifest 怎么生成见上文 `Get-MoyuCorelRegistrationPlan.ps1` 与 `New-MoyuConfirmedCorelRegistrationManifest.ps1`。
+- 写 `Program Files` 需要管理员权限；没有权限时安装会整体回滚并返回退出码 `4`，不会留下"App 装了但插件没挂上"的半套状态。
+- 某个版本正在运行时，只跳过该版本的部署（其它版本照装），关掉后重跑安装即可。
+- 手工兜底方案仍在：`clients\cdr\tools\validation\Install-MoyuCorelDrawAddon.ps1`（指定 `-CorelProgramsDirectory`、`-SourcePath`、`-EnableAutoLoad`），适合不跑完整安装器时单独修插件目录。
 
-安装后可用同一目录下的卸载脚本移除：
+安装后可用同一目录下的卸载脚本移除（会顺带清掉上面部署的插件目录，并在有备份时把旧插件搬回去）：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\installer\Uninstall-Moyu.Cdr.ps1" -InstallRoot "$env:LOCALAPPDATA\Moyu.Cdr"
@@ -320,5 +325,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\
 
 - 未签名导致的 SmartScreen / “未知发布者” / UAC 提示属于当前版本预期行为，不构成安装失败。
 - SHA-256 只用于校验文件完整性（`SHA256SUMS.txt`、`package-manifest.json`），不代表发布者身份。
-- 自动更新链路当前仍只认 `nsis-exe`；ZIP 只用于人工分发与人工安装。
-- 当前发布包**未内置** `CONFIRMED` 注册 manifest：交付时要么随包附一份已确认的 manifest，要么在客户机现场跑 `Get-MoyuCorelRegistrationPlan.ps1` 确认真实注册表路径后再生成。这一项按 T4-08 冻结范围**不动代码**，记为 T4-09 交付前待补项。
+- **扁平分发（T4-09/B）**：客户端不再走"模块化首装 + 验签解包"，改为直接从插件目录加载 `Moyu.Cdr.Host.dll`。在线模块热更新入口在界面上已禁用；恢复它需要先补内置模块根公钥（`Trust\root-keys.json` 目前是空对象）与签名载荷，见 `docs/phase4/T4-09-delivery-verification.md` 的残留缺口。
