@@ -390,7 +390,38 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 - 网盘链接是网页不是文件流：做不到自动下载、断点续传、下载前校验哈希。
 - 后台发布页（admin-web 表单）尚未做，目前用 `t4-09-evidence\publish-external.ps1` 一条命令发布（登录 + step-up + 发布全自动）。
 
-## 十三、回退方式
+## 十三、第九轮（2026-11-30 18:40 前后）：admin 后台“安装包发布”页
+
+### 13.1 页面做了什么
+
+- 新增路由 `/admin-next/package-releases`，左侧菜单“安装包发布”，只有 `release.write` 才显示并可进入；无权限直接 403，不发请求。
+- 台账列：渠道/版本（含发布序号）、下载方式（网盘外链 / 站内直链）、安装包（文件名、大小、SHA256 可复制、Authenticode 状态）、签名（metadata keyId 与摘要）、状态、发布时间、撤回。
+- “发布新版本”抽屉：渠道、版本号、包格式、包文件名、网盘分享链接、SHA256、包大小（填 MB，提交时换算字节）、发布说明、发布原因。
+- 前端预校验与服务端同口径：版本三段数字、文件名 `.zip/.exe`、链接必须是 https 且域名精确命中三家网盘（`pan.baidu.com` / `yun.baidu.com` / `eyun.baidu.com`，不用 endsWith 防仿冒）、SHA256 64 位十六进制（自动转小写）、大小上限约 1907 MB。
+- 发布/撤回遇到 403 step-up 时复用 `StepUpModal`，TOTP 通过后自动重试当前动作。
+
+### 13.2 为什么只做外链发布
+
+直链发布要求 metadata 由发布机私钥签名，私钥不应进浏览器；外链发布由服务端用本机私钥签（B 方案）。因此后台页面定位为“网盘发布台”，直链仍走 `publish-release.ps1` 签名脚本，两条通道在台账里靠“下载方式”一列区分。
+
+### 13.3 改动文件
+
+- 新增 `admin-web/src/pages/PackageReleasesPage.tsx`、`admin-web/src/pages/packageReleasePayload.ts`
+- 修改 `admin-web/src/api/client.ts`（列表 / 外链发布 / 撤回三个函数）、`admin-web/src/api/types.ts`（台账与入参类型）、`admin-web/src/App.tsx`（路由）、`admin-web/src/components/AdminShell.tsx`（菜单与标题）
+- 新增测试 `admin-web/tests/package-release-payload.test.ts`、`admin-web/tests/package-releases-page.test.tsx`
+
+### 13.4 验证
+
+- `npm run typecheck` 通过；`npx vitest run` 10 个文件 34 例全过（新增 7 例：5 例 payload + 2 例页面权限分支）。
+- `npm run build` 通过，产物在 `admin-web/dist`，由 Nest 以 `/admin-next` 同源托管；`GET /admin-next/package-releases` 返回 200。
+- 真机冒烟（页面与脚本调用同一接口 `POST /admin/package-releases/external`）：发 beta 0.1.7（占位网盘链接）→ 201，`/releases/latest?channel=beta` 变 0.1.7；随后撤回 → latest 回退 0.1.6，台账两条记录状态正确。
+- 未代输 TOTP：管理员登录与 step-up 的一次性验证码必须由本人输入，页面的真实点击待用户验收。
+
+### 13.5 依赖说明
+
+`admin-web` 此前没有 `node_modules`，本轮执行 `npm ci`（按 `package-lock.json`）安装 286 个包到项目内 `admin-web/node_modules`，未改动全局环境，该目录已被 `.gitignore` 忽略。
+
+## 十四、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
 - 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
