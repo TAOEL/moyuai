@@ -238,7 +238,7 @@ RELEASE_ROOT_TRUST_PATH=<发布机>\release-keys\prod\root-trust.json
 
 日志：`t4-09-evidence\update-check-live-0.1.1.log`。
 
-### 9.5 尚未完成：0.1.1 落盘部署（被运行中的 CorelDRAW 挡住）
+### 9.5 遗留：0.1.1 落盘部署（被运行中的 CorelDRAW 挡住）
 
 `Install-Moyu.Cdr.Release.ps1` 安装核心有全局门禁：只要任一 CorelDRAW 在运行就 `exit 3` 回滚。实测本机 `CorelDRW.exe`（PID 41884）正打开用户实档 `E:\2026\实体\F 枫驰汇\枫驰汇.cdr`，因此**未强行结束进程**，部署与界面点击复验留待用户关闭 CorelDRAW 后执行：
 
@@ -252,7 +252,63 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 - 服务端 `npm run build` + `npx jest --runInBand`：**23 suites / 138 tests 通过**
 - 0.1.1 打包校验：`Test-MoyuPackage` → `FileCount=2563 ChecksumEntryCount=2561 Status=OK`
 
-## 十、回退方式
+## 十、第六轮（2026-11-30 17:30 前后）：把“检查更新”搬进 Dock 面板（用户裁决 C）
+
+### 10.1 需求与裁决
+
+真机上用户反复点工具栏图标都只触发 `shell-click`（左键打开悬浮 Dock），找不到“检查更新”——因为它藏在**工具栏图标的右键菜单**里。给三个方案对比后，用户裁决 **C：在 Dock 的账号面板里放一个看得见的按钮**，放弃 A（保持右键菜单）与 B（左键直接弹菜单）。
+
+### 10.2 代码改动
+
+- 新增 `clients/cdr/src/Cloud/Releases/ReleaseChannels.cs`：`Stable/Beta/Trial` 渠道常量唯一来源，避免字符串散落。
+- 新增 `clients/cdr/src/Host/NativePanels/Components/MoyuUpdateSection.cs`：卡片式组件（`MoyuPanelCard` 样式），含标题“关于 Moyu.Cdr”、右侧“当前版本 x.y.z”、说明文案、主按钮 `检查更新`、次按钮 `打开下载页`（仅发现新版时显示）和结果文本。
+  - 安装根解析：优先 `%LOCALAPPDATA%\Moyu.Cdr`（存在 `Config\settings.json` 或 `App` 目录），否则回退 `ModuleLayout.ResolveInstallRootFromAssemblyPath`。
+  - 信任：`ReleaseRootTrust.LoadDefault()`，根为空时直接提示“不可校验”，**不降级成“已是最新”**；异常统一显示“检查更新失败：…”。
+  - 网络：`HttpReleaseFeedSource(baseUrl, 15000, IsLoopback)`，渠道 `ReleaseChannels.Trial`。
+  - 抽 `ReadVersionText()` / `DescribeResult()` / `ResolveDownloadUrl()` 三个 internal 静态方法，供单测直接断言。
+- `clients/cdr/src/Host/NativePanels/Panels/AccountPanel.cs`：在登出行之后 `root.Children.Add(new MoyuUpdateSection())`。
+- `clients/cdr/src/AddonShell/Addons/AddonEntry.cs`：右键菜单的渠道改为引用 `ReleaseChannels.Trial`（行为不变）。
+- 新增单测 `clients/cdr/tests/Unit/Moyu.Cdr.Tests/MoyuUpdateSectionTests.cs`（MSTest，8 例）：UpToDate / Available / Mandatory / Incompatible 文案、相对与绝对下载路径、空下载路径、版本号三段格式。
+- 编译踩坑记录：Host 内 `Moyu.Cdr.Host.Environment` 命名空间遮蔽 `System.Environment`，须写全名；net48 无空引用注解导致 CS8602，用局部变量归一。
+
+### 10.3 版本推进与重发（0.1.2 / sequence 3）
+
+- `clients/cdr/VERSION` → `0.1.2`，Release 构建后 `Moyu.Cdr.Host.dll` FileVersion `0.1.2.0`。
+- 打包 stage `t4-09-dist\moyu-cdr-v0.1.2-20261130-172953`，`Test-MoyuPackage` → `FileCount=2563 ChecksumEntryCount=2561 Status=OK`。
+- ZIP `t4-09-dist\Moyu.Cdr-0.1.2.zip`：132,005,222 B，SHA256 `3606629a7f8d9065480ee74a962cc454edfc57a4a5925409c1980bda85e5c3b9`。
+- 重签三件材料（`release-keys\signed\`）：manifest `cb0dd358…5487`（keyId `release-prod-2026-12`）、metadata（`release-prod-2026-11`，`--sequence 3`）、authenticode trial 证据 `452cda06…4546`（`release-prod-2026-13`）。
+- 投放内容寻址存储 `server\var\release-artifacts\sha256\3606629a…c3b9\Moyu.Cdr-0.1.2.zip`，`POST /admin/package-releases` 返回 201，releaseId `crel_prod_moyu_trial_0.1.2`。
+- `/releases/latest?hostVersion=0.1.1` → `version=0.1.2 sequence=3`；制品 `HEAD` → 200 / 132,005,222 B。
+- 注意：同 product+channel+version 不可重复发布（`RELEASE_CONFLICT`），改包必须升版本号。
+
+### 10.4 验证
+
+- 客户端 `dotnet test clients\cdr\Moyu.Cdr.sln -c Release`：**446 通过 / 0 失败**（新增 8 例）。
+- 真实 HTTP 四场景（`刀-t4-08-verify\verify-release-update-check.ps1`，PS 5.1 + BOM）：
+  - 当前 `0.1.0` → `Available latest=0.1.2`
+  - 当前 `0.1.2` → `UpToDate`
+  - 当前 `0.0.9` → `Available sequence=3`，下载路径 `/releases/artifacts/sha256/3606629a…/Moyu.Cdr-0.1.2.zip`，`packageFormat=zip`，SHA256 与包一致
+  - 空根信任 → 拒绝：`release root trust is not configured`（fail-closed）
+  - 日志：`t4-09-evidence\update-check-live-0.1.2.log`
+- 面板离屏渲染（`t4-09-evidence\render-account-panel.ps1`）→ `account-panel-update-section.png`（22,715 B），确认卡片显示“关于 Moyu.Cdr / 当前版本 0.1.2 / 检查更新”绿色主按钮。
+
+### 10.5 尚未完成：0.1.2 落盘部署（仍被运行中的 CorelDRAW 挡住）
+
+部署同样受“有 CorelDRAW 在跑即 `exit 3`”门禁限制，本轮检测 `CorelDRW.exe` 仍在运行，**未强杀用户进程**。关闭全部 CorelDRAW 后执行：
+
+```powershell
+pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clients\cdr\installer\Install-Moyu.Cdr.Release.ps1' -PackageRoot 'C:\Users\Administrator\Desktop\DEo\doubao\t4-09-dist\moyu-cdr-v0.1.2-20261130-172953'
+```
+
+装完后在 CorelDRAW 里的路径：标准工具栏最右端“企”字图标 **左键** → 悬浮 Dock → `我的账号` → `打开账号面板` → 面板底部“关于 Moyu.Cdr”卡片的 **检查更新** 按钮。
+
+### 10.6 已知限制
+
+- 卡片位于“我的账号”面板底部，需要两步点开才能看到，不是首屏；若仍嫌深，可再往 Dock 顶栏或“我的账号”摘要页加一行（未做，待用户表态）。
+- 未签名期间固定走 `trial` 渠道；将来买证书 / 修好 EXE 安装器后切 `stable` 需同步配置服务端 `RELEASE_AUTHENTICODE_PROD_THUMBPRINTS`。
+- ZIP 分发的 UAC / SmartScreen 提示属预期，非缺陷。
+
+## 十一、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
 - 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
