@@ -3,6 +3,7 @@ import type { AdminRequest, AuthenticatedAdmin } from "./admin-auth.guard";
 import { AdminPermissionGuard, AdminTokenGuard, RequireAdminPermission } from "./admin-auth.guard";
 import { CurrentAdmin } from "./current-admin.decorator";
 import {
+  AdminPackageReleaseExternalDto,
   AdminPackageReleasePublishDto,
   AdminPackageReleaseWithdrawDto,
   PackageReleaseListQueryDto,
@@ -34,6 +35,17 @@ export class AdminPackageReleaseController {
     @Req() request: AdminRequest,
   ) {
     return this.releases.publish(body, admin.userId, correlationOf(request));
+  }
+
+  // 外链发布（网盘）：后台填版本 + 链接 + SHA256，服务端用本机私钥签 metadata 后发布。
+  @Post("external")
+  @RequireAdminPermission("release.write", true)
+  publishExternal(
+    @Body() body: AdminPackageReleaseExternalDto,
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Req() request: AdminRequest,
+  ) {
+    return this.releases.publishExternal(body, admin.userId, correlationOf(request));
   }
 
   @Post(":releaseId/withdraw")

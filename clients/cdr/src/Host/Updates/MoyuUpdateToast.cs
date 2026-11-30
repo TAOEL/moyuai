@@ -63,10 +63,13 @@ namespace Moyu.Cdr.Host.Updates
                 Foreground = new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF6))
             };
 
+            var isExternal = availability.DownloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
             var subtitle = new TextBlock
             {
                 Text = "当前 " + availability.CurrentVersion + "。" +
-                       (availability.Mandatory ? "这是必须安装的更新，请尽快下载。" : "可到下载页获取安装包，安装前请先关闭 CorelDRAW。"),
+                       (availability.Mandatory ? "这是必须安装的更新，请尽快下载。" : isExternal
+                           ? "网盘下载，下载后按提示手动安装，安装前请关闭 CorelDRAW。"
+                           : "可到下载页获取安装包，安装前请先关闭 CorelDRAW。"),
                 FontSize = 12,
                 LineHeight = 18,
                 TextWrapping = TextWrapping.Wrap,

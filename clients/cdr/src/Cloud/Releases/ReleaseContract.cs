@@ -92,6 +92,17 @@ namespace Moyu.Cdr.Cloud.Releases
         // 下载路径与制品文件名同口径：扁平分发只出 ZIP，但保留 .exe 兼容旧发布记录。
         private static readonly Regex DownloadPathPattern =
             new Regex(@"^/releases/artifacts/sha256/[a-f0-9]{64}/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$", RegexOptions.CultureInvariant);
+
+        // T4-09/外链发布：网盘分享链接（https）。必须是 https，且主机名要命中白名单。
+        private static readonly Regex DownloadPathOrExternalPattern =
+            new Regex(@"^(/releases/artifacts/sha256/[a-f0-9]{64}/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)|https://[A-Za-z0-9.-]+(/[^\s]*)?)$", RegexOptions.CultureInvariant);
+
+        private static readonly string[] ExternalDownloadHosts =
+        {
+            "pan.baidu.com",
+            "yun.baidu.com",
+            "eyun.baidu.com"
+        };
         private static readonly Regex ReasonPattern = new Regex(@"^[A-Za-z0-9._:-]{1,80}$", RegexOptions.CultureInvariant);
 
         public static void RequireExactKeys(IDictionary<string, object> map, string[] expected, string code, string label)
@@ -234,7 +245,36 @@ namespace Moyu.Cdr.Cloud.Releases
 
         public static string DownloadPath(object value, string code, string label)
         {
-            return Pattern(value, code, label, DownloadPathPattern, 10, 380);
+            // T4-09/外链发布：包放在网盘时，下载路径就是一条 https 地址。
+            // 必须与“内容寻址路径”二选一，并限定网盘域名，防止发布记录被改成钓鱼站。
+            var text = Pattern(value, code, label, DownloadPathOrExternalPattern, 10, 380);
+            if (!text.StartsWith("/", StringComparison.Ordinal))
+            {
+                Uri uri;
+                if (!Uri.TryCreate(text, UriKind.Absolute, out uri) ||
+                    !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ReleaseContractException(code, label + " must be an https url");
+                }
+
+                var host = uri.Host.ToLowerInvariant();
+                var allowed = false;
+                foreach (var domain in ExternalDownloadHosts)
+                {
+                    if (host == domain || host.EndsWith("." + domain, StringComparison.Ordinal))
+                    {
+                        allowed = true;
+                        break;
+                    }
+                }
+
+                if (!allowed)
+                {
+                    throw new ReleaseContractException(code, label + " host is not allowlisted");
+                }
+            }
+
+            return text;
         }
 
         public static string Reason(object value, string code, string label)

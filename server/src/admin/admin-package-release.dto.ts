@@ -82,8 +82,50 @@ export class AdminPackageReleasePublishDto extends AdminReasonDto {
   authenticode: AuthenticodeEvidenceDto;
 }
 
-export class AdminPackageReleaseWithdrawDto extends AdminReasonDto {
+// 外链发布（网盘）：包不经过我们服务器，只登记“版本 + 可点击下载地址 + SHA256”。
+// 服务端用本机发布私钥签 metadata（B 方案：私钥在服务器），因此这里禁止客户端自带签名。
+export class AdminPackageReleaseExternalDto extends AdminReasonDto {
   @IsOptional()
+  @IsString()
+  @Matches(/^[a-z][a-z0-9_-]{2,63}$/)
+  productId?: string;
+
+  @IsIn(["stable", "beta", "trial"])
+  channel: string;
+
+  @IsString()
+  @Matches(/^\d+\.\d+\.\d+$/)
+  @Length(5, 40)
+  version: string;
+
+  @IsString()
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/)
+  packageFileName: string;
+
+  @IsIn(["nsis-exe", "zip"])
+  packageFormat: string;
+
+  @IsString()
+  @Matches(/^https:\/\/[A-Za-z0-9.-]+(\/[^\s]*)?$/)
+  @Length(12, 300)
+  downloadUrl: string;
+
+  @IsString()
+  @Matches(/^[a-f0-9]{64}$/)
+  packageSha256: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(2000000000)
+  packageSize: number;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 300)
+  releaseNotes?: string;
+}
+
+export class AdminPackageReleaseWithdrawDto extends AdminReasonDto {  @IsOptional()
   @IsString()
   @IsNotEmpty()
   releaseId?: string;

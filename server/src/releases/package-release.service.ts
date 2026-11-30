@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import fs from "node:fs";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
@@ -7,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import type { ClientRelease } from "@prisma/client";
 import { config } from "../config";
 import {
+  AdminPackageReleaseExternalDto,
   AdminPackageReleasePublishDto,
   PackageReleaseListQueryDto,
   ReleaseLatestQueryDto,
@@ -29,7 +31,16 @@ import {
   ReleaseManifestStore,
 } from "./release-manifest-store";
 import { ReleaseContractError, compareSemver, sha256Hex } from "./release-contract";
-import { ReleaseMetadataV1, assertReleaseChannel } from "./release-metadata";
+import {
+  RELEASE_METADATA_CONTRACT_VERSION,
+  RELEASE_METADATA_SCHEMA,
+  ReleaseMetadataV1,
+  assertExternalDownloadHost,
+  assertReleaseChannel,
+  signReleaseMetadata,
+  verifyReleaseMetadataSignature,
+} from "./release-metadata";
+import { RELEASE_SIGNATURE_ALGORITHM } from "./release-contract";
 import { ReleaseTrustService } from "./release-trust.service";
 
 export const RELEASE_AUTHENTICODE_POLICY = Symbol("RELEASE_AUTHENTICODE_POLICY");
@@ -425,6 +436,169 @@ export class PackageReleaseService {
     return this.adminView(created);
   }
 
+  /*
+   * 外链发布（网盘）。
+   *
+   * 为什么单独一条路径：网盘只能给“网页链接”，给不了可以用 HEAD/Range 校验的文件流，
+   * 所以这里不读制品、不校验 manifest，改为：
+   * 1) 人工在后台填版本、链接、SHA256、大小；
+   * 2) 服务端用本机发布私钥签 metadata（B 方案：私钥在服务器，后台点一下就发布）；
+   * 3) 客户端只做“提示 + 打开浏览器”，安装脚本再按 metadata 里的 SHA256 校验。
+   * 链接域名必须命中网盘白名单，防止发布记录被改成钓鱼地址。
+   */
+  async publishExternal(
+    input: AdminPackageReleaseExternalDto,
+    actorId: string,
+    correlationId: string,
+  ) {
+    const productId = input.productId ?? config.defaultProductId;
+    const channel = assertReleaseChannel(input.channel);
+    assertExternalDownloadHost(input.downloadUrl);
+
+    const privateKeyPath = process.env.RELEASE_METADATA_PRIVATE_KEY_PATH;
+    const publicKeyPath = process.env.RELEASE_METADATA_PUBLIC_KEY_PATH;
+    const keyId = process.env.RELEASE_METADATA_KEY_ID;
+    if (!privateKeyPath || !publicKeyPath || !keyId) {
+      throw new AppError("RELEASE_INVALID", "external release signing key is not configured");
+    }
+    const privateKeyPem = fs.readFileSync(privateKeyPath, "utf8");
+    const publicKeyPem = fs.readFileSync(publicKeyPath, "utf8");
+    if (!/PRIVATE KEY/.test(privateKeyPem)) {
+      throw new AppError("RELEASE_INVALID", "external release signing key is not a PEM private key");
+    }
+
+    const product = await this.prisma.product.findUnique({ where: { id: productId } });
+    if (!product) throw new AppError("LICENSE_NOT_FOUND", "Product not found");
+
+    const existing = await this.prisma.clientRelease.findFirst({
+      where: { productId, channel, version: input.version },
+    });
+    if (existing) {
+      throw new AppError(
+        "RELEASE_CONFLICT",
+        "Release already exists; published metadata cannot be replaced silently",
+      );
+    }
+
+    const last = await this.prisma.clientRelease.findFirst({
+      where: { productId, channel },
+      orderBy: { releaseSequence: "desc" },
+    });
+    const releaseSequence = (last?.releaseSequence ?? 0) + 1;
+
+    const now = new Date();
+    const publishedAt = utcSecond(now);
+    const expiresAt = utcSecond(new Date(now.getTime() + 180 * 24 * 3600 * 1000));
+    const metadata = signReleaseMetadata(
+      {
+        schema: RELEASE_METADATA_SCHEMA,
+        contractVersion: RELEASE_METADATA_CONTRACT_VERSION,
+        productId,
+        channel,
+        version: input.version,
+        releaseSequence,
+        publishedAt,
+        expiresAt,
+        signedAt: publishedAt,
+        minHostVersion: "0.0.0",
+        minBridgeVersion: "0.0.0",
+        minClientVersion: "0.0.0",
+        packageFormat: input.packageFormat as "nsis-exe" | "zip",
+        packageFileName: input.packageFileName,
+        packageSize: input.packageSize,
+        packageSha256: input.packageSha256,
+        packageDownloadPath: input.downloadUrl,
+        // 外链模式下没有真实 manifest：两个字段沿用包摘要与本次签名 keyId，
+        // 让旧版客户端（字段必填）依然能解析；客户端不会被引导去拉 manifest。
+        packageManifestSha256: input.packageSha256,
+        packageManifestKeyId: keyId,
+        algorithm: RELEASE_SIGNATURE_ALGORITHM,
+        keyId,
+      },
+      privateKeyPem,
+    );
+    if (!verifyReleaseMetadataSignature(metadata, publicKeyPem)) {
+      throw new AppError("RELEASE_INVALID", "external release metadata self-check failed");
+    }
+
+    const metadataJson = `${JSON.stringify(metadata, null, 2)}\n`;
+    const metadataDigest = sha256Hex(Buffer.from(metadataJson, "utf8"));
+    const recordId = `crel_${metadata.productId}_${metadata.channel}_${metadata.version}`;
+    const storageKey = `external/${metadata.packageSha256}/${metadata.packageFileName}`;
+
+    let created;
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const release = await tx.clientRelease.create({
+          data: {
+            id: recordId,
+            productId: metadata.productId,
+            channel: metadata.channel,
+            version: metadata.version,
+            releaseSequence: metadata.releaseSequence,
+            status: "published",
+            packageFileName: metadata.packageFileName,
+            packageSizeBytes: metadata.packageSize,
+            packageSha256: metadata.packageSha256,
+            packageStorageKey: storageKey,
+            packageDownloadPath: metadata.packageDownloadPath,
+            packageManifestSha256: metadata.packageManifestSha256,
+            packageManifestKeyId: metadata.packageManifestKeyId,
+            metadataSha256: metadataDigest,
+            metadataKeyId: metadata.keyId,
+            metadataJson,
+            minHostVersion: metadata.minHostVersion,
+            minBridgeVersion: metadata.minBridgeVersion,
+            minClientVersion: metadata.minClientVersion,
+            // 外链模式下我们没有包本体，Authenticode 无从验证；如实标记，不冒充已验证。
+            authenticodeStatus: "external",
+            authenticodeDisposition: "external_link",
+            authenticodeSignerThumbprint: "",
+            authenticodeSubject: "",
+            authenticodeTimestamped: false,
+            authenticodeEvidenceKeyId: "",
+            authenticodeEvidenceSha256: "",
+            publishedAt: new Date(metadata.publishedAt),
+            expiresAt: new Date(metadata.expiresAt),
+          },
+        });
+        await this.audit.recordAdminSensitive(
+          {
+            actorId,
+            operation: "package_release.publish_external",
+            targetType: AUDIT_TARGET_TYPES.release,
+            targetId: release.id,
+            correlationId,
+            metadata: {
+              productId: metadata.productId,
+              channel: metadata.channel,
+              version: metadata.version,
+              releaseSequence: metadata.releaseSequence,
+              packageSha256Prefix: metadata.packageSha256.slice(0, 12),
+              packageSize: metadata.packageSize,
+              downloadUrl: metadata.packageDownloadPath,
+              releaseNotes: input.releaseNotes ?? "",
+              metadataKeyId: metadata.keyId,
+              reason: input.reason,
+            },
+          },
+          tx,
+        );
+        return release;
+      });
+    } catch (error) {
+      if (isPrismaUniqueViolation(error)) {
+        throw new AppError("RELEASE_CONFLICT", "Release or releaseSequence already exists");
+      }
+      throw error;
+    }
+
+    this.logger.log(
+      `published external release ${created.id} version=${created.version} sequence=${created.releaseSequence}`,
+    );
+    return this.adminView(created);
+  }
+
   async withdraw(releaseId: string, actorId: string, correlationId: string, reason: string) {
     const existing = await this.prisma.clientRelease.findUnique({ where: { id: releaseId } });
     if (!existing) throw new AppError("RELEASE_NOT_FOUND", "Release not found");
@@ -556,4 +730,9 @@ function isPrismaUniqueViolation(error: unknown): boolean {
     "code" in error &&
     (error as { code?: string }).code === "P2002"
   );
+}
+
+// 签名里的时间必须是“秒级 UTC”，与客户端校验口径保持一致。
+function utcSecond(date: Date): string {
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }

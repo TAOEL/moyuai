@@ -141,16 +141,23 @@ namespace Moyu.Cdr.Host.NativePanels.Components
         // 纯文本映射单独抽出来，便于单测覆盖，不依赖 WPF 实例。
         internal static string DescribeResult(ReleaseUpdateCheck result)
         {
+            var external = IsExternalDownload(result.DownloadPath);
             switch (result.Status)
             {
                 case ReleaseUpdateStatus.UpToDate:
                     return "当前已是最新版本 " + result.LatestVersion + "。";
                 case ReleaseUpdateStatus.Available:
-                    return "发现新版本 " + result.LatestVersion + "（当前 " + result.CurrentVersion +
-                           "）。点“打开下载页”获取安装包，安装前请先关闭 CorelDRAW。";
+                    return external
+                        ? "发现新版本 " + result.LatestVersion + "（当前 " + result.CurrentVersion +
+                          "，网盘下载）。点“打开下载页”到网盘获取安装包，下载后按提示安装。"
+                        : "发现新版本 " + result.LatestVersion + "（当前 " + result.CurrentVersion +
+                          "）。点“打开下载页”获取安装包，安装前请先关闭 CorelDRAW。";
                 case ReleaseUpdateStatus.Mandatory:
-                    return "发现必须安装的新版本 " + result.LatestVersion + "（当前 " + result.CurrentVersion +
-                           "）。请尽快下载安装。";
+                    return external
+                        ? "发现必须安装的新版本 " + result.LatestVersion + "（当前 " + result.CurrentVersion +
+                          "，网盘下载）。请尽快到网盘下载并安装。"
+                        : "发现必须安装的新版本 " + result.LatestVersion + "（当前 " + result.CurrentVersion +
+                          "）。请尽快下载安装。";
                 case ReleaseUpdateStatus.Incompatible:
                     return string.IsNullOrWhiteSpace(result.Message)
                         ? "当前版本与发布通道不兼容，请联系我们获取适配版本。"
@@ -158,6 +165,13 @@ namespace Moyu.Cdr.Host.NativePanels.Components
                 default:
                     return "未获取到版本信息。";
             }
+        }
+
+        // 外链发布（网盘）的下载地址是 https，本地自托管 / S3 / OSS 是站内路径。
+        internal static bool IsExternalDownload(string? downloadPath)
+        {
+            return !string.IsNullOrEmpty(downloadPath) &&
+                   downloadPath.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
         }
 
         internal static string? ResolveDownloadUrl(string baseUrl, string? downloadPath)
@@ -209,14 +223,18 @@ namespace Moyu.Cdr.Host.NativePanels.Components
             _badgeText.Text = "有新版本 " + availability.LatestVersion;
             _badge.Visibility = Visibility.Visible;
 
+            var external = IsExternalDownload(availability.DownloadUrl);
             if (!string.IsNullOrWhiteSpace(availability.DownloadUrl))
             {
                 _downloadUrl = availability.DownloadUrl;
+                _downloadButton.Content = external ? "打开网盘下载" : "打开下载页";
                 _downloadButton.Visibility = Visibility.Visible;
             }
 
             ShowResult("后台检测到新版本 " + availability.LatestVersion + "（当前 " + availability.CurrentVersion +
-                       "）。点“打开下载页”获取安装包，安装前请先关闭 CorelDRAW。");
+                       (external
+                           ? "，网盘下载）。点“打开网盘下载”获取安装包，下载后手动安装。"
+                           : "）。点“打开下载页”获取安装包，安装前请先关闭 CorelDRAW。"));
         }
 
         private async Task CheckAsync()

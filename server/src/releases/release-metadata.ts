@@ -36,6 +36,40 @@ const FILE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/;
 const DOWNLOAD_PATH_PATTERN =
   /^\/releases\/artifacts\/sha256\/[a-f0-9]{64}\/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)$/;
 
+// 外链发布允许把 https 网盘地址直接写进 packageDownloadPath；
+// 主机白名单在 assertExternalDownloadHost 里单独校验，正则这里只做形状检查。
+const DOWNLOAD_PATH_OR_EXTERNAL_PATTERN =
+  /^(\/releases\/artifacts\/sha256\/[a-f0-9]{64}\/[A-Za-z0-9][A-Za-z0-9._-]{2,180}\.(exe|zip)|https:\/\/[A-Za-z0-9.-]+(\/[^\s]*)?)$/;
+
+// 外链发布（网盘）：发布包不由我们托管，只登记一条可点击的下载地址。
+// 只放行“确实能打开网盘页面”的域名；不允许任意域名，避免被改成钓鱼站。
+export const RELEASE_EXTERNAL_DOWNLOAD_HOSTS = [
+  "pan.baidu.com",
+  "yun.baidu.com",
+  "eyun.baidu.com",
+] as const;
+
+export function isExternalDownloadPath(value: string): boolean {
+  return /^https:\/\//i.test(value);
+}
+
+export function assertExternalDownloadHost(value: string): void {
+  const match = /^https:\/\/([A-Za-z0-9.-]+)(?::\d{1,5})?(\/[^\s]*)?$/.exec(value);
+  if (!match) {
+    fail("RELEASE_METADATA_INVALID", "external download url must be an https url");
+  }
+  const host = match[1].toLowerCase();
+  const allowed = RELEASE_EXTERNAL_DOWNLOAD_HOSTS.some(
+    (domain) => host === domain || host.endsWith(`.${domain}`),
+  );
+  if (!allowed) {
+    fail(
+      "RELEASE_METADATA_INVALID",
+      `external download host ${host} is not allowlisted`,
+    );
+  }
+}
+
 export interface ReleaseMetadataV1 {
   schema: typeof RELEASE_METADATA_SCHEMA;
   contractVersion: typeof RELEASE_METADATA_CONTRACT_VERSION;
@@ -200,7 +234,7 @@ export function normalizeReleaseMetadata(input: unknown): ReleaseMetadataV1 {
     root.packageDownloadPath,
     "RELEASE_METADATA_INVALID",
     "packageDownloadPath",
-    DOWNLOAD_PATH_PATTERN,
+    DOWNLOAD_PATH_OR_EXTERNAL_PATTERN,
     1,
     300,
   );
@@ -235,11 +269,16 @@ export function normalizeReleaseMetadata(input: unknown): ReleaseMetadataV1 {
   if (Date.parse(signedAt) > Date.parse(publishedAt) + 300000) {
     fail("RELEASE_METADATA_INVALID", "signedAt must not be more than five minutes after publishedAt");
   }
-  if (!packageDownloadPath.includes(`/sha256/${packageSha256}/`)) {
-    fail("RELEASE_METADATA_INVALID", "packageDownloadPath must be content-addressed by packageSha256");
-  }
-  if (packageDownloadPath.endsWith(`/${packageFileName}`) === false) {
-    fail("RELEASE_METADATA_INVALID", "packageDownloadPath filename must equal packageFileName");
+  if (isExternalDownloadPath(packageDownloadPath)) {
+    // 网盘外链：包不在我们存储里，只能用“发布时人工确认过的 SHA256 + 域名白名单”兜底。
+    assertExternalDownloadHost(packageDownloadPath);
+  } else {
+    if (!packageDownloadPath.includes(`/sha256/${packageSha256}/`)) {
+      fail("RELEASE_METADATA_INVALID", "packageDownloadPath must be content-addressed by packageSha256");
+    }
+    if (packageDownloadPath.endsWith(`/${packageFileName}`) === false) {
+      fail("RELEASE_METADATA_INVALID", "packageDownloadPath filename must equal packageFileName");
+    }
   }
 
   return {

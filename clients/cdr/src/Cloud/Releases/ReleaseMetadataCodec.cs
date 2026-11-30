@@ -69,10 +69,15 @@ namespace Moyu.Cdr.Cloud.Releases
             {
                 throw Invalid("expiresAt must be later than publishedAt");
             }
-            var expectedDownloadPath = "/releases/artifacts/sha256/" + metadata.PackageSha256 + "/" + metadata.PackageFileName;
-            if (metadata.PackageDownloadPath != expectedDownloadPath)
+            // 外链发布（网盘）时下载路径是 https 地址，不再要求内容寻址；
+            // 服务端签名仍然覆盖这条 URL，客户端只按它打开浏览器。
+            if (!metadata.PackageDownloadPath.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                throw Invalid("packageDownloadPath must match packageSha256 and packageFileName");
+                var expectedDownloadPath = "/releases/artifacts/sha256/" + metadata.PackageSha256 + "/" + metadata.PackageFileName;
+                if (metadata.PackageDownloadPath != expectedDownloadPath)
+                {
+                    throw Invalid("packageDownloadPath must match packageSha256 and packageFileName");
+                }
             }
             return metadata;
         }
