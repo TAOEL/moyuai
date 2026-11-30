@@ -15,8 +15,12 @@ import {
   findRepositoryRoot,
 } from "./release-key-path";
 
-// 仅用于本地测试和开发环境的密钥生成器。生产根密钥由托管供应商离线生成，
-// 本项目不会、也不允许在这里生成生产私钥。
+// 密钥生成器。默认只生成本地测试密钥；生产（prod）密钥必须显式带
+// --acknowledge-offline-prod，且输出目录必须在仓库之外。
+//
+// 为什么允许在这里生成 prod 密钥：T4-09 走"自签名更新密钥"路线，不购买
+// 商业代码签名证书，私钥由发布机离线持有。若不显式声明，误把 prod 私钥
+// 生成到工作目录再提交进 Git 就是灾难，所以保留强制确认开关。
 function arg(name: string, fallback?: string): string {
   const index = process.argv.indexOf(`--${name}`);
   if (index < 0) {
@@ -55,8 +59,13 @@ function makePair(): { privateKeyPem: string; publicKeyPem: string; publicKeySpk
 
 function main(): void {
   const environment = arg("environment", "test");
-  if (environment !== "test") {
-    throw new Error("release-keygen only creates test keys; production keys are supplied by an offline vendor");
+  if (environment !== "test" && environment !== "prod") {
+    throw new Error("--environment must be test|prod");
+  }
+  if (environment === "prod" && process.argv.indexOf("--acknowledge-offline-prod") < 0) {
+    throw new Error(
+      "prod key generation requires --acknowledge-offline-prod: private keys must stay offline and never enter Git",
+    );
   }
   const out = assertReleaseKeyDirectoryOutsideRepository(
     path.resolve(arg("out")),
@@ -65,10 +74,19 @@ function main(): void {
   const now = new Date();
   const validFrom = arg("valid-from", utcSecond(new Date(now.getTime() - 24 * 3600 * 1000)));
   const validTo = arg("valid-to", utcSecond(new Date(now.getTime() + 365 * 24 * 3600 * 1000)));
-  const rootKeyId = arg("root-key-id", "root-test-0001");
-  const metadataKeyId = arg("metadata-key-id", "release-test-2026-11");
-  const manifestKeyId = arg("manifest-key-id", "release-test-2026-12");
-  const evidenceKeyId = arg("evidence-key-id", "release-test-2026-13");
+  const rootKeyId = arg("root-key-id", environment === "prod" ? "root-prod-0001" : "root-test-0001");
+  const metadataKeyId = arg(
+    "metadata-key-id",
+    environment === "prod" ? "release-prod-2026-11" : "release-test-2026-11",
+  );
+  const manifestKeyId = arg(
+    "manifest-key-id",
+    environment === "prod" ? "release-prod-2026-12" : "release-test-2026-12",
+  );
+  const evidenceKeyId = arg(
+    "evidence-key-id",
+    environment === "prod" ? "release-prod-2026-13" : "release-test-2026-13",
+  );
   fs.mkdirSync(out, { recursive: true });
 
   const root = makePair();
@@ -138,14 +156,14 @@ function main(): void {
   ];
   const rootTrust = {
     schema: RELEASE_ROOT_TRUST_SCHEMA,
-    environment: "test" as const,
+    environment,
     roots,
   };
   const keyring = signReleaseKeyring(
     {
       schema: RELEASE_KEYRING_SCHEMA,
       version: 1,
-      environment: "test",
+      environment,
       generatedAt: utcSecond(now),
       rootKeyId,
       keys,
@@ -155,7 +173,7 @@ function main(): void {
   fs.writeFileSync(path.join(out, "root-trust.json"), JSON.stringify(rootTrust, null, 2) + "\n", "utf8");
   fs.writeFileSync(path.join(out, "release-keyring.json"), JSON.stringify(keyring, null, 2) + "\n", "utf8");
   hardenWindowsReleaseKeyDirectory(out);
-  process.stdout.write(`Test-only release trust material written to ${out}\n`);
+  process.stdout.write(`${environment === "test" ? "Test-only" : "Offline prod"} release trust material written to ${out}\n`);
   process.stdout.write(`keyring=${metadataKeyId}/${manifestKeyId}/${evidenceKeyId} root=${rootKeyId}\n`);
 }
 

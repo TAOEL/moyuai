@@ -120,21 +120,25 @@ namespace Moyu.Cdr.Tests
         }
 
         [TestMethod]
-        public void EmptyProductionRootTrustFailsClosed()
+        public void ShippedProductionRootTrustIsConfiguredAndRejectsForeignKeyring()
         {
-            var trust = new TestTrust();
-            var empty = ReleaseRootTrust.LoadDefault();
-            Assert.AreEqual(0, empty.Roots.Count);
+            // T4-09/A：发布包内置的是“本机自签名”的 prod 根公钥，不再是空 roots。
+            // 这条测试保护两件事：① 发布包确实带上了信任根（否则在线更新永远失败）；
+            // ② 别人的根签出的 keyring 仍然被拒（信任根没有被放宽）。
+            var shipped = ReleaseRootTrust.LoadDefault();
+            Assert.IsTrue(shipped.Roots.Count >= 1, "shipped root trust must contain at least one root");
+            Assert.AreEqual("prod", shipped.Environment);
 
-            var store = new ReleaseTrustStore(empty);
+            var store = new ReleaseTrustStore(shipped);
+            var foreign = new TestTrust();
             try
             {
-                store.LoadAndVerify(trust.KeyringJson);
-                Assert.Fail("empty root trust must reject keyring");
+                store.LoadAndVerify(foreign.KeyringJsonForEnvironment("prod"));
+                Assert.Fail("keyring signed by a foreign root must be rejected");
             }
             catch (ReleaseContractException exception)
             {
-                Assert.AreEqual("RELEASE_ROOT_TRUST_UNAVAILABLE", exception.Code);
+                Assert.AreEqual("RELEASE_KEYRING_SIGNATURE_INVALID", exception.Code);
             }
         }
 

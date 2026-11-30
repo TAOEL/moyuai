@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -8,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Moyu.Cdr.Cloud;
 using Moyu.Cdr.Cloud.Modules;
+using Moyu.Cdr.Cloud.Releases;
 
 namespace Moyu.Cdr.AddonShell.Addons
 {
@@ -93,13 +95,13 @@ namespace Moyu.Cdr.AddonShell.Addons
             };
             button.Click += OnEntryButtonClick;
             var menu = new ContextMenu();
-            // T4-09/B：扁平分发阶段没有模块激活记录，热更新链路点击必然报错，
-            // 因此先禁用入口而不是留一个会弹错的菜单项。恢复 A′ 时改回可用。
+            // T4-09/B：扁平分发没有模块激活记录，模块热更新链路点击必然报错。
+            // 改为走“发布通道检查更新”（ReleaseUpdateChecker）：根公钥已编译进
+            // 程序集，只做“发现新版本并引导下载”，不替换运行中的程序。
             var checkUpdate = new MenuItem
             {
                 Header = "检查更新",
-                IsEnabled = false,
-                ToolTip = "当前发布为扁平分发，在线模块更新未启用"
+                ToolTip = "检查云端是否有新版本（需要联网）"
             };
             checkUpdate.Click += OnCheckUpdateMenuClick;
             menu.Items.Add(checkUpdate);
@@ -283,7 +285,7 @@ namespace Moyu.Cdr.AddonShell.Addons
                 // 运行状态尚未确认时不允许切换 active；先让启动流程完成。
                 WriteMarker("shell-update-host-not-ready");
                 MessageBox.Show(
-                    "请先完成模块启动并确认宿主已就绪，再检查更新。",
+                    "请先点击图标打开 Moyu 面板，再检查更新。",
                     "Moyu 更新",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -300,90 +302,69 @@ namespace Moyu.Cdr.AddonShell.Addons
             {
                 WriteMarker("shell-update-check");
                 var installRoot = GetInstallRoot();
-                var active = new ModuleActivationStore(installRoot).ReadActive();
-                if (active == null)
-                {
-                    MessageBox.Show(
-                        "当前还没有已安装的模块版本，请先点击图标完成首次安装。",
-                        "Moyu 更新",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
-                    return;
-                }
-
                 var endpoint = CloudEndpointConfig.Resolve(installRoot);
-                // 复用宿主现有的云授权门，不另建 CloudLicenseService，避免
-                // 更新入口与业务入口各自注册设备/持有不同会话。
-                var license = CloudGateRuntime.GetGate(endpoint.BaseUrl, endpoint.ProductId);
-                if (license == null)
+
+                // T4-09/A：扁平分发没有模块激活记录，改用“发布通道”在线更新。
+                // 信任根（root 公钥）编译进程序集内嵌资源，私钥只在发布机离线保管，
+                // 因此这里只能“发现新版本并引导下载”，不做静默替换运行中的程序。
+                var rootTrust = ReleaseRootTrust.LoadDefault();
+                if (rootTrust.Roots == null || rootTrust.Roots.Count == 0)
                 {
-                    throw new InvalidOperationException(
-                        "云授权入口未初始化，请重启 CorelDRAW 或查看日志");
-                }
-                var modules = await Task.Run(
-                    () => license.ListModules()).ConfigureAwait(true);
-                var update = ModuleUpdateService.FindUpdate(modules, active.ModuleKey, active.Version);
-                if (update == null)
-                {
+                    WriteMarker("shell-update-no-root-trust");
                     MessageBox.Show(
-                        "当前已是最新版本：" + active.Version,
+                        "当前安装包没有内置更新信任根，无法联网检查更新。\n请到发布页重新下载最新安装包。",
                         "Moyu 更新",
                         MessageBoxButton.OK,
                         MessageBoxImage.Information);
                     return;
                 }
 
-                // MessageBox 只在 UI 线程问一次；取消时 coordinator 不调用 install
-                // 回调，因此不会刷新 keyring、下载或安装模块制品，也不会改变
-                // active/attempt；确认前已经执行的 ListModules、日志和 session
-                // 写入不属于“模块状态无变化”的保证范围。
-                var confirmed = UpdateConfirmationPolicy.IsConfirmed(MessageBox.Show(
-                    "发现新版本 " + update.AvailableVersion + "（当前 " + update.CurrentVersion +
-                    "）。\n是否现在下载并安装？安装后需要重启 CorelDRAW 才生效。",
-                    "Moyu 更新",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question));
-                var refresh = new ModuleKeyringRefreshService(
-                    new CloudKeyringOnlineSource(license.BaseUrl),
-                    new ModuleKeyringCache());
-                var cachePath = ModuleLayout.GetKeyringCachePath(installRoot);
-                var accessToken = license.State.AccessToken;
+                var clientVersion = ReadAssemblyVersionText(typeof(AddonEntry).Assembly);
+                var hostVersion = ReadHostAssemblyVersionText() ?? clientVersion;
+                var checker = new ReleaseUpdateChecker(
+                    new ReleaseTrustStore(rootTrust),
+                    new HttpReleaseFeedSource(
+                        endpoint.BaseUrl,
+                        15000,
+                        IsLoopbackBaseUrl(endpoint.BaseUrl)),
+                    endpoint.ProductId);
                 var result = await Task.Run(
-                    () => ModuleUpdateService.InstallAfterConfirmation(
-                        update,
-                        _ => confirmed,
-                        _ =>
-                        {
-                            var keyring = refresh.Refresh(cachePath, false, DateTime.UtcNow);
-                            var api = CloudGateRuntime.CreateApiClient(license);
-                            return ModuleUpdateService.DownloadAndInstall(
-                                api,
-                                accessToken,
-                                update.Release,
-                                installRoot,
-                                DateTime.UtcNow,
-                                keyring.Trust);
-                        })).ConfigureAwait(true);
-                if (result == null)
-                {
-                    WriteMarker("shell-update-cancelled:" + update.AvailableVersion);
-                    return;
-                }
+                    () => checker.Check(DateTime.UtcNow, clientVersion, hostVersion)).ConfigureAwait(true);
 
-                WriteMarker("shell-update-confirmed:" + update.AvailableVersion);
-                WriteMarker("shell-update-installed:" + result.NewVersion);
-                MessageBox.Show(
-                    "新版本 " + result.NewVersion + " 已安装并完成验签。\n请重启 CorelDRAW 后生效；重启前仍使用 " +
-                    result.PreviousVersion + "。",
-                    "Moyu 更新",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                WriteMarker(
+                    "shell-update-result:" + result.Status + ":" + (result.LatestVersion ?? "-"));
+                switch (result.Status)
+                {
+                    case ReleaseUpdateStatus.UpToDate:
+                        MessageBox.Show(
+                            "当前已是最新版本：" + result.CurrentVersion,
+                            "Moyu 更新",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Information);
+                        break;
+
+                    case ReleaseUpdateStatus.Incompatible:
+                        MessageBox.Show(
+                            string.IsNullOrWhiteSpace(result.Message)
+                                ? "当前版本与发布通道不兼容，请联系我们获取适配版本。"
+                                : result.Message,
+                            "Moyu 更新",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Information);
+                        break;
+
+                    case ReleaseUpdateStatus.Available:
+                    case ReleaseUpdateStatus.Mandatory:
+                        ShowAvailableUpdate(endpoint.BaseUrl, result);
+                        break;
+                }
             }
             catch (Exception ex)
             {
+                // 检查更新失败绝不能显示成“已是最新”——那会让用户错过安全更新。
                 WriteMarker("shell-update-error:" + ex.GetType().FullName + ":" + ex.Message);
                 MessageBox.Show(
-                    "更新失败：" + ex.Message,
+                    "检查更新失败：" + ex.Message + "\n\n如果网络受限，可到发布页手动下载最新安装包。",
                     "Moyu 更新",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
@@ -392,6 +373,111 @@ namespace Moyu.Cdr.AddonShell.Addons
             {
                 _updateBusy = false;
                 ModuleOperationCoordinator.Exit(ModuleOperationKind.Update);
+            }
+        }
+
+        // 只做“提示 + 引导下载”：直接替换 Program Files 下的宿主插件需要提权，
+        // 且运行中的 DLL 无法覆盖，必须由用户手动运行安装包并重启 CorelDRAW。
+        private void ShowAvailableUpdate(string baseUrl, ReleaseUpdateCheck result)
+        {
+            var mandatory = result.Status == ReleaseUpdateStatus.Mandatory;
+            var text = (mandatory ? "发现必须安装的新版本 " : "发现新版本 ") + result.LatestVersion +
+                       "（当前 " + result.CurrentVersion + "）。\n\n" +
+                       "是否现在打开下载页面？下载新安装包后关闭 CorelDRAW 再安装即可。";
+            var answer = MessageBox.Show(
+                text,
+                "Moyu 更新",
+                MessageBoxButton.YesNo,
+                mandatory ? MessageBoxImage.Warning : MessageBoxImage.Question);
+            if (!UpdateConfirmationPolicy.IsConfirmed(answer))
+            {
+                WriteMarker("shell-update-dismissed:" + result.LatestVersion);
+                return;
+            }
+
+            var target = ResolveDownloadUrl(baseUrl, result.DownloadPath);
+            if (target == null)
+            {
+                MessageBox.Show(
+                    "发布信息里没有下载地址，请到官网发布页获取最新安装包。",
+                    "Moyu 更新",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
+            }
+            try
+            {
+                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+                WriteMarker("shell-update-download-opened:" + target);
+            }
+            catch (Exception ex)
+            {
+                WriteMarker("shell-update-download-open-failed:" + ex.GetType().FullName + ":" + ex.Message);
+                MessageBox.Show(
+                    "无法打开浏览器，请手动访问：\n" + target,
+                    "Moyu 更新",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+        }
+
+        // DownloadPath 可能是相对路径（服务端约定），也可能已是完整 URL。
+        private static string? ResolveDownloadUrl(string baseUrl, string downloadPath)
+        {
+            if (string.IsNullOrWhiteSpace(downloadPath))
+            {
+                return null;
+            }
+            if (Uri.TryCreate(downloadPath, UriKind.Absolute, out var absolute))
+            {
+                return absolute.ToString();
+            }
+            if (string.IsNullOrWhiteSpace(baseUrl))
+            {
+                return null;
+            }
+            return baseUrl.TrimEnd('/') + "/" + downloadPath.TrimStart('/');
+        }
+
+        // 本机自建服务（127.0.0.1/localhost）允许 http；对外地址必须 https，
+        // 与 HttpReleaseFeedSource 的强校验保持一致，避免这里放宽后被绕过。
+        private static bool IsLoopbackBaseUrl(string baseUrl)
+        {
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri))
+            {
+                return false;
+            }
+            return uri.IsLoopback;
+        }
+
+        private static string? ReadHostAssemblyVersionText()
+        {
+            try
+            {
+                var assemblyPath = typeof(AddonEntry).Assembly.Location;
+                if (string.IsNullOrWhiteSpace(assemblyPath))
+                {
+                    return null;
+                }
+                var directory = Path.GetDirectoryName(assemblyPath);
+                if (string.IsNullOrEmpty(directory))
+                {
+                    return null;
+                }
+                var hostPath = Path.Combine(directory, "Moyu.Cdr.Host.dll");
+                if (!File.Exists(hostPath))
+                {
+                    return null;
+                }
+                var version = AssemblyName.GetAssemblyName(hostPath).Version;
+                return version == null
+                    ? null
+                    : version.ToString(version.Build >= 0 ? 3 : 2);
+            }
+            catch (Exception exception)
+            {
+                WriteMarker("shell-update-host-version-failed:" + exception.Message);
+                return null;
             }
         }
 
