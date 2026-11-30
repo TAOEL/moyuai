@@ -93,7 +93,14 @@ namespace Moyu.Cdr.AddonShell.Addons
             };
             button.Click += OnEntryButtonClick;
             var menu = new ContextMenu();
-            var checkUpdate = new MenuItem { Header = "检查更新" };
+            // T4-09/B：扁平分发阶段没有模块激活记录，热更新链路点击必然报错，
+            // 因此先禁用入口而不是留一个会弹错的菜单项。恢复 A′ 时改回可用。
+            var checkUpdate = new MenuItem
+            {
+                Header = "检查更新",
+                IsEnabled = false,
+                ToolTip = "当前发布为扁平分发，在线模块更新未启用"
+            };
             checkUpdate.Click += OnCheckUpdateMenuClick;
             menu.Items.Add(checkUpdate);
             button.ContextMenu = menu;
@@ -153,27 +160,21 @@ namespace Moyu.Cdr.AddonShell.Addons
 
             _busy = true;
             if (_entryButton != null) _entryButton.IsEnabled = false;
-            ModuleBootstrapResult? prepared = null;
-            ModuleBootstrapper? bootstrapper = null;
             try
             {
                 WriteMarker("shell-click");
-                var baseDirectory = GetInstallRoot();
-                bootstrapper = CreateBootstrapper();
-                prepared = await Task.Run(
-                    () => bootstrapper.Prepare(baseDirectory, DateTime.UtcNow)).ConfigureAwait(true);
-                WriteMarker("shell-bootstrap-prepared:" + prepared.Version + ":" + prepared.VersionDirectory);
 
-                // 程序集加载、WPF 面板和 CorelDRAW 调用都回到宿主要求的 UI 线程；
-                // 后台只做网络、签名、解包和文件校验。
-                InstalledModuleLoader.EnsureAssemblyResolverWithTrust(
-                    prepared.VersionDirectory,
-                    prepared.Trust);
-                var assembly = InstalledModuleLoader.LoadFromTrust(
-                    prepared.VersionDirectory,
-                    prepared.RelativeAssemblyPath,
-                    prepared.Trust,
-                    DateTime.UtcNow);
+                // T4-09/B：改为“扁平发布”加载。发布包不再携带模块化首装载荷
+                // （bootstrap\module\module.manifest.json + package.zip），因此不走
+                // ModuleBootstrapper 的验签/解包流程，直接从 Shell 所在目录加载
+                // Host 程序集。改动影响：模块热更新、版本激活记录在主链路失效，
+                // 恢复时需连同 A′（内置模块根公钥）一起接回。
+                var hostPath = ResolveHostAssemblyPath();
+                var assembly = Assembly.LoadFrom(hostPath);
+                WriteMarker(
+                    "shell-host-loaded:"
+                    + ReadAssemblyVersionText(assembly)
+                    + ":" + hostPath);
                 var type = assembly.GetType("Moyu.Cdr.Host.Addons.AddonEntry", throwOnError: true);
                 var show = FindShowMethod(type);
                 if (show.GetParameters().Length == 2)
@@ -193,7 +194,6 @@ namespace Moyu.Cdr.AddonShell.Addons
                     throw new InvalidOperationException(
                         "host did not reach Ready with a visible dock panel: " + snapshot);
                 }
-                bootstrapper.ConfirmStartup(prepared, DateTime.UtcNow);
                 _hostReady = true;
                 WriteMarker("shell-host-ready");
             }
@@ -201,10 +201,6 @@ namespace Moyu.Cdr.AddonShell.Addons
             {
                 ModuleStartupGate.MarkFailed(ex.Message);
                 WriteMarker("shell-error:" + ex.GetType().FullName + ":" + ex.Message);
-                if (prepared != null && bootstrapper != null)
-                {
-                    bootstrapper.RecordStartupFailure(prepared, ex.Message, DateTime.UtcNow);
-                }
             }
             finally
             {
@@ -214,15 +210,51 @@ namespace Moyu.Cdr.AddonShell.Addons
             }
         }
 
-        private static ModuleBootstrapper CreateBootstrapper()
+        // T4-09/B：扁平发布只认“Shell 同目录”与“Shell 同目录\App”两处，
+        // 不做全局搜索。加载错版本比加载失败更难排查，宁可明确报错。
+        private static string ResolveHostAssemblyPath()
         {
-            var installRoot = GetInstallRoot();
-            var cachePath = ModuleLayout.GetKeyringCachePath(installRoot);
-            var refresh = new ModuleKeyringRefreshService(
-                new CloudKeyringOnlineSource(CloudEndpointConfig.Resolve(installRoot).BaseUrl),
-                new ModuleKeyringCache());
-            return new ModuleBootstrapper(
-                (installed, now) => refresh.Refresh(cachePath, installed, now));
+            var assemblyPath = typeof(AddonEntry).Assembly.Location;
+            if (string.IsNullOrWhiteSpace(assemblyPath))
+            {
+                throw new InvalidOperationException("AddonShell assembly location is unavailable");
+            }
+
+            var shellDirectory = Path.GetDirectoryName(Path.GetFullPath(assemblyPath));
+            if (string.IsNullOrWhiteSpace(shellDirectory))
+            {
+                throw new InvalidOperationException("AddonShell assembly directory is unavailable");
+            }
+
+            var candidates = new[]
+            {
+                Path.Combine(shellDirectory, "Moyu.Cdr.Host.dll"),
+                Path.Combine(shellDirectory, "App", "Moyu.Cdr.Host.dll")
+            };
+            foreach (var candidate in candidates)
+            {
+                if (File.Exists(candidate)) return candidate;
+            }
+
+            throw new FileNotFoundException(
+                "Moyu.Cdr.Host.dll was not found next to the addon shell. Searched: "
+                + string.Join("; ", candidates),
+                candidates[0]);
+        }
+
+        private static string ReadAssemblyVersionText(Assembly assembly)
+        {
+            try
+            {
+                var name = assembly.GetName();
+                var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+                var version = informational != null ? informational.InformationalVersion : name.Version?.ToString();
+                return string.IsNullOrWhiteSpace(version) ? "unknown" : version!;
+            }
+            catch (Exception exception)
+            {
+                return "unknown:" + exception.Message;
+            }
         }
 
         // CorelDRAW 作为 AddIn 宿主加载 Shell 时，AppDomain.BaseDirectory 是
