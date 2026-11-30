@@ -77,7 +77,7 @@ EXIT=0
 
 ## 五、残留缺口（必须写进后续任务）
 
-1. **在线模块热更新停用**：`检查更新` 置灰。恢复它需要 ① 模块根公钥落地（`Trust\root-keys.json` 当前为空）② 发布包内置签名载荷 ③ 客户端切回 `ModuleBootstrapper`。对应旧方案 A′。
+1. **在线更新已恢复为“发布通道检查更新”**（2026-11-30 第四轮，A 方案）：不再走模块热更新，改为 `ReleaseUpdateChecker` + 自签名更新密钥，只做“发现新版本并引导下载”。详见第八节；**服务端还需要发布一条 release 记录**，客户端才会真正看到“有新版本”。
 2. **供应链门禁降级**：扁平分发下 Host 不做验签加载，只靠安装包整体校验（SHA256SUMS 非签名）。需要安全侧确认接受范围，或补 Authenticode/模块签名。
 3. **签名策略冲突**：模块签名 ≠ Authenticode，但当前"一律不签名"裁决未区分二者，需在 T4-10 明确口径。
 4. **多版本默认部署**：已裁决**保留全量部署**，并已在 25/26/27 上验证文件指纹一致（见第七节）；27 只验证了"部署一致 + 启动无报错"，未做点击复验。
@@ -124,8 +124,73 @@ EXIT=0
 
 删除 `...\26\Programs64\Moyu.Cdr.backup-20261130-145610`（11-24 Debug 旧构建，2434 文件，含遗留 `QiTu*` DLL）。其余三份是当前版本自身的备份，未动：`26\...\backup-20261130073205`、`26\...\backup-20261130080541`、`27\...\backup-20261130080545`。
 
-## 八、回退方式
+## 八、第四轮（2026-11-30 16:20 前后）：恢复“检查更新”（A：自签名更新密钥）
+
+用户裁决：不买代码签名证书，改用**本机自签名“更新签名密钥”**——root/metadata/manifest/authenticode 四对 RSA-2048，公钥编译进程序集，私钥只留在发布机离线目录。这样既恢复“提示有新版”，又不用为 UAC/证书付费。
+
+### 8.1 密钥材料（仓库外）
+
+- 位置：`C:\Users\Administrator\Desktop\DEo\doubao\release-keys\prod`（**绝不进 Git**）
+- 产出：`root-trust.json`、`release-keyring.json`（已由 root 私钥签名）+ 四对 `*-private.pem` / `*-public.pem`
+- 标识：`rootKeyId=root-prod-0001`，`release-prod-2026-11`（metadata）/ `-12`（manifest）/ `-13`（authenticode）
+- 有效期：`2026-11-29` ~ `2027-11-30`（一年，到期前必须换 keyring 并重打包客户端根公钥）
+- 生成命令（在 `server` 目录、PowerShell 里跑）：
+
+```powershell
+npx ts-node scripts/release-keygen.ts --environment prod `
+  --out 'C:\Users\Administrator\Desktop\DEo\doubao\release-keys\prod' `
+  --acknowledge-offline-prod
+```
+
+`release-keygen.ts` 的变化：原来硬性拒绝非 `test` 环境；现在允许 `prod`，但必须显式带 `--acknowledge-offline-prod`（防止误把生产私钥生成到工作目录并提交），且输出目录仍必须在仓库之外（`assertReleaseKeyDirectoryOutsideRepository`），生成后统一收紧 ACL。
+
+### 8.2 客户端改动
+
+- `clients/cdr/src/Cloud/Trust/release-root-keys.json`：从空 `roots` 换成上面生成的 **prod 根公钥**（只含公钥，无任何私钥字段）。
+- `clients/cdr/src/AddonShell/Addons/AddonEntry.cs`：
+  - “检查更新”菜单**取消置灰**；
+  - 处理逻辑从旧的 `ModuleUpdateService`（需要模块激活记录，扁平分发下必然失败）改为 `ReleaseUpdateChecker`：`ReleaseRootTrust.LoadDefault()` → `GET /releases/keyring` 验根签名 → `GET /releases/latest` → 验元数据 → 返回 `UpToDate / Available / Mandatory / Incompatible`；
+  - 有新版时只弹窗提示并**打开下载页**（运行中的 DLL 无法覆盖，替换 `Program Files` 需要 UAC，交给用户手动装）；
+  - 本机回环地址允许 http，其余必须 https（与 `HttpReleaseFeedSource` 的强校验一致）；
+  - 检查失败**不降级成“已是最新”**，直接报错，避免用户错过安全更新。
+
+### 8.3 验证结果
+
+| 验证点 | 结果 | 依据 |
+| :--- | :--- | :--- |
+| 密钥可生成、私钥在仓库外 | 通过 | 输出到 `release-keys\prod`，`root-trust.json` 内无 private 字段 |
+| 客户端内嵌根公钥能验服务端 keyring | 通过 | `verify-release-root-trust.ps1` 加载真实 `Moyu.Cdr.Cloud.dll`：`roots=1 environment=prod rootKeyId=root-prod-0001` → `keyring-verified version=1 root=root-prod-0001 keys=3 purposes=release-metadata,package-manifest,authenticode-evidence` |
+| 别人的根签出的 keyring 仍被拒 | 通过 | 单测 `ShippedProductionRootTrustIsConfiguredAndRejectsForeignKeyring`（期望 `RELEASE_KEYRING_SIGNATURE_INVALID`） |
+| 全量单测 | 通过 | `dotnet test clients\cdr\Moyu.Cdr.sln -c Release`：438 通过 / 0 失败 |
+| 交付包已含新逻辑 | 通过 | 重打包 stage `moyu-cdr-v0.1.0-20261130-161744`，`Test-MoyuPackage`：`FileCount=2563 Status=OK`；包内 `App\Moyu.Cdr.Cloud.dll` 哈希与 Release 构建一致 |
+
+**新交付包**：`C:\Users\Administrator\Desktop\DEo\doubao\t4-09-dist\Moyu.Cdr-0.1.0.zip`，132,002,416 B，SHA256 `C5DBFD2C1E9D4232B66122CA8228B8DE2D4F4EEAE03ECE32491206A73342248D`（旧包 `C09F4DE1…` 作废）。
+
+### 8.4 服务端启用方式（下一步待做）
+
+服务端读取信任材料是**文件路径 + 环境变量**（`server/src/releases/release-trust.service.ts`）：
+
+```
+RELEASE_TRUST_MODE=prod
+RELEASE_KEYRING_PATH=<发布机>\release-keys\prod\release-keyring.json
+RELEASE_ROOT_TRUST_PATH=<发布机>\release-keys\prod\root-trust.json
+```
+
+注意 `assertReleaseTrustMode` 禁止 `NODE_ENV=production` 下使用 `test` 模式；prod 模式还要求 keyring/root-trust 的 `environment` 一致，否则启动即 `RELEASE_TRUST_ENVIRONMENT_MISMATCH`。
+
+**尚未完成（本轮边界）**：还没有在服务端数据库里发布任何 release 记录，所以现在点“检查更新”会走到 `GET /releases/latest` 得到 404 → 客户端提示“不兼容/无适配版本”。要让用户真正看到“有新版本”，需要按 T4-07 的发布流程做一次：`release-sign-metadata.ts` 签元数据 → 管理员 `POST /admin/modules/releases` 发布记录（含 `packageSha256`/`packageSize`/下载路径）→ 用 `release-verify.ts` 离线校验。这一步要连数据库和上传 132 MB 制品，单独排一轮更稳妥。
+
+### 8.5 密钥运维（务必注意）
+
+- `release-keys\prod` 里的四个 `*-private.pem` 是**更新体系的最高权限**，丢了就无法再签新版本（只能重发带新根公钥的客户端），泄露则任何人都能签出“看起来合法”的更新。建议至少备份两份到离线介质。
+- 每 12 个月轮换一次 keyring：生成新 `release-prod-YYYY-MM` 密钥 → 用 root 私钥重签 keyring → 发布 `version+1` 的 keyring（客户端自动拉取）；root 本身到期前要换的话，必须同时重打包客户端根公钥。
+
+## 九、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
+- 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
+- 宿主插件：删 `<Programs64>\Addons\Moyu.Cdr`，把 `<Programs64>\Moyu.Cdr.backup-<时间戳>` 改名回 `Addons\Moyu.Cdr`
+- 安装目录：`%LOCALAPPDATA%\Moyu.Cdr\.backup\<时间戳>\App` 搬回 `App`
+
 - 宿主插件：删 `<Programs64>\Addons\Moyu.Cdr`，把 `<Programs64>\Moyu.Cdr.backup-<时间戳>` 改名回 `Addons\Moyu.Cdr`
 - 安装目录：`%LOCALAPPDATA%\Moyu.Cdr\.backup\<时间戳>\App` 搬回 `App`
