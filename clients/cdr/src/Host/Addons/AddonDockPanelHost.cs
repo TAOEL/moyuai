@@ -260,6 +260,11 @@ namespace Moyu.Cdr.Host.Addons
             RefreshLauncherRecentDockButtons();
             UpdateDockTheme();
             UpdateDockActiveState();
+
+            // T4-09/A+C：Dock 第一次打开就算“启动”了——先静默查一次更新，之后每 4 小时轮询。
+            // 发现新版本时右下角弹一张非模态卡片；失败一律静默，不打扰画图。
+            Moyu.Cdr.Host.Updates.MoyuUpdateNotifier.EnsureWired(Moyu.Cdr.Host.Updates.MoyuUpdateWatcher.Current);
+            Moyu.Cdr.Host.Updates.MoyuUpdateWatcher.Current.EnsureStarted(_dockWindow.Dispatcher);
         }
 
         public bool IsVisible => !_disposed && _dockWindow.IsVisible;

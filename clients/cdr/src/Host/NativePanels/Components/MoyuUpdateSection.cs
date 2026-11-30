@@ -1,23 +1,26 @@
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Moyu.Cdr.Cloud.Modules;
 using Moyu.Cdr.Cloud.Releases;
+using Moyu.Cdr.Host.Updates;
 
 namespace Moyu.Cdr.Host.NativePanels.Components
 {
     // T4-09/C：把“检查更新”从只有右键才看得到的隐藏菜单，搬到账号面板里。
-    // 只做“发现新版本 + 引导下载”，绝不替换正在运行的程序——覆盖 Program Files
+    // T4-09/A：同时订阅后台轮询结果——发现有新版就在这里挂一个绿色小标，
+    // 用户不用点任何按钮，打开面板就知道。
+    // 只做“发现新版本 + 引导下载”，绝不替换正在运行的程序：覆盖 Program Files
     // 下的插件需要提权，而运行中的 DLL 也无法被替换。
     internal sealed class MoyuUpdateSection : Border
     {
         private readonly TextBlock _resultBlock;
         private readonly Button _checkButton;
         private readonly Button _downloadButton;
+        private readonly Border _badge;
+        private readonly TextBlock _badgeText;
         private string? _downloadUrl;
         private bool _busy;
 
@@ -36,21 +39,48 @@ namespace Moyu.Cdr.Host.NativePanels.Components
             };
             title.SetResourceReference(TextBlock.ForegroundProperty, "MoyuTextPrimary");
 
+            _badgeText = new TextBlock
+            {
+                Text = "有新版本",
+                FontSize = 10,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            _badgeText.Foreground = Brushes.White;
+
+            _badge = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(0x16, 0xB3, 0x6A)),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(7, 2, 7, 2),
+                Margin = new Thickness(8, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Visibility = Visibility.Collapsed,
+                Child = _badgeText
+            };
+
             var version = new TextBlock
             {
                 Text = "当前版本 " + ReadVersionText(),
                 FontSize = 11,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Right
+                VerticalAlignment = VerticalAlignment.Center
             };
             version.SetResourceReference(TextBlock.ForegroundProperty, "MoyuTextSecondary");
+
+            var rightSide = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            rightSide.Children.Add(_badge);
+            rightSide.Children.Add(version);
 
             var header = new Grid();
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             header.Children.Add(title);
-            Grid.SetColumn(version, 1);
-            header.Children.Add(version);
+            Grid.SetColumn(rightSide, 1);
+            header.Children.Add(rightSide);
 
             var hint = new TextBlock
             {
@@ -94,14 +124,18 @@ namespace Moyu.Cdr.Host.NativePanels.Components
             stack.Children.Add(actions);
             stack.Children.Add(_resultBlock);
             Child = stack;
+
+            // 后台轮询可能已经先跑完了，面板后建时要把已知结果补上，不然红点会“消失”。
+            MoyuUpdateWatcher.Current.AvailabilityChanged += OnAvailabilityChanged;
+            Unloaded += OnUnloaded;
+            var known = MoyuUpdateWatcher.Current.Latest;
+            if (known != null) ApplyAvailability(known);
         }
 
-        // 面板与菜单都要显示“当前版本”，统一读 Host 程序集版本（0.1.1.0 → 0.1.1）。
+        // 面板与菜单都要显示“当前版本”，统一读 Host 程序集版本（0.1.2.0 → 0.1.2）。
         internal static string ReadVersionText()
         {
-            var version = typeof(MoyuUpdateSection).Assembly.GetName().Version;
-            if (version == null) return "未知";
-            return version.Major + "." + version.Minor + "." + Math.Max(version.Build, 0);
+            return MoyuUpdateContext.ReadCurrentVersion();
         }
 
         // 纯文本映射单独抽出来，便于单测覆盖，不依赖 WPF 实例。
@@ -128,19 +162,14 @@ namespace Moyu.Cdr.Host.NativePanels.Components
 
         internal static string? ResolveDownloadUrl(string baseUrl, string? downloadPath)
         {
-            // net48 没有可空注解，这里先归一化成本地非空变量，避免空引用与编译告警。
-            var path = downloadPath ?? string.Empty;
-            if (path.Length == 0) return null;
-            if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            {
-                return path;
-            }
-            if (!path.StartsWith("/", StringComparison.Ordinal) || string.IsNullOrWhiteSpace(baseUrl))
-            {
-                return null;
-            }
-            return baseUrl.TrimEnd('/') + path;
+            return MoyuUpdateContext.ResolveDownloadUrl(baseUrl, downloadPath);
+        }
+
+        // 扁平安装的“真正安装根”是 %LOCALAPPDATA%\Moyu.Cdr（App 在这里），
+        // 而面板 DLL 位于 Program Files 的 Addons 目录下，不能直接拿它的目录当根。
+        internal static string ResolveInstallRoot()
+        {
+            return MoyuUpdateContext.ResolveInstallRoot();
         }
 
         private static Button CreateActionButton(string text, bool primary)
@@ -158,22 +187,36 @@ namespace Moyu.Cdr.Host.NativePanels.Components
             return button;
         }
 
-        // 扁平安装的“真正安装根”是 %LOCALAPPDATA%\Moyu.Cdr（App 在这里），
-        // 而面板 DLL 位于 Program Files 的 Addons 目录下，不能直接拿它的目录当根。
-        internal static string ResolveInstallRoot()
+        private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            // Host 内也有 Moyu.Cdr.Host.Environment 命名空间，必须写全名避免被遮蔽。
-            var localRoot = Path.Combine(
-                System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
-                "Moyu.Cdr");
-            var settingsPath = Path.Combine(localRoot, "Config", "settings.json");
-            if (File.Exists(settingsPath) || Directory.Exists(Path.Combine(localRoot, "App")))
+            // 面板可能被反复创建（每次打开账号面板都是新实例），必须解绑静态事件，否则越挂越多。
+            MoyuUpdateWatcher.Current.AvailabilityChanged -= OnAvailabilityChanged;
+        }
+
+        private void OnAvailabilityChanged(object sender, MoyuUpdateAvailability availability)
+        {
+            if (!Dispatcher.CheckAccess())
             {
-                return localRoot;
+                Dispatcher.BeginInvoke(new Action(() => ApplyAvailability(availability)));
+                return;
             }
 
-            return ModuleLayout.ResolveInstallRootFromAssemblyPath(
-                typeof(MoyuUpdateSection).Assembly.Location);
+            ApplyAvailability(availability);
+        }
+
+        private void ApplyAvailability(MoyuUpdateAvailability availability)
+        {
+            _badgeText.Text = "有新版本 " + availability.LatestVersion;
+            _badge.Visibility = Visibility.Visible;
+
+            if (!string.IsNullOrWhiteSpace(availability.DownloadUrl))
+            {
+                _downloadUrl = availability.DownloadUrl;
+                _downloadButton.Visibility = Visibility.Visible;
+            }
+
+            ShowResult("后台检测到新版本 " + availability.LatestVersion + "（当前 " + availability.CurrentVersion +
+                       "）。点“打开下载页”获取安装包，安装前请先关闭 CorelDRAW。");
         }
 
         private async Task CheckAsync()
@@ -188,8 +231,6 @@ namespace Moyu.Cdr.Host.NativePanels.Components
             try
             {
                 var installRoot = ResolveInstallRoot();
-                var endpoint = CloudEndpointConfig.Resolve(installRoot);
-
                 var rootTrust = ReleaseRootTrust.LoadDefault();
                 if (rootTrust.Roots == null || rootTrust.Roots.Count == 0)
                 {
@@ -198,16 +239,9 @@ namespace Moyu.Cdr.Host.NativePanels.Components
                     return;
                 }
 
+                string baseUrl;
+                var checker = MoyuUpdateContext.CreateChecker(installRoot, out baseUrl);
                 var version = ReadVersionText();
-                var checker = new ReleaseUpdateChecker(
-                    new ReleaseTrustStore(rootTrust),
-                    new HttpReleaseFeedSource(
-                        endpoint.BaseUrl,
-                        15000,
-                        IsLoopback(endpoint.BaseUrl)),
-                    endpoint.ProductId,
-                    ReleaseChannels.Trial);
-
                 var result = await Task.Run(
                     () => checker.Check(DateTime.UtcNow, version, version)).ConfigureAwait(true);
 
@@ -216,8 +250,14 @@ namespace Moyu.Cdr.Host.NativePanels.Components
                 if (result.Status == ReleaseUpdateStatus.Available ||
                     result.Status == ReleaseUpdateStatus.Mandatory)
                 {
-                    _downloadUrl = ResolveDownloadUrl(endpoint.BaseUrl, result.DownloadPath);
+                    _downloadUrl = MoyuUpdateContext.ResolveDownloadUrl(baseUrl, result.DownloadPath);
                     _downloadButton.Visibility = _downloadUrl == null ? Visibility.Collapsed : Visibility.Visible;
+                    _badgeText.Text = "有新版本 " + result.LatestVersion;
+                    _badge.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    _badge.Visibility = Visibility.Collapsed;
                 }
             }
             catch (Exception exception)
@@ -230,12 +270,6 @@ namespace Moyu.Cdr.Host.NativePanels.Components
                 _busy = false;
                 _checkButton.IsEnabled = true;
             }
-        }
-
-        private static bool IsLoopback(string baseUrl)
-        {
-            Uri uri;
-            return Uri.TryCreate(baseUrl, UriKind.Absolute, out uri) && uri.IsLoopback;
         }
 
         private void OpenDownloadPage()

@@ -15,6 +15,9 @@ namespace Moyu.Cdr.Cloud.Releases
         public long HighestSequence { get; set; }
         public string LastFailureCode { get; set; }
         public string LastFailureMessage { get; set; }
+        // T4-09/A+C：后台轮询会把“已经提示过的版本”记下来，
+        // 否则每 4 小时轮询一次就会重复弹窗骚扰用户。
+        public string LastNotifiedVersion { get; set; }
     }
 
     public sealed class ReleaseUpdateStateStore
@@ -55,7 +58,8 @@ namespace Moyu.Cdr.Cloud.Releases
                         PendingInstallerPath = OptionalText(root, "pendingInstallerPath"),
                         HighestSequence = OptionalLong(root, "highestSequence"),
                         LastFailureCode = OptionalText(root, "lastFailureCode"),
-                        LastFailureMessage = OptionalText(root, "lastFailureMessage")
+                        LastFailureMessage = OptionalText(root, "lastFailureMessage"),
+                        LastNotifiedVersion = OptionalText(root, "lastNotifiedVersion")
                     };
                 }
                 catch (Exception)
@@ -64,6 +68,17 @@ namespace Moyu.Cdr.Cloud.Releases
                     // 由下一次成功写入覆盖为完整新状态。
                     return new ReleaseUpdateState();
                 }
+            }
+        }
+
+        public void RecordNotifiedVersion(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version)) return;
+            lock (_gate)
+            {
+                var state = LoadUnsafe();
+                state.LastNotifiedVersion = version;
+                SaveUnsafe(state);
             }
         }
 
@@ -148,7 +163,8 @@ namespace Moyu.Cdr.Cloud.Releases
                     PendingInstallerPath = OptionalText(root, "pendingInstallerPath"),
                     HighestSequence = OptionalLong(root, "highestSequence"),
                     LastFailureCode = OptionalText(root, "lastFailureCode"),
-                    LastFailureMessage = OptionalText(root, "lastFailureMessage")
+                    LastFailureMessage = OptionalText(root, "lastFailureMessage"),
+                    LastNotifiedVersion = OptionalText(root, "lastNotifiedVersion")
                 };
             }
             catch (Exception)
@@ -172,7 +188,8 @@ namespace Moyu.Cdr.Cloud.Releases
                 pendingInstallerPath = state.PendingInstallerPath,
                 highestSequence = state.HighestSequence,
                 lastFailureCode = state.LastFailureCode,
-                lastFailureMessage = state.LastFailureMessage
+                lastFailureMessage = state.LastFailureMessage,
+                lastNotifiedVersion = state.LastNotifiedVersion
             });
             var temp = _path + ".tmp-" + Guid.NewGuid().ToString("N");
             try
