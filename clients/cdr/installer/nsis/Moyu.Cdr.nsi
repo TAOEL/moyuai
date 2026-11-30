@@ -1,6 +1,9 @@
 Unicode true
 ManifestSupportedOS all
-RequestExecutionLevel user
+; 扁平分发（B 路线）要把插件目录部署到 CorelDRAW 的 Programs64\Addons，
+; 那是 Program Files 下的受限目录，普通权限必然 Access Denied 并导致整体回滚，
+; 所以安装器必须提权；程序本体仍装到 $LOCALAPPDATA，提权只为写宿主插件目录。
+RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 
 !ifndef SOURCE_DIR
@@ -240,6 +243,11 @@ Function PostInstall
   nsExec::ExecToLog 'powershell -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\stage\installer\Install-Moyu.Cdr.Release.ps1" -PackageRoot "$PLUGINSDIR\stage" -InstallRoot "$INSTDIR" -Force'
   Pop $0
   ${If} $0 != 0
+    ; 静默模式不能弹窗（会挂住无人值守安装），改为写错误码并以失败退出。
+    IfSilent 0 postinstall_show_error
+    SetErrorLevel $0
+    Abort
+    postinstall_show_error:
     ${If} $0 == "3"
       MessageBox MB_ICONSTOP "检测到 CorelDRAW 正在运行，请完全退出 CorelDRAW 后重新安装。安装未修改现有版本。"
     ${Else}
@@ -311,5 +319,9 @@ Function un.OnFinished
   nsNiuniuSkin::ExitDUISetup
 FunctionEnd
 
+; 注意：本安装器不支持 /S 静默安装。它依赖自定义皮肤页（nsNiuniuSkin）在页面回调里释放
+; app.7z 并初始化皮肤资源，静默模式下页面不执行，实测会直接走到安装核心但拿不到安装包，
+; 最终以 -196608（PowerShell "脚本不存在"）失败。要支持静默需重做"解包 → 安装"的解耦，
+; 属独立工作项，不要在这里塞半个实现。
 Section None
 SectionEnd

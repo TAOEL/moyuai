@@ -311,7 +311,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Moyu.Cdr.Release.p
 
 约束：
 
-- 写 `Program Files` 需要管理员权限；没有权限时安装会整体回滚并返回退出码 `4`，不会留下"App 装了但插件没挂上"的半套状态。
+- 默认部署到**本机所有**检测到的 CorelDRAW 版本（25/26/27 都装），这是真实用户"装一次就能用"的需要；只想装某几个版本时用 `-CorelProgramsDirectories` 指定。
+- 写 `Program Files` 需要管理员权限；没有权限时安装会整体回滚并返回退出码 `4`，不会留下"App 装了但插件没挂上"的半套状态。因此 NSIS 安装器已从 `RequestExecutionLevel user` 改成 `admin`（会弹 UAC）。
 - 某个版本正在运行时，只跳过该版本的部署（其它版本照装），关掉后重跑安装即可。
 - 手工兜底方案仍在：`clients\cdr\tools\validation\Install-MoyuCorelDrawAddon.ps1`（指定 `-CorelProgramsDirectory`、`-SourcePath`、`-EnableAutoLoad`），适合不跑完整安装器时单独修插件目录。
 
