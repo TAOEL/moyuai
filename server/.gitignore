@@ -6,3 +6,5 @@ dist/
 coverage/
 *.log
 .local/
+# 本机自托管发布时投放的内容寻址制品（单个 ZIP 上百 MB），只属于运行环境，不进 Git。
+var/
