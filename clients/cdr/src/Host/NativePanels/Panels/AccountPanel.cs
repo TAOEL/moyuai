@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Newtonsoft.Json.Linq;
 using Moyu.Cdr.Bridge.DTO;
+using Moyu.Cdr.Host.NativePanels.Components;
 using Moyu.Cdr.Shared;
 
 namespace Moyu.Cdr.Host.NativePanels.Panels
@@ -92,6 +93,9 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             root.Children.Add(_activationSection);
             root.Children.Add(_messageBlock);
             root.Children.Add(CreateLogoutRow());
+            // 版本与检查更新放在账号面板底部：用户打开 Dock 就能看到，
+            // 不需要像以前那样去右键工具栏小图标才发现入口。
+            root.Children.Add(new MoyuUpdateSection());
 
             // 账号面板内容会随模块/套餐数量增长，必须能纵向滚动；
             // 否则套餐列表会被窗口底部裁掉，用户看得到提示却点不到“创建订单”。

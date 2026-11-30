@@ -20,7 +20,8 @@ namespace Moyu.Cdr.AddonShell.Addons
         // T4-09/A：本次交付没有代码签名证书，服务端 stable/beta 渠道强制要求有效
         // Authenticode，未签名发行包只能落在 trial 渠道（服务端需显式
         // RELEASE_AUTHENTICODE_TRIAL_DEFERRAL=allow）。买到证书、EXE 修好后改回 stable。
-        private const string ReleaseChannel = "trial";
+        // 常量统一放在 Cloud 层：Dock 面板里的“检查更新”读的是同一个渠道。
+        private const string ReleaseChannel = ReleaseChannels.Trial;
         private object? _corelApplication;
         private bool _loaded;
         private bool _disposed;
