@@ -72,8 +72,8 @@ EXIT=0
 | 面板可打开、Ready、不报错 | 通过 | `shell-host-ready`；`IsPanelVisible=True` |
 | 主面板功能可见可用 | 通过（离线环境下展示骨架） | 主面板截图，应用列表 10 项 |
 | 全程未占用主桌面 | 通过 | 全部操作在 pip 虚拟桌面完成 |
-| 卸载可清理宿主目录 | 代码就绪、**未真机跑** | 逻辑见 `Uninstall-Moyu.Cdr.ps1`；本轮未执行卸载 |
-| 覆盖安装失败可回滚（含宿主目录） | 代码就绪、**未真机注入测试** | `-TestFailAfterSwap` 分支会撤插件并恢复备份 |
+| 卸载可清理宿主目录 | 通过 | CDR25 上安装→卸载：`RemovedCorelAddons: ...\25\Programs64\Addons\Moyu.Cdr`，目录消失，25 回到"无插件"原状 |
+| 覆盖安装失败可回滚（含 App） | 通过 | `-TestFailAfterSwap` 注入：`EXIT2=1`，输出"已恢复安装前的版本"，App 2420 文件与旧清单完好 |
 
 ## 五、残留缺口（必须写进后续任务）
 
@@ -81,7 +81,7 @@ EXIT=0
 2. **供应链门禁降级**：扁平分发下 Host 不做验签加载，只靠安装包整体校验（SHA256SUMS 非签名）。需要安全侧确认接受范围，或补 Authenticode/模块签名。
 3. **签名策略冲突**：模块签名 ≠ Authenticode，但当前"一律不签名"裁决未区分二者，需在 T4-10 明确口径。
 4. **多版本默认部署**：安装器默认部署到本机所有已安装 CorelDRAW 版本（含 27）。本轮验证用 `-CorelProgramsDirectories` 只装 26；交付话术与验收清单要写清"默认全量部署"是否符合预期。
-5. **EXE 安装器未重打/未验证**：本轮只验证 ZIP 路线；NSIS EXE 需重新打包后复跑一次真机（UAC/SmartScreen 提示属预期）。
+5. **EXE 安装器已重打、未双击验证**：新 EXE `t4-09-dist\Moyu.Cdr-Setup-v0.1.0-20261130-154211.exe`（约 98.7 MB）由同一 stage 目录产出，NSIS 内部调用的就是本次改过的 `Install-Moyu.Cdr.Release.ps1`（安装）与 `Uninstall-Moyu.Cdr.ps1`（卸载），所以宿主部署/清理会随 ZIP 一起生效。真机双击（UAC/SmartScreen → 成功）仍需人工确认。
 6. **安装矩阵未复跑**：`Test-MoyuReleaseInstallZip.ps1` 的 7 个场景仍是 11 号报告口径，本轮只覆盖了"真机覆盖安装 + 宿主部署"。
 7. **历史备份清理**：`Programs64` 下现有两份备份（`Moyu.Cdr.backup-20261130-145610` 手工备份的 11-24 Debug 构建、`Moyu.Cdr.backup-20261130073205` 安装器备份）。功能无影响，确认稳定后可手工删除。
 
@@ -90,3 +90,17 @@ EXIT=0
 - 代码：`git revert <本次提交>` 或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1`
 - 宿主插件：删 `...\26\Programs64\Addons\Moyu.Cdr`，把 `...\26\Programs64\Moyu.Cdr.backup-<时间戳>` 改名回 `Addons\Moyu.Cdr`
 - 安装目录：`%LOCALAPPDATA%\Moyu.Cdr\.backup\20261130073205\App` 搬回 `App`
+
+## 七、第二轮补充验证（2026-11-30 15:40 前后）
+
+全部在**沙盒安装根 / 未使用的 CDR25** 上做，不碰现役的 CDR26 安装：
+
+1. **覆盖安装失败回滚**（`t4-09-sandbox\root-test`，`-SkipCorelAddonDeploy`）
+   - 第 1 次正常安装：`EXIT1=0`，`App` 2420 文件
+   - 第 2 次带 `-TestFailAfterSwap`：`EXIT2=1`，日志 `已将未完成的安装移到 .failed-20261130074041` → `已恢复安装前的版本`
+   - 结果：`App` 仍 2420 文件、旧 `install-manifest.json` 完好，回滚链路成立
+2. **部署 + 卸载闭环**（`t4-09-sandbox\root-uninstall`，目标 `CDR25\Programs64`）
+   - 安装：`已部署宿主插件：...\25\Programs64\Addons\Moyu.Cdr`，2424 文件、`CorelDrw.addon` 存在
+   - 卸载：`RemovedCorelAddons: - ...\25\Programs64\Addons\Moyu.Cdr`，`EXIT_UNINSTALL=0`
+   - 结果：25 的插件目录与沙盒 `App`/清单全部清掉，CDR25 回到"从未装过"的原状
+3. **EXE 重打**：`Moyu.Cdr-Setup-v0.1.0-20261130-154211.exe`（98,715,264 B 级），由同一 stage 构建，NSIS 内调用的就是本次改过的安装/卸载脚本。双击真机安装仍待人工执行。
