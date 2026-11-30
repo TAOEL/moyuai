@@ -285,6 +285,31 @@ ZIP 包根的双击入口。它只对**本次进程**放行执行策略（`-Exec
 
 退出码：`0` 成功、`2` 发布包不完整、`3` CorelDRAW 正在运行、`4` 权限不足、`1` 其他失败。
 
+### 装完之后：注册到 CorelDRAW（必做）
+
+安装核心只负责把文件装到磁盘，**不会自动注册** CorelDRAW 插件（`install-manifest.json` 里的 `RegisterCorelDrawAddIn` 为 `false`）。不注册的话，CorelDRAW 里看不到墨鱼面板 —— 这一步漏掉，表现就是"装完像没装"。
+
+注册使用的仍是本目录的 `Install-Moyu.Cdr.ps1`，指向**同一个安装根**，并额外带注册开关：
+
+```powershell
+# 1) 先只读预览将要写入的注册表路径（不写注册表）
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\installer\Install-Moyu.Cdr.ps1" `
+  -InstallRoot "$env:LOCALAPPDATA\Moyu.Cdr" `
+  -PreviewCorelDrawRegistration `
+  -CorelDrawRegistrationManifestPath "C:\path\to\moyu-cdr-coreldraw-registration-manifest.confirmed.json"
+
+# 2) 预览确认无误后再真正写入
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\installer\Install-Moyu.Cdr.ps1" `
+  -InstallRoot "$env:LOCALAPPDATA\Moyu.Cdr" `
+  -RegisterCorelDrawAddIn `
+  -CorelDrawRegistrationManifestPath "C:\path\to\moyu-cdr-coreldraw-registration-manifest.confirmed.json"
+```
+
+两点约束：
+
+- 必须先安装成功再注册：注册写入的是安装根下的 `App\Moyu.Cdr.AddonShell.dll`，App 还没落盘就注册等于指了个空路径。
+- manifest 必须是 `CONFIRMED` 且目标项 `Enabled = true`；现成 manifest 怎么生成见上文 `Get-MoyuCorelRegistrationPlan.ps1` 与 `New-MoyuConfirmedCorelRegistrationManifest.ps1`。
+
 安装后可用同一目录下的卸载脚本移除：
 
 ```powershell
@@ -296,3 +321,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\
 - 未签名导致的 SmartScreen / “未知发布者” / UAC 提示属于当前版本预期行为，不构成安装失败。
 - SHA-256 只用于校验文件完整性（`SHA256SUMS.txt`、`package-manifest.json`），不代表发布者身份。
 - 自动更新链路当前仍只认 `nsis-exe`；ZIP 只用于人工分发与人工安装。
+- 当前发布包**未内置** `CONFIRMED` 注册 manifest：交付时要么随包附一份已确认的 manifest，要么在客户机现场跑 `Get-MoyuCorelRegistrationPlan.ps1` 确认真实注册表路径后再生成。这一项按 T4-08 冻结范围**不动代码**，记为 T4-09 交付前待补项。
