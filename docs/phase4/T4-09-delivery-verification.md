@@ -166,7 +166,7 @@ npx ts-node scripts/release-keygen.ts --environment prod `
 
 **新交付包**：`C:\Users\Administrator\Desktop\DEo\doubao\t4-09-dist\Moyu.Cdr-0.1.0.zip`，132,002,416 B，SHA256 `C5DBFD2C1E9D4232B66122CA8228B8DE2D4F4EEAE03ECE32491206A73342248D`（旧包 `C09F4DE1…` 作废）。
 
-### 8.4 服务端启用方式（下一步待做）
+### 8.4 服务端启用方式与实测阻塞（2026-11-30 17:00）
 
 服务端读取信任材料是**文件路径 + 环境变量**（`server/src/releases/release-trust.service.ts`）：
 
@@ -178,7 +178,16 @@ RELEASE_ROOT_TRUST_PATH=<发布机>\release-keys\prod\root-trust.json
 
 注意 `assertReleaseTrustMode` 禁止 `NODE_ENV=production` 下使用 `test` 模式；prod 模式还要求 keyring/root-trust 的 `environment` 一致，否则启动即 `RELEASE_TRUST_ENVIRONMENT_MISMATCH`。
 
-**尚未完成（本轮边界）**：还没有在服务端数据库里发布任何 release 记录，所以现在点“检查更新”会走到 `GET /releases/latest` 得到 404 → 客户端提示“不兼容/无适配版本”。要让用户真正看到“有新版本”，需要按 T4-07 的发布流程做一次：`release-sign-metadata.ts` 签元数据 → 管理员 `POST /admin/modules/releases` 发布记录（含 `packageSha256`/`packageSize`/下载路径）→ 用 `release-verify.ts` 离线校验。这一步要连数据库和上传 132 MB 制品，单独排一轮更稳妥。
+本机按上述配置实跑（Postgres `moyu_local`，`prisma migrate deploy` 全部成功，`Product=prod_moyu` 存在），启动服务端时撞到 **3 个真实阻塞**，均已定位到代码位置：
+
+| # | 阻塞 | 证据 | 位置 |
+| :--- | :--- | :--- | :--- |
+| 1 | prod 信任模式禁止本地盘存储，服务端起不来 | `ReleaseContractError: local-dev release storage is forbidden in production mode`（`RELEASE_STORAGE_NOT_CONFIGURED`） | `server/src/releases/release-artifact-store.ts:157-170`：`driver=local-dev` 且 `RELEASE_TRUST_MODE=prod` 即抛出；除 `local-dev` 外没有已实现的生产驱动 |
+| 2 | 签名 Package Manifest 的路径白名单不兼容扁平包 | `package path has a forbidden executable extension .js` | `server/src/releases/package-manifest.ts:104-109`：只放行 `app/webui/**/*.js`，而扁平包含 `App\Assets\RapidOCR\Lib\site-packages\**\*.js`；`installer\*.ps1` 同理会被拒 |
+| 3 | 元数据只支持 `nsis-exe`；且 stable 渠道强制 Authenticode | `packageFormat must be nsis-exe` | `release-metadata.ts` 的 `packageFormat` 校验；`release-authenticode.ts:317` 要求 stable/beta 必须有有效签名，未签名包只能走 `trial` + `RELEASE_AUTHENTICODE_TRIAL_DEFERRAL=allow` |
+
+结论：**在线更新要真正“有新版可提示”，需要先裁决发布形态**（是否允许“prod 信任 + 本机自托管存储”，或先接对象存储），再按扁平包补 Manifest 白名单与 `packageFormat=zip`。客户端侧不需要再改。
+
 
 ### 8.5 密钥运维（务必注意）
 
