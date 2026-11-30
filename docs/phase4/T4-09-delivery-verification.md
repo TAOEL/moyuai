@@ -308,7 +308,53 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 - 未签名期间固定走 `trial` 渠道；将来买证书 / 修好 EXE 安装器后切 `stable` 需同步配置服务端 `RELEASE_AUTHENTICODE_PROD_THUMBPRINTS`。
 - ZIP 分发的 UAC / SmartScreen 提示属预期，非缺陷。
 
-## 十一、回退方式
+## 十一、第七轮（2026-11-30 17:50 前后）：A+C 自动检查更新（0.1.3）
+
+### 11.1 需求
+
+用户裁决 **A + C 都要**：
+
+- **A**：启动静默检查一次，结果落到面板红点（不打扰画图）
+- **C**：定时轮询 + 弹窗提示（发现新版本要主动告知）
+
+明确定位：仍然“只提示 + 打开下载页”，不做静默替换（覆盖 Program Files 需提权，运行中的 DLL 也无法替换）。
+
+### 11.2 实现
+
+- 新增 `clients/cdr/src/Host/Updates/MoyuUpdateContext.cs`：安装根解析、当前版本读取、状态文件路径、checker 工厂、下载路径归一，三处（面板 / 右键菜单 / 后台轮询）共用一套，避免再次各写各的。
+- 新增 `clients/cdr/src/Host/Updates/MoyuUpdateWatcher.cs`：
+  - `EnsureStarted(dispatcher)`：Dock 创建时启动，**首次延迟 20 秒**，之后**每 4 小时**轮询一次；
+  - 检查在后台线程执行，结果回到 UI 线程；**失败静默**（只写状态文件，绝不弹错误框）；
+  - 两个事件：`AvailabilityChanged`（每次轮询都发，用于刷新红点）、`NewVersionFound`（仅“这一版还没提示过”时发，用于弹卡片）；
+  - 版本号按数字段比较（`0.1.10 > 0.1.9`），不按字符串；
+  - `ShouldNotify` 纯函数抽出，便于单测。
+- 新增 `clients/cdr/src/Host/Updates/MoyuUpdateToast.cs`：右下角非模态卡片（标题“发现新版本 x”、当前版本说明、“立即查看”/“稍后”，25 秒自动关闭，鼠标悬停暂停）。**刻意不用 MessageBox**：模态框会卡住 CorelDRAW。
+- 新增 `MoyuUpdateNotifier.EnsureWired`：事件只接一次，避免 Dock 重建后一次更新弹多张卡片。
+- `ReleaseUpdateStateStore` 增加 `LastNotifiedVersion`（向后兼容：旧状态文件读不到该字段即为 null），实现“同一版本只提示一次”。
+- `AddonDockPanelHost` 构造函数末尾启动 watcher（Dock 首次打开即视为启动）。
+- `MoyuUpdateSection`（面板卡片）订阅 `AvailabilityChanged`：发现有新版时标题右侧出现绿色“有新版本 x.y.z”小标，并直接显示“打开下载页”；面板反复创建时在 `Unloaded` 解绑静态事件。
+- 新增单测 `MoyuUpdateWatcherTests`（8 例）：`ShouldNotify` 四态、版本号数字段比较、`LastNotifiedVersion` 落盘与缺字段兼容。
+
+### 11.3 版本与发布
+
+- `clients/cdr/VERSION` → `0.1.3`，打包 `moyu-cdr-v0.1.3-20261130-175243`，`Test-MoyuPackage` → 2563 文件 / 2561 校验 / OK；ZIP 132,010,641 B，SHA256 `1b8d3ac8fa04b6606161d1966021cc239221c1e18f361ae214d2f7b2f70ca443`。
+- 重签（manifest keyId `release-prod-2026-12`、metadata `release-prod-2026-11` sequence 4、authenticode trial `release-prod-2026-13`），发布为 `crel_prod_moyu_trial_0.1.3`（sequence 4）。
+- 落盘部署：因用户此前手动装过 0.1.2，需 `-Force`；备份在 `%LOCALAPPDATA%\Moyu.Cdr\.backup\20261130095454\App`，25/26/27 三版本插件均已替换。
+- 为验证“后台发新版 → 客户端自己弹提示”，再发一版 `0.1.4`（内容与 0.1.3 相同，仅版本号 +1）作为演示用新版本：ZIP 132,010,651 B，SHA256 `d7a5ba57f2368ba6bbb03c65d094a042a3e42a5a7a1608cc474e4df0f8a5117d`，sequence 5，releaseId `crel_prod_moyu_trial_0.1.4`；`/releases/latest?hostVersion=0.1.3` → `0.1.4`。
+
+### 11.4 验证
+
+- 客户端 `dotnet test`：**454 通过 / 0 失败**（新增 8 例）。
+- 离屏渲染 `t4-09-evidence\render-update-toast.ps1` → `update-toast.png`（302×130，7,591 B）：确认卡片标题、说明、双按钮排版正常。
+- 真实 HTTP 四场景（`verify-release-update-check.ps1`，日志 `update-check-live-0.1.4.log`）：当前 `0.1.0` → `Available latest=0.1.4`；当前 `0.1.4` → `UpToDate`；当前 `0.0.9` → `Available sequence=5` + ZIP 路径与 SHA256；空根信任 → 拒绝。
+- 真机提示链路（打开 CorelDRAW 后 20 秒内出现卡片）需人工确认——见 11.5。
+
+### 11.5 仍待人工确认
+
+- 打开 CorelDRAW → 打开 Dock → 等 20 秒，右下角应出现“发现新版本 0.1.4”卡片；点“立即查看”应打开下载页。
+- 面板红点：Dock → 我的账号 → 打开账号面板 → 卡片右上应显示“有新版本 0.1.4”。
+
+## 十二、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
 - 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
