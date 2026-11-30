@@ -9,6 +9,9 @@ import type {
   AdminModuleRelease,
   AdminModuleReleaseInput,
   AdminOrder,
+  AdminPackageRelease,
+  AdminPackageReleaseExternalInput,
+  AdminPackageReleaseList,
   AdminPageConfigDetail,
   AdminPageConfigSummary,
   AdminPlan,
@@ -295,6 +298,46 @@ export async function withdrawModuleRelease(
 ): Promise<AdminModuleRelease> {
   return request<AdminModuleRelease>(
     `/admin/modules/releases/${encodeURIComponent(releaseId)}/withdraw`,
+    { method: "POST", body: JSON.stringify({ reason }) },
+  );
+}
+
+/*
+ * T4-09：完整安装包发布台账。
+ * 列表与撤回都要求 release.write；发布（尤其外链）服务端强制 step-up，
+ * 前端不自行判断，只负责在 403 时弹 TOTP 并重试。
+ */
+export async function listPackageReleases(input: {
+  channel?: string;
+  status?: string;
+  limit?: number;
+} = {}): Promise<AdminPackageReleaseList> {
+  const query = new URLSearchParams({ limit: String(input.limit ?? 50) });
+  if (input.channel) query.set("channel", input.channel);
+  if (input.status) query.set("status", input.status);
+  return request<AdminPackageReleaseList>(`/admin/package-releases?${query.toString()}`);
+}
+
+/**
+ * 外链发布（网盘）。
+ * 后台只提交“版本 + 网盘链接 + SHA256 + 大小”，服务端用本机私钥签 metadata；
+ * 这里绝不提交 signature，避免把签名职责混到浏览器里。
+ */
+export async function publishPackageReleaseExternal(
+  input: AdminPackageReleaseExternalInput,
+): Promise<AdminPackageRelease> {
+  return request<AdminPackageRelease>("/admin/package-releases/external", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function withdrawPackageRelease(
+  releaseId: string,
+  reason: string,
+): Promise<AdminPackageRelease> {
+  return request<AdminPackageRelease>(
+    `/admin/package-releases/${encodeURIComponent(releaseId)}/withdraw`,
     { method: "POST", body: JSON.stringify({ reason }) },
   );
 }

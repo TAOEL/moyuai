@@ -336,3 +336,83 @@ export interface AdminModuleReleaseInput {
   notes?: string;
   reason: string;
 }
+
+/*
+ * T4-09：完整安装包（不是模块）的发布台账。
+ * 外链与直链两条通道共用同一张表，靠 metadata.packageDownloadPath 是否为 https 区分：
+ * https 是网盘外链，站内路径是直链。前端不做二次推断，只按这个事实展示。
+ */
+export interface AdminPackageReleaseMetadata {
+  schema: string;
+  contractVersion: number;
+  productId: string;
+  channel: "trial" | "beta" | "stable" | string;
+  version: string;
+  releaseSequence: number;
+  publishedAt: string;
+  expiresAt: string;
+  signedAt: string;
+  minHostVersion: string;
+  minBridgeVersion: string;
+  minClientVersion: string;
+  packageFormat: "zip" | "nsis-exe" | string;
+  packageFileName: string;
+  packageSize: number;
+  packageSha256: string;
+  packageDownloadPath: string;
+  packageManifestSha256: string;
+  packageManifestKeyId: string;
+  algorithm: string;
+  keyId: string;
+  signature: string;
+}
+
+export interface AdminPackageRelease {
+  releaseId: string;
+  status: "published" | "withdrawn" | string;
+  metadata: AdminPackageReleaseMetadata | null;
+  package: {
+    sha256: string;
+    size: number;
+    downloadPath: string;
+    manifestSha256: string;
+    manifestKeyId: string;
+    manifestPath: string;
+  };
+  metadataSha256: string;
+  metadataKeyId: string;
+  authenticode: {
+    status: string;
+    disposition: string;
+    signerThumbprint: string;
+    subject: string;
+    timestamped: boolean;
+    evidenceKeyId: string;
+    evidenceSha256: string;
+  };
+  publishedAt: string;
+  expiresAt: string;
+  withdrawnAt: string | null;
+}
+
+export interface AdminPackageReleaseList {
+  releases: AdminPackageRelease[];
+  count: number;
+}
+
+/*
+ * 外链发布入参：后台只填“版本 + 网盘链接 + 摘要 + 大小”。
+ * 签名由服务端用本机发布私钥完成（B 方案），所以这里没有、也不允许有 signature 字段。
+ */
+export interface AdminPackageReleaseExternalInput {
+  productId?: string;
+  channel: "trial" | "beta" | "stable";
+  version: string;
+  packageFileName: string;
+  packageFormat: "zip" | "nsis-exe";
+  downloadUrl: string;
+  packageSha256: string;
+  packageSize: number;
+  releaseNotes?: string;
+  reason: string;
+}

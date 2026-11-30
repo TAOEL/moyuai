@@ -6,6 +6,7 @@ import {
   LayoutOutlined,
   LogoutOutlined,
   MenuOutlined,
+  RocketOutlined,
   SafetyCertificateOutlined,
   ShoppingCartOutlined,
   ShopOutlined,
@@ -39,8 +40,11 @@ export function AdminShell({
   const isMarket = location.pathname.startsWith("/market");
   const isPlans = location.pathname.startsWith("/plans");
   const isModuleReleases = location.pathname.startsWith("/module-releases");
+  const isPackageReleases = location.pathname.startsWith("/package-releases");
   const isCredits = location.pathname.startsWith("/credits");
-  const sectionKey = isCredits
+  const sectionKey = isPackageReleases
+    ? "package-releases"
+    : isCredits
     ? "credits"
     : isModuleReleases
     ? "module-releases"
@@ -57,7 +61,9 @@ export function AdminShell({
         : isSubscriptions
           ? "subscriptions"
           : "orders";
-  const sectionTitle = isCredits
+  const sectionTitle = isPackageReleases
+    ? "安装包发布"
+    : isCredits
     ? "积分调整"
     : isModuleReleases
     ? "模块发布"
@@ -79,6 +85,8 @@ export function AdminShell({
   const canManageMarket = session.permissions.includes("market.write");
   const canReadPlans = session.permissions.includes("product.read");
   const canReadModuleReleases = session.permissions.includes("product.read");
+  /* 安装包发布与模块发布是两条供应链，权限口径也不同：前者看 release.write。 */
+  const canManagePackageReleases = session.permissions.includes("release.write");
   const canAdjustCredits = session.permissions.includes("credit.adjust");
 
   return (
@@ -133,6 +141,16 @@ export function AdminShell({
                     icon: <CloudUploadOutlined />,
                     label: "模块发布",
                     onClick: () => navigate("/module-releases"),
+                  },
+                ]
+              : []),
+            ...(canManagePackageReleases
+              ? [
+                  {
+                    key: "package-releases",
+                    icon: <RocketOutlined />,
+                    label: "安装包发布",
+                    onClick: () => navigate("/package-releases"),
                   },
                 ]
               : []),
