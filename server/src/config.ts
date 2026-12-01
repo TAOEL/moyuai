@@ -50,7 +50,7 @@ export const config = {
   devExposeEmailTokens: process.env.DEV_EXPOSE_EMAIL_TOKENS === "true",
   // 是否强制"邮箱已通过验证"才能激活/使用授权。默认开启；本地联调可设 REQUIRE_EMAIL_VERIFIED=false 关闭。
   requireEmailVerified: process.env.REQUIRE_EMAIL_VERIFIED !== "false",
-  // 是否强制管理员登录/二次操作输入动态口令(TOTP)。默认开启；本地联调可设 REQUIRE_ADMIN_TOTP=false 关闭。
-  requireAdminTotp: process.env.REQUIRE_ADMIN_TOTP !== "false",
+  // 是否强制管理员登录/二次操作输入动态口令(TOTP)。默认关闭，只有显式设置 REQUIRE_ADMIN_TOTP=true 才开启；生产部署务必开启。
+  requireAdminTotp: process.env.REQUIRE_ADMIN_TOTP === "true",
   rateLimitDisabled: process.env.RATE_LIMIT_DISABLED === "true",
 };
