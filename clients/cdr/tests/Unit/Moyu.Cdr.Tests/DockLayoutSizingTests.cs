@@ -18,7 +18,8 @@ namespace Moyu.Cdr.Tests
             var length = InvokeDockLength(host, "GetDockHorizontalLength");
 
             Assert.AreEqual(GetExpectedCollapsedLength(), length);
-            Assert.AreEqual(154d, length);
+            // 折叠态新增「工作台」入口后可见按钮从 4 个变 5 个，锁定值同步到 184。
+            Assert.AreEqual(184d, length);
         }
 
         [TestMethod]
@@ -29,7 +30,7 @@ namespace Moyu.Cdr.Tests
             var width = InvokeDockLength(host, "GetDockWidth");
             var height = InvokeDockLength(host, "GetDockHeight");
 
-            Assert.AreEqual(154d, width);
+            Assert.AreEqual(184d, width);
             Assert.AreEqual(44d, height);
         }
 
