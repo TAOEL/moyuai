@@ -62,7 +62,8 @@ export class LicensesService {
     idempotencyKey: string | undefined,
     correlationId: string,
   ) {
-    if (!emailVerified) throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before activating a license");
+    if (config.requireEmailVerified && !emailVerified)
+      throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before activating a license");
     await this.rateLimit.assert(`license-activate:${userId}`, 10, 60);
     if (dto.authorizationSource === "activationCode") {
       if (!dto.activationCode) {
@@ -310,7 +311,8 @@ export class LicensesService {
     dto: LicenseEnsureDto,
     correlationId: string,
   ) {
-    if (!emailVerified) throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before using the product");
+    if (config.requireEmailVerified && !emailVerified)
+      throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before using the product");
     await this.rateLimit.assert(`license-ensure:${userId}`, 20, 60);
     await this.assertBindableSession(userId, sessionId, dto.deviceId);
 
