@@ -14,6 +14,13 @@
   --amuted: #8a8a8a;
   --abrand: #07c160;
   --abrand-ink: #04240f;
+
+  /* v1 令牌兼容别名：旧 Admin 类名与 T4-05 品牌层校验仍读取这组变量。 */
+  --brand-green: #07c160;
+  --brand-green-hover: #38CD7F;
+  --brand-green-active: #059A4C;
+  --teal-700: var(--brand-green);
+  --teal-600: var(--brand-green-hover);
 }
 
 :root[data-theme="light"] {

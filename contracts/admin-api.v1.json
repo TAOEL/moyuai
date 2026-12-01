@@ -2601,6 +2601,58 @@
         ]
       }
     },
+    "/admin/auth/policy": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Read the public Admin authentication policy",
+        "operationId": "adminAuthPolicyGet",
+        "security": [],
+        "x-admin-permission": null,
+        "x-admin-step-up": false,
+        "responses": {
+          "200": {
+            "description": "Whether the Admin login requires TOTP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "requireTotp"
+                  ],
+                  "properties": {
+                    "requireTotp": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error 429",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error 500",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/auth/logout": {
       "post": {
         "tags": [

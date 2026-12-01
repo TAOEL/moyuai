@@ -1,7 +1,7 @@
 {
   "policyId": "moyu-admin-v1",
-  "version": "4",
-  "status": "approved-for-c3",
+  "version": "5",
+  "status": "approved-for-c4",
   "effectiveDate": "2026-11-25",
   "defaultEffect": "deny",
   "authentication": {
@@ -129,6 +129,18 @@
       "description": "Disable or enable an end-user account; revokes all plugin/web sessions (owner/ops, D8)"
     },
     {
+      "key": "system.read",
+      "category": "system",
+      "risk": "medium",
+      "description": "Read runtime settings and their effective values"
+    },
+    {
+      "key": "system.write",
+      "category": "system",
+      "risk": "critical",
+      "description": "Change or reset runtime settings (owner only, step-up + reason)"
+    },
+    {
       "key": "key.online.rotate.request",
       "category": "key",
       "risk": "critical",
@@ -160,6 +172,8 @@
         "feedback.read",
         "user.read",
         "user.manage",
+        "system.read",
+        "system.write",
         "key.online.rotate.approve"
       ]
     },
@@ -340,6 +354,20 @@
     {
       "operation": "subscription.renew",
       "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "system.setting.update",
+      "permission": "system.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "system.setting.reset",
+      "permission": "system.write",
       "stepUp": "required",
       "dualControl": false,
       "reasonRequired": true

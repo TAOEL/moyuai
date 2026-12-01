@@ -271,9 +271,20 @@ test("18 user-web 新增品牌消费文件但未登记时，校验失败", () =>
 
 test("19 user-web 新增消费文件登记并映射校验后，校验通过", () => {
   withFixture((root) => {
-    writeFile(root, "user-web/src/brand-extra.css", readFile(root, "user-web/src/app/globals.css"));
+    /*
+     * v2 双主题 globals.css 由 validate-web-tokens 独立校验；这里只验证 v1
+     * “登记 + user-css 映射”机制本身，因此构造一个只声明 v1 令牌的消费文件。
+     */
+    const contract = readContract(root);
+    const declarations = Object.entries(contract.colors)
+      .map(([name, value]) => `  --${name}: ${value};`)
+      .join("\n");
+    writeFile(
+      root,
+      "user-web/src/brand-extra.css",
+      `:root {\n${declarations}\n  --font-body: ${contract.typography.body.family};\n}\n`,
+    );
     const contractPath = "contracts/design-tokens.v1.json";
-    const contract = JSON.parse(readFile(root, contractPath));
     contract.consumers["user-web"].additionalBrandFiles = [
       { path: "user-web/src/brand-extra.css", map: "user-css" },
     ];

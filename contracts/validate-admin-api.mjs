@@ -33,8 +33,8 @@ assert(contract.paths && typeof contract.paths === "object", "paths must be an o
 
 const paths = Object.keys(contract.paths);
 // T-ADMIN-06/07 新增 /admin/page-config/pages 与 /admin/page-config/navigation 两条只读路径，
-// 契约已是 30 路径；校验器计数同步更新（2026-11-25 用户批准修复）。
-assert(paths.length === 52, `expected 52 paths, found ${paths.length}`);
+// T4-08 批 3 新增 /admin/overview，批 4 补齐公开的 /admin/auth/policy；契约现为 53 路径。
+assert(paths.length === 53, `expected 53 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -87,7 +87,7 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 59, `expected 59 operations, found ${operationCount}`);
+assert(operationCount === 60, `expected 60 operations, found ${operationCount}`);
 assert(protectedCount === 55, `expected 55 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 

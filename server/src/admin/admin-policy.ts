@@ -105,6 +105,7 @@ export const SENSITIVE_OPERATIONS = [
   "module.grant",
   "subscription.renew",
   "system.setting.update",
+  "system.setting.reset",
 ] as const;
 
 /*

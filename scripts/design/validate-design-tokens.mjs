@@ -129,8 +129,10 @@ function validateGeneratedTs(relativePath, expected, label) {
 function validateAdminTheme(relativePath, label) {
   const source = read(relativePath, label);
   assert(
-    source.includes('import { designTokens } from "./generated/design-tokens";'),
-    `${label}: must import generated designTokens`,
+    /import\s*\{[^}]*\bdesignTokens\b[^}]*\bwebTokens\b[^}]*\}\s*from\s*"\.\/generated\/design-tokens";/.test(
+      source,
+    ),
+    `${label}: must import designTokens and webTokens from generated tokens`,
   );
   for (const [name, reference] of Object.entries(ADMIN_THEME_REFS)) {
     assert(source.includes(`${name}: ${reference}`), `${label}: ${name} must use ${reference}`);
@@ -417,6 +419,19 @@ function lineHasHit(line, patterns, rgbKeys) {
   );
 }
 
+function isPureCssVariableConsumption(line, contractHexes) {
+  /*
+   * 组件里写 style={{ color: "var(--text)" }} 只是消费 globals.css 已定义的语义变量，
+   * 没有新增品牌源；若把它判成未登记品牌消费文件，会逼着每个页面重复登记。
+   * 但声明 --xxx:、直接写十六进制、或使用 designTokens 仍然必须登记/拦截。
+   */
+  if (/\s--[\w-]+\s*:/.test(line)) return false;
+  if (/\bdesignTokens\b/.test(line)) return false;
+  if (/#[0-9a-f]{3,8}\b/i.test(line)) return false;
+  if (contractHexes.some((hex) => new RegExp(escapeRegExp(hex), "i").test(line))) return false;
+  return /var\(\s*--[\w-]+\s*\)/i.test(line);
+}
+
 function scanUnregisteredConsumers(
   tokens,
   registeredPaths,
@@ -475,6 +490,7 @@ function scanUnregisteredConsumers(
       for (const [index, line] of lines.entries()) {
         if (!lineHasHit(line, scan.patterns, rgbKeys)) continue;
         if (exemptedLines.has(index + 1)) continue;
+        if (isPureCssVariableConsumption(line, contractHexes)) continue;
         hit = true;
         break;
       }
@@ -533,8 +549,10 @@ function main() {
   );
   validateCdrTheme(cdrDarkPath, cdrThemeMap(tokens, "dark"), "CDR dark XAML");
 
-  // 2) user-web：逐项比较全部 colors 和字体族，并检查同名重复声明。
-  const userTokenCount = validateCssFile(userCssPath, userCssMap(tokens), "user-web CSS");
+  // 2) user-web v2：双主题的语义变量由 validate-web-tokens.mjs 按 web-tokens.v2.json 校验。
+  // 这里不再用 v1 单主题映射逐项比对，否则 --bg 在深/浅两个 :root 中会被误判为重复声明。
+  // user-web 仍保留在 registeredPaths 中，确保它不会被当成未登记消费文件。
+  const userTokenCount = 0;
 
   // 3) Admin CSS：逐项比较品牌变量，包括 --brand-green-active / --teal-600。
   const adminCssTokenCount = validateCssFile(adminCssPath, adminCssMap(tokens), "Admin CSS");
@@ -585,8 +603,8 @@ function main() {
   scanUnregisteredConsumers(tokens, registeredPaths, referenceOnlyPaths, contractHexes, scanExemptions);
 
   console.log(
-    `PASS T4-05 design tokens: contract ↔ CDR XAML/WebUI ↔ user-web CSS ↔ Admin generated TS/CSS ` +
-      `(${2 * cdrTokenCount + userTokenCount + adminCssTokenCount} mapped values checked; ` +
+    `PASS T4-05 design tokens: contract ↔ CDR XAML/WebUI ↔ Admin generated TS/CSS ` +
+      `(${2 * cdrTokenCount + adminCssTokenCount} mapped values checked; user-web v2 checked separately; ` +
       `${contractHexes.length} contract colors; duplicate/conflict/unregistered scan enabled)`,
   );
 }

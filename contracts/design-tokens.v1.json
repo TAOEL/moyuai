@@ -136,6 +136,12 @@
         "clients/cdr/src/Host/NativePanels/NativeInputDialog.cs",
         "clients/cdr/src/Host/NativePanels/NativePromptDialog.cs",
         "clients/cdr/src/Host/NativePanels/NativeToolWindow.cs",
+        "clients/cdr/src/Host/NativePanels/Fluent/Auth/FluentAuthWindow.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentResources.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentResourcesLight.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentWorkspacePanel.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentWorkspaceWindow.cs",
+        "clients/cdr/src/Host/NativePanels/Fluent/Pages/WorkspacePage.xaml",
         "clients/cdr/src/Host/NativePanels/Panels/BannerBatchMakerPanel.cs",
         "clients/cdr/src/Host/NativePanels/Panels/BatchExportPanel.cs",
         "clients/cdr/src/Host/NativePanels/Panels/BatchLayoutPanel.cs",
@@ -156,7 +162,7 @@
         "transition",
         "icons"
       ],
-      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。Components/Panels/Styles 的既有文件通过 DynamicResource 引用主题资源，不直接定义品牌值；这些文件列入显式只读白名单，新增文件必须先登记。referenceOnlyGlobs 是精确文件路径，不允许通配符，且文件必须存在。"
+      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。Components/Panels/Styles 与 T4-08 Fluent 工作台的既有文件通过 DynamicResource 引用主题资源，不直接定义品牌值；这些文件列入显式只读白名单，新增文件必须先登记。referenceOnlyGlobs 是精确文件路径，不允许通配符，且文件必须存在。"
     },
     "user-web": {
       "brandLayer": "brand",

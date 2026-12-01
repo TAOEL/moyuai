@@ -414,6 +414,36 @@
       "note": "单模块发布详情，插件宿主使用"
     },
     {
+      "id": "modules.keyring",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/modules/keyring",
+      "operationId": "modulesKeyring",
+      "code": [
+        "server/src/catalog/module-catalog.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "模块签名公钥环，安装前验签使用"
+    },
+    {
+      "id": "modules.download",
+      "area": "API",
+      "status": "implemented",
+      "contract": "contracts/cloud.v1.json",
+      "method": "GET",
+      "path": "/modules/download/{ticket}",
+      "operationId": "modulesDownload",
+      "code": [
+        "server/src/catalog/module-catalog.controller.ts"
+      ],
+      "sdkIncluded": false,
+      "sdkOperation": null,
+      "note": "按短票据下载模块制品，服务端二次鉴权"
+    },
+    {
       "id": "commerce.plans",
       "area": "Commerce",
       "status": "implemented",

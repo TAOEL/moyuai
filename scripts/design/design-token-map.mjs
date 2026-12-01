@@ -97,6 +97,7 @@ export const ADMIN_THEME_REFS = {
   colorPrimary: "designTokens.admin.colorPrimary",
   colorPrimaryActive: "designTokens.admin.colorPrimaryActive",
   colorInfo: "designTokens.admin.colorInfo",
-  colorSuccess: "designTokens.admin.colorSuccess",
-  siderBg: "designTokens.admin.shellBg",
+  // 成功/错误等状态色跟当前主题走，v2 由 webTokens 提供，不能再写死品牌色。
+  colorSuccess: "c.success",
+  siderBg: "c.surface",
 };
