@@ -161,11 +161,14 @@ export async function fetchMe(): Promise<UserProfile> {
 }
 
 /** T-WEB-10：昵称修改后同步内存会话，页头账号名立即更新，不用刷新页面。 */
-export async function updateProfile(displayName: string, csrfToken: string): Promise<UserProfile> {
+export async function updateProfile(
+  patch: { displayName?: string; avatarUrl?: string },
+  csrfToken: string,
+): Promise<UserProfile> {
   const { json } = await request(
     "/web/me",
     "PATCH",
-    { displayName },
+    patch,
     { "x-csrf-token": csrfToken },
   );
   const user = (json as WebMeResponse).user;

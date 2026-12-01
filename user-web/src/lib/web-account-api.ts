@@ -275,8 +275,41 @@ export async function createOrder(planId: string, csrfToken: string): Promise<We
   return json as WebOrder;
 }
 
-export function formatPrice(amountCents: number, currency: string): string {
-  if (amountCents === 0) return "免费";
+/**
+ * 用账户余额支付待付款订单。
+ * 扣款、订单置为已付、发放订阅都在服务端同一个事务里完成，前端只传订单号。
+ */
+export async function payOrder(orderId: string, csrfToken: string): Promise<{
+  orderId: string;
+  orderStatus: string;
+  subscriptionId?: string;
+  paidCents?: number;
+  balanceAfter?: number | null;
+  alreadyPaid?: boolean;
+}> {
+  let response: Response;
+  try {
+    response = await fetch(`/web/orders/${encodeURIComponent(orderId)}/pay`, {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "x-csrf-token": csrfToken },
+    });
+  } catch {
+    throw new WebApiError("NETWORK", 0, true, "");
+  }
+  const text = await response.text();
+  let json: unknown = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  if (!response.ok) throw toError(response.status, json);
+  return json as { orderId: string; orderStatus: string; subscriptionId?: string; paidCents?: number; balanceAfter?: number | null; alreadyPaid?: boolean };
+}
+
+export function formatPrice(amountCents: number, currency: string): string {  if (amountCents === 0) return "免费";
   const amount = amountCents / 100;
   return currency === "CNY" ? `¥${amount.toFixed(2)}` : `${amount.toFixed(2)} ${currency}`;
 }

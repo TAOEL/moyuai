@@ -10,6 +10,7 @@ import {
   formatPrice,
   listOrders,
   listPlans,
+  payOrder,
   type WebOrder,
   type WebPlan,
 } from "@/lib/web-account-api";
@@ -19,8 +20,8 @@ import { StateRow } from "../auth/form-ui";
 const SESSION_DEAD = ["UNAUTHORIZED", "TOKEN_EXPIRED", "TOKEN_REVOKED", "FORBIDDEN"];
 
 const ORDER_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "bad" | "muted" }> = {
-  pending: { label: "待后台确认", tone: "warn" },
-  paid: { label: "已确认", tone: "ok" },
+  pending: { label: "待支付", tone: "warn" },
+  paid: { label: "已开通", tone: "ok" },
   canceled: { label: "已取消", tone: "muted" },
   refunded: { label: "已退款", tone: "bad" },
 };
@@ -102,12 +103,50 @@ export function AccountOrders() {
     setError(null);
     try {
       const order = await createOrder(plan.id, session.csrfToken);
-      setOrders((current) => [order, ...current]);
+      // 建单后立刻用余额支付：扣款与开权益都在服务端同一事务里完成。
+      const paid = await payOrder(order.id, session.csrfToken);
+      setOrders((current) => [
+        { ...order, status: paid.orderStatus, paidAt: new Date().toISOString() },
+        ...current,
+      ]);
       setTotal((current) => current + 1);
-      setNotice(`订单已提交：${plan.name}。当前为待后台确认状态，本页不会发起真实扣款。`);
+      const balance =
+        typeof paid.balanceAfter === "number" ? `，余额还剩 ${formatPrice(paid.balanceAfter, order.currency)}` : "";
+      setNotice(`已用余额开通：${plan.name}${balance}。到「订阅与权益」可以看到开通记录。`);
     } catch (err) {
       if (err instanceof WebApiError && SESSION_DEAD.includes(err.code)) {
         router.replace("/login?next=/account/orders");
+      } else if (err instanceof WebApiError && /Insufficient credits/i.test(err.message)) {
+        setError("余额不足：请先在个人中心查看余额，或联系管理员充值后再试。");
+      } else {
+        setError(humanCopy(err));
+      }
+    } finally {
+      setBuying(null);
+    }
+  }
+
+  async function onPayExisting(order: WebOrder) {
+    if (!session.csrfToken) {
+      setError("页面安全令牌尚未就绪，请刷新后再试。");
+      return;
+    }
+    setBuying(order.id);
+    setNotice(null);
+    setError(null);
+    try {
+      const paid = await payOrder(order.id, session.csrfToken);
+      setOrders((current) =>
+        current.map((item) =>
+          item.id === order.id ? { ...item, status: paid.orderStatus, paidAt: new Date().toISOString() } : item,
+        ),
+      );
+      const balance =
+        typeof paid.balanceAfter === "number" ? `，余额还剩 ${formatPrice(paid.balanceAfter, order.currency)}` : "";
+      setNotice(`已用余额开通：${order.planName}${balance}。`);
+    } catch (err) {
+      if (err instanceof WebApiError && /Insufficient credits/i.test(err.message)) {
+        setError("余额不足：请先充值后再试。");
       } else {
         setError(humanCopy(err));
       }
@@ -142,7 +181,7 @@ export function AccountOrders() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">订单</h1>
-          <p className="text-[12px] text-muted">提交订单后由后台人工确认；未接真实支付，不会自动扣款。</p>
+          <p className="text-[12px] text-muted">下单后直接用账户余额开通，扣款成功立即生效；余额不足可联系管理员充值。</p>
         </div>
         <Link href="/account/subscriptions" className="text-[12px] text-accent hover:underline">
           查看订阅与权益 →
@@ -203,7 +242,7 @@ export function AccountOrders() {
                   disabled={buying !== null}
                   className="mt-auto min-h-9 rounded-control bg-accent px-3 py-2 text-[12px] font-semibold text-bg transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-45"
                 >
-                  {buying === plan.id ? "提交中…" : "提交订单，等待后台确认"}
+                  {buying === plan.id ? "开通中…" : "用余额开通"}
                 </button>
               </article>
             ))}
@@ -239,11 +278,23 @@ export function AccountOrders() {
                 <p className="mt-1 font-mono text-[11px] text-muted">{order.id}</p>
                 <p className="mt-1 text-[11px] text-muted">
                   提交 {formatDate(order.createdAt)}
-                  {order.paidAt ? ` · 确认 ${formatDate(order.paidAt)}` : ""}
+                  {order.paidAt ? ` · 开通 ${formatDate(order.paidAt)}` : ""}
                   {order.subscriptionId
                     ? ` · 关联订阅生效至 ${formatDate(order.subscriptionEndsAt)}`
-                    : " · 后台确认后关联订阅"}
+                    : order.status === "pending"
+                      ? " · 可用余额支付"
+                      : ""}
                 </p>
+                {order.status === "pending" ? (
+                  <button
+                    type="button"
+                    onClick={() => onPayExisting(order)}
+                    disabled={buying !== null}
+                    className="mt-2 min-h-8 rounded-control border border-accent-dark bg-accent-dark/20 px-3 py-1.5 text-[11px] font-semibold text-accent transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-45"
+                  >
+                    {buying === order.id ? "支付中…" : "用余额支付"}
+                  </button>
+                ) : null}
               </article>
             ))}
           </div>

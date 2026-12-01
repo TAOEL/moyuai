@@ -8,6 +8,8 @@ export interface UserProfile {
   userId: string;
   email: string;
   displayName: string;
+  // 头像外链；为空时页面用昵称首字做占位。
+  avatarUrl?: string | null;
   status: "active" | "disabled";
   emailVerified: boolean;
   emailVerifiedAt?: string;

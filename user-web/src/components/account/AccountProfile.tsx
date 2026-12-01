@@ -16,6 +16,7 @@ export function AccountProfile() {
   const session = useWebSession();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [displayName, setDisplayName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [resending, setResending] = useState(false);
@@ -35,6 +36,7 @@ export function AccountProfile() {
         if (!alive) return;
         setUser(profile);
         setDisplayName(profile.displayName);
+        setAvatarUrl(profile.avatarUrl ?? "");
         setError(null);
       })
       .catch((err: unknown) => {
@@ -63,10 +65,14 @@ export function AccountProfile() {
     setError(null);
     setNotice(null);
     try {
-      const updated = await updateProfile(displayName.trim(), session.csrfToken);
+      const updated = await updateProfile(
+        { displayName: displayName.trim(), avatarUrl: avatarUrl.trim() },
+        session.csrfToken,
+      );
       setUser(updated);
       setDisplayName(updated.displayName);
-      setNotice("昵称已更新。");
+      setAvatarUrl(updated.avatarUrl ?? "");
+      setNotice("头像与昵称已更新。");
     } catch (err) {
       if (err instanceof WebApiError && SESSION_DEAD.includes(err.code)) {
         router.replace("/login?next=/account/profile");
@@ -163,6 +169,30 @@ export function AccountProfile() {
       ) : null}
 
       <form onSubmit={onSave} className="rounded-card border border-line bg-card p-4">
+        <div className="mb-3 flex items-center gap-3">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-input-bg text-[16px] font-semibold text-accent">
+            {avatarUrl.trim() ? (
+              // 头像允许任意外链，这里用原生 img，避免为任意域名维护 next/image 白名单。
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl.trim()} alt="头像预览" className="h-full w-full object-cover" />
+            ) : (
+              (displayName.trim() || user?.email || "?").slice(0, 1).toUpperCase()
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <label htmlFor="avatarUrl" className="mb-1 block text-[11px] text-muted">
+              头像图片地址（https 外链）
+            </label>
+            <input
+              id="avatarUrl"
+              value={avatarUrl}
+              onChange={(event) => setAvatarUrl(event.target.value)}
+              maxLength={2048}
+              className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[12px] text-text transition-colors placeholder:text-muted/60"
+              placeholder="https://.../avatar.png（留空则用昵称首字）"
+            />
+          </div>
+        </div>
         <label htmlFor="displayName" className="mb-1 block text-[11px] text-muted">
           昵称
         </label>
@@ -179,10 +209,13 @@ export function AccountProfile() {
         </p>
         <button
           type="submit"
-          disabled={saving || displayName.trim() === user?.displayName}
+          disabled={
+            saving ||
+            (displayName.trim() === user?.displayName && avatarUrl.trim() === (user?.avatarUrl ?? ""))
+          }
           className="mt-3 min-h-9 rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-[#06251f] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
         >
-          {saving ? "保存中…" : "保存昵称"}
+          {saving ? "保存中…" : "保存资料"}
         </button>
       </form>
     </div>
