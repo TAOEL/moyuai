@@ -158,16 +158,23 @@ export async function fetchAdminPolicy(): Promise<{ requireTotp: boolean }> {
   return request<{ requireTotp: boolean }>("/admin/auth/policy");
 }
 
-/** 后台可配置开关的条目（与服务端 SETTING_DEFINITIONS 一一对应）。 */
+/** 后台可配置项的条目（与服务端 SETTING_DEFINITIONS 一一对应）。 */
 export interface AdminSettingItem {
   key: string;
   label: string;
   description: string;
-  kind: "boolean";
+  kind: "boolean" | "number" | "string" | "enum";
   group: string;
   tightenWhenOn: boolean;
-  value: boolean;
-  defaultValue: boolean;
+  risk: "normal" | "high";
+  unit: string | null;
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  effectNote: string | null;
+  options: { value: string; label: string }[] | null;
+  value: boolean | number | string;
+  defaultValue: boolean | number | string;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -177,10 +184,20 @@ export async function fetchSettings(): Promise<AdminSettingItem[]> {
   return response.items;
 }
 
-export async function updateSetting(key: string, value: boolean): Promise<AdminSettingItem> {
+export async function updateSetting(
+  key: string,
+  value: boolean | number | string,
+): Promise<AdminSettingItem> {
   return request<AdminSettingItem>(`/admin/settings/${encodeURIComponent(key)}`, {
     method: "PATCH",
     body: JSON.stringify({ value }),
+  });
+}
+
+/** 恢复默认：服务端删掉这条记录，读取时回落到注册表默认值。 */
+export async function resetSetting(key: string): Promise<AdminSettingItem> {
+  return request<AdminSettingItem>(`/admin/settings/${encodeURIComponent(key)}`, {
+    method: "DELETE",
   });
 }
 

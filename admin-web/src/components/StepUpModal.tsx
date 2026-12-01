@@ -43,6 +43,8 @@ export function StepUpModal({
           if (cancelled) return;
           message.success("已自动完成安全验证，正在重试当前操作…");
           await onVerified();
+          // 静默通过后由组件自己兜底关闭，避免父组件状态批处理导致遮罩残留挡住页面
+          if (!cancelled) onCancel();
         } catch (nextError) {
           if (!cancelled) setError(friendlyStepUpError(nextError));
         } finally {
