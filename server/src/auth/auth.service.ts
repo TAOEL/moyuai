@@ -298,11 +298,14 @@ export class AuthService {
     });
   }
 
-  async resendVerification(emailInput: string, ip: string, correlationId: string): Promise<void> {
+  // 返回开发用验证码：只在 DEV_EXPOSE_EMAIL_TOKENS=true 时非空，生产恒为 null。
+  // 为什么要把 token 返回给调用方：本地没有真实发信通道，网页端要能让用户自己把验证码填进去，
+  // 否则“注册→验证→CDR 登录”这一步永远靠人工翻服务端日志，链路走不通。
+  async resendVerification(emailInput: string, ip: string, correlationId: string): Promise<string | null> {
     const email = emailInput.trim().toLowerCase();
     await this.rateLimit.assert(`resend:${email}:${ip}`, 3, 3600);
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user || user.emailVerifiedAt) return;
+    if (!user || user.emailVerifiedAt) return null;
     const raw = await this.prisma.$transaction(async (tx) => {
       const token = await this.createVerificationToken(user.id, tx);
       await this.audit.record(
@@ -318,6 +321,7 @@ export class AuthService {
       return token;
     });
     this.email.sendVerification(email, raw);
+    return config.devExposeEmailTokens ? raw : null;
   }
 
   async requestPasswordReset(emailInput: string, ip: string, correlationId: string): Promise<void> {

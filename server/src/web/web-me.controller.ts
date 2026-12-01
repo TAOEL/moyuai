@@ -45,7 +45,13 @@ export class WebMeController {
     @Req() request: AuthenticatedRequest,
   ) {
     const profile = await this.auth.me(user.userId, correlationOf(request));
-    await this.auth.resendVerification(profile.user.email, request.ip ?? "unknown", correlationOf(request));
-    return { status: "accepted" };
+    // devToken 只在 DEV_EXPOSE_EMAIL_TOKENS=true 时非空：本地没有真实发信通道，
+    // 前端要把验证码直接展示给用户，否则“重发→验证”这步只能靠人工翻服务端日志。
+    const devToken = await this.auth.resendVerification(
+      profile.user.email,
+      request.ip ?? "unknown",
+      correlationOf(request),
+    );
+    return { status: "accepted", devToken };
   }
 }

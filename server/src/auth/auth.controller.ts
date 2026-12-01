@@ -80,13 +80,15 @@ export class AuthController {
     await this.auth.verifyEmail(body.token, ipOf(request), correlationOf(request));
   }
 
+  // devToken 只在服务端开启 DEV_EXPOSE_EMAIL_TOKENS 时非空，方便本地没有真实邮箱时自助完成验证。
   @Post("resend-verification")
   @HttpCode(202)
   async resendVerification(
     @Body() body: ResendVerificationDto,
     @Req() request: AuthenticatedRequest,
-  ): Promise<void> {
-    await this.auth.resendVerification(body.email, ipOf(request), correlationOf(request));
+  ): Promise<{ devToken: string | null }> {
+    const devToken = await this.auth.resendVerification(body.email, ipOf(request), correlationOf(request));
+    return { devToken };
   }
 
   @Post("password-reset/request")
