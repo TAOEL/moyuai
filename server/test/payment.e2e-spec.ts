@@ -22,6 +22,9 @@ let prisma: PrismaService;
 let commerce: CommerceService;
 let passwords: PasswordService;
 let baseUrl: string;
+/* 记录用例执行前的开关原值，测完还原，避免把本地开发库的配置改脏 */
+let sandboxSettingExisted = false;
+let sandboxSettingPrevious: string | null = null;
 
 /*
  * 这三个数组是本测试文件唯一的数据清理依据。
@@ -32,7 +35,7 @@ const createdUserIds: string[] = [];
 const createdPlanIds: string[] = [];
 const createdOrderIds: string[] = [];
 
-process.env.PAYMENT_FAKE_SANDBOX_ENABLED = "true";
+/* 渠道开关已搬到「系统设置」，这里只保留签名密钥（凭据不适合入库）；开关由 beforeAll 写库打开 */
 process.env.PAYMENT_FAKE_SANDBOX_SECRET = FAKE_SECRET;
 process.env.RATE_LIMIT_DISABLED = "true";
 
@@ -140,6 +143,23 @@ beforeAll(async () => {
   commerce = app.get(CommerceService);
   passwords = app.get(PasswordService);
 
+  // 打开沙箱渠道：读库 → 记录原值 → 写 true；afterAll 按原值还原或删除
+  const sandboxSetting = await prisma.systemSetting.findUnique({
+    where: { key: "payment.fakeSandboxEnabled" },
+  });
+  sandboxSettingExisted = Boolean(sandboxSetting);
+  sandboxSettingPrevious = sandboxSetting?.value ?? null;
+  await prisma.systemSetting.upsert({
+    where: { key: "payment.fakeSandboxEnabled" },
+    create: {
+      key: "payment.fakeSandboxEnabled",
+      value: "true",
+      valueType: "boolean",
+      updatedBy: "payment-e2e",
+    },
+    update: { value: "true", updatedBy: "payment-e2e" },
+  });
+
   await prisma.product.upsert({
     where: { id: PRODUCT_ID },
     update: {},
@@ -181,6 +201,17 @@ async function cleanupCreatedFixtures(): Promise<void> {
 
 afterAll(async () => {
   try {
+    if (prisma) {
+      // 还原沙箱开关：原来有记录就写回原值，没有就删掉，保持本地配置不变
+      if (sandboxSettingExisted && sandboxSettingPrevious !== null) {
+        await prisma.systemSetting.update({
+          where: { key: "payment.fakeSandboxEnabled" },
+          data: { value: sandboxSettingPrevious, updatedBy: "payment-e2e-restore" },
+        });
+      } else {
+        await prisma.systemSetting.deleteMany({ where: { key: "payment.fakeSandboxEnabled" } });
+      }
+    }
     await cleanupCreatedFixtures();
   } finally {
     // 清理失败也必须关闭 app，避免 e2e 进程挂住。

@@ -15,6 +15,8 @@ let baseA: string;
 let baseB: string;
 let prisma: PrismaService;
 let sequence = 0;
+let requireTotpExisted = false;
+let requireTotpPrevious: string | null = null;
 
 /*
  * 本 spec 会创建 user / AdminPrincipal / AdminGrant / Session / RateLimitBucket。
@@ -123,6 +125,18 @@ beforeAll(async () => {
   appB = second.app;
   baseB = second.baseUrl;
   prisma = appA.get(PrismaService);
+
+  /*
+   * 动态口令是否必填由后台「系统设置」的 admin.requireTotp 控制（注册表默认关闭）。
+   * 本 spec 断言「错的 TOTP → 401」，所以先把开关写开；afterAll 还原成原值或删除。
+   * 两个 app 实例各有 3 秒缓存，这里分别 setValue，确保都读到新值。
+   */
+  const existing = await prisma.systemSetting.findUnique({ where: { key: "admin.requireTotp" } });
+  requireTotpExisted = existing !== null;
+  requireTotpPrevious = existing?.value ?? null;
+  const { SettingsService } = require("../src/settings/settings.service");
+  await appA.get(SettingsService).setValue("admin.requireTotp", true, "e2e-rate-limit");
+  await appB.get(SettingsService).setValue("admin.requireTotp", true, "e2e-rate-limit");
 });
 
 function bucketHashesForThisSpec(): string[] {
@@ -170,6 +184,17 @@ async function cleanupCreatedFixtures(): Promise<void> {
 
 afterAll(async () => {
   try {
+    // 还原动态口令开关：原本有记录就写回原值，没有就删掉（回落到注册表默认）。
+    if (prisma) {
+      if (requireTotpExisted && requireTotpPrevious !== null) {
+        await prisma.systemSetting.update({
+          where: { key: "admin.requireTotp" },
+          data: { value: requireTotpPrevious, updatedBy: "e2e-rate-limit" },
+        });
+      } else {
+        await prisma.systemSetting.deleteMany({ where: { key: "admin.requireTotp" } });
+      }
+    }
     await cleanupCreatedFixtures();
   } finally {
     try {
