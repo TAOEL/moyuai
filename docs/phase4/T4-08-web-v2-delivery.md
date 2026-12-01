@@ -1,4 +1,4 @@
-# T4-08 Web v2 交付报告 · 批 1（营销前台 13 页 + 认证 4 页）
+# T4-08 Web v2 交付报告 · 批 1-2（营销前台 + 认证 + 用户中心）
 
 日期：2026-12-01　分支：`feat/web-v2-delivery`
 
@@ -43,8 +43,59 @@
 
 截图证据（591×733 内置浏览器）：`刀-t4-08-verify/web-v2/batch1-*.png` 共 15 张，含深色 13 页 + 浅色首页 + 登录页。
 
-## 四、已知问题 / 后续批次
+## 四、批 2：用户中心 10 页 + 账户接口
+
+### 4.1 页面范围
+
+`/account` 统一为左侧账户导航 + 右侧内容，≤900px 折为横向导航：
+
+1. `/account` 账户概览（账号状态 / 当前套餐 / 算力余额 / 资料卡 / 退出）
+2. `/account/orders` 我的订单（套餐购买 + 订单列表）
+3. `/account/orders/[id]` 订单详情（新建）
+4. `/account/subscriptions` 订阅与续费
+5. `/account/devices` 设备管理（网页只读）
+6. `/account/credits` 积分账户
+7. `/account/profile` 个人资料
+8. `/account/security` 账号安全（新建）
+9. `/account/sessions` 登录会话（新建）
+10. `/account/support` 帮助与反馈（新建）
+
+### 4.2 服务端接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/web/orders/:orderId` | 订单详情，按 `userId` 限定；他人订单统一 404 |
+| PATCH | `/web/me/password` | 校验旧密码，按后台配置校验长度；成功后保留当前会话、撤销其他 Web 会话 |
+| GET | `/web/me/sessions` | 只列 `sessionType=web` 的会话 |
+| DELETE | `/web/me/sessions/:sessionId` | 撤销指定 Web 会话 |
+| POST / GET | `/web/feedback` | 提交 / 读取反馈，分类白名单与正文长度校验 |
+
+全部写操作走 `assertRate` 双维度限流；页面注册扩到 27 页，seed 新增 4 条，`sync:page-registry` 结果 `registered 4, kept 23, reverted 0, missing 0`。
+
+### 4.3 本批修复的真实缺陷
+
+1. 26 个页面 `metadata.title` 重复站点后缀（如“账户概览 — 墨鱼 AI · 墨鱼 AI”），统一只写页面名。
+2. 积分单位直接显示后端 `credit`，统一映射为“点”。
+3. 0 元套餐一律显示“免费”且可下单；改为仅 `code=free` 为免费，其余显示“待定价”并禁用购买。
+4. 订阅“长期 · 剩余 365 天”自相矛盾；有 `endsAt` 显示剩余天数/到期日，无 `endsAt` 才显示长期有效。
+5. 每次整页加载强制 `POST /web/bff/refresh`，10 页连续导航触发 `authRefresh` 限流 429 后被踢回登录；改为先 `GET /web/me`，仅在 access 过期或新标签页无 CSRF 时 refresh，并在 `sessionStorage` 同步 `moyu_web_csrf`。
+
+### 4.4 验证记录
+
+| 项目 | 结果 |
+| --- | --- |
+| `npm --prefix user-web test` | 40 passed（新增订单详情 / 改密 / 撤销会话 / 反馈用例） |
+| `npm run build:user-web` | 29 条路由构建通过（webpack） |
+| `npm run build`（server） | 通过 |
+| 接口联调 | 订单详情 404、改密 200、会话列表/撤销 200、反馈 201/200 均符合预期 |
+| 浏览器回归 | 1440 深色 10 页 + 浅色概览 + 591 窄屏概览/安全页；无 console error、无 4xx/5xx、窄屏无横向溢出 |
+| `npm run test:web-tokens` | 54/54 PASS |
+
+截图证据：`刀-t4-08-verify/web-v2/batch2-account-*.png` 共 13 张。
+
+## 五、已知问题 / 后续批次
 
 - CDR 契约期望列表与 T4-09 客户端实际调用不一致，需在批 4 统一裁决后更新，不在本批改动。
 - 套餐测试数据中 `pro / team / ai` 的 `priceCents` 仍为 0：前端已按“待定价”展示，不伪造价格；真实价格需后台配置。
-- 批 2（用户中心 10 页 + 账户接口）、批 3（后台 7 页 + 概览接口）、批 4（契约 / 单测 / 回归 / 文档）未开始。
+- 网页端暂不支持解绑设备：设备解绑需要插件侧签名与当前设备会话，设备页明确只读，待产品/安全侧裁决是否新增网页解绑通道。
+- 批 3（后台 7 页 + 概览接口）、批 4（契约 / 单测 / 回归 / 文档）未开始。
