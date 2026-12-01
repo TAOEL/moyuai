@@ -172,6 +172,8 @@ export interface AdminSettingItem {
   max: number | null;
   step: number | null;
   effectNote: string | null;
+  /** 同一 pairKey 的两项并排显示（次数 + 窗口），只影响排版 */
+  pairKey: string | null;
   options: { value: string; label: string }[] | null;
   value: boolean | number | string;
   defaultValue: boolean | number | string;

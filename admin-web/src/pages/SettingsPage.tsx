@@ -2,7 +2,7 @@ import { ControlOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
 import {
   Alert,
   Button,
-  Card,
+  Collapse,
   Empty,
   Input,
   InputNumber,
@@ -51,6 +51,27 @@ function describeValue(item: AdminSettingItem): string {
   return String(item.value);
 }
 
+/**
+ * 把一组的设置项排成"行"：带同一个 pairKey 的两项并成一行（次数 + 窗口），其余各自一行。
+ * 90 多项如果全部竖排，一屏只能看三四条，运营找参数要滚半天。
+ */
+function toRows(groupItems: AdminSettingItem[]): AdminSettingItem[][] {
+  const rows: AdminSettingItem[][] = [];
+  const index = new Map<string, number>();
+  for (const item of groupItems) {
+    if (item.pairKey) {
+      const hit = index.get(item.pairKey);
+      if (hit !== undefined) {
+        rows[hit].push(item);
+        continue;
+      }
+      index.set(item.pairKey, rows.length);
+    }
+    rows.push([item]);
+  }
+  return rows;
+}
+
 export function SettingsPage({ session }: { session: AdminPrincipal }) {
   const canRead = session.permissions.includes("system.read");
   const canWrite = session.permissions.includes("system.write");
@@ -70,6 +91,8 @@ export function SettingsPage({ session }: { session: AdminPrincipal }) {
   const [keyword, setKeyword] = useState("");
   /** 数字项未保存的草稿值，避免每敲一位就请求一次接口。 */
   const [drafts, setDrafts] = useState<Record<string, number | null>>({});
+  /** 当前展开了哪几个分组；搜索时会被强制全展开。 */
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   // step-up 通过后要重放的那次写入（与其它业务页保持同一套交互）
   const pendingRetry = useRef<(() => Promise<void>) | null>(null);
 
@@ -81,7 +104,10 @@ export function SettingsPage({ session }: { session: AdminPrincipal }) {
     let alive = true;
     fetchSettings()
       .then((next) => {
-        if (alive) setItems(next);
+        if (!alive) return;
+        setItems(next);
+        // 默认只展开第一组，其余收起来：90 多项全铺开没人滚得动
+        if (next.length > 0) setOpenGroups([next[0].group]);
       })
       .catch((nextError) => {
         if (alive) setError(friendlyError(nextError));
@@ -170,6 +196,112 @@ export function SettingsPage({ session }: { session: AdminPrincipal }) {
     [visibleItems],
   );
 
+  const groupEntries = useMemo(() => Object.entries(groups), [groups]);
+  const searching = keyword.trim().length > 0;
+
+  /** 单个设置项的渲染。stacked=true 用于并排行：说明在上、控件在下，两列才排得开。 */
+  function renderField(item: AdminSettingItem, stacked: boolean) {
+    const draft = drafts[item.key] ?? (item.value as number);
+    const dirty = item.kind === "number" && draft !== item.value;
+    const disabled = !canWrite || savingKey === item.key;
+
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: stacked ? "column" : "row",
+          alignItems: stacked ? "stretch" : "flex-start",
+          justifyContent: "space-between",
+          gap: stacked ? 10 : 24,
+        }}
+      >
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Space size={8} wrap>
+            <Text strong>{item.label}</Text>
+            {item.risk === "high" ? <Tag color="red">重要</Tag> : null}
+            {item.kind === "boolean" ? (
+              item.value ? (
+                <Tag color={item.tightenWhenOn ? "green" : "blue"}>已开启</Tag>
+              ) : (
+                <Tag color={item.tightenWhenOn ? "orange" : "default"}>已关闭</Tag>
+              )
+            ) : (
+              <Tag color="blue">当前 {describeValue(item)}</Tag>
+            )}
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {item.key}
+            </Text>
+          </Space>
+          <Paragraph type="secondary" style={{ margin: "6px 0 0", fontSize: 13 }}>
+            {item.description}
+          </Paragraph>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            默认值 {item.defaultValue}
+            {item.unit ?? ""}
+            {item.min !== null && item.max !== null
+              ? ` · 允许 ${item.min}~${item.max}${item.unit ?? ""}`
+              : ""}
+            {" · 最近修改："}
+            {formatTime(item.updatedAt)}
+            {item.updatedBy ? ` · 操作人 ${item.updatedBy}` : ""}
+          </Text>
+          {item.effectNote ? (
+            <div style={{ marginTop: 4 }}>
+              <Text type="warning" style={{ fontSize: 12 }}>
+                {item.effectNote}
+              </Text>
+            </div>
+          ) : null}
+        </div>
+
+        <Space size={8} align="start" wrap>
+          {item.kind === "boolean" ? (
+            <Switch
+              checked={Boolean(item.value)}
+              disabled={disabled}
+              loading={savingKey === item.key}
+              onChange={(checked) => void submitValue(item, checked)}
+            />
+          ) : (
+            <InputNumber
+              value={draft}
+              min={item.min ?? undefined}
+              max={item.max ?? undefined}
+              step={item.step ?? 1}
+              disabled={disabled}
+              style={{ width: 120 }}
+              onChange={(next) =>
+                setDrafts((prev) => ({
+                  ...prev,
+                  [item.key]: typeof next === "number" ? next : null,
+                }))
+              }
+              addonAfter={item.unit ?? undefined}
+            />
+          )}
+
+          {item.kind !== "boolean" ? (
+            <Button
+              type="primary"
+              size="small"
+              disabled={disabled || !dirty}
+              loading={savingKey === item.key}
+              onClick={() => requestSave(item, draft as number)}
+            >
+              保存
+            </Button>
+          ) : null}
+
+          {item.updatedAt ? (
+            <Button size="small" disabled={disabled} onClick={() => requestReset(item)}>
+              恢复默认
+            </Button>
+          ) : null}
+        </Space>
+      </div>
+    );
+  }
+
   if (!canRead) {
     return (
       <Result
@@ -189,6 +321,7 @@ export function SettingsPage({ session }: { session: AdminPrincipal }) {
           </Title>
           <Text type="secondary">
             这里的参数直接决定线上行为，保存后立即生效、无需重启服务；每次修改都会写入审计日志。
+            共 {items.length} 项，按用途分组，点标题可展开收起。
           </Text>
         </div>
 
@@ -215,119 +348,42 @@ export function SettingsPage({ session }: { session: AdminPrincipal }) {
         ) : visibleItems.length === 0 ? (
           <Empty description="没有匹配的参数" />
         ) : (
-          Object.entries(groups).map(([group, groupItems]) => (
-            <Card key={group} title={group} bordered={false} style={{ background: "#fff" }}>
-              <Space direction="vertical" size={18} style={{ width: "100%" }}>
-                {groupItems.map((item) => {
-                  const draft = drafts[item.key] ?? (item.value as number);
-                  const dirty = item.kind === "number" && draft !== item.value;
-                  const disabled = !canWrite || savingKey === item.key;
-                  const saveButton = (
-                    <Button
-                      type="primary"
-                      size="small"
-                      disabled={disabled || !dirty}
-                      loading={savingKey === item.key}
-                      onClick={() => requestSave(item, draft as number)}
-                    >
-                      保存
-                    </Button>
-                  );
-                  return (
+          <Collapse
+            // 搜索时全展开，方便一次看全命中项；清空搜索回到用户自己展开的那几组
+            activeKey={searching ? groupEntries.map(([group]) => group) : openGroups}
+            onChange={(keys) => setOpenGroups(Array.isArray(keys) ? keys : [keys])}
+            items={groupEntries.map(([group, groupItems]) => ({
+              key: group,
+              label: (
+                <Space size={8}>
+                  <Text strong>{group}</Text>
+                  <Tag>{groupItems.length} 项</Tag>
+                </Space>
+              ),
+              children: (
+                <Space direction="vertical" size={16} style={{ width: "100%" }}>
+                  {toRows(groupItems).map((row) => (
                     <div
-                      key={item.key}
+                      key={row.map((item) => item.key).join("|")}
                       style={{
                         display: "flex",
+                        gap: 32,
                         alignItems: "flex-start",
-                        justifyContent: "space-between",
-                        gap: 24,
-                        paddingBottom: 16,
+                        paddingBottom: 14,
                         borderBottom: "1px dashed #e8eeec",
                       }}
                     >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <Space size={8} wrap>
-                          <Text strong>{item.label}</Text>
-                          {item.risk === "high" ? <Tag color="red">重要</Tag> : null}
-                          {item.kind === "boolean" ? (
-                            item.value ? (
-                              <Tag color={item.tightenWhenOn ? "green" : "blue"}>已开启</Tag>
-                            ) : (
-                              <Tag color={item.tightenWhenOn ? "orange" : "default"}>已关闭</Tag>
-                            )
-                          ) : (
-                            <Tag color="blue">当前 {describeValue(item)}</Tag>
-                          )}
-                          <Text type="secondary" style={{ fontSize: 12 }}>
-                            {item.key}
-                          </Text>
-                        </Space>
-                        <Paragraph type="secondary" style={{ margin: "6px 0 0", fontSize: 13 }}>
-                          {item.description}
-                        </Paragraph>
-                        <Text type="secondary" style={{ fontSize: 12 }}>
-                          默认值 {item.defaultValue}
-                          {item.unit ?? ""}
-                          {item.min !== null && item.max !== null
-                            ? ` · 允许 ${item.min}~${item.max}${item.unit ?? ""}`
-                            : ""}
-                          {" · 最近修改："}
-                          {formatTime(item.updatedAt)}
-                          {item.updatedBy ? ` · 操作人 ${item.updatedBy}` : ""}
-                        </Text>
-                        {item.effectNote ? (
-                          <div style={{ marginTop: 4 }}>
-                            <Text type="warning" style={{ fontSize: 12 }}>
-                              {item.effectNote}
-                            </Text>
-                          </div>
-                        ) : null}
-                      </div>
-
-                      <Space size={8} align="start" wrap>
-                        {item.kind === "boolean" ? (
-                          <Switch
-                            checked={Boolean(item.value)}
-                            disabled={disabled}
-                            loading={savingKey === item.key}
-                            onChange={(checked) => void submitValue(item, checked)}
-                          />
-                        ) : (
-                          <InputNumber
-                            value={draft}
-                            min={item.min ?? undefined}
-                            max={item.max ?? undefined}
-                            step={item.step ?? 1}
-                            disabled={disabled}
-                            style={{ width: 120 }}
-                            onChange={(next) =>
-                              setDrafts((prev) => ({
-                                ...prev,
-                                [item.key]: typeof next === "number" ? next : null,
-                              }))
-                            }
-                            addonAfter={item.unit ?? undefined}
-                          />
-                        )}
-
-                        {item.kind !== "boolean" ? saveButton : null}
-
-                        {item.updatedAt ? (
-                          <Button
-                            size="small"
-                            disabled={disabled}
-                            onClick={() => requestReset(item)}
-                          >
-                            恢复默认
-                          </Button>
-                        ) : null}
-                      </Space>
+                      {row.map((item) => (
+                        <div key={item.key} style={{ flex: 1, minWidth: 0 }}>
+                          {renderField(item, row.length > 1)}
+                        </div>
+                      ))}
                     </div>
-                  );
-                })}
-              </Space>
-            </Card>
-          ))
+                  ))}
+                </Space>
+              ),
+            }))}
+          />
         )}
 
         {!loading && items.some((item) => item.tightenWhenOn && item.value === false) ? (

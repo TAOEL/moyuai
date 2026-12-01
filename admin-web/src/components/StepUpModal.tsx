@@ -25,8 +25,26 @@ export function StepUpModal({
   const [form] = Form.useForm<{ totp?: string }>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // 默认按"需要动态码"处理；探测到服务端已关闭（REQUIRE_ADMIN_TOTP=false）就自动静默通过，不再打扰用户。
+  // 默认按"需要动态码"处理；探测到服务端已关闭就自动静默通过，不再打扰用户。
   const [requireTotp, setRequireTotp] = useState(true);
+  /*
+   * 这里多存一份"自己是否可见"，不直接受控于父组件的 open。
+   * 原因：自动静默通过后如果只调用 onCancel 指望父组件收起，父组件一旦不响应
+   * （例如它把 onCancel 当成"用户放弃操作"），半透明遮罩会一直盖在页面上，
+   * 之后点什么都没反应。自己先收起，再通知父组件，最坏情况也不会卡住界面。
+   */
+  const [selfOpen, setSelfOpen] = useState(open);
+
+  useEffect(() => {
+    setSelfOpen(open);
+  }, [open]);
+
+  function requestClose() {
+    form.resetFields();
+    setError(null);
+    setSelfOpen(false);
+    onCancel();
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -42,9 +60,8 @@ export function StepUpModal({
           await stepUp("");
           if (cancelled) return;
           message.success("已自动完成安全验证，正在重试当前操作…");
+          setSelfOpen(false);
           await onVerified();
-          // 静默通过后由组件自己兜底关闭，避免父组件状态批处理导致遮罩残留挡住页面
-          if (!cancelled) onCancel();
         } catch (nextError) {
           if (!cancelled) setError(friendlyStepUpError(nextError));
         } finally {
@@ -68,6 +85,7 @@ export function StepUpModal({
       await stepUp((values.totp ?? "").trim());
       form.resetFields();
       message.success("安全验证已通过，正在重试当前操作…");
+      setSelfOpen(false);
       await onVerified();
     } catch (nextError) {
       setError(friendlyStepUpError(nextError));
@@ -76,17 +94,15 @@ export function StepUpModal({
     }
   }
 
-  function handleCancel() {
-    if (loading) return;
-    form.resetFields();
-    setError(null);
-    onCancel();
-  }
-
   return (
     <Modal
-      open={open}
-      onCancel={handleCancel}
+      // 两个条件同时成立才显示：父组件还想要它开着，且自己没提前收起
+      open={open && selfOpen}
+      /*
+       * 不再因为 loading 就吞掉取消动作。
+       * 自动静默验证期间如果卡住，用户必须能点关闭逃出来，否则整页被遮罩锁死。
+       */
+      onCancel={requestClose}
       title="需要安全验证"
       okText="验证并继续"
       cancelText="取消"
