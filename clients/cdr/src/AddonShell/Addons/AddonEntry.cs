@@ -150,10 +150,19 @@ namespace Moyu.Cdr.AddonShell.Addons
 
         private async void OnEntryButtonClick(object sender, RoutedEventArgs e)
         {
-            if (_disposed || _busy || _updateBusy || _hostReady)
+            if (_disposed || _busy || _updateBusy)
             {
                 return;
             }
+
+            // Host 已经 Ready 说明插件跑起来了；用户再点图标，九成是把 Dock 收起来后想重新打开。
+            // 早期这里直接 return，表现就是“点图标毫无反应”，必须走重新显示而不能沉默。
+            if (_hostReady)
+            {
+                TryReshowHostPanel();
+                return;
+            }
+
             if (ModuleStartupGate.IsLocked)
             {
                 // 同一 CorelDRAW 进程内失败后不再重试；回退由下一次干净启动处理。
@@ -215,6 +224,36 @@ namespace Moyu.Cdr.AddonShell.Addons
                 _busy = false;
                 if (_entryButton != null) _entryButton.IsEnabled = true;
                 ModuleOperationCoordinator.Exit(ModuleOperationKind.Startup);
+            }
+        }
+
+        // 已就绪状态下重新显示 Dock：只做“加载程序集 + 调 ShowFromExternal”，
+        // 不再等 Ready（Host 早已 Ready），所以点击是即时的。
+        private void TryReshowHostPanel()
+        {
+            try
+            {
+                var hostPath = ResolveHostAssemblyPath();
+                var assembly = Assembly.LoadFrom(hostPath);
+                var type = assembly.GetType("Moyu.Cdr.Host.Addons.AddonEntry", throwOnError: true);
+                var show = FindShowMethod(type);
+                if (show.GetParameters().Length == 2)
+                {
+                    show.Invoke(null, new object?[] { "/", _corelApplication });
+                }
+                else
+                {
+                    show.Invoke(null, new object[] { "/" });
+                }
+
+                WriteMarker("shell-host-reshown");
+                // 记一下 Host 自报的可见状态：若 Dock 仍未显示，日志里能直接看到原因。
+                WriteMarker("shell-host-reshow-snapshot:" + ReadSnapshot(type));
+            }
+            catch (Exception ex)
+            {
+                // 这里失败不影响已运行的面板，只记日志，避免把点击变成崩溃。
+                WriteMarker("shell-host-reshow-error:" + ex.GetType().FullName + ":" + ex.Message);
             }
         }
 
