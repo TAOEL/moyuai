@@ -180,7 +180,7 @@ export function AccountOrders() {
     <div className="w-full">
       <div className="account-section-head">
         <div>
-          <h1 className="account-title">订单</h1>
+          <h1 className="account-title">我的订单</h1>
           <p className="account-subtitle">下单后直接用账户余额开通，扣款成功立即生效；余额不足可联系管理员充值。</p>
         </div>
         <Link href="/account/subscriptions" className="text-[12px] text-accent hover:underline">

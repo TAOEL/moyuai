@@ -198,7 +198,7 @@ export function MarketBrowser({
           </div>
           <p style={{ color: "var(--text)" }}>没有找到匹配的模块</p>
           <p className="meta" style={{ marginTop: 6 }}>
-            {activeFilter ? "换个关键词或切回全部分类试试。" : "市场正在补充内容，请稍后再来。"}
+            {activeFilter ? "换个关键词或切回全部分类试试。" : "当前没有可展示的模块，稍后再查看。"}
           </p>
           {activeFilter ? (
             <div style={{ marginTop: 16 }}>

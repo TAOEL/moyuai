@@ -93,7 +93,7 @@ export function AccountSubscriptions() {
     <div className="w-full">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="account-title">订阅与权益</h1>
+          <h1 className="account-title">订阅与续费</h1>
           <p className="account-subtitle">这里展示后台确认后的真实订阅与当前生效的模块权益。</p>
         </div>
         <Link href="/account/orders" className="text-[12px] text-accent hover:underline">

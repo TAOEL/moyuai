@@ -228,7 +228,7 @@ export default async function HomePage() {
             </div>
           ) : (
             <div className="empty">
-              <p style={{ color: "var(--text)" }}>市场内容正在补充</p>
+              <p style={{ color: "var(--text)" }}>当前没有可展示的模块</p>
               <p className="meta" style={{ marginTop: 6 }}>可以先下载插件，登录后自动获得免费模块。</p>
             </div>
           )}
