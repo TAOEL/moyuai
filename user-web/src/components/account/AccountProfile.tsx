@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { humanCopy, WebApiError, type UserProfile } from "@/lib/web-api";
 import { fetchMe, updateProfile } from "@/lib/web-session";
-import { resendVerification } from "@/lib/web-account-api";
+import { resendVerification, verifyEmail } from "@/lib/web-account-api";
 import { useWebSession } from "@/lib/use-web-session";
 import { StateRow } from "../auth/form-ui";
 
@@ -20,6 +20,11 @@ export function AccountProfile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [resending, setResending] = useState(false);
+  // 本地开发环境（DEV_EXPOSE_EMAIL_TOKENS=true）没有真实发信通道，
+  // 服务端会把验证码一起返回，页面直接展示并预填，用户点一下就能完成验证。
+  const [devToken, setDevToken] = useState<string | null>(null);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -93,12 +98,43 @@ export function AccountProfile() {
     setError(null);
     setNotice(null);
     try {
-      await resendVerification(session.csrfToken);
-      setNotice("验证邮件已重新发送，请检查收件箱（本地验证可看服务端日志）。");
+      const result = await resendVerification(session.csrfToken);
+      if (result.devToken) {
+        setDevToken(result.devToken);
+        setVerifyCode(result.devToken);
+        setNotice("本地开发环境已直接生成验证码，点“完成验证”即可生效。");
+      } else {
+        setDevToken(null);
+        setNotice("验证邮件已重新发送，请检查收件箱，把邮件里的验证码填到下面。");
+      }
     } catch (err) {
       setError(humanCopy(err));
     } finally {
       setResending(false);
+    }
+  }
+
+  async function onVerify(event: React.FormEvent) {
+    event.preventDefault();
+    const code = verifyCode.trim();
+    if (!code) {
+      setError("请先填写邮件里的验证码。");
+      return;
+    }
+    setVerifying(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await verifyEmail(code);
+      const profile = await fetchMe();
+      setUser(profile);
+      setDevToken(null);
+      setVerifyCode("");
+      setNotice("邮箱验证完成。回到 CDR 点“刷新状态”，账号权益就会同步出来。");
+    } catch (err) {
+      setError(humanCopy(err));
+    } finally {
+      setVerifying(false);
     }
   }
 
@@ -166,6 +202,32 @@ export function AccountProfile() {
             </Link>
           </div>
         </div>
+      ) : null}
+
+      {user && !user.emailVerified ? (
+        <form onSubmit={onVerify} className="mb-4 rounded-card border border-warning/50 bg-warning/5 p-4">
+          <p className="mb-2 text-[12px] font-semibold text-warning">邮箱还没验证，客户端会一直同步不出权益</p>
+          <p className="mb-3 text-[11px] text-muted">
+            先点上面的“重新发送验证邮件”，把收到的验证码填到下面；完成验证后回 CDR 点“刷新状态”即可。
+          </p>
+          {devToken ? (
+            <p className="mb-2 break-all text-[11px] text-accent">本地开发验证码：{devToken}</p>
+          ) : null}
+          <input
+            value={verifyCode}
+            onChange={(event) => setVerifyCode(event.target.value)}
+            maxLength={256}
+            className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[12px] text-text transition-colors placeholder:text-muted/60"
+            placeholder="粘贴邮件里的验证码"
+          />
+          <button
+            type="submit"
+            disabled={verifying || !verifyCode.trim()}
+            className="mt-2 min-h-9 rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-[#06251f] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {verifying ? "验证中…" : "完成验证"}
+          </button>
+        </form>
       ) : null}
 
       <form onSubmit={onSave} className="rounded-card border border-line bg-card p-4">

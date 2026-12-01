@@ -225,9 +225,16 @@ async function postJson<T>(path: string, body?: unknown, csrfToken?: string): Pr
   return json as T;
 }
 
-/** 重发验证邮件：服务端只使用当前网页会话的邮箱，不需要前端传 email。 */
-export function resendVerification(csrfToken: string): Promise<{ status: string }> {
-  return postJson<{ status: string }>("/web/me/resend-verification", undefined, csrfToken);
+/** 重发验证邮件：服务端只使用当前网页会话的邮箱，不需要前端传 email。
+ *  devToken 仅在本地开发（DEV_EXPOSE_EMAIL_TOKENS=true）时返回，用于让用户直接完成验证。 */
+export function resendVerification(
+  csrfToken: string,
+): Promise<{ status: string; devToken?: string | null }> {
+  return postJson<{ status: string; devToken?: string | null }>(
+    "/web/me/resend-verification",
+    undefined,
+    csrfToken,
+  );
 }
 
 /** 密码重置申请：公开接口，走网页同源 BFF 到 AuthService。 */
