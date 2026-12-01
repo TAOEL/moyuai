@@ -10,6 +10,7 @@ import { RateLimitService } from "../common/rate-limit.service";
 import { TokenService } from "../common/token.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ContentSafetyService } from "../content-safety/content-safety.service";
+import { SettingsService } from "../settings/settings.service";
 import { EmailService } from "./email.service";
 import { AuthResponseDto, ProfileResponseDto, UserProfileDto } from "./auth.types";
 
@@ -26,6 +27,7 @@ export class AuthService {
     private readonly email: EmailService,
     private readonly audit: AuditService,
     private readonly nicknames: ContentSafetyService,
+    private readonly settings: SettingsService,
   ) {}
 
   profileOf(user: UserWithProfile): UserProfileDto {
@@ -327,6 +329,8 @@ export class AuthService {
   async requestPasswordReset(emailInput: string, ip: string, correlationId: string): Promise<void> {
     const email = emailInput.trim().toLowerCase();
     await this.rateLimit.assert(`reset:${email}:${ip}`, 3, 3600);
+    // 重置链接有效期由后台「系统设置」控制；放在事务外读，避免占着事务连接打库。
+    const resetTtlSeconds = await this.settings.getNumber("auth.passwordResetTokenTtlSeconds");
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) return;
     const raw = this.tokens.opaque("prt");
@@ -336,7 +340,7 @@ export class AuthService {
           id: this.tokens.id("prt"),
           userId: user.id,
           tokenHash: this.tokens.hash(raw),
-          expiresAt: new Date(Date.now() + config.passwordResetTokenTtlSeconds * 1000),
+          expiresAt: new Date(Date.now() + resetTtlSeconds * 1000),
         },
       });
       await this.audit.record(
@@ -630,11 +634,14 @@ export class AuthService {
     tx?: Prisma.TransactionClient,
   ): Promise<string> {
     const raw = this.tokens.opaque("evt");
+    // 验证链接有效期来自后台「系统设置」；此方法可能在事务内被调用，
+    // 所以只读缓存值（SettingsService 有 3 秒缓存，绝大多数情况不额外打库）。
+    const emailTtlSeconds = await this.settings.getNumber("auth.emailTokenTtlSeconds");
     const data = {
       id: this.tokens.id("evt"),
       userId,
       tokenHash: this.tokens.hash(raw),
-      expiresAt: new Date(Date.now() + config.emailTokenTtlSeconds * 1000),
+      expiresAt: new Date(Date.now() + emailTtlSeconds * 1000),
     };
     if (tx) await tx.emailVerificationToken.create({ data });
     else await this.prisma.emailVerificationToken.create({ data });

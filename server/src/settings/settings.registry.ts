@@ -1,28 +1,60 @@
 /*
- * 后台可配置开关的「注册表」。
- * 为什么要有这一层：功能开关不能散落在各处硬编码，新增一个开关只要在这里登记，
- * 后台「系统设置」页会自动出现一行，服务端按 key 读取即可，避免每个开关各写一套读写逻辑。
+ * 后台可配置项的「注册表」。
+ * 为什么要有这一层：功能参数不能散落在各处硬编码，新增一项只要在这里登记，
+ * 后台「系统设置」页会自动出现一行，服务端按 key 读取即可，避免每项各写一套读写逻辑。
+ *
+ * 约定：
+ * 1) key 用 <领域>.<参数名>，页面中文名写"人话"，description 讲清"改了会发生什么"；
+ * 2) 粒度细到一个最小计量单位（一天、一秒、一台、一条）都单独成项，不打包成"档位"；
+ * 3) 登记了就必须已经接线，避免页面出现"改了不生效"的假开关。
+ *
+ * 尚未登记的（下一批，需动登录核心或多文件）：限流各场景次数/窗口、会话令牌有效期、
+ * 管理员空闲/绝对超时、密码长度、内容安全链接数。它们当前仍由 config/env 提供。
  */
 
-export type SettingKind = "boolean";
+export type SettingKind = "boolean" | "number" | "string" | "enum";
+
+export interface SettingOption {
+  value: string;
+  label: string;
+}
 
 export interface SettingDefinition {
-  /** 数据库主键，也是服务端读取时的 key，命名约定 <领域>.<开关名> */
+  /** 数据库主键，也是服务端读取时的 key，命名约定 <领域>.<参数名> */
   key: string;
   /** 后台展示用中文名 */
   label: string;
-  /** 一句话说明这个开关打开/关闭分别意味着什么 */
+  /** 一句话说明这个参数控制什么、改了会怎样 */
   description: string;
   kind: SettingKind;
-  /** 数据库里没有这条记录时的兜底值（生产安全默认为「开启校验」） */
-  defaultValue: boolean;
+  /** 数据库里没有这条记录时的兜底值（也是「恢复默认」写回的值） */
+  defaultValue: boolean | number | string;
   /** 后台分组，仅用于页面分块展示 */
   group: string;
-  /** 危险开关：开启代表收紧权限。后台在页面上会给出额外提醒 */
-  tightenWhenOn: boolean;
+  /** 危险开关：开启代表收紧权限，后台会给额外提醒（仅 boolean 有意义） */
+  tightenWhenOn?: boolean;
+  /** 风险等级：high 的项保存前需要二次确认，避免手滑改坏线上 */
+  risk?: "normal" | "high";
+  /** number 专用：允许范围。超出范围后台直接拒绝保存 */
+  min?: number;
+  max?: number;
+  /** number 专用：步长，默认 1 */
+  step?: number;
+  /** number 专用：显示单位，例如「天」「秒」「条」「台」 */
+  unit?: string;
+  /** number 专用：是否必须整数（默认 true） */
+  integer?: boolean;
+  /** enum 专用：可选项 */
+  options?: SettingOption[];
+  /** 生效范围说明，例如「只影响新签发的授权，存量授权不回溯」 */
+  effectNote?: string;
 }
 
+/** 一天有多少毫秒，避免各文件重复写魔法数字 */
+export const MS_PER_DAY = 86_400_000;
+
 export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
+  // ── 账号与登录 ────────────────────────────────────────────────
   {
     key: "admin.requireTotp",
     label: "管理员动态口令（TOTP）",
@@ -32,6 +64,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     defaultValue: false,
     group: "账号与登录",
     tightenWhenOn: true,
+    risk: "high",
   },
   {
     key: "auth.requireEmailVerified",
@@ -42,6 +75,83 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
     defaultValue: true,
     group: "账号与登录",
     tightenWhenOn: true,
+    risk: "high",
+  },
+  {
+    key: "auth.emailTokenTtlSeconds",
+    label: "邮箱验证链接有效期",
+    description: "「验证邮箱」邮件里链接多久后失效。太长不安全，太短用户来不及点。",
+    kind: "number",
+    defaultValue: 86_400,
+    group: "账号与登录",
+    min: 300,
+    max: 604_800,
+    unit: "秒",
+    effectNote: "只影响新发出的验证邮件，已发出的按签发时的有效期走。",
+  },
+  {
+    key: "auth.passwordResetTokenTtlSeconds",
+    label: "重置密码链接有效期",
+    description: "「忘记密码」邮件里链接的有效时长。越短越安全，建议 30 分钟到 2 小时。",
+    kind: "number",
+    defaultValue: 3_600,
+    group: "账号与登录",
+    min: 300,
+    max: 86_400,
+    unit: "秒",
+  },
+
+  // ── 授权与设备 ────────────────────────────────────────────────
+  {
+    key: "license.validDays",
+    label: "授权默认有效期",
+    description: "开通授权时默认给多少天。套餐自带周期的按套餐算，这里是没有周期信息时的兜底。",
+    kind: "number",
+    defaultValue: 365,
+    group: "授权与设备",
+    min: 1,
+    max: 3_650,
+    unit: "天",
+    risk: "high",
+    effectNote: "只影响之后新签发的授权，已发出的授权到期日不变。",
+  },
+  {
+    key: "license.tokenTtlSeconds",
+    label: "授权票据有效期",
+    description: "客户端拿到的「通行证」多久需要重新换一次。调太大会放大被复制的风险。",
+    kind: "number",
+    defaultValue: 86_400,
+    group: "授权与设备",
+    min: 300,
+    max: 2_592_000,
+    unit: "秒",
+    effectNote: "只影响新签发的票据，客户端下次刷新时换用新有效期。",
+  },
+  {
+    key: "license.maxDevicesPerProduct",
+    label: "单产品最多绑定设备数",
+    description: "同一账号在同一产品上最多能同时登录几台电脑，超出的要先解绑旧设备。",
+    kind: "number",
+    defaultValue: 3,
+    group: "授权与设备",
+    min: 1,
+    max: 20,
+    unit: "台",
+    risk: "high",
+    effectNote: "立即生效：超出上限的账号下次激活会被拦下。",
+  },
+
+  // ── 订阅与计费 ────────────────────────────────────────────────
+  {
+    key: "commerce.defaultPeriodDays",
+    label: "套餐缺省周期",
+    description: "套餐没有填写周期时按多少天算。正常情况下套餐自带周期，这里只是兜底。",
+    kind: "number",
+    defaultValue: 365,
+    group: "订阅与计费",
+    min: 1,
+    max: 3_650,
+    unit: "天",
   },
 ];
 
@@ -49,6 +159,9 @@ export const SETTING_MAP: ReadonlyMap<string, SettingDefinition> = new Map(
   SETTING_DEFINITIONS.map((definition) => [definition.key, definition]),
 );
 
-export function settingOrDefault(key: string, fallback: boolean): boolean {
-  return SETTING_MAP.get(key)?.defaultValue ?? fallback;
+/** 取注册表里的默认值；key 未登记时抛错，避免拼错 key 静默拿到 undefined。 */
+export function defaultOf(key: string): boolean | number | string {
+  const definition = SETTING_MAP.get(key);
+  if (!definition) throw new Error(`Unknown setting key: ${key}`);
+  return definition.defaultValue;
 }

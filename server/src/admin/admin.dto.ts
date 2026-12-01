@@ -3,7 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsBoolean,
+  IsDefined,
   IsEmail,
   IsIn,
   IsNotEmpty,
@@ -107,8 +107,12 @@ export class AdminKeyRotationRequestDto extends AdminReasonDto {
   publicKeyPem: string;
 }
 
-/** 系统设置开关的写请求：目前只支持布尔开关。 */
+/**
+ * 系统设置的写请求：值类型由注册表决定（布尔/数字/字符串/枚举），
+ * 所以这里只要求"有值"，具体类型与范围由 SettingsService 按注册表校验，
+ * 避免每加一种类型就要改一次 DTO。
+ */
 export class AdminSettingUpdateDto {
-  @IsBoolean()
-  value: boolean;
+  @IsDefined()
+  value: boolean | number | string;
 }

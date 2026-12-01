@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
@@ -27,7 +28,10 @@ function planSnapshotOf(value: unknown): PlanSnapshot | null {
 
 @Injectable()
 export class CommerceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+  ) {}
 
   async listPlans() {
     const plans = await this.prisma.plan.findMany({
@@ -130,6 +134,8 @@ export class CommerceService {
   // 当前没有真实支付渠道时，订单只能由后台确认；确认后走同一条订阅发放逻辑。
   // 条件更新保证并发确认/重复回调只发一次订阅，不靠调用方自己防重。
   async markOrderPaid(orderId: string, actorUserId: string, correlationId: string) {
+    // 套餐缺省周期来自后台「系统设置」；放事务外读，避免在事务里多打一次库。
+    const defaultPeriodDays = await this.settings.getNumber("commerce.defaultPeriodDays");
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) throw new AppError("INVALID_ARGUMENT", "Order not found");
@@ -153,7 +159,7 @@ export class CommerceService {
       const now = new Date();
       // 永久买断的套餐不发到期日：endsAt=null 在权益计算里等于“一直有效”。
       // 其余套餐按 periodDays 发放；periodDays 缺失时沿用 365 天兜底，避免出现“买到即过期”。
-      const endsAt = plan.permanent ? null : new Date(now.getTime() + (plan.periodDays ?? 365) * 86400_000);
+      const endsAt = plan.permanent ? null : new Date(now.getTime() + (plan.periodDays ?? defaultPeriodDays) * 86400_000);
       const subscription = await tx.subscription.create({
         data: {
           id: makeId("sub"),
@@ -217,6 +223,8 @@ export class CommerceService {
    * 这里用条件更新（status=pending、balance>=金额）保证并发与重复请求只生效一次。
    */
   async payOrderWithCredits(orderId: string, userId: string, correlationId: string) {
+    // 同 markOrderPaid：缺省周期从后台设置读，事务外取。
+    const defaultPeriodDays = await this.settings.getNumber("commerce.defaultPeriodDays");
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) throw new AppError("INVALID_ARGUMENT", "Order not found");
@@ -282,7 +290,7 @@ export class CommerceService {
       }
 
       const now = new Date();
-      const endsAt = plan.permanent ? null : new Date(now.getTime() + (plan.periodDays ?? 365) * 86400_000);
+      const endsAt = plan.permanent ? null : new Date(now.getTime() + (plan.periodDays ?? defaultPeriodDays) * 86400_000);
       const subscription = await tx.subscription.create({
         data: {
           id: makeId("sub"),

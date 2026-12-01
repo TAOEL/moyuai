@@ -14,6 +14,7 @@ import { EntitlementsService } from "../entitlements/entitlements.service";
 import { LicenseKeyService } from "./license-key.service";
 import { LicenseActivateDto, LicenseEnsureDto, LicenseRefreshDto, OfflineGrantRequestDto } from "./license.dto";
 import { SettingsService } from "../settings/settings.service";
+import { MS_PER_DAY } from "../settings/settings.registry";
 
 type EntitlementValue = { key: string; value: boolean | string | number };
 
@@ -67,6 +68,11 @@ export class LicensesService {
     // 是否强制邮箱验证由后台「系统设置」的 auth.requireEmailVerified 控制，改完立即生效。
     if ((await this.settings.getBoolean("auth.requireEmailVerified")) && !emailVerified)
       throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before activating a license");
+    // 授权默认有效期与单产品设备上限都来自后台「系统设置」。
+    // 放在事务外读：设置读取可能打库，没必要占着事务连接。
+    const licenseValidDays = await this.settings.getNumber("license.validDays");
+    const maxActiveDevices = await this.settings.getNumber("license.maxDevicesPerProduct");
+    const licenseTokenTtlSeconds = await this.settings.getNumber("license.tokenTtlSeconds");
     await this.rateLimit.assert(`license-activate:${userId}`, 10, 60);
     if (dto.authorizationSource === "activationCode") {
       if (!dto.activationCode) {
@@ -145,7 +151,7 @@ export class LicensesService {
                 });
               }
               const now = new Date();
-              const validTo = new Date(now.getTime() + config.licenseValidDays * 86400_000);
+              const validTo = new Date(now.getTime() + licenseValidDays * MS_PER_DAY);
               const entitlements = parseEntitlements(product.defaultEntitlements as Prisma.JsonValue);
               license = await tx.license.create({
                 data: {
@@ -195,9 +201,9 @@ export class LicensesService {
               select: { id: true },
             });
             const activeDeviceIds = new Set(activeDevices.map((item) => item.id));
-            if (!activeDeviceIds.has(dto.deviceId) && activeDeviceIds.size >= config.maxActiveDevicesPerProduct) {
+            if (!activeDeviceIds.has(dto.deviceId) && activeDeviceIds.size >= maxActiveDevices) {
               throw new AppError("DEVICE_LIMIT_REACHED", "Active device limit reached", {
-                limit: config.maxActiveDevicesPerProduct,
+                limit: maxActiveDevices,
                 activeDevices: activeDeviceIds.size,
               });
             }
@@ -255,7 +261,7 @@ export class LicensesService {
               entitlements,
               validTo: license.validTo,
               revocationEpoch: activation.revocationEpoch,
-            });
+            }, licenseTokenTtlSeconds);
             await tx.licenseTokenRecord.create({
               data: {
                 jti: signed.jti,
@@ -317,6 +323,8 @@ export class LicensesService {
     if ((await this.settings.getBoolean("auth.requireEmailVerified")) && !emailVerified)
       throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before using the product");
     await this.rateLimit.assert(`license-ensure:${userId}`, 20, 60);
+    const maxActiveDevices = await this.settings.getNumber("license.maxDevicesPerProduct");
+    const licenseTokenTtlSeconds = await this.settings.getNumber("license.tokenTtlSeconds");
     await this.assertBindableSession(userId, sessionId, dto.deviceId);
 
     const device = await this.prisma.device.findUnique({ where: { id: dto.deviceId } });
@@ -392,9 +400,9 @@ export class LicensesService {
         select: { id: true },
       });
       const activeDeviceIds = new Set(activeDevices.map((item) => item.id));
-      if (!activeDeviceIds.has(dto.deviceId) && activeDeviceIds.size >= config.maxActiveDevicesPerProduct) {
+      if (!activeDeviceIds.has(dto.deviceId) && activeDeviceIds.size >= maxActiveDevices) {
         throw new AppError("DEVICE_LIMIT_REACHED", "Active device limit reached", {
-          limit: config.maxActiveDevicesPerProduct,
+          limit: maxActiveDevices,
           activeDevices: activeDeviceIds.size,
         });
       }
@@ -448,7 +456,7 @@ export class LicensesService {
         entitlements: effective.entitlements,
         validTo: updatedLicense.validTo,
         revocationEpoch: activation.revocationEpoch,
-      });
+      }, licenseTokenTtlSeconds);
       await tx.licenseTokenRecord.create({
         data: {
           jti: signed.jti,
@@ -505,6 +513,7 @@ export class LicensesService {
   ) {
     await this.assertBoundDeviceSession(userId, sessionId, dto.deviceId);
     await this.rateLimit.assert(`license-refresh:${userId}`, 10, 60);
+    const licenseTokenTtlSeconds = await this.settings.getNumber("license.tokenTtlSeconds");
     return this.idempotency.run({
       scope: `user:${userId}`,
       endpoint: "licenses.refresh",
@@ -621,7 +630,7 @@ export class LicensesService {
               entitlements,
               validTo: license.validTo,
               revocationEpoch: activation.revocationEpoch,
-            });
+            }, licenseTokenTtlSeconds);
             await tx.licenseTokenRecord.create({
               data: {
                 jti: signed.jti,
@@ -790,13 +799,15 @@ export class LicensesService {
   async clientConfig(productId: string, correlationId: string) {
     const product = await this.prisma.product.findUnique({ where: { id: productId } });
     if (!product) throw new AppError("LICENSE_NOT_FOUND", "Product not found");
+    // 设备上限来自后台「系统设置」，下发给客户端用于提前提示，服务端仍会再校验一次。
+    const maxActiveDevicesPerProduct = await this.settings.getNumber("license.maxDevicesPerProduct");
     return {
       config: {
         productId,
         flags: { maintenance: false, cloudAi: true, autoUpdate: true },
         minVersions: { cdr: "25.0.0", photoshop: "27.0.0", illustrator: "30.0.0" },
         licenseKeyIds: this.keys.getKeyIds(),
-        maxActiveDevicesPerProduct: config.maxActiveDevicesPerProduct,
+        maxActiveDevicesPerProduct,
       },
       correlationId,
     };
@@ -906,18 +917,25 @@ export class LicensesService {
     throw lastError;
   }
 
-  private issueToken(input: {
-    userId: string;
-    licenseId: string;
-    productId: string;
-    deviceId: string;
-    entitlements: EntitlementValue[];
-    validTo: Date | null;
-    revocationEpoch: number;
-  }) {
+  /*
+   * 票据有效期由调用方传入：issueToken 常在事务闭包里同步调用，
+   * 不能在这里 await 读设置，否则会把事务期拉长甚至死锁。
+   */
+  private issueToken(
+    input: {
+      userId: string;
+      licenseId: string;
+      productId: string;
+      deviceId: string;
+      entitlements: EntitlementValue[];
+      validTo: Date | null;
+      revocationEpoch: number;
+    },
+    tokenTtlSeconds: number,
+  ) {
     const now = new Date();
     const iat = Math.floor(now.getTime() / 1000);
-    const ttlEnd = now.getTime() + config.licenseTokenTtlSeconds * 1000;
+    const ttlEnd = now.getTime() + tokenTtlSeconds * 1000;
     const licenseEnd = input.validTo ? input.validTo.getTime() : ttlEnd;
     const exp = Math.floor(Math.min(ttlEnd, licenseEnd) / 1000);
     if (exp <= iat) throw new AppError("LICENSE_EXPIRED", "License expires before token issue");
