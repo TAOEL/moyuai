@@ -2,12 +2,13 @@
     x:Class="Moyu.Cdr.Host.NativePanels.Fluent.Pages.ToolsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:fluent="clr-namespace:Moyu.Cdr.Host.NativePanels.Fluent">
 
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Moyu.Cdr.Host;component/NativePanels/Fluent/FluentResources.xaml" />
+                <ResourceDictionary Source="{fluent:FluentThemeSource}" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Page.Resources>

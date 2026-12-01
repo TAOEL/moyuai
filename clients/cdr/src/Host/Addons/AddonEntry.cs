@@ -5,6 +5,7 @@ using Moyu.Cdr.Shared;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -20,6 +21,7 @@ namespace Moyu.Cdr.Host.Addons
         private static PluginLifecycleManager? s_lifecycleManager;
         private static bool s_lifecycleStarted;
         private static bool s_shutdownHooksRegistered;
+        private static ResolveEventHandler? s_dependencyResolver;
         private static Timer? s_hostMainWindowWatchdogTimer;
         private static bool s_hostMainWindowSeen;
         private static int s_hostMainWindowLostTicks;
@@ -289,6 +291,7 @@ namespace Moyu.Cdr.Host.Addons
                 }
 
                 AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
+                EnsureAddonDependencyResolver();
                 if (Application.Current != null)
                 {
                     Application.Current.Exit += OnApplicationExit;
@@ -297,6 +300,46 @@ namespace Moyu.Cdr.Host.Addons
                 s_shutdownHooksRegistered = true;
                 WriteAddonMarker("shutdown-hooks-registered");
             }
+        }
+
+        // CorelDRAW 的进程基目录是 Programs64，插件 DLL 全在 Addons\Moyu.Cdr，
+        // 默认探测路径找不到它们，XAML 里写 ui: 命名空间会直接抛"找不到 Wpf.Ui"。
+        // 这里只按"同名 DLL 必须真实存在于插件目录"来放行，不改变既有安全边界。
+        private static void EnsureAddonDependencyResolver()
+        {
+            if (s_dependencyResolver != null)
+            {
+                return;
+            }
+
+            var hostDirectory = System.IO.Path.GetDirectoryName(typeof(AddonEntry).Assembly.Location);
+            if (string.IsNullOrEmpty(hostDirectory))
+            {
+                WriteAddonMarker("dependency-resolver-skipped:no-host-dir");
+                return;
+            }
+
+            s_dependencyResolver = (sender, args) =>
+            {
+                try
+                {
+                    var simpleName = new AssemblyName(args.Name).Name;
+                    if (string.IsNullOrEmpty(simpleName))
+                    {
+                        return null;
+                    }
+
+                    var candidate = System.IO.Path.Combine(hostDirectory, simpleName + ".dll");
+                    return System.IO.File.Exists(candidate) ? Assembly.LoadFrom(candidate) : null;
+                }
+                catch
+                {
+                    // 解析失败交给运行时继续报原始错误，不要在这里吞成别的异常。
+                    return null;
+                }
+            };
+            AppDomain.CurrentDomain.AssemblyResolve += s_dependencyResolver;
+            WriteAddonMarker("dependency-resolver-registered");
         }
 
         private static void StartHostMainWindowWatchdog()

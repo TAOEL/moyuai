@@ -16,9 +16,12 @@ namespace Moyu.Cdr.HostHarness
     /// </summary>
     internal static class FluentSnapshot
     {
-        internal static bool Run(string outputPath, string? toastPath, int width, int height)
+        internal static bool Run(string outputPath, string? toastPath, int width, int height, string? theme)
         {
             var succeeded = true;
+
+            // 面板资源配方在 XAML 解析时按当前主题决定，必须赶在构造面板之前设置。
+            ApplyTheme(theme);
 
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
 
@@ -93,6 +96,17 @@ namespace Moyu.Cdr.HostHarness
             app.Run();
 
             return succeeded;
+        }
+
+        private static void ApplyTheme(string? theme)
+        {
+            // NativePanelResourceLoader 是 Host 的 internal 类型，测试宿主用反射调用，避免扩大生产代码可见性。
+            var assembly = typeof(FluentWorkspacePanel).Assembly;
+            var loaderType = assembly.GetType("Moyu.Cdr.Host.NativePanels.NativePanelResourceLoader", throwOnError: true);
+            var modeType = assembly.GetType("Moyu.Cdr.Host.NativePanels.NativePanelThemeMode", throwOnError: true);
+            var isLight = string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase);
+            var mode = Enum.Parse(modeType!, isLight ? "Light" : "Dark");
+            loaderType!.GetMethod("SetTheme", BindingFlags.Static | BindingFlags.Public)!.Invoke(null, new[] { mode });
         }
 
         private static void ShowPreviewToast()        {

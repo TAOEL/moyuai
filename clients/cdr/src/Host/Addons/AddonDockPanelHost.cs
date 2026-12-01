@@ -1,6 +1,7 @@
 using Moyu.Cdr.Host.WebView;
 using Moyu.Cdr.Infrastructure.Logging;
 using Moyu.Cdr.Host.NativePanels;
+using Moyu.Cdr.Host.NativePanels.Fluent;
 using Moyu.Cdr.Infrastructure.Config;
 using Moyu.Cdr.Infrastructure.Shell;
 using Moyu.Cdr.Core.Tools.SmartTranslate;
@@ -46,7 +47,8 @@ namespace Moyu.Cdr.Host.Addons
         private const double DockCornerRadius = 6;
         private const double DockFrameOuterVerticalMargin = 4;
         private const double DockDesktopEdgeGap = 6;
-        private const int DockCollapsedVisibleButtonCount = 4;
+        // 折叠态宽度按 5 个按钮算：品牌、工作台、启动台、AI、打开文档目录都要露出来。
+        private const int DockCollapsedVisibleButtonCount = 5;
         private const int DockCollapsedVisibleSeparatorCount = 2;
         private const int MaxLauncherPinnedDockItems = 6;
         private const int MaxLauncherRecentDockItems = 4;
@@ -977,6 +979,16 @@ namespace Moyu.Cdr.Host.Addons
             AddSeparator(stack);
             launcherButton = CreateDockButton("启动台", DockIconKind.Launcher);
             stack.Children.Add(launcherButton);
+
+            // 工作台入口：点一次打开 Fluent 单栏面板，和 moyu.CDR 一样"一个图标对应一个面板"。
+            var workspaceButton = CreateDockButton("工作台", DockIconKind.Workspace);
+            workspaceButton.Click += (sender, args) =>
+            {
+                // 先记一笔：点没点到和点到了但建窗口失败，是两种完全不同的故障。
+                FluentWorkspaceWindow.LogMarker("dock-click");
+                FluentWorkspaceWindow.ShowOrActivate();
+            };
+            stack.Children.Add(workspaceButton);
             aiButton = CreateDockButton("AI工作台", DockIconKind.Ai);
             stack.Children.Add(aiButton);
             AddSeparator(stack);
@@ -1094,15 +1106,18 @@ namespace Moyu.Cdr.Host.Addons
         {
             if (child is Button button && button.Tag is DockIconKind iconKind)
             {
+                // 折叠态是白名单：不在这里列出的按钮会被隐藏，新增入口必须同步登记。
                 return iconKind == DockIconKind.Brand
                     || iconKind == DockIconKind.Launcher
+                    || iconKind == DockIconKind.Workspace
                     || iconKind == DockIconKind.Ai
                     || iconKind == DockIconKind.OpenDocumentFolder;
             }
 
             if (child is Border separator && _dockSeparators.Contains(separator))
             {
-                return index == 1 || index == 8;
+                // 索引随按钮增减而变：1 = 品牌分隔线，9 = 打开文档目录前的分隔线。
+                return index == 1 || index == 9;
             }
 
             return false;
@@ -13560,6 +13575,7 @@ namespace Moyu.Cdr.Host.Addons
         {
             return iconKind == DockIconKind.Brand
                 || iconKind == DockIconKind.Launcher
+                || iconKind == DockIconKind.Workspace
                 || iconKind == DockIconKind.Ai
                 || iconKind == DockIconKind.OpenDocumentFolder
                 || iconKind == DockIconKind.Lock
@@ -13601,6 +13617,9 @@ namespace Moyu.Cdr.Host.Addons
                     return "Application";
                 case DockIconKind.Launcher:
                     return "AllApplication";
+                case DockIconKind.Workspace:
+                    // 四宫格布局，对应「工作台」单栏面板。
+                    return "LayoutFour";
                 case DockIconKind.My:
                     return "User";
                 case DockIconKind.Tools:
@@ -14146,6 +14165,7 @@ namespace Moyu.Cdr.Host.Addons
         {
             Brand,
             Launcher,
+            Workspace,
             My,
             Tools,
             Ai,

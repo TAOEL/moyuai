@@ -41,7 +41,9 @@ namespace Moyu.Cdr.HostHarness
                 var width = ParseInt(ReadArgumentValue(args, "--fluent-snapshot-width"), 920);
                 var height = ParseInt(ReadArgumentValue(args, "--fluent-snapshot-height"), 600);
                 var toastPath = ReadArgumentValue(args, "--fluent-snapshot-toast");
-                Environment.ExitCode = FluentSnapshot.Run(args[snapshotIndex + 1], toastPath, width, height) ? 0 : 1;
+                // 不传时默认深色，保持既有截图口径不变。
+                var theme = ReadArgumentValue(args, "--fluent-theme") ?? "dark";
+                Environment.ExitCode = FluentSnapshot.Run(args[snapshotIndex + 1], toastPath, width, height, theme) ? 0 : 1;
                 return;
             }
 

@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pages="clr-namespace:Moyu.Cdr.Host.NativePanels.Fluent.Pages"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:fluent="clr-namespace:Moyu.Cdr.Host.NativePanels.Fluent"
     d:DesignHeight="620"
     d:DesignWidth="880"
     Background="{DynamicResource MoyuBgBase}"
@@ -16,7 +17,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Moyu.Cdr.Host;component/NativePanels/Fluent/FluentResources.xaml" />
+                <ResourceDictionary Source="{fluent:FluentThemeSource}" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
