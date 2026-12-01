@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { ResetPassword } from "@/components/auth/ResetPassword";
 
 export const metadata: Metadata = {
@@ -9,8 +10,10 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<p className="px-4 py-12 text-center text-[12px] text-muted">加载中…</p>}>
-      <ResetPassword />
-    </Suspense>
+    <AuthShell title="重置密码" subtitle="验证邮箱后设置新密码，旧登录态会失效。">
+      <Suspense fallback={<p className="meta">加载中…</p>}>
+        <ResetPassword />
+      </Suspense>
+    </AuthShell>
   );
 }

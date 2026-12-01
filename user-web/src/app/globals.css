@@ -123,7 +123,8 @@ img {
 }
 
 .section {
-  padding: 72px 0;
+  /* 只写上下内边距：与 .container-page 组合时不能把左右留白抹成 0。 */
+  padding-block: 72px;
 }
 
 .section-sm {
@@ -944,7 +945,7 @@ img {
   }
 
   .section {
-    padding: 48px 0;
+    padding-block: 48px;
   }
 
   .hero {
@@ -989,5 +990,53 @@ img {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* 认证页：左侧品牌说明、右侧表单卡；窄屏只留表单，避免两栏挤成一列字。 */
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 64px;
+  align-items: center;
+  padding: 72px 0;
+}
+
+.auth-aside-title {
+  font-size: clamp(28px, 3.6vw, 42px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  margin: 12px 0 0;
+}
+
+.auth-points {
+  display: grid;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.auth-point {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.auth-card-title {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 900px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 40px 0;
+  }
+
+  .auth-aside {
+    display: none;
   }
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { VerifyEmail } from "@/components/auth/VerifyEmail";
 
 export const metadata: Metadata = {
@@ -9,8 +10,10 @@ export const metadata: Metadata = {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={<p className="px-4 py-12 text-center text-[12px] text-muted">加载中…</p>}>
-      <VerifyEmail />
-    </Suspense>
+    <AuthShell title="邮箱验证" subtitle="一次点击，把账号和邮箱绑好。">
+      <Suspense fallback={<p className="meta">加载中…</p>}>
+        <VerifyEmail />
+      </Suspense>
+    </AuthShell>
   );
 }

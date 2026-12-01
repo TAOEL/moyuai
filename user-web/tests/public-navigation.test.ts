@@ -15,8 +15,24 @@ import {
 describe("registryNavItems", () => {
   it("返回清单中声明在该分区的页面（登录/注册不进导航）", () => {
     const header = registryNavItems("public_header");
-    expect(header.map((item) => item.route)).toEqual(["/", "/market"]);
-    expect(header.map((item) => item.label)).toEqual(["首页", "功能市场"]);
+    expect(header.map((item) => item.route)).toEqual([
+      "/",
+      "/market",
+      "/products",
+      "/pricing",
+      "/download",
+      "/help",
+      "/about",
+    ]);
+    expect(header.map((item) => item.label)).toEqual([
+      "首页",
+      "功能市场",
+      "产品总览",
+      "定价",
+      "下载",
+      "帮助中心",
+      "关于我们",
+    ]);
 
     const sidebar = registryNavItems("account_sidebar");
     expect(sidebar.map((item) => item.route)).toEqual([
@@ -40,12 +56,12 @@ describe("intersectWithRegistry", () => {
     sortOrder: 0,
   });
 
-  it("保留真实路由，剔除数据库残留页面（如 /pricing 未实现）", () => {
+  it("保留真实路由，剔除数据库残留页面（如 /features 未实现）", () => {
     const kept = intersectWithRegistry(
-      [item("/", "home"), item("/pricing", "pricing"), item("/login", "login")],
+      [item("/", "home"), item("/pricing", "pricing"), item("/features", "feature-market")],
       "public_header",
     );
-    expect(kept.map((entry) => entry.route)).toEqual(["/"]);
+    expect(kept.map((entry) => entry.route)).toEqual(["/", "/pricing"]);
   });
 
   it("分区不匹配时不放行（账户页不会进公开页头）", () => {
@@ -77,7 +93,7 @@ describe("getNavItems", () => {
     };
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
     const items = await getNavItems("public_header", { fetchImpl });
-    expect(items.map((entry) => entry.label)).toEqual(["首页"]);
+    expect(items.map((entry) => entry.label)).toEqual(["首页", "定价"]);
   });
 
   it("接口失败时回退代码清单（导航仍可用）", async () => {
@@ -85,7 +101,15 @@ describe("getNavItems", () => {
       throw new Error("connect ECONNREFUSED");
     }) as unknown as typeof fetch;
     const items = await getNavItems("public_header", { fetchImpl });
-    expect(items.map((entry) => entry.route)).toEqual(["/", "/market"]);
+    expect(items.map((entry) => entry.route)).toEqual([
+      "/",
+      "/market",
+      "/products",
+      "/pricing",
+      "/download",
+      "/help",
+      "/about",
+    ]);
   });
 
   it("非 200 也回退代码清单", async () => {

@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { MarketCard } from "@/components/market/MarketCard";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import {
   fetchMarketList,
   type MarketCategory,
@@ -101,31 +103,33 @@ export function MarketBrowser({
 
   return (
     <div>
-      <section className="border-b border-line/70 pb-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[1.8px] text-accent">功能市场</p>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+      <section>
+        <p className="eyebrow">功能市场</p>
+        <div className="row between" style={{ alignItems: "flex-end", marginTop: 8, flexWrap: "wrap", gap: 12 }}>
           <div>
-            <h1 className="text-3xl font-bold tracking-[-0.4px]">先把工具选对，再开始墨鱼</h1>
-            <p className="mt-2 max-w-xl text-[12px] leading-5 text-muted">
-              这里只挂真实可用的 CorelDRAW 模块。免费的直接用，付费的可以先试用，再决定要不要开通套餐。
+            <h1 className="h2">先把工具选对，再开始墨鱼</h1>
+            <p className="lead" style={{ marginTop: 8, maxWidth: 620 }}>
+              这里只挂真实可用的模块。免费的直接用，付费的可以先试用，再决定要不要开通套餐。
             </p>
           </div>
-          <span className="text-[11px] text-muted">
-            {activeFilter ? `找到 ${total} 个模块` : `${total} 个模块`}
-          </span>
+          <span className="meta">{activeFilter ? `找到 ${total} 个模块` : `${total} 个模块`}</span>
         </div>
       </section>
 
-      <section className="mt-6 space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <section style={{ marginTop: 26 }}>
+        <div className="row gap-8" style={{ flexWrap: "wrap" }}>
           <button
             type="button"
             onClick={() => setCategory("")}
-            className={`rounded-badge border px-3 py-1.5 text-[11px] transition-colors ${
-              category === ""
-                ? "border-accent bg-accent/10 text-accent"
-                : "border-line text-muted hover:border-accent/60 hover:text-text"
-            }`}
+            className="badge"
+            data-active={category === ""}
+            style={{
+              cursor: "pointer",
+              padding: "6px 12px",
+              borderColor: category === "" ? "var(--accent)" : "var(--line)",
+              color: category === "" ? "var(--accent)" : "var(--muted)",
+              background: "transparent",
+            }}
           >
             全部
           </button>
@@ -134,44 +138,41 @@ export function MarketBrowser({
               key={item.key}
               type="button"
               onClick={() => setCategory(item.key)}
-              className={`rounded-badge border px-3 py-1.5 text-[11px] transition-colors ${
-                category === item.key
-                  ? "border-accent bg-accent/10 text-accent"
-                  : "border-line text-muted hover:border-accent/60 hover:text-text"
-              }`}
+              className="badge"
+              style={{
+                cursor: "pointer",
+                padding: "6px 12px",
+                borderColor: category === item.key ? "var(--accent)" : "var(--line)",
+                color: category === item.key ? "var(--accent)" : "var(--muted)",
+                background: "transparent",
+              }}
             >
               {item.name}
-              <span className="ml-1 text-[10px] opacity-70">{item.moduleCount}</span>
+              <span style={{ marginLeft: 6, opacity: 0.7 }}>{item.moduleCount}</span>
             </button>
           ))}
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <form onSubmit={submitSearch} className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="row between mt-16" style={{ flexWrap: "wrap", gap: 12 }}>
+          <form onSubmit={submitSearch} className="row gap-8" style={{ flex: 1, minWidth: 260 }}>
             <input
               value={qInput}
               onChange={(event) => setQInput(event.target.value)}
               placeholder="搜模块名、用途或标签，例如：转曲、横幅、OCR"
-              className="h-9 w-full min-w-0 rounded-control border border-line bg-input-bg px-3 text-[12px] text-text placeholder:text-muted/70"
+              className="input"
+              style={{ height: 38 }}
             />
-            <button
-              type="submit"
-              className="h-9 shrink-0 rounded-control bg-accent px-4 text-[12px] font-semibold text-accent-ink transition-colors hover:bg-accent/90"
-            >
-              搜索
-            </button>
+            <Button size="sm" type="submit">搜索</Button>
           </form>
-          <div className="flex items-center gap-1.5">
+          <div className="row gap-6">
             {SORT_TABS.map((tab) => (
               <button
                 key={tab.key}
                 type="button"
                 onClick={() => setSort(tab.key)}
-                className={`rounded-control px-3 py-1.5 text-[11px] transition-colors ${
-                  sort === tab.key
-                    ? "bg-card text-accent"
-                    : "text-muted hover:bg-card hover:text-text"
-                }`}
+                className="tab"
+                data-active={sort === tab.key}
+                style={{ padding: "6px 10px" }}
               >
                 {tab.label}
               </button>
@@ -181,50 +182,42 @@ export function MarketBrowser({
       </section>
 
       {error ? (
-        <div className="mt-6 rounded-card border border-danger/40 bg-danger/10 px-4 py-3 text-[12px] text-danger">
-          {error}
-        </div>
+        <div className="alert alert-danger" style={{ marginTop: 20 }}>{error}</div>
       ) : null}
 
       {loading && items.length === 0 ? (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid-3 mt-24">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-44 animate-pulse rounded-card border border-line bg-card/60" />
+            <div key={index} className="skeleton" style={{ height: 200 }} />
           ))}
         </div>
       ) : items.length === 0 && !loading ? (
-        <div className="mt-10 rounded-card border border-line bg-card px-6 py-12 text-center">
-          <p className="text-[14px] font-semibold">没有找到匹配的模块</p>
-          <p className="mt-2 text-[12px] text-muted">
+        <div className="empty" style={{ marginTop: 28 }}>
+          <div className="feature-icon" style={{ margin: "0 auto 14px" }}>
+            <Icon name="search" size={18} />
+          </div>
+          <p style={{ color: "var(--text)" }}>没有找到匹配的模块</p>
+          <p className="meta" style={{ marginTop: 6 }}>
             {activeFilter ? "换个关键词或切回全部分类试试。" : "市场正在补充内容，请稍后再来。"}
           </p>
           {activeFilter ? (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-4 rounded-control border border-line px-4 py-2 text-[12px] text-text transition-colors hover:border-accent"
-            >
-              清空筛选
-            </button>
+            <div style={{ marginTop: 16 }}>
+              <Button size="sm" variant="secondary" onClick={resetFilters}>清空筛选</Button>
+            </div>
           ) : null}
         </div>
       ) : (
         <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid-3 mt-24">
             {items.map((module) => (
               <MarketCard key={module.key} module={module} />
             ))}
           </div>
           {hasMore ? (
-            <div className="mt-6 text-center">
-              <button
-                type="button"
-                onClick={loadMore}
-                disabled={loadingMore}
-                className="rounded-control border border-line px-5 py-2 text-[12px] text-text transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-60"
-              >
+            <div style={{ marginTop: 24, textAlign: "center" }}>
+              <Button size="sm" variant="secondary" onClick={loadMore} disabled={loadingMore}>
                 {loadingMore ? "加载中…" : "再看更多"}
-              </button>
+              </Button>
             </div>
           ) : null}
         </>

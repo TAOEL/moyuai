@@ -35,7 +35,7 @@ export function LoginForm() {
       await login(email.trim(), password);
       router.replace(next);
     } catch (err) {
-      // 失败保留输入（DESIGN.md §5.2）：只落错误状态行，不清空已填内容
+      // 失败保留输入：只落错误状态行，不清空已填内容
       setError(humanCopy(err));
     } finally {
       setBusy(false);
@@ -43,43 +43,37 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-sm px-4 py-12">
-      <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">登录</h1>
-      <p className="mb-6 text-[12px] text-muted">一个墨鱼账号，统一管墨鱼 for PS / AI / CDR。</p>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-card border border-line bg-card p-4">
-        {error ? <StateRow tone="error">{error}</StateRow> : null}
-        <Field label="邮箱">
-          <input
-            className={inputClass}
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-          />
-        </Field>
-        <Field label="密码">
-          <input
-            className={inputClass}
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="输入密码"
-          />
-        </Field>
-        <PrimaryButton busy={busy} busyText="登录中…">
-          登录
-        </PrimaryButton>
-        <p className="text-[12px] text-muted">
-          还没有账号？{" "}
-          <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-accent hover:underline">
-            注册墨鱼账号
-          </Link>
-        </p>
-      </form>
-    </div>
+    <form onSubmit={onSubmit} className="stack gap-16">
+      {error ? <StateRow tone="error">{error}</StateRow> : null}
+      <Field label="邮箱">
+        <input
+          className={inputClass}
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+        />
+      </Field>
+      <Field label="密码">
+        <input
+          className={inputClass}
+          type="password"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="输入密码"
+        />
+      </Field>
+      <PrimaryButton busy={busy} busyText="登录中…">登录</PrimaryButton>
+      <div className="row between" style={{ fontSize: 12 }}>
+        <Link href={`/register?next=${encodeURIComponent(next)}`} style={{ color: "var(--accent)" }}>
+          还没有账号？注册
+        </Link>
+        <Link href="/reset-password" style={{ color: "var(--muted)" }}>忘记密码</Link>
+      </div>
+    </form>
   );
 }
