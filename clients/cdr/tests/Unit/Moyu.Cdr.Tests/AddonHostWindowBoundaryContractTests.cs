@@ -126,6 +126,45 @@ namespace Moyu.Cdr.Tests
             StringAssert.Contains(saveConfig, "NativeToolCommandExecutor.UpdateAiModelsConfig(_config.AiModels)");
         }
 
+        [TestMethod]
+        public void BrandPanelUsesFunctionCategoriesAndSingleSignInEntry()
+        {
+            var source = ReadAddonDockPanelHostSource();
+            var leftPane = ExtractMethod(source, "private UIElement CreateBrandLeftPaneContent()");
+            var rightPane = ExtractMethod(source, "private void CreateBrandAppCenterContent(StackPanel host)");
+            var identityCard = ExtractMethod(source, "private UIElement CreateBrandIdentityCard()");
+            var detailView = ExtractMethod(source, "private UIElement CreateBrandToolDetailView(LauncherTool tool)");
+            var toolCard = ExtractMethod(source, "private UIElement CreateBrandToolCard(BrandToolCard card, Action? onAction = null)");
+
+            // 左栏：功能分类清单 + 常驻身份卡，账号不再作为一个"可安装插件条目"出现。
+            StringAssert.Contains(leftPane, "CreateBrandMiddleHeader(\"功能分类\"");
+            StringAssert.Contains(leftPane, "CreateBrandCategoryButton(null, \"全部功能\"");
+            StringAssert.Contains(leftPane, "CreateBrandIdentityCard()");
+            Assert.IsFalse(leftPane.Contains("_launcherTools"), "left pane must not iterate the raw launcher tool list any more.");
+
+            // 右栏：只列真实功能卡，市场首页的推荐位必须全部消失。
+            StringAssert.Contains(rightPane, "CreateBrandFunctionGrid(");
+            Assert.IsFalse(rightPane.Contains("CreateBrandHero"), "the marketing banner must not come back.");
+            Assert.IsFalse(rightPane.Contains("CreateBrandCategoryGrid("), "ranking/explore category grids must not come back.");
+
+            // 编造的评分、使用量、安装数和版本号必须彻底清掉。
+            Assert.IsFalse(source.Contains("12,600"), "fake usage count must be gone.");
+            Assert.IsFalse(source.Contains("已安装插件应用"), "the invented installed-plugin section must be gone.");
+            Assert.IsFalse(source.Contains("换一批"), "the fake refresh-recommendation action must be gone.");
+            Assert.IsFalse(source.Contains("CreateBrandToolMetricGrid"), "fake rating/usage metrics must be gone.");
+            Assert.IsFalse(source.Contains("CreateBrandHeroSlides"), "hero slides implementation must be removed, not just unplugged.");
+
+            // 详情页只保留真实信息：不再有 4.8 分之类的第二行指标区。
+            Assert.IsFalse(detailView.Contains("MetricGrid"), "detail page must not render fabricated metrics.");
+
+            // 卡片动作必须真的可点击（旧实现把 action 写死成 null）。
+            StringAssert.Contains(toolCard, "CreateBrandMiniActionButton(card.ActionText, onAction)");
+
+            // 登录入口只在身份卡出现一次，已登录时去账号面板，未登录时直接开弹窗。
+            StringAssert.Contains(identityCard, "CreateBrandModuleActionPill(\"登录 / 注册\", ShowBrandSignInDialog)");
+            StringAssert.Contains(identityCard, "CreateBrandModuleActionPill(\"账号设置\", OpenAccountPanel)");
+        }
+
         private static string ReadAddonDockPanelHostSource()
         {
             var directory = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
