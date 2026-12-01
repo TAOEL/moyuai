@@ -75,6 +75,8 @@
 | feedback.create | `POST /feedback` | `server/src/ops/ops.controller.ts` | 否 | 反馈提交 |
 | modules.catalog | `GET /modules/catalog` | `server/src/catalog/module-catalog.controller.ts` | `modules.catalog` | 模块目录与权益状态，SDK 用于查看可执行模块与最新发布 |
 | modules.release | `GET /modules/release` | `server/src/catalog/module-catalog.controller.ts` | 否 | 单模块发布详情，插件宿主使用 |
+| modules.keyring | `GET /modules/keyring` | `server/src/catalog/module-catalog.controller.ts` | 否 | 模块签名公钥环，安装前验签使用 |
+| modules.download | `GET /modules/download/{ticket}` | `server/src/catalog/module-catalog.controller.ts` | 否 | 按短票据下载模块制品，服务端二次鉴权 |
 | sync.pull | `GET /sync` | `server/src/sync/sync.controller.ts` | 否 | 同步拉取，协议内部使用 |
 | sync.push | `POST /sync` | `server/src/sync/sync.controller.ts` | 否 | 同步推送，协议内部使用 |
 | public.modules.list | `GET /public/modules` | `server/src/market/market.controller.ts` | 否 | 市场公开列表，游客使用 |
@@ -163,4 +165,4 @@
 node contracts/validate-platform-matrix.mjs
 ```
 
-校验内容：结构化清单唯一 ID、状态合法、代码文件存在、所有 implemented 契约路径与方法存在、Cloud API 34 个操作全部覆盖、Task/Asset 不在 Cloud 契约且 SDK 不包含、文档关键能力与错误码齐全。
+校验内容：结构化清单唯一 ID、状态合法、代码文件存在、所有 implemented 契约路径与方法存在、Cloud API 36 个操作全部覆盖、Task/Asset 不在 Cloud 契约且 SDK 不包含、文档关键能力与错误码齐全。
