@@ -71,13 +71,6 @@ namespace Moyu.Cdr.Host.Addons
         private const double BrandMainPanelHeight = 720;
         private const double BrandMainPanelTopDragHeight = 58;
         private const double BrandCaptionButtonBlockInset = 3;
-        private const int BrandHeroCardsPerPage = 2;
-        private const int BrandHeroSlideStep = 1;
-        private const double BrandHeroCardGap = 12;
-        private const double BrandHeroCardCornerRadius = 8;
-        private const double BrandHeroDotSize = 5;
-        private const double BrandHeroDotHitSize = 14;
-        private const double BrandHeroDotBottomOffset = 4;
         private const double BrandSidebarCollapsedWidth = 220;
         private const double BrandMiddleColumnWidth = 220;
         private const int HiddenWebViewWarmRetentionMs = 60000;
@@ -161,6 +154,8 @@ namespace Moyu.Cdr.Host.Addons
         private string? _brandSelectedToolKey;
         private string? _brandSelectedCategoryTitle;
         private string _brandSearchQuery = string.Empty;
+        // 本次运行里刚登录成功过；重启后靠本地凭证文件判断，避免每次都写死"未登录"。
+        private bool _brandSignedInThisSession;
         private string? _brandAiModelDrawerEditingId;
         private string? _brandAiModelDrawerExpandedProvider;
         private BrandAiProviderTemplate? _brandAiModelDialogEntryProvider;
@@ -168,20 +163,6 @@ namespace Moyu.Cdr.Host.Addons
         private bool _brandAiModelDialogCustomMode;
         private Window? _brandAiModelDialogWindow;
         private BrandAiModelDialogPage _brandAiModelDialogPage = BrandAiModelDialogPage.Home;
-        private int _brandHeroSlideIndex;
-        private int _brandHeroSlideDirection = 1;
-        private int _brandHeroAutoDirection = 1;
-        private System.Windows.Threading.DispatcherTimer? _brandHeroAutoTimer;
-        private bool _brandHeroDragActive;
-        private bool _brandHeroDragging;
-        private Point _brandHeroDragStartPoint;
-        private DateTime _brandHeroDragStartTime;
-        private double _brandHeroDragBaseX;
-        private double _brandHeroSlideWidth;
-        private TranslateTransform? _brandHeroTrackTransform;
-        private Panel? _brandHeroPageHost;
-        private BrandHeroSlidePage[] _brandHeroPages = Array.Empty<BrandHeroSlidePage>();
-        private readonly List<Button> _brandHeroDotButtons = new List<Button>();
         private readonly List<Button> _brandSidebarButtons = new List<Button>();
         private readonly List<Button> _brandMiddleButtons = new List<Button>();
         private Border? _brandQuickToolbarFrame;
@@ -290,7 +271,6 @@ namespace Moyu.Cdr.Host.Addons
         {
             ThrowIfDisposed();
             CloseBrandPopup();
-            StopBrandHeroAutoTimer();
             _aiAssistantWindow?.Hide();
             _brandPanelWindow?.Hide();
             HidePanelWindowAndReleaseWebView("floating dock hidden");
@@ -4708,7 +4688,7 @@ namespace Moyu.Cdr.Host.Addons
                 FocusVisualStyle = null,
                 Cursor = System.Windows.Input.Cursors.IBeam
             };
-            _brandSearchBox.Template = CreateLauncherSearchTextBoxTemplate("搜索插件应用...", 13);
+            _brandSearchBox.Template = CreateLauncherSearchTextBoxTemplate("搜索功能...", 13);
             _brandSearchBox.TextChanged += (sender, args) =>
             {
                 var nextQuery = _brandSearchBox.Text == null ? string.Empty : _brandSearchBox.Text.Trim();
@@ -4749,72 +4729,122 @@ namespace Moyu.Cdr.Host.Addons
                 || BrandTextMatches(tool.NativeToolKey, query);
         }
 
-        private static bool BrandToolCardMatches(BrandToolCard card, string query)
-        {
-            return string.IsNullOrWhiteSpace(query)
-                || BrandTextMatches(card.Title, query)
-                || BrandTextMatches(card.Description, query)
-                || BrandTextMatches(card.ActionText, query);
-        }
 
-        private static bool BrandCategoryMatches(Tuple<string, string, BrandMenuIconKind> category, string query)
-        {
-            return string.IsNullOrWhiteSpace(query)
-                || BrandTextMatches(category.Item1, query)
-                || BrandTextMatches(category.Item2, query);
-        }
 
-        private static BrandToolCard[] CreateBrandFeaturedToolCards()
+        // 分类只回答"这组功能解决什么问题"，不再沿用插件市场的推荐/排行语汇。
+        private static readonly Tuple<string, string, BrandMenuIconKind>[] BrandFunctionCategories = new[]
         {
-            return new[]
+            Tuple.Create("版式整理", "居中、尺寸与画布对齐", BrandMenuIconKind.Center),
+            Tuple.Create("批量处理", "批量生成、转换与导出", BrandMenuIconKind.Group),
+            Tuple.Create("文字与字体", "字体清单与批量替换", BrandMenuIconKind.Font),
+            Tuple.Create("质检与清理", "清理冗余与重复对象", BrandMenuIconKind.Cleanup),
+            Tuple.Create("AI 能力", "智能识别与文字处理", BrandMenuIconKind.Wand)
+        };
+
+        // 账号不参与功能分类：它是身份信息，由左下角身份卡承载，避免把登录当成一个可安装插件。
+        private static string GetBrandFunctionCategory(LauncherTool tool)
+        {
+            switch (tool.NativeToolKey)
             {
-                new BrandToolCard("AI抠图", "本地模型智能抠图", BrandMenuIconKind.Wand, "试用"),
-                new BrandToolCard("呼哈发票打印助手", "专业发票打印工具", BrandMenuIconKind.Export, "获取"),
-                new BrandToolCard("鹅的笔记", "轻量记录与素材整理", BrandMenuIconKind.Edit, "订阅"),
-                new BrandToolCard("卡片笔记", "专注图文卡片整理", BrandMenuIconKind.Asset, "试用"),
-                new BrandToolCard("影视4K", "图像增强与清晰化", BrandMenuIconKind.View, "获取"),
-                new BrandToolCard("混沌规划器", "任务与流程规划", BrandMenuIconKind.Layout, "订阅")
-            };
+                case NativeToolWindowManager.CenterObjects:
+                case NativeToolWindowManager.NormalizeSize:
+                    return "版式整理";
+                case NativeToolWindowManager.ConvertText:
+                case NativeToolWindowManager.BatchExport:
+                case NativeToolWindowManager.BatchLayout:
+                case NativeToolWindowManager.BannerBatchMaker:
+                    return "批量处理";
+                case NativeToolWindowManager.FontManagement:
+                case NativeToolWindowManager.BatchReplaceFont:
+                    return "文字与字体";
+                case NativeToolWindowManager.CleanupRedundant:
+                    return "质检与清理";
+                case NativeToolWindowManager.SmartTranslate:
+                    return "AI 能力";
+                default:
+                    return string.Empty;
+            }
         }
 
-        private static Tuple<string, string, BrandMenuIconKind>[] CreateBrandRankingCategories()
+        // 描述直接写工具的用途，替代原来"专业发票打印工具"这类与产品无关的市场文案。
+        private static string GetBrandFunctionSummary(LauncherTool tool)
         {
-            return new[]
+            switch (tool.NativeToolKey)
             {
-                Tuple.Create("必备功能", "高频工具优先推荐", BrandMenuIconKind.Favorite),
-                Tuple.Create("最受欢迎", "用户使用量排行", BrandMenuIconKind.Top),
-                Tuple.Create("最新上架", "近期新增功能", BrandMenuIconKind.Launcher),
-                Tuple.Create("最近更新", "持续维护升级", BrandMenuIconKind.Cleanup)
-            };
+                case NativeToolWindowManager.CenterObjects:
+                    return "把对象或选区对齐到页面中心";
+                case NativeToolWindowManager.NormalizeSize:
+                    return "统一对象尺寸与长宽比例";
+                case NativeToolWindowManager.ConvertText:
+                    return "把文字转成曲线，避免交付缺字";
+                case NativeToolWindowManager.BatchExport:
+                    return "按页面或对象批量导出文件";
+                case NativeToolWindowManager.BatchLayout:
+                    return "用数据批量生成排版版面";
+                case NativeToolWindowManager.BannerBatchMaker:
+                    return "按尺寸组合批量生成横幅";
+                case NativeToolWindowManager.FontManagement:
+                    return "查看文档用到的字体清单";
+                case NativeToolWindowManager.BatchReplaceFont:
+                    return "批量替换文档已用字体";
+                case NativeToolWindowManager.CleanupRedundant:
+                    return "清理重复、空的和多余对象";
+                case NativeToolWindowManager.SmartTranslate:
+                    return "识别图中文字并做 OCR 处理";
+                default:
+                    return "本地原生执行的文档工具";
+            }
         }
 
-        private static Tuple<string, string, BrandMenuIconKind>[] CreateBrandExploreCategories()
+        // 账号被排除在功能网格之外，只保留真正的文档处理功能。
+        private IEnumerable<LauncherTool> GetBrandFunctionTools(string? categoryTitle)
         {
-            return new[]
+            foreach (var tool in _launcherTools)
             {
-                Tuple.Create("创意设计", "灵感与版式增强", BrandMenuIconKind.Wand),
-                Tuple.Create("批量处理", "重复任务自动化", BrandMenuIconKind.Group),
-                Tuple.Create("文本处理", "文字整理与排版", BrandMenuIconKind.Edit),
-                Tuple.Create("图形处理", "图形对象辅助", BrandMenuIconKind.Ruler),
-                Tuple.Create("文档处理", "页面与文档工具", BrandMenuIconKind.Asset),
-                Tuple.Create("广告加工", "广告制作流程", BrandMenuIconKind.Market),
-                Tuple.Create("导入导出", "文件输入与输出", BrandMenuIconKind.Export),
-                Tuple.Create("智能工具", "AI 辅助能力", BrandMenuIconKind.Wand)
-            };
+                if (string.Equals(tool.NativeToolKey, NativeToolWindowManager.Account, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var category = GetBrandFunctionCategory(tool);
+                if (string.IsNullOrWhiteSpace(category))
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(categoryTitle)
+                    && !string.Equals(category, categoryTitle, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                yield return tool;
+            }
         }
 
-        private static BrandToolCard[] CreateBrandCategoryToolCards()
+        // 卡片按钮统一为"打开"，点击即启动对应工具，不再是点不动的"试用/获取/订阅"。
+        private UIElement CreateBrandFunctionGrid(string? categoryTitle, string? query = null)
         {
-            return new[]
+            // 用两列等宽网格，卡片宽度跟随可用空间：写死宽度在不同 DPI/面板宽度下会挤成单列。
+            var panel = new UniformGrid { Columns = 2 };
+            foreach (var tool in GetBrandFunctionTools(categoryTitle))
             {
-                new BrandToolCard("批量导出", "多格式图片与页面导出", BrandMenuIconKind.Export, "启动"),
-                new BrandToolCard("批量排版", "数据驱动批量生成版面", BrandMenuIconKind.Layout, "启动"),
-                new BrandToolCard("批量转曲", "文字轮廓形状智能转曲", BrandMenuIconKind.Wand, "启动"),
-                new BrandToolCard("批量替换字体", "批量替换文档已用字体", BrandMenuIconKind.Font, "启动"),
-                new BrandToolCard("尺寸规整", "统一对象尺寸与比例", BrandMenuIconKind.Ruler, "获取"),
-                new BrandToolCard("冗余清理", "清理重复与空对象", BrandMenuIconKind.Cleanup, "试用"),
-                new BrandToolCard("一键居中", "快速页面或选区居中", BrandMenuIconKind.Center, "获取")
-            };
+                if (!string.IsNullOrWhiteSpace(query) && !BrandLauncherToolMatches(tool, query!))
+                {
+                    continue;
+                }
+
+                var card = new BrandToolCard(tool.Title, GetBrandFunctionSummary(tool), tool.IconKind, "打开");
+                var current = tool;
+                panel.Children.Add(CreateBrandToolCard(card, () => LaunchTool(current)));
+            }
+
+            if (panel.Children.Count == 0)
+            {
+                return CreateBrandEmptyHint("这个分类还没有可用功能");
+            }
+
+            return panel;
         }
 
         private UIElement CreateBrandSidebar()
@@ -4845,26 +4875,38 @@ namespace Moyu.Cdr.Host.Addons
             if (_brandMainModule == BrandMainModule.AppCenter)
             {
                 var query = GetBrandSearchQuery();
-                var matchedTools = new List<LauncherTool>();
-                foreach (var tool in _launcherTools)
+                if (!string.IsNullOrWhiteSpace(query))
                 {
-                    if (BrandLauncherToolMatches(tool, query))
+                    // 搜索时直接列出命中的功能，保持"找一个具体功能"的最短路径。
+                    var matchedTools = new List<LauncherTool>();
+                    foreach (var tool in GetBrandFunctionTools(null))
                     {
-                        matchedTools.Add(tool);
+                        if (BrandLauncherToolMatches(tool, query))
+                        {
+                            matchedTools.Add(tool);
+                        }
+                    }
+
+                    list.Children.Add(CreateBrandMiddleHeader("搜索结果 (" + matchedTools.Count + ")", "···"));
+                    foreach (var tool in matchedTools)
+                    {
+                        list.Children.Add(CreateBrandAppToolButton(tool));
+                    }
+
+                    if (matchedTools.Count == 0)
+                    {
+                        list.Children.Add(CreateBrandEmptyHint("没有匹配的功能"));
                     }
                 }
-
-                list.Children.Add(CreateBrandMiddleHeader(
-                    string.IsNullOrWhiteSpace(query) ? "已安装插件应用 (10)" : "搜索结果 (" + matchedTools.Count + ")",
-                    "···"));
-                foreach (var tool in matchedTools)
+                else
                 {
-                    list.Children.Add(CreateBrandAppToolButton(tool));
-                }
-
-                if (matchedTools.Count == 0)
-                {
-                    list.Children.Add(CreateBrandEmptyHint("没有匹配的插件应用"));
+                    // 左栏从"插件列表"改为"功能分类"，账号不再作为一个可安装条目出现。
+                    list.Children.Add(CreateBrandMiddleHeader("功能分类", "···"));
+                    list.Children.Add(CreateBrandCategoryButton(null, "全部功能", BrandMenuIconKind.Launcher));
+                    foreach (var category in BrandFunctionCategories)
+                    {
+                        list.Children.Add(CreateBrandCategoryButton(category.Item1, category.Item1, category.Item3));
+                    }
                 }
             }
             else
@@ -4892,13 +4934,108 @@ namespace Moyu.Cdr.Host.Addons
             grid.Children.Add(scroll);
 
             var bottom = new StackPanel();
-            bottom.Children.Add(_brandMainModule == BrandMainModule.AppCenter
-                ? CreateBrandModuleSwitchCard(BrandMainModule.PersonalCenter)
-                : CreateBrandModuleSwitchCard(BrandMainModule.AppCenter));
+            // 原来的"个人中心 / 升级"切换卡换成常驻身份卡：账号只在这里出现一次。
+            bottom.Children.Add(CreateBrandIdentityCard());
             Grid.SetRow(bottom, 2);
             grid.Children.Add(bottom);
 
             return grid;
+        }
+
+        // 登录入口的唯一常驻位置：左下角身份卡。
+        private UIElement CreateBrandIdentityCard()
+        {
+            var signed = HasBrandLocalSession();
+            var card = new Border
+            {
+                Margin = new Thickness(0, 6, 0, 0),
+                Padding = new Thickness(10),
+                CornerRadius = new CornerRadius(8),
+                Background = new SolidColorBrush(DockPalette.BrandContentCard(_isLightTheme)),
+                BorderBrush = new SolidColorBrush(DockPalette.BrandSidebarBorder(_isLightTheme)),
+                BorderThickness = new Thickness(1)
+            };
+
+            var stack = new StackPanel();
+
+            var head = new Grid();
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var avatar = CreateBrandProfileAvatar(26, 18);
+            avatar.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(avatar, 0);
+            head.Children.Add(avatar);
+
+            var texts = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            texts.Children.Add(new TextBlock
+            {
+                Text = signed ? "账号已登录" : "账号未登录",
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(DockPalette.Text(_isLightTheme)),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            texts.Children.Add(new TextBlock
+            {
+                // 不编造昵称和权益数字：只描述用户此刻能做什么。
+                Text = signed ? "查看权益与绑定设备" : "登录后自动同步账号权益",
+                FontSize = 10,
+                Margin = new Thickness(0, 2, 0, 0),
+                Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            Grid.SetColumn(texts, 1);
+            head.Children.Add(texts);
+            stack.Children.Add(head);
+
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            if (signed)
+            {
+                row.Children.Add(CreateBrandModuleActionPill("账号设置", OpenAccountPanel));
+            }
+            else
+            {
+                row.Children.Add(CreateBrandModuleActionPill("登录 / 注册", ShowBrandSignInDialog));
+            }
+
+            stack.Children.Add(row);
+            card.Child = stack;
+            return card;
+        }
+
+        private void ShowBrandSignInDialog()
+        {
+            Moyu.Cdr.Host.NativePanels.Fluent.Auth.FluentAuthWindowController.Show(
+                Moyu.Cdr.Host.NativePanels.Fluent.Auth.AuthView.Login,
+                (sender, args) =>
+                {
+                    _brandSignedInThisSession = true;
+                    RefreshBrandPanelContent();
+                });
+        }
+
+        // 本机只要有登录凭证文件就算"已登录"，具体权益仍以账号面板查询结果为准。
+        private bool HasBrandLocalSession()
+        {
+            if (_brandSignedInThisSession)
+            {
+                return true;
+            }
+
+            try
+            {
+                var path = System.IO.Path.Combine(
+                    System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
+                    "Moyu.Cdr",
+                    "Cloud",
+                    "session.dat");
+                return System.IO.File.Exists(path);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private UIElement CreateBrandMiddlePane()
@@ -5016,6 +5153,33 @@ namespace Moyu.Cdr.Host.Addons
             return button;
         }
 
+        // 分类项：categoryTitle 为 null 表示"全部功能"。选中态同时要求没有选中的具体工具。
+        private Button CreateBrandCategoryButton(string? categoryTitle, string text, BrandMenuIconKind iconKind)
+        {
+            var button = CreateBrandLeftListButton();
+            var isActive = string.IsNullOrWhiteSpace(_brandSelectedToolKey)
+                && string.Equals(_brandSelectedCategoryTitle, categoryTitle, StringComparison.Ordinal);
+            button.Content = CreateBrandLeftListButtonContent(iconKind, text, isActive, null);
+            button.Background = isActive
+                ? new SolidColorBrush(DockPalette.BrandSidebarHover(_isLightTheme))
+                : Brushes.Transparent;
+            button.Click += (sender, args) =>
+            {
+                _brandMainModule = BrandMainModule.AppCenter;
+                _brandSelectedToolKey = null;
+                _brandSelectedCategoryTitle = categoryTitle;
+                RefreshBrandPanelContent();
+            };
+            button.MouseEnter += (sender, args) => button.Background = new SolidColorBrush(DockPalette.BrandSidebarHover(_isLightTheme));
+            button.MouseLeave += (sender, args) =>
+            {
+                button.Background = isActive
+                    ? new SolidColorBrush(DockPalette.BrandSidebarHover(_isLightTheme))
+                    : Brushes.Transparent;
+            };
+            return button;
+        }
+
         private Button CreateBrandPersonalButton(BrandPersonalPage page, string text, BrandMenuIconKind iconKind)
         {
             var button = CreateBrandLeftListButton();
@@ -5101,72 +5265,8 @@ namespace Moyu.Cdr.Host.Addons
             return grid;
         }
 
-        private UIElement CreateBrandModuleSwitchCard(BrandMainModule target)
-        {
-            return target == BrandMainModule.PersonalCenter
-                ? CreateBrandPersonalModuleSwitchCard()
-                : CreateBrandMarketModuleSwitchCard();
-        }
 
-        private UIElement CreateBrandMarketModuleSwitchCard()
-        {
-            var button = new Button
-            {
-                Height = 54,
-                Padding = new Thickness(0),
-                Background = Brushes.Transparent,
-                BorderBrush = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Arrow,
-                FocusVisualStyle = null
-            };
-            button.Template = CreateBrandMenuButtonTemplate();
-            button.Click += (sender, args) =>
-            {
-                _brandMainModule = BrandMainModule.AppCenter;
-                _brandSelectedToolKey = null;
-                _brandSelectedCategoryTitle = null;
-                RefreshBrandPanelContent();
-            };
-            button.Content = CreateBrandMarketModuleSwitchContent();
-            return button;
-        }
 
-        private UIElement CreateBrandPersonalModuleSwitchCard()
-        {
-            var root = new Grid
-            {
-                Height = 58
-            };
-
-            var switchButton = new Button
-            {
-                Padding = new Thickness(0),
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Background = Brushes.Transparent,
-                BorderBrush = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Arrow,
-                FocusVisualStyle = null
-            };
-            switchButton.Template = CreateBrandMenuButtonTemplate();
-            switchButton.Click += (sender, args) =>
-            {
-                _brandMainModule = BrandMainModule.PersonalCenter;
-                _brandSelectedToolKey = null;
-                _brandSelectedCategoryTitle = null;
-                RefreshBrandPanelContent();
-            };
-            switchButton.Content = CreateBrandPersonalModuleSwitchContent();
-            root.Children.Add(switchButton);
-
-            var actionButton = CreateBrandModuleActionPill(GetBrandProfileActionText(), ShowBrandProfileActionDialog);
-            actionButton.HorizontalAlignment = HorizontalAlignment.Right;
-            actionButton.VerticalAlignment = VerticalAlignment.Center;
-            actionButton.Margin = new Thickness(0, 0, 4, 0);
-            root.Children.Add(actionButton);
-            return root;
-        }
 
         private UIElement CreateBrandMarketModuleSwitchContent()
         {
@@ -5192,44 +5292,6 @@ namespace Moyu.Cdr.Host.Addons
             return stack;
         }
 
-        private UIElement CreateBrandPersonalModuleSwitchContent()
-        {
-            var grid = new Grid
-            {
-                Margin = new Thickness(8, 0, 58, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(46) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            var avatar = CreateBrandProfileAvatar(34, 26);
-            avatar.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(avatar, 0);
-            grid.Children.Add(avatar);
-
-            var text = new StackPanel
-            {
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            text.Children.Add(new TextBlock
-            {
-                Text = "个人中心",
-                FontSize = 13,
-                Foreground = new SolidColorBrush(DockPalette.Text(_isLightTheme)),
-                TextTrimming = TextTrimming.CharacterEllipsis
-            });
-            text.Children.Add(new TextBlock
-            {
-                Text = "免费版",
-                FontSize = 11,
-                Margin = new Thickness(0, 4, 0, 0),
-                Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)),
-                TextTrimming = TextTrimming.CharacterEllipsis
-            });
-            Grid.SetColumn(text, 1);
-            grid.Children.Add(text);
-            return grid;
-        }
 
         private FrameworkElement CreateBrandProfileAvatar(double outerSize, double innerSize)
         {
@@ -5273,59 +5335,11 @@ namespace Moyu.Cdr.Host.Addons
             };
             outer.Child = inner;
             root.Children.Add(outer);
-            var badgeText = GetBrandProfileBadgeText();
-            if (!string.IsNullOrWhiteSpace(badgeText))
-            {
-                var badge = CreateBrandProfileAvatarBadge(badgeText);
-                badge.HorizontalAlignment = HorizontalAlignment.Right;
-                badge.VerticalAlignment = VerticalAlignment.Top;
-                root.Children.Add(badge);
-            }
-
             return root;
         }
 
-        private Border CreateBrandProfileAvatarBadge(string text)
-        {
-            var background = string.Equals(text, "更", StringComparison.Ordinal)
-                ? DockPalette.Warning
-                : DockPalette.ActiveIcon;
-            return new Border
-            {
-                Width = 15,
-                Height = 15,
-                CornerRadius = new CornerRadius(7.5),
-                Background = new SolidColorBrush(background),
-                BorderBrush = new SolidColorBrush(DockPalette.PopupBackground(_isLightTheme)),
-                BorderThickness = new Thickness(2),
-                Child = new TextBlock
-                {
-                    Text = text,
-                    FontSize = 7,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = Brushes.White,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    TextAlignment = TextAlignment.Center
-                }
-            };
-        }
 
-        private string GetBrandProfileBadgeText()
-        {
-            var actionText = GetBrandProfileActionText();
-            if (string.Equals(actionText, "更新", StringComparison.Ordinal))
-            {
-                return "更";
-            }
 
-            return string.Equals(actionText, "升级", StringComparison.Ordinal) ? "升" : string.Empty;
-        }
-
-        private string GetBrandProfileActionText()
-        {
-            return "升级";
-        }
 
         private Button CreateBrandModuleActionPill(string text, Action action)
         {
@@ -5352,22 +5366,6 @@ namespace Moyu.Cdr.Host.Addons
             return button;
         }
 
-        private void ShowBrandProfileActionDialog()
-        {
-            if (string.Equals(GetBrandProfileActionText(), "更新", StringComparison.Ordinal))
-            {
-                ShowBrandSimpleDialog(
-                    "版本更新",
-                    "检测到可用更新后，这里会展示版本亮点、更新内容和一键更新入口。",
-                    "知道了");
-                return;
-            }
-
-            ShowBrandSimpleDialog(
-                "升级会员",
-                "升级后可解锁更多云端同步、插件应用和自动更新能力。当前先保留升级入口，后续接入正式会员页。",
-                "知道了");
-        }
 
         private void ShowBrandSimpleDialog(string title, string description, string primaryText)
         {
@@ -5672,7 +5670,6 @@ namespace Moyu.Cdr.Host.Addons
                 return;
             }
 
-            StopBrandHeroAutoTimer();
             CloseBrandPanelSectionPopup();
             _brandPanelTitleSelectorRoot = null;
             _brandContentHost.Children.Clear();
@@ -5713,770 +5710,53 @@ namespace Moyu.Cdr.Host.Addons
             }
 
             var selectedCategoryTitle = _brandSelectedCategoryTitle;
-            if (string.IsNullOrWhiteSpace(query) && !string.IsNullOrWhiteSpace(selectedCategoryTitle))
-            {
-                host.Children.Add(CreateBrandCategoryView(selectedCategoryTitle!));
-                return;
-            }
-
-            var featuredCards = CreateBrandFeaturedToolCards();
-            var rankingCategories = CreateBrandRankingCategories();
-            var exploreCategories = CreateBrandExploreCategories();
             if (!string.IsNullOrWhiteSpace(query))
             {
-                CreateBrandSearchResultsContent(host, query, featuredCards, rankingCategories, exploreCategories);
+                // 搜索结果就是命中的功能本身，不再混入推荐位和分类推荐。
+                host.Children.Add(CreateBrandSectionHeader("搜索「" + query + "」", null, null));
+                host.Children.Add(CreateBrandFunctionGrid(null, query));
                 return;
             }
 
-            host.Children.Add(CreateBrandHeroSlides());
-            host.Children.Add(CreateBrandSectionHeader("精选", "换一批", null));
-            host.Children.Add(CreateBrandToolGrid(featuredCards));
-            host.Children.Add(CreateBrandSectionHeader("排行榜", null, null));
-            host.Children.Add(CreateBrandCategoryGrid(rankingCategories));
-            host.Children.Add(CreateBrandSectionHeader("开始探索", null, null));
-            host.Children.Add(CreateBrandCategoryGrid(exploreCategories));
+            // 首页只呈现"这个分类里有哪些功能"：删掉 banner、精选、排行榜、开始探索。
+            host.Children.Add(CreateBrandSectionHeader(
+                string.IsNullOrWhiteSpace(selectedCategoryTitle) ? "全部功能" : selectedCategoryTitle!,
+                null,
+                null));
+            host.Children.Add(CreateBrandFunctionGrid(selectedCategoryTitle));
         }
 
-        private void CreateBrandSearchResultsContent(
-            StackPanel host,
-            string query,
-            BrandToolCard[] featuredCards,
-            Tuple<string, string, BrandMenuIconKind>[] rankingCategories,
-            Tuple<string, string, BrandMenuIconKind>[] exploreCategories)
-        {
-            var installedCards = new List<BrandToolCard>();
-            foreach (var tool in _launcherTools)
-            {
-                if (BrandLauncherToolMatches(tool, query))
-                {
-                    installedCards.Add(new BrandToolCard(tool.Title, "已安装插件应用", tool.IconKind, "启动"));
-                }
-            }
 
-            var matchedFeatured = new List<BrandToolCard>();
-            foreach (var card in featuredCards)
-            {
-                if (BrandToolCardMatches(card, query))
-                {
-                    matchedFeatured.Add(card);
-                }
-            }
 
-            var matchedCategories = new List<Tuple<string, string, BrandMenuIconKind>>();
-            foreach (var category in rankingCategories)
-            {
-                if (BrandCategoryMatches(category, query))
-                {
-                    matchedCategories.Add(category);
-                }
-            }
 
-            foreach (var category in exploreCategories)
-            {
-                if (BrandCategoryMatches(category, query))
-                {
-                    matchedCategories.Add(category);
-                }
-            }
 
-            var hasResults = installedCards.Count > 0 || matchedFeatured.Count > 0 || matchedCategories.Count > 0;
-            host.Children.Add(CreateBrandSectionHeader("搜索结果", null, null));
-            if (installedCards.Count > 0)
-            {
-                host.Children.Add(CreateBrandSubSectionTitle("已安装"));
-                host.Children.Add(CreateBrandToolGrid(installedCards));
-            }
 
-            if (matchedFeatured.Count > 0)
-            {
-                host.Children.Add(CreateBrandSubSectionTitle("市场精选"));
-                host.Children.Add(CreateBrandToolGrid(matchedFeatured));
-            }
 
-            if (matchedCategories.Count > 0)
-            {
-                host.Children.Add(CreateBrandSubSectionTitle("分类入口"));
-                host.Children.Add(CreateBrandCategoryGrid(matchedCategories));
-            }
 
-            if (!hasResults)
-            {
-                host.Children.Add(CreateBrandSearchEmptyPanel(query));
-            }
-        }
 
-        private UIElement CreateBrandHeroSlides()
-        {
-            var groups = CreateBrandHeroSlideGroups();
-            var pages = CreateBrandHeroSlidePages(groups);
-            _brandHeroPages = pages;
-            var pageCount = pages.Length;
-            if (_brandHeroSlideIndex < 0 || _brandHeroSlideIndex >= pageCount)
-            {
-                _brandHeroSlideIndex = 0;
-            }
 
-            EnsureBrandHeroAutoTimer();
-            var root = new Grid
-            {
-                Margin = new Thickness(0, 0, 0, 18),
-                Height = 120,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                ClipToBounds = true,
-                Cursor = System.Windows.Input.Cursors.Arrow
-            };
-            var slideTransform = new TranslateTransform();
-            _brandHeroTrackTransform = slideTransform;
-            var pageHost = new Canvas
-            {
-                Height = 120,
-                ClipToBounds = false,
-                RenderTransform = slideTransform
-            };
-            _brandHeroPageHost = pageHost;
-            RefreshBrandHeroVisiblePage();
 
-            root.Children.Add(pageHost);
-            root.Loaded += (sender, args) =>
-            {
-                UpdateBrandHeroTrackLayout(root, pageHost, false);
-                root.Dispatcher.BeginInvoke(new Action(() => UpdateBrandHeroTrackLayout(root, pageHost, false)), System.Windows.Threading.DispatcherPriority.Loaded);
-            };
-            root.SizeChanged += (sender, args) => UpdateBrandHeroTrackLayout(root, pageHost, false);
-            root.MouseEnter += (sender, args) => StopBrandHeroAutoTimer();
-            root.MouseLeave += (sender, args) => RestartBrandHeroAutoTimer();
-            AttachBrandHeroDragHandlers(root, slideTransform);
 
-            var dots = CreateBrandHeroDots(pageCount);
-            root.Children.Add(dots);
-            UpdateBrandHeroDotsVisual();
-            return root;
-        }
 
-        private void RefreshBrandHeroVisiblePage()
-        {
-            if (_brandHeroPageHost == null || _brandHeroPages.Length == 0)
-            {
-                return;
-            }
 
-            _brandHeroPageHost.Children.Clear();
-            var groups = CreateBrandHeroSlideGroups();
-            for (var index = 0; index < groups.Length; index++)
-            {
-                _brandHeroPageHost.Children.Add(CreateBrandHeroTrackCard(groups[index], index, groups.Length));
-            }
-        }
 
-        private UIElement CreateBrandHeroSlidePage(BrandHeroSlidePage page)
-        {
-            var grid = new Grid
-            {
-                Height = 120,
-                ClipToBounds = true
-            };
-            for (var column = 0; column < BrandHeroCardsPerPage; column++)
-            {
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            }
 
-            for (var index = 0; index < page.Items.Length; index++)
-            {
-                var card = CreateBrandHeroSlideCard(page.Items[index], index);
-                Grid.SetColumn(card, index);
-                grid.Children.Add(card);
-            }
 
-            return grid;
-        }
 
-        private UIElement CreateBrandHeroSlideCard(BrandHeroSlideGroup group)
-        {
-            return CreateBrandHeroSlideCard(group, 0);
-        }
 
-        private UIElement CreateBrandHeroSlideCard(BrandHeroSlideGroup group, int indexInPage)
-        {
-            var border = new Border
-            {
-                Height = 120,
-                CornerRadius = new CornerRadius(BrandHeroCardCornerRadius),
-                Background = new SolidColorBrush(DockPalette.BrandContentCard(_isLightTheme)),
-                ClipToBounds = true,
-                Margin = GetBrandHeroCardMargin(indexInPage)
-            };
-            border.SizeChanged += (sender, args) => ApplyBrandHeroCardClip(border);
-            var source = CreateBrandHeroImageSource(group.ImagePath);
-            if (source != null)
-            {
-                border.Child = new Image
-                {
-                    Source = source,
-                    Stretch = Stretch.UniformToFill,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    VerticalAlignment = VerticalAlignment.Stretch,
-                    SnapsToDevicePixels = true
-                };
-            }
 
-            return border;
-        }
 
-        private static void ApplyBrandHeroCardClip(Border border)
-        {
-            var width = border.ActualWidth;
-            var height = border.ActualHeight;
-            if (width <= 0 || height <= 0)
-            {
-                return;
-            }
 
-            border.Clip = new RectangleGeometry(
-                new Rect(0, 0, width, height),
-                BrandHeroCardCornerRadius,
-                BrandHeroCardCornerRadius);
-        }
 
-        private UIElement CreateBrandHeroTrackCard(BrandHeroSlideGroup group, int index, int totalCount)
-        {
-            var card = CreateBrandHeroSlideCard(group, 0);
-            if (card is FrameworkElement element)
-            {
-                element.Margin = index >= totalCount - 1
-                    ? new Thickness(0)
-                    : new Thickness(0, 0, BrandHeroCardGap, 0);
-            }
 
-            return card;
-        }
 
-        private static Thickness GetBrandHeroCardMargin(int indexInPage)
-        {
-            var halfGap = BrandHeroCardGap / 2;
-            return indexInPage == 0
-                ? new Thickness(0, 0, halfGap, 0)
-                : new Thickness(halfGap, 0, 0, 0);
-        }
 
-        private ImageSource? CreateBrandHeroImageSource(string relativePath)
-        {
-            try
-            {
-                var path = ResolveBrandHeroAssetPath(relativePath);
-                if (!System.IO.File.Exists(path))
-                {
-                    _logger.Warn("Brand hero image asset was not found: " + path);
-                    return null;
-                }
 
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.UriSource = new Uri(path, UriKind.Absolute);
-                bitmap.EndInit();
-                bitmap.Freeze();
-                return bitmap;
-            }
-            catch (Exception ex)
-            {
-                _logger.Error("Brand hero image asset load failed: " + relativePath, ex);
-                return null;
-            }
-        }
 
-        internal static string ResolveBrandHeroAssetPath(
-            string relativePath,
-            string? assemblyDirectory = null,
-            string? appBaseDirectory = null,
-            Func<string, bool>? fileExists = null)
-        {
-            fileExists = fileExists ?? System.IO.File.Exists;
-            assemblyDirectory = string.IsNullOrWhiteSpace(assemblyDirectory)
-                ? System.IO.Path.GetDirectoryName(typeof(AddonDockPanelHost).Assembly.Location)
-                : assemblyDirectory;
-            appBaseDirectory = string.IsNullOrWhiteSpace(appBaseDirectory)
-                ? AppDomain.CurrentDomain.BaseDirectory
-                : appBaseDirectory;
 
-            var assemblyCandidate = System.IO.Path.Combine(assemblyDirectory ?? string.Empty, relativePath);
-            if (fileExists(assemblyCandidate))
-            {
-                return assemblyCandidate;
-            }
 
-            var appBaseCandidate = System.IO.Path.Combine(appBaseDirectory ?? string.Empty, relativePath);
-            if (fileExists(appBaseCandidate))
-            {
-                return appBaseCandidate;
-            }
 
-            return assemblyCandidate;
-        }
 
-        private UIElement CreateBrandHeroDots(int count)
-        {
-            _brandHeroDotButtons.Clear();
-            var panel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, BrandHeroDotBottomOffset)
-            };
-            for (var index = 0; index < count; index++)
-            {
-                var active = index == _brandHeroSlideIndex;
-                var dot = new Border
-                {
-                    Width = BrandHeroDotSize,
-                    Height = BrandHeroDotSize,
-                    CornerRadius = new CornerRadius(BrandHeroDotSize / 2),
-                    Background = new SolidColorBrush(GetBrandHeroDotColor(active)),
-                    Margin = new Thickness(0),
-                    RenderTransformOrigin = new Point(0.5, 0.5),
-                    RenderTransform = new ScaleTransform(1, 1)
-                };
-                var button = new Button
-                {
-                    Width = BrandHeroDotHitSize,
-                    Height = BrandHeroDotHitSize,
-                    Padding = new Thickness(0),
-                    Background = Brushes.Transparent,
-                    BorderBrush = Brushes.Transparent,
-                    BorderThickness = new Thickness(0),
-                    Content = dot,
-                    Cursor = System.Windows.Input.Cursors.Arrow,
-                    FocusVisualStyle = null,
-                    Tag = index
-                };
-                button.Template = CreateCenteredTransparentButtonTemplate();
-                button.Click += (sender, args) =>
-                {
-                    if (button.Tag is int target)
-                    {
-                        if (target == _brandHeroSlideIndex)
-                        {
-                            return;
-                        }
-
-                        _brandHeroSlideDirection = target > _brandHeroSlideIndex ? 1 : -1;
-                        SetBrandHeroSlideIndex(target, true);
-                        RestartBrandHeroAutoTimer();
-                    }
-                };
-                _brandHeroDotButtons.Add(button);
-                panel.Children.Add(button);
-            }
-
-            return panel;
-        }
-
-        private void UpdateBrandHeroTrackLayout(FrameworkElement root, FrameworkElement pageHost, bool animate)
-        {
-            var width = GetBrandHeroViewportWidth(root);
-            if (width <= 0)
-            {
-                return;
-            }
-
-            root.Width = width;
-            ApplyBrandHeroViewportClip(root);
-            var cardWidth = Math.Max(1, (width - BrandHeroCardGap) / BrandHeroCardsPerPage);
-            _brandHeroSlideWidth = cardWidth + BrandHeroCardGap;
-            var childCount = 0;
-            if (pageHost is Panel panel)
-            {
-                childCount = panel.Children.Count;
-                for (var index = 0; index < panel.Children.Count; index++)
-                {
-                    var child = panel.Children[index];
-                    if (child is FrameworkElement element)
-                    {
-                        element.Width = cardWidth;
-                        element.Height = 120;
-                        Canvas.SetLeft(element, index * _brandHeroSlideWidth);
-                        Canvas.SetTop(element, 0);
-                    }
-                }
-            }
-
-            pageHost.Width = childCount <= 0
-                ? width
-                : childCount * cardWidth + Math.Max(0, childCount - 1) * BrandHeroCardGap;
-            pageHost.Height = 120;
-            AnimateBrandHeroTrackToCurrent(animate);
-        }
-
-        private static void ApplyBrandHeroViewportClip(FrameworkElement root)
-        {
-            var width = root.ActualWidth > 0 ? root.ActualWidth : root.Width;
-            var height = root.ActualHeight > 0 ? root.ActualHeight : root.Height;
-            if (width <= 0 || height <= 0)
-            {
-                return;
-            }
-
-            root.Clip = new RectangleGeometry(
-                new Rect(0, 0, width, height),
-                BrandHeroCardCornerRadius,
-                BrandHeroCardCornerRadius);
-        }
-
-        private double GetBrandHeroViewportWidth(FrameworkElement root)
-        {
-            if (_brandContentFrame != null && _brandContentFrame.ActualWidth > 1)
-            {
-                var padding = _brandContentInsetFrame?.Padding ?? new Thickness(24, 18, 24, 22);
-                var width = _brandContentFrame.ActualWidth - padding.Left - padding.Right;
-                if (width > 1)
-                {
-                    return width;
-                }
-            }
-
-            if (_brandPanelWindow != null)
-            {
-                var windowWidth = _brandPanelWindow.ActualWidth > 1
-                    ? _brandPanelWindow.ActualWidth
-                    : _brandPanelWindow.Width;
-                var middleWidth = IsBrandMiddlePaneVisible() ? BrandMiddleColumnWidth : 0;
-                var width = windowWidth - middleWidth - 48;
-                if (width > 1)
-                {
-                    return width;
-                }
-            }
-
-            return root.ActualWidth;
-        }
-
-        private void SetBrandHeroSlideIndex(int target, bool animate)
-        {
-            if (_brandHeroPages.Length == 0)
-            {
-                _brandHeroPages = CreateBrandHeroSlidePages(CreateBrandHeroSlideGroups());
-            }
-
-            var pageCount = _brandHeroPages.Length;
-            if (pageCount == 0)
-            {
-                return;
-            }
-
-            var next = Math.Max(0, Math.Min(pageCount - 1, target));
-            if (next == _brandHeroSlideIndex)
-            {
-                AnimateBrandHeroTrackToCurrent(true);
-                return;
-            }
-
-            _brandHeroSlideDirection = next > _brandHeroSlideIndex ? 1 : -1;
-            _brandHeroSlideIndex = next;
-            AnimateBrandHeroTrackToCurrent(animate);
-            UpdateBrandHeroDotsVisual();
-        }
-
-        private void AnimateBrandHeroTrackToCurrent(bool animate)
-        {
-            if (_brandHeroTrackTransform == null || _brandHeroSlideWidth <= 0)
-            {
-                return;
-            }
-
-            var target = GetBrandHeroTrackTargetX(_brandHeroSlideIndex);
-            if (!animate)
-            {
-                _brandHeroTrackTransform.BeginAnimation(TranslateTransform.XProperty, null);
-                _brandHeroTrackTransform.X = target;
-                return;
-            }
-
-            _brandHeroTrackTransform.BeginAnimation(TranslateTransform.XProperty, null);
-            _brandHeroTrackTransform.BeginAnimation(
-                TranslateTransform.XProperty,
-                new DoubleAnimation(target, TimeSpan.FromMilliseconds(300))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                });
-        }
-
-        private double GetBrandHeroTrackTargetX(int slideIndex)
-        {
-            return -Math.Max(0, slideIndex) * _brandHeroSlideWidth;
-        }
-
-        private double RubberBandBrandHeroDragX(double value)
-        {
-            var pageCount = _brandHeroPages.Length;
-            if (pageCount <= 0 || _brandHeroSlideWidth <= 0)
-            {
-                return value;
-            }
-
-            var min = GetBrandHeroTrackTargetX(pageCount - 1);
-            const double max = 0;
-            const double resistance = 0.28;
-            if (value > max)
-            {
-                return max + (value - max) * resistance;
-            }
-
-            if (value < min)
-            {
-                return min + (value - min) * resistance;
-            }
-
-            return value;
-        }
-
-        private void UpdateBrandHeroDotsVisual()
-        {
-            for (var index = 0; index < _brandHeroDotButtons.Count; index++)
-            {
-                var active = index == _brandHeroSlideIndex;
-                if (_brandHeroDotButtons[index].Content is Border dot)
-                {
-                    dot.Background = new SolidColorBrush(active
-                        ? GetBrandHeroDotColor(true)
-                        : GetBrandHeroDotColor(false));
-                    dot.RenderTransform = new ScaleTransform(1, 1);
-                }
-            }
-        }
-
-        private static Color GetBrandHeroDotColor(bool active)
-        {
-            return active
-                ? Color.FromArgb(230, 255, 255, 255)
-                : Color.FromArgb(115, 128, 128, 128);
-        }
-
-        private void AttachBrandHeroDragHandlers(FrameworkElement root, TranslateTransform transform)
-        {
-            root.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((sender, args) =>
-            {
-                if (IsBrandHeroDotEvent(args.OriginalSource))
-                {
-                    return;
-                }
-
-                StopBrandHeroAutoTimer();
-                _brandHeroDragActive = true;
-                _brandHeroDragging = false;
-                _brandHeroDragStartPoint = args.GetPosition(root);
-                _brandHeroDragStartTime = DateTime.UtcNow;
-                _brandHeroDragBaseX = transform.X;
-                transform.BeginAnimation(TranslateTransform.XProperty, null);
-                transform.X = _brandHeroDragBaseX;
-                root.CaptureMouse();
-            }), true);
-
-            root.AddHandler(UIElement.PreviewMouseMoveEvent, new MouseEventHandler((sender, args) =>
-            {
-                if (!_brandHeroDragActive || args.LeftButton != MouseButtonState.Pressed)
-                {
-                    return;
-                }
-
-                var point = args.GetPosition(root);
-                var deltaX = point.X - _brandHeroDragStartPoint.X;
-                if (!_brandHeroDragging && Math.Abs(deltaX) < 8)
-                {
-                    return;
-                }
-
-                _brandHeroDragging = true;
-                transform.X = RubberBandBrandHeroDragX(_brandHeroDragBaseX + deltaX);
-                args.Handled = true;
-            }), true);
-
-            root.AddHandler(UIElement.PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler((sender, args) =>
-            {
-                if (!_brandHeroDragActive)
-                {
-                    return;
-                }
-
-                _brandHeroDragActive = false;
-                root.ReleaseMouseCapture();
-                var point = args.GetPosition(root);
-                var deltaX = point.X - _brandHeroDragStartPoint.X;
-                var elapsedMs = Math.Max(1, (DateTime.UtcNow - _brandHeroDragStartTime).TotalMilliseconds);
-                var velocityX = deltaX / elapsedMs * 1000;
-                if (_brandHeroDragging && (Math.Abs(deltaX) >= 56 || Math.Abs(velocityX) >= 500))
-                {
-                    SwitchBrandHeroSlideByDrag(deltaX < 0 || velocityX < -500 ? 1 : -1);
-                    args.Handled = true;
-                    return;
-                }
-
-                AnimateBrandHeroDragBack(transform);
-                RestartBrandHeroAutoTimer();
-                if (_brandHeroDragging)
-                {
-                    args.Handled = true;
-                }
-
-                _brandHeroDragging = false;
-            }), true);
-
-            root.LostMouseCapture += (sender, args) =>
-            {
-                if (!_brandHeroDragActive)
-                {
-                    return;
-                }
-
-                _brandHeroDragActive = false;
-                AnimateBrandHeroDragBack(transform);
-                RestartBrandHeroAutoTimer();
-            };
-        }
-
-        private bool IsBrandHeroDotEvent(object originalSource)
-        {
-            var current = originalSource as DependencyObject;
-            while (current != null)
-            {
-                if (current is Button button && _brandHeroDotButtons.Contains(button))
-                {
-                    return true;
-                }
-
-                current = VisualTreeHelper.GetParent(current);
-            }
-
-            return false;
-        }
-
-        private void AnimateBrandHeroDragBack(TranslateTransform transform)
-        {
-            AnimateBrandHeroTrackToCurrent(true);
-        }
-
-        private void SwitchBrandHeroSlideByDrag(int direction)
-        {
-            if (_brandHeroPages.Length == 0)
-            {
-                _brandHeroPages = CreateBrandHeroSlidePages(CreateBrandHeroSlideGroups());
-            }
-
-            var pageCount = _brandHeroPages.Length;
-            if (pageCount == 0)
-            {
-                return;
-            }
-
-            var next = Math.Max(0, Math.Min(pageCount - 1, _brandHeroSlideIndex + (direction >= 0 ? 1 : -1)));
-            _brandHeroDragging = false;
-            SetBrandHeroSlideIndex(next, true);
-            RestartBrandHeroAutoTimer();
-        }
-
-        private void EnsureBrandHeroAutoTimer()
-        {
-            if (_brandHeroAutoTimer == null)
-            {
-                _brandHeroAutoTimer = new System.Windows.Threading.DispatcherTimer
-                {
-                    Interval = TimeSpan.FromSeconds(4)
-                };
-                _brandHeroAutoTimer.Tick += (sender, args) => AutoAdvanceBrandHeroSlide();
-            }
-
-            RestartBrandHeroAutoTimer();
-        }
-
-        private void RestartBrandHeroAutoTimer()
-        {
-            if (_brandHeroAutoTimer == null)
-            {
-                return;
-            }
-
-            _brandHeroAutoTimer.Stop();
-            if (IsBrandHeroAutoSwitchAllowed())
-            {
-                _brandHeroAutoTimer.Start();
-            }
-        }
-
-        private void StopBrandHeroAutoTimer()
-        {
-            _brandHeroAutoTimer?.Stop();
-        }
-
-        private bool IsBrandHeroAutoSwitchAllowed()
-        {
-            return _brandMainModule == BrandMainModule.AppCenter
-                && string.IsNullOrWhiteSpace(_brandSelectedToolKey)
-                && string.IsNullOrWhiteSpace(_brandSelectedCategoryTitle)
-                && _brandPanelWindow?.IsVisible == true;
-        }
-
-        private void AutoAdvanceBrandHeroSlide()
-        {
-            if (!IsBrandHeroAutoSwitchAllowed() || _brandHeroDragActive)
-            {
-                StopBrandHeroAutoTimer();
-                return;
-            }
-
-            if (_brandHeroPages.Length == 0)
-            {
-                _brandHeroPages = CreateBrandHeroSlidePages(CreateBrandHeroSlideGroups());
-            }
-
-            var pageCount = _brandHeroPages.Length;
-            if (pageCount <= 1)
-            {
-                StopBrandHeroAutoTimer();
-                return;
-            }
-
-            if (_brandHeroSlideIndex >= pageCount - 1)
-            {
-                _brandHeroAutoDirection = -1;
-            }
-            else if (_brandHeroSlideIndex <= 0)
-            {
-                _brandHeroAutoDirection = 1;
-            }
-
-            _brandHeroSlideDirection = _brandHeroAutoDirection;
-            SetBrandHeroSlideIndex(_brandHeroSlideIndex + _brandHeroAutoDirection, true);
-        }
-
-        private static BrandHeroSlidePage[] CreateBrandHeroSlidePages(BrandHeroSlideGroup[] groups)
-        {
-            if (groups.Length == 0)
-            {
-                return Array.Empty<BrandHeroSlidePage>();
-            }
-
-            var pages = new List<BrandHeroSlidePage>();
-            var lastStartIndex = Math.Max(0, groups.Length - BrandHeroCardsPerPage);
-            for (var index = 0; index <= lastStartIndex; index += BrandHeroSlideStep)
-            {
-                var count = Math.Min(BrandHeroCardsPerPage, groups.Length - index);
-                var items = new BrandHeroSlideGroup[count];
-                Array.Copy(groups, index, items, 0, count);
-                pages.Add(new BrandHeroSlidePage(items));
-            }
-
-            return pages.ToArray();
-        }
-
-        private static BrandHeroSlideGroup[] CreateBrandHeroSlideGroups()
-        {
-            return new[]
-            {
-                new BrandHeroSlideGroup("Assets\\BrandHero\\hero-1.png"),
-                new BrandHeroSlideGroup("Assets\\BrandHero\\hero-2.png"),
-                new BrandHeroSlideGroup("Assets\\BrandHero\\hero-3.png"),
-                new BrandHeroSlideGroup("Assets\\BrandHero\\hero-4.png")
-            };
-        }
 
         private UIElement CreateBrandSectionHeader(string title, string? actionText, Action? action)
         {
@@ -6515,69 +5795,10 @@ namespace Moyu.Cdr.Host.Addons
             return grid;
         }
 
-        private UIElement CreateBrandSubSectionTitle(string title)
-        {
-            return new TextBlock
-            {
-                Text = title,
-                FontSize = 12,
-                Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)),
-                Margin = new Thickness(2, 0, 0, 8)
-            };
-        }
 
-        private UIElement CreateBrandSearchEmptyPanel(string query)
-        {
-            var border = new Border
-            {
-                MinHeight = 116,
-                Margin = new Thickness(0, 4, 10, 0),
-                Padding = new Thickness(18, 16, 18, 16),
-                CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(DockPalette.BrandContentCard(_isLightTheme)),
-                BorderBrush = new SolidColorBrush(DockPalette.PopupBorder(_isLightTheme)),
-                BorderThickness = new Thickness(1)
-            };
-            var stack = new StackPanel
-            {
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            stack.Children.Add(new TextBlock
-            {
-                Text = "没有找到相关插件",
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(DockPalette.Text(_isLightTheme)),
-                HorizontalAlignment = HorizontalAlignment.Center
-            });
-            stack.Children.Add(new TextBlock
-            {
-                Text = "请尝试搜索其他关键词：" + query,
-                FontSize = 12,
-                Margin = new Thickness(0, 8, 0, 0),
-                Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                TextWrapping = TextWrapping.Wrap
-            });
-            border.Child = stack;
-            return border;
-        }
 
-        private UIElement CreateBrandToolGrid(IEnumerable<BrandToolCard> cards)
-        {
-            var grid = new UniformGrid
-            {
-                Columns = 2,
-                Margin = new Thickness(0, 0, 0, 18)
-            };
-            foreach (var card in cards)
-            {
-                grid.Children.Add(CreateBrandToolCard(card));
-            }
-            return grid;
-        }
 
-        private UIElement CreateBrandToolCard(BrandToolCard card)
+        private UIElement CreateBrandToolCard(BrandToolCard card, Action? onAction = null)
         {
             var border = new Border
             {
@@ -6602,7 +5823,7 @@ namespace Moyu.Cdr.Host.Addons
             text.Children.Add(new TextBlock { Text = card.Description, FontSize = 11, Margin = new Thickness(0, 2, 0, 0), Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
-            var action = CreateBrandMiniActionButton(card.ActionText, null);
+            var action = CreateBrandMiniActionButton(card.ActionText, onAction);
             Grid.SetColumn(action, 2);
             grid.Children.Add(action);
             border.Child = grid;
@@ -6677,18 +5898,6 @@ namespace Moyu.Cdr.Host.Addons
             return border;
         }
 
-        private UIElement CreateBrandCategoryView(string title)
-        {
-            var stack = new StackPanel();
-            stack.Children.Add(CreateBrandBackTitleHeader(title, () =>
-            {
-                _brandSelectedCategoryTitle = null;
-                RefreshBrandPanelContent();
-            }));
-            stack.Children.Add(CreateBrandToolGrid(CreateBrandCategoryToolCards()));
-            return stack;
-        }
-
         private UIElement CreateBrandToolDetailView(LauncherTool tool)
         {
             var stack = new StackPanel
@@ -6698,16 +5907,13 @@ namespace Moyu.Cdr.Host.Addons
             stack.Children.Add(CreateBrandToolDetailToolbar(tool));
 
             stack.Children.Add(CreateBrandToolDetailHero(tool));
-            stack.Children.Add(CreateBrandToolMetricGrid());
+            // 详情页只写真实信息：分类、用途、执行方式，不再编造评分和使用量。
             stack.Children.Add(CreateBrandToolDescriptionPanel());
             stack.Children.Add(CreateBrandToolFeatureGrid(new[]
             {
-                "支持本地原生执行",
-                "遵循 CorelDRAW 宿主生命周期",
-                "可固定到 Dock 工具条",
-                "支持启动台统一管理",
-                "任务日志可追踪",
-                "适配深浅外观主题"
+                GetBrandFunctionCategory(tool) + " · " + GetBrandFunctionSummary(tool),
+                "本地原生执行，跟随 CorelDRAW 生命周期",
+                "授权与权益以账号面板显示为准"
             }));
             return stack;
         }
@@ -6848,32 +6054,6 @@ namespace Moyu.Cdr.Host.Addons
             };
         }
 
-        private UIElement CreateBrandToolMetricGrid()
-        {
-            var grid = new Grid
-            {
-                Margin = new Thickness(4, 0, 4, 12)
-            };
-            for (var i = 0; i < 4; i++)
-            {
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            }
-
-            var metrics = new[]
-            {
-                Tuple.Create("评分", "4.8"),
-                Tuple.Create("使用量", "12,600"),
-                Tuple.Create("开发者", "墨鱼 AI"),
-                Tuple.Create("版本", "v2.2.5")
-            };
-            for (var i = 0; i < metrics.Length; i++)
-            {
-                var card = CreateBrandToolMetricCard(metrics[i].Item1, metrics[i].Item2, i == metrics.Length - 1);
-                Grid.SetColumn(card, i);
-                grid.Children.Add(card);
-            }
-            return grid;
-        }
 
         private UIElement CreateBrandToolMetricCard(string label, string value, bool isLast)
         {
@@ -7101,48 +6281,6 @@ namespace Moyu.Cdr.Host.Addons
             return button;
         }
 
-        private UIElement CreateBrandBackTitleHeader(string title, Action action)
-        {
-            var grid = new Grid
-            {
-                Margin = new Thickness(0, 0, 0, 12),
-                MinHeight = 28
-            };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            var back = new Button
-            {
-                Width = 28,
-                Height = 28,
-                Padding = new Thickness(0),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
-                Content = CreateBrandBackArrowIcon(DockPalette.Text(_isLightTheme)),
-                Background = new SolidColorBrush(DockPalette.BrandContentCard(_isLightTheme)),
-                BorderBrush = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Cursor = System.Windows.Input.Cursors.Arrow,
-                FocusVisualStyle = null
-            };
-            back.Template = CreateBrandBackIconButtonTemplate();
-            back.Click += (sender, args) => action();
-            Grid.SetColumn(back, 0);
-            grid.Children.Add(back);
-
-            var titleBlock = new TextBlock
-            {
-                Text = title,
-                FontSize = 14,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(DockPalette.Text(_isLightTheme)),
-                VerticalAlignment = VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis
-            };
-            Grid.SetColumn(titleBlock, 1);
-            grid.Children.Add(titleBlock);
-            return grid;
-        }
 
         private static FrameworkElement CreateBrandBackArrowIcon(Color color)
         {
@@ -11713,7 +10851,6 @@ namespace Moyu.Cdr.Host.Addons
             close.Click += (sender, args) =>
             {
                 CloseBrandPanelSectionPopup();
-                StopBrandHeroAutoTimer();
                 _brandPanelWindow?.Hide();
             };
             _brandPanelCloseButton = close;
@@ -14311,26 +13448,6 @@ namespace Moyu.Cdr.Host.Addons
             public string Description { get; }
             public BrandMenuIconKind IconKind { get; }
             public string ActionText { get; }
-        }
-
-        private sealed class BrandHeroSlideGroup
-        {
-            public BrandHeroSlideGroup(string imagePath)
-            {
-                ImagePath = imagePath;
-            }
-
-            public string ImagePath { get; }
-        }
-
-        private sealed class BrandHeroSlidePage
-        {
-            public BrandHeroSlidePage(BrandHeroSlideGroup[] items)
-            {
-                Items = items;
-            }
-
-            public BrandHeroSlideGroup[] Items { get; }
         }
 
         private sealed class BrandAiProviderTemplate
