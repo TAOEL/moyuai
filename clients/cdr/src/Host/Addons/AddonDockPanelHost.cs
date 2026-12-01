@@ -4767,32 +4767,33 @@ namespace Moyu.Cdr.Host.Addons
         }
 
         // 描述直接写工具的用途，替代原来"专业发票打印工具"这类与产品无关的市场文案。
+        // 文案控制在 10 个汉字以内：卡片文字列只有约 120px，再长就会被省略号截断。
         private static string GetBrandFunctionSummary(LauncherTool tool)
         {
             switch (tool.NativeToolKey)
             {
                 case NativeToolWindowManager.CenterObjects:
-                    return "把对象或选区对齐到页面中心";
+                    return "对齐到页面中心";
                 case NativeToolWindowManager.NormalizeSize:
-                    return "统一对象尺寸与长宽比例";
+                    return "统一尺寸与长宽比";
                 case NativeToolWindowManager.ConvertText:
-                    return "把文字转成曲线，避免交付缺字";
+                    return "文字转曲防缺字";
                 case NativeToolWindowManager.BatchExport:
-                    return "按页面或对象批量导出文件";
+                    return "按页或按对象批量导出";
                 case NativeToolWindowManager.BatchLayout:
-                    return "用数据批量生成排版版面";
+                    return "按数据批量排版";
                 case NativeToolWindowManager.BannerBatchMaker:
-                    return "按尺寸组合批量生成横幅";
+                    return "按尺寸组合生成横幅";
                 case NativeToolWindowManager.FontManagement:
-                    return "查看文档用到的字体清单";
+                    return "查看文档字体清单";
                 case NativeToolWindowManager.BatchReplaceFont:
-                    return "批量替换文档已用字体";
+                    return "批量替换已用字体";
                 case NativeToolWindowManager.CleanupRedundant:
-                    return "清理重复、空的和多余对象";
+                    return "清理重复与多余对象";
                 case NativeToolWindowManager.SmartTranslate:
-                    return "识别图中文字并做 OCR 处理";
+                    return "识别图中文字 OCR";
                 default:
-                    return "本地原生执行的文档工具";
+                    return "本地原生文档工具";
             }
         }
 
@@ -5820,7 +5821,8 @@ namespace Moyu.Cdr.Host.Addons
             grid.Children.Add(icon);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(new TextBlock { Text = card.Title, FontSize = 13, Foreground = new SolidColorBrush(DockPalette.Text(_isLightTheme)) });
-            text.Children.Add(new TextBlock { Text = card.Description, FontSize = 11, Margin = new Thickness(0, 2, 0, 0), Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)), TextTrimming = TextTrimming.CharacterEllipsis });
+            // 描述允许折成两行：高 DPI 或面板变窄时文字列会变短，单行硬截断会把句子切成半句。
+            text.Children.Add(new TextBlock { Text = card.Description, FontSize = 11, Margin = new Thickness(0, 2, 0, 0), Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)), TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap });
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
             var action = CreateBrandMiniActionButton(card.ActionText, onAction);
