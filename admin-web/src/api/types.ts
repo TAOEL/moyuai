@@ -416,3 +416,147 @@ export interface AdminPackageReleaseExternalInput {
   releaseNotes?: string;
   reason: string;
 }
+
+/* ---------- 批 3：概览与七个运营页 ---------- */
+
+export interface AdminProductRef {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface AdminOverview {
+  generatedAt: string;
+  users: { total: number; active: number; disabled: number };
+  orders: { total: number; pending: number; paid: number; revenueCents: number };
+  subscriptions: { active: number };
+  licenses: { total: number; active: number };
+  devices: { total: number; active: number };
+  feedback: { open: number; total: number };
+  announcements: { active: number; total: number };
+  releases: { published: number };
+  products: AdminProductRef[];
+  recentOrders: AdminOrder[];
+  recentAudit: AdminAuditEvent[];
+}
+
+export interface AdminLicenseSummary {
+  licenseId: string;
+  userId: string;
+  email: string;
+  productId: string;
+  productCode: string;
+  status: string;
+  validFrom: string;
+  validTo: string | null;
+  revocationEpoch: number;
+  activeDevices: number;
+}
+
+export interface AdminDeviceSummary {
+  deviceId: string;
+  userId: string;
+  email: string;
+  installId: string;
+  deviceName: string | null;
+  platform: string;
+  host: string;
+  status: string;
+  createdAt: string;
+  lastSeenAt: string | null;
+}
+
+export interface AdminPrincipalSummary {  id: string;
+  userId: string;
+  status: string;
+  createdAt: string;
+  disabledAt: string | null;
+  user: {
+    id: string;
+    email: string;
+    status: string;
+    emailVerifiedAt: string | null;
+  };
+  grants: Array<{
+    id: string;
+    permission: string;
+    scopeType: string;
+    scopeId: string;
+  }>;
+}
+
+/* 创建成功后 MFA 密钥与恢复码只回显一次，关闭弹窗后不再可取。 */
+export interface AdminPrincipalCreateResult {
+  principalId: string;
+  userId: string;
+  role: string;
+  mfaSecret: string;
+  recoveryCodes: string[];
+}
+
+export interface AdminKeyRotationSummary {
+  id: string;
+  operation: string;
+  requestId: string;
+  requestedBy: string;
+  approvedBy: string | null;
+  status: string;
+  reason: string | null;
+  expiresAt: string;
+  createdAt: string;
+  approvedAt: string | null;
+  payload: {
+    keyType?: string;
+    kid?: string;
+    publicKeyFingerprint?: string;
+    publicKeyPem?: string;
+  } | null;
+}
+
+export interface AdminFeedbackSummary {
+  feedbackId: string;
+  userId: string | null;
+  category: string;
+  message: string;
+  contactEmail: string | null;
+  appVersion: string | null;
+  host: string | null;
+  hostVersion: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminFeedbackList {
+  items: AdminFeedbackSummary[];
+  openCount: number;
+  limit: number;
+}
+
+export interface AdminAnnouncementSummary {
+  announcementId: string;
+  productId: string | null;
+  title: string;
+  body: string;
+  level: "info" | "warning" | "critical" | string;
+  dismissible: boolean;
+  startsAt: string;
+  endsAt: string | null;
+  status: string;
+}
+
+export interface AdminAnnouncementList {
+  items: AdminAnnouncementSummary[];
+  limit: number;
+}
+
+export interface AdminAnnouncementInput {
+  productId: string;
+  title: string;
+  body: string;
+  level: "info" | "warning" | "critical";
+  dismissible?: boolean;
+  startsAt?: string;
+  endsAt?: string;
+  reason: string;
+}
+

@@ -52,6 +52,27 @@ const PackageReleasesPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
+const OverviewPage = lazy(() =>
+  import("./pages/OverviewPage").then((m) => ({ default: m.OverviewPage })),
+);
+const LicensesPage = lazy(() =>
+  import("./pages/LicensesPage").then((m) => ({ default: m.LicensesPage })),
+);
+const DevicesPage = lazy(() =>
+  import("./pages/DevicesPage").then((m) => ({ default: m.DevicesPage })),
+);
+const PrincipalsPage = lazy(() =>
+  import("./pages/PrincipalsPage").then((m) => ({ default: m.PrincipalsPage })),
+);
+const KeyRotationsPage = lazy(() =>
+  import("./pages/KeyRotationsPage").then((m) => ({ default: m.KeyRotationsPage })),
+);
+const AnnouncementsPage = lazy(() =>
+  import("./pages/AnnouncementsPage").then((m) => ({ default: m.AnnouncementsPage })),
+);
+const FeedbackPage = lazy(() =>
+  import("./pages/FeedbackPage").then((m) => ({ default: m.FeedbackPage })),
+);
 
 /*
  * 后台主题：默认深色，localStorage 记住选择。
@@ -269,7 +290,7 @@ function App() {
                 path="/login"
                 element={
                   session ? (
-                    <Navigate to="/orders" replace />
+                    <Navigate to="/overview" replace />
                   ) : (
                     <Suspense fallback={<LoginLoading />}>
                       <LoginPage onLogin={setSession} />
@@ -291,6 +312,13 @@ function App() {
                   )
                 }
               >
+                <Route path="/overview" element={<OverviewPage />} />
+                <Route path="/licenses" element={<LicensesPage session={session!} />} />
+                <Route path="/devices" element={<DevicesPage session={session!} />} />
+                <Route path="/principals" element={<PrincipalsPage session={session!} />} />
+                <Route path="/key-rotations" element={<KeyRotationsPage session={session!} />} />
+                <Route path="/announcements" element={<AnnouncementsPage session={session!} />} />
+                <Route path="/feedback" element={<FeedbackPage session={session!} />} />
                 <Route path="/orders" element={<OrdersPage session={session!} />} />
                 <Route
                   path="/subscriptions"
@@ -317,7 +345,7 @@ function App() {
               </Route>
               <Route
                 path="*"
-                element={<Navigate to={session ? "/orders" : "/login"} replace />}
+                element={<Navigate to={session ? "/overview" : "/login"} replace />}
               />
             </Routes>
           </BrowserRouter>

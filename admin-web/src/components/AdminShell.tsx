@@ -2,10 +2,15 @@ import {
   AuditOutlined,
   CloudUploadOutlined,
   CrownOutlined,
+  DashboardOutlined,
+  DesktopOutlined,
+  InboxOutlined,
+  KeyOutlined,
   LayoutOutlined,
   LogoutOutlined,
   MenuOutlined,
   MoonOutlined,
+  NotificationOutlined,
   RocketOutlined,
   SettingOutlined,
   ShoppingCartOutlined,
@@ -25,7 +30,7 @@ const { Header, Sider, Content } = Layout;
 
 /* 路由 → 页头标题。新增页面时只改这一张表，避免再写一长串三元表达式。 */
 const SECTION_TITLES: { prefix: string; title: string }[] = [
-  { prefix: "/overview", title: "数据概览" },
+  { prefix: "/overview", title: "概览" },
   { prefix: "/licenses", title: "授权管理" },
   { prefix: "/devices", title: "设备管理" },
   { prefix: "/principals", title: "管理员与角色" },
@@ -67,12 +72,27 @@ export function AdminShell({
 
   /* 权限门禁口径不变：没有对应 read 权限的入口不渲染，也不发起查询。 */
   const canReadUsers = session.permissions.includes("user.read");
+  const canManagePrincipals = session.permissions.includes("admin.principal.manage");
+  const canReadLicenses = session.permissions.includes("license.read");
+  const canReadDevices = session.permissions.includes("device.read");
+  const canReadAudit = session.permissions.includes("audit.read");
   const canManageMarket = session.permissions.includes("market.write");
   const canReadPlans = session.permissions.includes("product.read");
   const canReadModuleReleases = session.permissions.includes("product.read");
   const canManagePackageReleases = session.permissions.includes("release.write");
   const canAdjustCredits = session.permissions.includes("credit.adjust");
   const canReadSettings = session.permissions.includes("system.read");
+  const canManageAnnouncements = session.permissions.includes("announcement.write");
+  const canReadFeedback = session.permissions.includes("feedback.read");
+
+  const userChildren: MenuProps["items"] = [
+    ...(canReadUsers ? [{ key: "users", icon: <TeamOutlined />, label: "用户管理" }] : []),
+    ...(canReadLicenses ? [{ key: "licenses", icon: <KeyOutlined />, label: "授权管理" }] : []),
+    ...(canReadDevices ? [{ key: "devices", icon: <DesktopOutlined />, label: "设备管理" }] : []),
+    ...(canManagePrincipals
+      ? [{ key: "principals", icon: <TeamOutlined />, label: "管理员与角色" }]
+      : []),
+  ];
 
   const commerceChildren: MenuProps["items"] = [
     { key: "orders", icon: <ShoppingCartOutlined />, label: "订单" },
@@ -89,22 +109,35 @@ export function AdminShell({
     ...(canManagePackageReleases
       ? [{ key: "package-releases", icon: <RocketOutlined />, label: "安装包发布" }]
       : []),
+    ...(canManageAnnouncements
+      ? [{ key: "announcements", icon: <NotificationOutlined />, label: "公告管理" }]
+      : []),
     { key: "page-config", icon: <LayoutOutlined />, label: "页面与导航" },
   ];
 
   const systemChildren: MenuProps["items"] = [
+    ...(canReadFeedback ? [{ key: "feedback", icon: <InboxOutlined />, label: "用户反馈" }] : []),
+    ...(canReadAudit
+      ? [{ key: "key-rotations", icon: <KeyOutlined />, label: "密钥轮换" }]
+      : []),
     { key: "audit", icon: <AuditOutlined />, label: "审计日志" },
     ...(canReadSettings ? [{ key: "settings", icon: <SettingOutlined />, label: "系统设置" }] : []),
   ];
 
   const items: MenuProps["items"] = [
-    ...(canReadUsers
+    {
+      key: "overview-group",
+      type: "group" as const,
+      label: "概览",
+      children: [{ key: "overview", icon: <DashboardOutlined />, label: "数据概览" }],
+    },
+    ...(userChildren.length > 0
       ? [
           {
             key: "user-group",
             type: "group" as const,
             label: "用户与授权",
-            children: [{ key: "users", icon: <TeamOutlined />, label: "用户管理" }],
+            children: userChildren,
           },
         ]
       : []),

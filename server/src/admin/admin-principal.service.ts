@@ -109,12 +109,25 @@ export class AdminPrincipalService {
   }
 
   async list() {
+    /*
+     * 不能直接把 Prisma 实体整个返回：mfaSecretEncrypted / recoveryCodeHashes
+     * 属于认证材料，管理台只需要身份、状态和授权摘要。
+     */
     return this.prisma.adminPrincipal.findMany({
       orderBy: { createdAt: "desc" },
       take: 100,
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        createdAt: true,
+        disabledAt: true,
         user: { select: { id: true, email: true, status: true, emailVerifiedAt: true } },
-        grants: { where: { status: "active", revokedAt: null }, orderBy: { permission: "asc" } },
+        grants: {
+          where: { status: "active", revokedAt: null },
+          orderBy: { permission: "asc" },
+          select: { id: true, permission: true, scopeType: true, scopeId: true },
+        },
       },
     });
   }

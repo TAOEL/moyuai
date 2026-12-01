@@ -26,6 +26,8 @@ import { AdminMarketController } from "./admin-market.controller";
 import { AdminMarketService } from "./admin-market.service";
 import { AdminOpsController } from "./admin-ops.controller";
 import { AdminOpsService } from "./admin-ops.service";
+import { AdminOverviewController } from "./admin-overview.controller";
+import { AdminOverviewService } from "./admin-overview.service";
 import { AdminPackageReleaseController } from "./admin-package-release.controller";
 import { AdminPageConfigController } from "./admin-page-config.controller";
 import { AdminPageConfigService } from "./admin-page-config.service";
@@ -54,6 +56,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminProductController,
     AdminKeyRotationController,
     AdminOpsController,
+    AdminOverviewController,
     AdminPackageReleaseController,
     AdminCatalogController,
     AdminCommerceController,
@@ -77,6 +80,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminProductService,
     AdminKeyRotationService,
     AdminOpsService,
+    AdminOverviewService,
     AdminCommerceService,
     AdminMarketService,
     AdminPageConfigService,

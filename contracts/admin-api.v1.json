@@ -1553,6 +1553,58 @@
         }
       }
     },
+    "/admin/overview": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Read control-plane overview counters",
+        "operationId": "adminOverviewGet",
+        "security": [
+          {
+            "adminBearer": []
+          },
+          {
+            "adminCookie": []
+          }
+        ],
+        "x-admin-permission": "audit.read",
+        "x-admin-step-up": false,
+        "responses": {
+          "200": {
+            "description": "Aggregated counters and recent rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error 401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error 403",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/audit": {
       "get": {
         "tags": [

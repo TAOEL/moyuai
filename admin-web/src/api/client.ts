@@ -1,14 +1,23 @@
 import type {
+  AdminAnnouncementInput,
+  AdminAnnouncementList,
+  AdminAnnouncementSummary,
   AdminAuditEvent,
   AdminAuditExport,
   AdminCreditAdjustResult,
+  AdminDeviceSummary,
   AdminErrorPayload,
+  AdminFeedbackList,
+  AdminFeedbackSummary,
+  AdminKeyRotationSummary,
+  AdminLicenseSummary,
   AdminMarketCategory,
   AdminMarketModule,
   AdminMarketModuleUpdate,
   AdminModuleRelease,
   AdminModuleReleaseInput,
   AdminOrder,
+  AdminOverview,
   AdminPackageRelease,
   AdminPackageReleaseExternalInput,
   AdminPackageReleaseList,
@@ -17,6 +26,8 @@ import type {
   AdminPlan,
   AdminPlanInput,
   AdminPrincipal,
+  AdminPrincipalCreateResult,
+  AdminPrincipalSummary,
   AdminSubscription,
   AdminUserDetail,
   AdminUserStatusResult,
@@ -524,6 +535,153 @@ export async function unpublishMarketModule(
   return request<AdminMarketModule>(
     `/admin/market/modules/${encodeURIComponent(key)}/unpublish`,
     { method: "POST", body: JSON.stringify({ reason }) },
+  );
+}
+
+/* ---------- 批 3：概览与七个运营页 ---------- */
+
+export async function getOverview(): Promise<AdminOverview> {
+  return request<AdminOverview>("/admin/overview");
+}
+
+export async function listLicenses(input: {
+  userId?: string;
+  productId?: string;
+  limit?: number;
+} = {}): Promise<AdminLicenseSummary[]> {
+  const params = new URLSearchParams();
+  if (input.userId) params.set("userId", input.userId);
+  if (input.productId) params.set("productId", input.productId);
+  if (input.limit) params.set("limit", String(input.limit));
+  const query = params.toString();
+  return request<AdminLicenseSummary[]>(`/admin/licenses${query ? `?${query}` : ""}`);
+}
+
+export async function revokeLicense(licenseId: string, reason: string): Promise<unknown> {
+  return request(`/admin/licenses/${encodeURIComponent(licenseId)}/revoke`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function extendLicense(
+  licenseId: string,
+  validTo: string,
+  reason: string,
+): Promise<unknown> {
+  return request(`/admin/licenses/${encodeURIComponent(licenseId)}/extend`, {
+    method: "POST",
+    body: JSON.stringify({ validTo, reason }),
+  });
+}
+
+export async function listDevices(input: { userId?: string; limit?: number } = {}): Promise<
+  AdminDeviceSummary[]
+> {
+  const params = new URLSearchParams();
+  if (input.userId) params.set("userId", input.userId);
+  if (input.limit) params.set("limit", String(input.limit));
+  const query = params.toString();
+  return request<AdminDeviceSummary[]>(`/admin/devices${query ? `?${query}` : ""}`);
+}
+
+export async function unbindDevice(deviceId: string, reason: string): Promise<unknown> {
+  return request(`/admin/devices/${encodeURIComponent(deviceId)}/unbind`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function listPrincipals(): Promise<AdminPrincipalSummary[]> {
+  return request<AdminPrincipalSummary[]>("/admin/principals");
+}
+
+export async function createPrincipal(input: {
+  userId: string;
+  role: "owner" | "ops" | "secops" | "auditor";
+  reason: string;
+}): Promise<AdminPrincipalCreateResult> {
+  return request<AdminPrincipalCreateResult>("/admin/principals", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function disablePrincipal(principalId: string, reason: string): Promise<void> {
+  await request<null>(`/admin/principals/${encodeURIComponent(principalId)}/disable`, {
+    method: "PATCH",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function listKeyRotations(status?: string): Promise<AdminKeyRotationSummary[]> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+  return request<AdminKeyRotationSummary[]>(`/admin/key-rotations${query}`);
+}
+
+export async function requestKeyRotation(input: {
+  kid: string;
+  publicKeyPem: string;
+  reason: string;
+}): Promise<{ approvalId: string; requestId: string; status: string; expiresAt: string }> {
+  return request("/admin/key-rotations/online", {
+    method: "POST",
+    body: JSON.stringify({ keyType: "online", ...input }),
+  });
+}
+
+export async function approveKeyRotation(approvalId: string): Promise<unknown> {
+  return request(`/admin/key-rotations/online/${encodeURIComponent(approvalId)}/approve`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export async function listFeedback(input: { status?: string; category?: string } = {}): Promise<
+  AdminFeedbackList
+> {
+  const params = new URLSearchParams();
+  if (input.status) params.set("status", input.status);
+  if (input.category) params.set("category", input.category);
+  const query = params.toString();
+  return request<AdminFeedbackList>(`/admin/ops/feedback${query ? `?${query}` : ""}`);
+}
+
+export async function closeFeedback(
+  feedbackId: string,
+  reason: string,
+  status: "open" | "closed" = "closed",
+): Promise<AdminFeedbackSummary> {
+  return request<AdminFeedbackSummary>(
+    `/admin/ops/feedback/${encodeURIComponent(feedbackId)}/close`,
+    { method: "POST", body: JSON.stringify({ reason, status }) },
+  );
+}
+
+export async function listAnnouncements(input: { status?: string } = {}): Promise<
+  AdminAnnouncementList
+> {
+  const query = input.status ? `?status=${encodeURIComponent(input.status)}` : "";
+  return request<AdminAnnouncementList>(`/admin/ops/announcements${query}`);
+}
+
+export async function publishAnnouncement(
+  input: AdminAnnouncementInput,
+): Promise<AdminAnnouncementSummary> {
+  return request<AdminAnnouncementSummary>("/admin/ops/announcements", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function retireAnnouncement(input: {
+  announcementId: string;
+  productId: string;
+  reason: string;
+}): Promise<AdminAnnouncementSummary> {
+  return request<AdminAnnouncementSummary>(
+    `/admin/ops/announcements/${encodeURIComponent(input.announcementId)}/retire`,
+    { method: "POST", body: JSON.stringify({ productId: input.productId, reason: input.reason }) },
   );
 }
 
