@@ -203,7 +203,7 @@ namespace Moyu.Cdr.Cloud.Modules
             // 运行中刷新沿用同一个 provider，确保刷新失败时只保留旧状态，
             // 不会因为网络错误把业务命令全部拒绝。
             ModuleRuntimeGuard.SetTrustRefresh(
-                () => RefreshKeyring(true, DateTime.UtcNow).Trust);
+                () => RefreshKeyring(true, TrustedClock.UtcNow).Trust);
         }
 
         public void RecordStartupFailure(ModuleBootstrapResult result, string reason, DateTime now)

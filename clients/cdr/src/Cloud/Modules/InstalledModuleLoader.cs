@@ -54,7 +54,7 @@ namespace Moyu.Cdr.Cloud.Modules
             EnsureResolverCore(
                 installDirectory,
                 "cache:" + cachePath,
-                relative => LoadFromCache(installDirectory, relative, cachePath, true, DateTime.UtcNow));
+                relative => LoadFromCache(installDirectory, relative, cachePath, true, TrustedClock.UtcNow));
         }
 
         // 隔离测试宿主使用固定 trust 注册同一个解析器；生产 AddonEntry 不会调用此入口。
@@ -63,7 +63,7 @@ namespace Moyu.Cdr.Cloud.Modules
             EnsureResolverCore(
                 installDirectory,
                 "trust:" + installDirectory,
-                relative => LoadFromTrust(installDirectory, relative, trust, DateTime.UtcNow));
+                relative => LoadFromTrust(installDirectory, relative, trust, TrustedClock.UtcNow));
         }
 
         private static void EnsureResolverCore(

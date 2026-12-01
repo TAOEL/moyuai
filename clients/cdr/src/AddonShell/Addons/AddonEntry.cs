@@ -375,7 +375,7 @@ namespace Moyu.Cdr.AddonShell.Addons
                     endpoint.ProductId,
                     ReleaseChannel);
                 var result = await Task.Run(
-                    () => checker.Check(DateTime.UtcNow, clientVersion, hostVersion)).ConfigureAwait(true);
+                    () => checker.Check(TrustedClock.UtcNow, clientVersion, hostVersion)).ConfigureAwait(true);
 
                 WriteMarker(
                     "shell-update-result:" + result.Status + ":" + (result.LatestVersion ?? "-"));

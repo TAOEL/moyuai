@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using Moyu.Cdr.Cloud;
 using Moyu.Cdr.Cloud.Releases;
 
 namespace Moyu.Cdr.Host.Updates
@@ -153,7 +154,7 @@ namespace Moyu.Cdr.Host.Updates
                 string baseUrl;
                 var checker = MoyuUpdateContext.CreateChecker(installRoot, out baseUrl);
                 var currentVersion = MoyuUpdateContext.ReadCurrentVersion();
-                var result = checker.Check(DateTime.UtcNow, currentVersion, currentVersion);
+                var result = checker.Check(TrustedClock.UtcNow, currentVersion, currentVersion);
                 stateStore.RecordCheck(result);
 
                 if (result.Status != ReleaseUpdateStatus.Available &&
@@ -192,7 +193,7 @@ namespace Moyu.Cdr.Host.Updates
                 try
                 {
                     stateStore.RecordFailure(
-                        DateTime.UtcNow,
+                        TrustedClock.UtcNow,
                         "AUTO_CHECK_FAILED",
                         exception.GetType().Name + ": " + exception.Message);
                 }

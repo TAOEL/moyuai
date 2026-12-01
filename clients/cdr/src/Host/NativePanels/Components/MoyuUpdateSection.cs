@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Moyu.Cdr.Cloud;
 using Moyu.Cdr.Cloud.Releases;
 using Moyu.Cdr.Host.Updates;
 
@@ -261,7 +262,7 @@ namespace Moyu.Cdr.Host.NativePanels.Components
                 var checker = MoyuUpdateContext.CreateChecker(installRoot, out baseUrl);
                 var version = ReadVersionText();
                 var result = await Task.Run(
-                    () => checker.Check(DateTime.UtcNow, version, version)).ConfigureAwait(true);
+                    () => checker.Check(TrustedClock.UtcNow, version, version)).ConfigureAwait(true);
 
                 ShowResult(DescribeResult(result));
 

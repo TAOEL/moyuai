@@ -205,7 +205,10 @@ namespace Moyu.Cdr.Cloud
                 throw Invalid("LicenseToken has no jti claim");
             }
 
-            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            // 用可信时钟而不是 DateTimeOffset.UtcNow：进程的系统时间可能被
+            // RunAsDate 之类的时间包装工具改到过去，那样按真实时间签发的票据
+            // 会被误判成“尚未生效”，用户就只能反复重新登录。
+            var now = (long)(TrustedClock.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
             var exp = CloudJson.GetLong(claims, "exp", 0);
             if (exp <= 0 || now > exp + ClockSkewSeconds)
             {

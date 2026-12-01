@@ -33,6 +33,8 @@ namespace Moyu.Cdr.Cloud
         // 跨进程续期互斥用的命名互斥量：同一台机器上多个 CorelDRAW 实例共享 session.dat。
         private const string CrossProcessRefreshMutex = @"Local\Moyu.Cdr.CloudSessionRefresh";
         private const int RefreshMutexTimeoutMilliseconds = 20000;
+        // 0=还没探测过服务端时间 1=已探测（成功或失败都算，避免每次调用都打网络）
+        private int _clockProbeState;
 
         public CloudLicenseService(
             string baseUrl,
@@ -81,6 +83,7 @@ namespace Moyu.Cdr.Cloud
 
         public CloudAuthResult Login(string email, string password)
         {
+            EnsureTrustedClock();
             var auth = _api.Login(email, password);
             var previous = _state;
             _state = new CloudSessionState
@@ -91,8 +94,8 @@ namespace Moyu.Cdr.Cloud
                 DisplayName = auth.DisplayName,
                 AccessToken = auth.AccessToken,
                 RefreshToken = auth.RefreshToken,
-                AccessExpiresAt = DateTime.UtcNow.AddSeconds(auth.ExpiresIn),
-                RefreshExpiresAt = DateTime.UtcNow.AddSeconds(auth.RefreshExpiresIn),
+                AccessExpiresAt = TrustedClock.UtcNow.AddSeconds(auth.ExpiresIn),
+                RefreshExpiresAt = TrustedClock.UtcNow.AddSeconds(auth.RefreshExpiresIn),
                 DeviceId = previous != null && string.Equals(previous.UserId, auth.UserId, StringComparison.Ordinal)
                     ? previous.DeviceId
                     : null,
@@ -101,7 +104,7 @@ namespace Moyu.Cdr.Cloud
                     : null,
                 Entitlements = new List<CloudEntitlement>(),
                 Modules = new List<CloudModuleInfo>(),
-                UpdatedAt = DateTime.UtcNow
+                UpdatedAt = TrustedClock.UtcNow
             };
             _onlineVerifiedAt = null;
             _sessionStore.Save(_state);
@@ -223,6 +226,7 @@ namespace Moyu.Cdr.Cloud
             {
                 throw new CloudApiException("DEVICE_NOT_REGISTERED", "Register a device before syncing", 0, null);
             }
+            EnsureTrustedClock();
             EnsureFreshAccessToken();
             var status = _api.Status(_state.AccessToken, _productId, _state.DeviceId);
             if (status != null)
@@ -231,9 +235,9 @@ namespace Moyu.Cdr.Cloud
                 _state.RevocationEpoch = status.RevocationEpoch;
                 _state.Entitlements = status.Entitlements ?? new List<CloudEntitlement>();
                 _state.Modules = status.Modules ?? new List<CloudModuleInfo>();
-                _state.LastSyncAt = DateTime.UtcNow;
+                _state.LastSyncAt = TrustedClock.UtcNow;
                 _state.LastError = null;
-                _onlineVerifiedAt = DateTime.UtcNow;
+                _onlineVerifiedAt = TrustedClock.UtcNow;
                 if (!string.Equals(status.Status, "active", StringComparison.Ordinal))
                 {
                     _state.Entitlements = new List<CloudEntitlement>();
@@ -526,6 +530,7 @@ namespace Moyu.Cdr.Cloud
         private void EnsureFreshAccessToken()
         {
             if (!_state.HasAccessToken) throw new CloudApiException("UNAUTHORIZED", "Cloud login is required", 401, null);
+            EnsureTrustedClock();
             if (IsAccessTokenFresh())
             {
                 return;
@@ -581,8 +586,8 @@ namespace Moyu.Cdr.Cloud
                     var auth = _api.RefreshAccess(_state.RefreshToken);
                     _state.AccessToken = auth.AccessToken;
                     _state.RefreshToken = auth.RefreshToken;
-                    _state.AccessExpiresAt = DateTime.UtcNow.AddSeconds(auth.ExpiresIn);
-                    _state.RefreshExpiresAt = DateTime.UtcNow.AddSeconds(auth.RefreshExpiresIn);
+                    _state.AccessExpiresAt = TrustedClock.UtcNow.AddSeconds(auth.ExpiresIn);
+                    _state.RefreshExpiresAt = TrustedClock.UtcNow.AddSeconds(auth.RefreshExpiresIn);
                     _sessionStore.Save(_state);
                 }
             }
@@ -600,7 +605,29 @@ namespace Moyu.Cdr.Cloud
         {
             return _state != null &&
                    _state.AccessExpiresAt.HasValue &&
-                   _state.AccessExpiresAt.Value > DateTime.UtcNow.AddSeconds(60);
+                   _state.AccessExpiresAt.Value > TrustedClock.UtcNow.AddSeconds(60);
+        }
+
+        // 授权判断全依赖“现在”，而进程的系统时间可能被 RunAsDate 之类的时间
+        // 包装工具改到过去。这里在首次进入授权链路时向服务端要一次真实时间
+        // （/health 的 Date 头，无需凭证），之后由单调钟推进。
+        // 探不到也不阻断：后续任意 API 响应都会顺带校准，只有真正离线才会失败。
+        private void EnsureTrustedClock()
+        {
+            if (TrustedClock.IsServerSynchronized) return;
+            if (Interlocked.CompareExchange(ref _clockProbeState, 1, 0) != 0) return;
+            try
+            {
+                var serverTime = _api.ProbeServerTime();
+                if (serverTime.HasValue)
+                {
+                    TrustedClock.Synchronize(serverTime.Value, "health");
+                }
+            }
+            catch (Exception exception)
+            {
+                CloudLog.Info("cloud.clock", "Server time probe failed: " + exception.Message);
+            }
         }
 
         // 用磁盘上更新的会话覆盖内存态；只接受 refreshToken 真的换了的那种更新。
@@ -637,8 +664,8 @@ namespace Moyu.Cdr.Cloud
             _state.Modules = license.Modules ?? new List<CloudModuleInfo>();
             VerifyLicenseToken(license.RevocationEpoch);
             _state.LastError = null;
-            _state.LastSyncAt = DateTime.UtcNow;
-            _onlineVerifiedAt = DateTime.UtcNow;
+            _state.LastSyncAt = TrustedClock.UtcNow;
+            _onlineVerifiedAt = TrustedClock.UtcNow;
             _sessionStore.Save(_state);
         }
 

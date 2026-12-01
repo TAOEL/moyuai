@@ -37,6 +37,38 @@ namespace Moyu.Cdr.Cloud
             get { return _baseUrl; }
         }
 
+        // 向服务端要一次真实时间：GET /health 不需要凭证，响应里的 Date 头
+        // 由服务端进程生成，不受客户端被篡改的系统时间影响。
+        // 探不到就返回 null，由调用方决定是否继续（不阻断主流程）。
+        public DateTime? ProbeServerTime()
+        {
+            var request = (HttpWebRequest)WebRequest.Create(_baseUrl + "/health");
+            request.Method = "GET";
+            request.Timeout = 5000;
+            request.ReadWriteTimeout = 5000;
+            request.Accept = "application/json";
+            request.UserAgent = "DESIGNSTUDIO-CDR/0.1.0";
+            request.AllowAutoRedirect = false;
+            request.ContentLength = 0;
+            try
+            {
+                using (var response = (HttpWebResponse)request.GetResponse())
+                {
+                    return ReadServerDate(response);
+                }
+            }
+            catch (WebException exception)
+            {
+                // 非 2xx 也可能带 Date 头，能读到就用。
+                var response = exception.Response as HttpWebResponse;
+                if (response == null) return null;
+                using (response)
+                {
+                    return ReadServerDate(response);
+                }
+            }
+        }
+
         public CloudAuthResult Login(string email, string password)
         {
             var document = Post("/auth/login", new Dictionary<string, object>
@@ -593,6 +625,7 @@ namespace Moyu.Cdr.Cloud
                 using (var stream = response.GetResponseStream())
                 using (var output = new MemoryStream())
                 {
+                    ReadServerDate(response);
                     if (stream != null)
                     {
                         stream.CopyTo(output);
@@ -611,6 +644,7 @@ namespace Moyu.Cdr.Cloud
                 {
                     throw CloudTransportErrorClassifier.ToCloudException(exception);
                 }
+                ReadServerDate(response);
                 var text = ReadBody(response);
                 throw ParseError(response.StatusCode, text);
             }
@@ -675,6 +709,7 @@ namespace Moyu.Cdr.Cloud
             {
                 using (var response = (HttpWebResponse)request.GetResponse())
                 {
+                    ReadServerDate(response);
                     var text = ReadBody(response);
                     return text.Length == 0 ? new Dictionary<string, object>() : CloudJson.ParseObject(text);
                 }
@@ -686,6 +721,7 @@ namespace Moyu.Cdr.Cloud
                 {
                     throw CloudTransportErrorClassifier.ToCloudException(exception);
                 }
+                ReadServerDate(response);
                 var text = ReadBody(response);
                 throw ParseError(response.StatusCode, text);
             }
@@ -744,6 +780,36 @@ namespace Moyu.Cdr.Cloud
                     return reader.ReadToEnd();
                 }
             }
+        }
+
+        // 读取响应里的 Date 头并校准可信时钟；读不到返回 null。
+        // 为什么放在每个响应上：进程的系统时间可能被 RunAsDate 之类工具篡改，
+        // 而服务端的 Date 头是真实时间，顺手校准一次几乎零成本。
+        private static DateTime? ReadServerDate(HttpWebResponse response)
+        {
+            if (response == null) return null;
+            string header;
+            try
+            {
+                header = response.Headers["Date"];
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+            if (string.IsNullOrWhiteSpace(header)) return null;
+            DateTime parsed;
+            if (!DateTime.TryParse(
+                    header,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal,
+                    out parsed))
+            {
+                return null;
+            }
+            parsed = DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
+            TrustedClock.Synchronize(parsed, "http-date");
+            return parsed;
         }
 
         private static DateTime? ParseDate(string value)
