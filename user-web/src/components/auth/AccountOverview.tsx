@@ -2,40 +2,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { humanCopy, WebApiError, type UserProfile } from "@/lib/web-api";
 import { fetchMe, logout } from "@/lib/web-session";
+import { getCreditBalance, listSubscriptions, type WebCreditBalance, type WebSubscription } from "@/lib/web-account-api";
 import { useWebSession } from "@/lib/use-web-session";
 import { StateRow } from "./form-ui";
 
 const SESSION_DEAD = ["UNAUTHORIZED", "TOKEN_EXPIRED", "TOKEN_REVOKED", "FORBIDDEN"];
 
 function Badge({ tone, children }: { tone: "ok" | "warn" | "bad"; children: string }) {
-  const cls =
-    tone === "ok"
-      ? "border-accent-dark bg-accent-dark/30 text-accent"
-      : tone === "warn"
-        ? "border-warning/50 bg-warning/10 text-warning"
-        : "border-danger/50 bg-danger/10 text-danger";
-  return (
-    <span className={`rounded-badge border px-2 py-0.5 text-[11px] ${cls}`}>{children}</span>
-  );
-}
-
-/** 事实表：左标签右值、行间细分隔线（DESIGN.md §4 facts）。 */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-line/60 py-2 last:border-b-0">
-      <span className="shrink-0 text-[11px] text-muted">{label}</span>
-      <span className="text-right text-[12px] text-log-text">{children}</span>
-    </div>
-  );
+  return <span className={`badge badge-${tone === "bad" ? "danger" : tone}`}>{children}</span>;
 }
 
 export function AccountOverview() {
   const router = useRouter();
   const session = useWebSession();
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [subscription, setSubscription] = useState<WebSubscription | null>(null);
+  const [balance, setBalance] = useState<WebCreditBalance | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
 
@@ -44,13 +29,16 @@ export function AccountOverview() {
     if (session.status === "anonymous") router.replace("/login?next=/account");
   }, [session.status, router]);
 
-  // 概览数据必须来自真实 /web/me，不拿 bootstrap 的缓存顶替
+  // 概览只汇聚真实接口：账号来自 /web/me，套餐与余额来自账户接口，不拿缓存顶替
   useEffect(() => {
     if (session.status !== "authenticated") return;
     let alive = true;
-    fetchMe()
-      .then((profile) => {
-        if (alive) setUser(profile);
+    Promise.all([fetchMe(), listSubscriptions({ page: 1, limit: 1 }), getCreditBalance()])
+      .then(([profile, subs, credit]) => {
+        if (!alive) return;
+        setUser(profile);
+        setSubscription(subs.items.find((item) => item.status === "active") ?? subs.items[0] ?? null);
+        setBalance(credit);
       })
       .catch((err: unknown) => {
         if (!alive) return;
@@ -78,61 +66,80 @@ export function AccountOverview() {
   }
 
   if (session.status !== "authenticated" || (!user && !error)) {
-    return <p className="px-4 py-12 text-center text-[12px] text-muted">加载中…</p>;
+    return <p className="account-subtitle">加载中…</p>;
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-12">
-      <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">账户概览</h1>
-      <p className="mb-6 text-[12px] text-muted">这里只放真实账号信息；订单、订阅、设备与资料都从下方入口进入。</p>
-      {error ? (
-        <div className="mb-4">
-          <StateRow tone="error">{error}</StateRow>
+    <div className="w-full">
+      <div className="account-section-head">
+        <div>
+          <h1 className="account-title">账户概览</h1>
+          <p className="account-subtitle">你在墨鱼 AI 的账号状态、套餐与算力，一处看清。</p>
         </div>
-      ) : null}
-      {user ? (
-        <div className="rounded-card border border-line bg-card p-4">
-          <Fact label="昵称">{user.displayName}</Fact>
-          <Fact label="邮箱">{user.email}</Fact>
-          <Fact label="邮箱验证">
-            {user.emailVerified ? (
-              <Badge tone="ok">已验证</Badge>
-            ) : (
-              <span className="inline-flex flex-col items-end gap-1">
-                <Badge tone="warn">未验证</Badge>
-                <span className="text-[11px] text-muted">验证邮件已在注册时发送，请点邮件链接完成验证。</span>
-              </span>
-            )}
-          </Fact>
-          <Fact label="账号状态">
-            {user.status === "active" ? <Badge tone="ok">正常</Badge> : <Badge tone="bad">已停用</Badge>}
-          </Fact>
-        </div>
-      ) : null}
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        {[
-          { href: "/account/orders", label: "我的订单" },
-          { href: "/account/subscriptions", label: "订阅与权益" },
-          { href: "/account/devices", label: "设备管理" },
-          { href: "/account/profile", label: "个人资料" },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-control border border-line bg-card px-3 py-2 text-center text-[12px] text-muted transition-colors hover:border-accent hover:text-text"
-          >
-            {item.label}
-          </Link>
-        ))}
+        <button
+          type="button"
+          onClick={onLogout}
+          disabled={leaving}
+          className="btn btn-ghost btn-sm"
+        >
+          {leaving ? "退出中…" : "退出登录"}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={onLogout}
-        disabled={leaving}
-        className="mt-4 min-h-9 rounded-control border border-line px-4 py-2 text-[12px] text-text transition-colors hover:border-danger hover:text-danger disabled:cursor-wait disabled:opacity-45"
-      >
-        {leaving ? "退出中…" : "退出登录"}
-      </button>
+
+      {error ? <div className="mb-4"><StateRow tone="error">{error}</StateRow></div> : null}
+
+      <div className="account-grid mb-4">
+        <div className="account-kv">
+          <p className="account-kv-label">账号状态</p>
+          <p className="account-kv-value">
+            {user && user.status === "active" ? "正常" : "已停用"}
+          </p>
+        </div>
+        <div className="account-kv">
+          <p className="account-kv-label">当前套餐</p>
+          <p className="account-kv-value">{subscription ? subscription.planName : "免费版"}</p>
+        </div>
+        <div className="account-kv">
+          <p className="account-kv-label">算力余额</p>
+          <p className="account-kv-value">
+            {balance ? `${balance.balance.toLocaleString("zh-CN")} ${balance.unit === "credit" || balance.unit === "credits" || balance.unit === "points" ? "点" : balance.unit}` : "—"}
+          </p>
+        </div>
+      </div>
+
+      {user ? (
+        <div className="account-card">
+          <div className="flex items-start justify-between gap-4 border-b border-line/60 py-3 first:pt-0">
+            <span className="text-[11.5px] text-muted">昵称</span>
+            <span className="text-right text-[13px] text-text">{user.displayName}</span>
+          </div>
+          <div className="flex items-start justify-between gap-4 border-b border-line/60 py-3">
+            <span className="text-[11.5px] text-muted">邮箱</span>
+            <span className="text-right text-[13px] text-text">{user.email}</span>
+          </div>
+          <div className="flex items-start justify-between gap-4 border-b border-line/60 py-3">
+            <span className="text-[11.5px] text-muted">邮箱验证</span>
+            <span className="text-right">
+              {user.emailVerified ? (
+                <Badge tone="ok">已验证</Badge>
+              ) : (
+                <>
+                  <Badge tone="warn">未验证</Badge>
+                  <span className="mt-1 block text-[11px] text-muted">
+                    去「个人资料」重新发送验证邮件。
+                  </span>
+                </>
+              )}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4 pt-3">
+            <span className="text-[11.5px] text-muted">安全</span>
+            <Link href="/account/security" className="text-[12px] text-text-2 hover:text-text hover:underline">
+              修改密码与会话管理 →
+            </Link>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

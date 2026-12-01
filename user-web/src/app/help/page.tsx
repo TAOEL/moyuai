@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
-  title: "帮助中心 — 墨鱼 AI",
+  title: "帮助中心",
   description: "墨鱼 AI 安装、登录、授权、订阅与设备问题的排查步骤。",
 };
 

@@ -69,9 +69,9 @@ export function AccountDevices() {
 
   return (
     <div className="w-full">
-      <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">设备管理</h1>
+      <h1 className="account-title">设备管理</h1>
       <p className="mb-5 text-[12px] text-muted">
-        网页 v1 只读：这里能看到已登记设备，解绑仍需在插件内由当前设备发起。
+        网页端只读：这里能看到已登记设备，解绑仍需在插件内由当前设备发起。
       </p>
 
       {error ? (

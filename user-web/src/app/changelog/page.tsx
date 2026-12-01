@@ -6,7 +6,7 @@ import { fetchReleases, type PublicModuleRelease } from "@/lib/public-api";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "更新日志 — 墨鱼 AI",
+  title: "更新日志",
   description: "墨鱼插件版本更新记录：版本号、发布时间与变更说明。",
 };
 

@@ -11,7 +11,7 @@ import { fetchMarketDetail } from "@/lib/market-api";
 export async function generateMetadata({ params }: { params: Promise<{ key: string }> }): Promise<Metadata> {
   const { key } = await params;
   const module = await fetchMarketDetail(key).catch(() => null);
-  if (!module) return { title: "模块不存在 — 墨鱼 AI" };
+  if (!module) return { title: "模块不存在" };
   return {
     title: `${module.name} — 墨鱼 AI 功能市场`,
     description: module.summary || module.description,

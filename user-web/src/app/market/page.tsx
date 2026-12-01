@@ -9,7 +9,7 @@ import {
 } from "@/lib/market-api";
 
 export const metadata: Metadata = {
-  title: "功能市场 — 墨鱼 AI",
+  title: "功能市场",
   description: "浏览墨鱼 AI 的 CorelDRAW 功能模块：免费工具、可试用工具与套餐权益。",
 };
 

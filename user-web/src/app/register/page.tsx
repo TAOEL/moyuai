@@ -5,7 +5,7 @@ import { RegisterForm } from "@/components/auth/RegisterForm";
 
 /* D5：注册页入页面注册但默认不进导航；noindex。 */
 export const metadata: Metadata = {
-  title: "注册 — 墨鱼 AI",
+  title: "注册",
   robots: { index: false, follow: false },
 };
 

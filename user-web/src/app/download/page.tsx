@@ -8,7 +8,7 @@ import { PRODUCT_LINES } from "@/lib/products";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "下载 — 墨鱼 AI",
+  title: "下载",
   description: "下载墨鱼插件安装包：版本、渠道、校验值与安装说明。",
 };
 

@@ -93,8 +93,8 @@ export function AccountSubscriptions() {
     <div className="w-full">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">订阅与权益</h1>
-          <p className="text-[12px] text-muted">这里展示后台确认后的真实订阅与当前生效的模块权益。</p>
+          <h1 className="account-title">订阅与权益</h1>
+          <p className="account-subtitle">这里展示后台确认后的真实订阅与当前生效的模块权益。</p>
         </div>
         <Link href="/account/orders" className="text-[12px] text-accent hover:underline">
           查看订单 →
@@ -137,8 +137,11 @@ export function AccountSubscriptions() {
                       </span>
                     </div>
                     <span className="text-[11px] text-muted">
-                      {subscription.periodDays ? `${subscription.periodDays} 天` : "长期"}
-                      {days !== null && label === "生效中" ? ` · 剩余 ${days} 天` : ""}
+                      {subscription.endsAt
+                        ? days !== null && label === "生效中"
+                          ? `剩余 ${days} 天`
+                          : `至 ${formatDate(subscription.endsAt)}`
+                        : "长期有效"}
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-muted">

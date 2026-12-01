@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { VerifyEmail } from "@/components/auth/VerifyEmail";
 
 export const metadata: Metadata = {
-  title: "邮箱验证 — 墨鱼 AI",
+  title: "邮箱验证",
   robots: { index: false, follow: false },
 };
 

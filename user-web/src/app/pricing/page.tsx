@@ -8,7 +8,7 @@ import { fetchPlans, type PublicPlan } from "@/lib/public-api";
 import { formatMoney } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "定价 — 墨鱼 AI",
+  title: "定价",
   description: "墨鱼 AI 套餐与权益：免费版、专业版与企业版，价格以服务端套餐为准。",
 };
 

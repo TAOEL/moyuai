@@ -6,7 +6,7 @@ import { fetchAnnouncements, type PublicAnnouncement } from "@/lib/public-api";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "公告 — 墨鱼 AI",
+  title: "公告",
   description: "墨鱼 AI 的产品公告、维护通知与版本发布说明。",
 };
 

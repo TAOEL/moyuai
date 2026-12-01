@@ -144,8 +144,8 @@ export function AccountProfile() {
 
   return (
     <div className="w-full max-w-lg">
-      <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">个人资料</h1>
-      <p className="mb-6 text-[12px] text-muted">昵称会出现在网页账户与后续通知里；邮箱用于登录和找回密码。</p>
+      <h1 className="account-title">个人资料</h1>
+      <p className="account-subtitle mb-6">昵称会出现在网页账户与后续通知里；邮箱用于登录和找回密码。</p>
 
       {error ? (
         <div className="mb-4">

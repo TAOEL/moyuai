@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "隐私政策 — 墨鱼 AI",
+  title: "隐私政策",
   description: "墨鱼 AI 隐私政策：收集哪些信息、为什么收集、保存多久、如何行使权利。",
 };
 

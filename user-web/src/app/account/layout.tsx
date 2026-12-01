@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getNavItems } from "@/lib/public-navigation";
+import { AccountSidebar } from "@/components/account/AccountSidebar";
 
 /* AC-03-06：账户区 noindex。 */
 export const metadata: Metadata = {
-  title: "账户概览 — 墨鱼 AI",
+  title: "账户概览",
   robots: { index: false, follow: false },
 };
 
@@ -42,23 +42,9 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const sidebarItems = await getNavItems("account_sidebar");
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl gap-6 px-4 py-8">
-      {sidebarItems.length > 0 ? (
-        <aside className="w-40 shrink-0">
-          <nav className="flex flex-col gap-1">
-            {sidebarItems.map((item) => (
-              <Link
-                key={item.route}
-                href={item.route}
-                className="rounded-control px-3 py-2 text-[12px] text-muted transition-colors hover:bg-card hover:text-text"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </aside>
-      ) : null}
-      <div className="min-w-0 flex-1">{children}</div>
+    <div className="container-account account-shell">
+      <AccountSidebar items={sidebarItems.map((item) => ({ label: item.label, route: item.route }))} />
+      <div className="account-main">{children}</div>
     </div>
   );
 }

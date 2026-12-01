@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { ResetPassword } from "@/components/auth/ResetPassword";
 
 export const metadata: Metadata = {
-  title: "重置密码 — 墨鱼 AI",
+  title: "重置密码",
   robots: { index: false, follow: false },
 };
 

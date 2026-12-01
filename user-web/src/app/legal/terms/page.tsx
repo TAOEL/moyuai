@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "用户协议 — 墨鱼 AI",
+  title: "用户协议",
   description: "墨鱼 AI 用户协议：账号、授权、订阅、使用边界与责任说明。",
 };
 

@@ -1,7 +1,9 @@
 import { Injectable } from "@nestjs/common";
+import { randomUUID } from "node:crypto";
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
 import { AppError } from "../common/errors";
 import { IdempotencyService } from "../common/idempotency.service";
+import { PasswordService } from "../common/password.service";
 import { RateLimitService } from "../common/rate-limit.service";
 import { CommerceService } from "../commerce/commerce.service";
 import { CreditsService } from "../credits/credits.service";
@@ -49,6 +51,7 @@ export class WebAccountService {
     private readonly credits: CreditsService,
     private readonly idempotency: IdempotencyService,
     private readonly rateLimit: RateLimitService,
+    private readonly passwords: PasswordService,
     private readonly settings: SettingsService,
   ) {}
 
@@ -175,6 +178,181 @@ export class WebAccountService {
       pageSize: limit,
       total,
       hasMore: page * limit < total,
+    };
+  }
+
+  /*
+   * 订单详情：只按 userId 范围查，找不到与不属于自己统一返回 404，
+   * 避免用订单号探测他人订单是否存在。
+   */
+  async orderDetail(user: AuthenticatedUser, request: AuthenticatedRequest, orderId: string) {
+    await this.assertRate(user, request, "order-detail");
+    const id = orderId?.trim();
+    if (!id || !/^ord_[a-zA-Z0-9_-]{4,64}$/.test(id)) {
+      throw new AppError("INVALID_ARGUMENT", "orderId is invalid");
+    }
+    const order = await this.prisma.order.findFirst({
+      where: { id, userId: user.userId },
+      include: { plan: { select: { code: true, name: true } } },
+    });
+    if (!order) throw new AppError("FORBIDDEN", "Order not found", undefined, 404);
+    const subscription = await this.prisma.subscription.findFirst({
+      where: { userId: user.userId, planId: order.planId, status: "active" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, endsAt: true },
+    });
+    return {
+      id: order.id,
+      planCode: order.plan.code,
+      planName: order.plan.name,
+      status: order.status,
+      amountCents: order.amountCents,
+      currency: order.currency,
+      provider: order.provider,
+      createdAt: order.createdAt.toISOString(),
+      paidAt: order.paidAt ? order.paidAt.toISOString() : null,
+      subscriptionId: subscription?.id ?? null,
+      subscriptionEndsAt: subscription?.endsAt ? subscription.endsAt.toISOString() : null,
+    };
+  }
+
+  /**
+   * 改密码：先验旧密码，再按后台配置的长度校验新密码。
+   * 成功后只保留当前会话，其余会话立即失效——改密码的核心意义就是踢掉旧登录。
+   */
+  async changePassword(
+    user: AuthenticatedUser,
+    request: AuthenticatedRequest,
+    body: { currentPassword?: string; newPassword?: string },
+  ) {
+    await this.assertRate(user, request, "change-password");
+    const currentPassword = body?.currentPassword ?? "";
+    const newPassword = body?.newPassword ?? "";
+    const minLength = await this.settings.getNumber("auth.passwordMinLength");
+    const maxLength = await this.settings.getNumber("auth.passwordMaxLength");
+    if (newPassword.length < minLength || newPassword.length > maxLength) {
+      throw new AppError("INVALID_ARGUMENT", `新密码需为 ${minLength}–${maxLength} 位`);
+    }
+    const record = await this.prisma.user.findUnique({ where: { id: user.userId } });
+    if (!record) throw new AppError("UNAUTHORIZED", "User not found");
+    if (!(await this.passwords.verify(record.passwordHash, currentPassword))) {
+      throw new AppError("FORBIDDEN", "当前密码不正确");
+    }
+    const passwordHash = await this.passwords.hash(newPassword);
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.userId }, data: { passwordHash } });
+      const others = await tx.session.findMany({
+        where: { userId: user.userId, id: { not: user.sessionId }, revokedAt: null },
+        select: { id: true },
+      });
+      const ids = others.map((session) => session.id);
+      if (ids.length === 0) return;
+      await tx.session.updateMany({ where: { id: { in: ids } }, data: { revokedAt: now } });
+      await tx.accessToken.updateMany({
+        where: { sessionId: { in: ids }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      await tx.refreshToken.updateMany({
+        where: { sessionId: { in: ids }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
+    return { ok: true, revokedOthers: true };
+  }
+
+  /** 网页会话列表：只读 sessionType="web"，不暴露设备私钥或 Token。 */
+  async sessions(user: AuthenticatedUser, request: AuthenticatedRequest) {
+    await this.assertRate(user, request, "sessions");
+    const rows = await this.prisma.session.findMany({
+      where: { userId: user.userId, sessionType: "web", revokedAt: null },
+      orderBy: { lastSeenAt: "desc" },
+      take: 20,
+      select: { id: true, createdAt: true, lastSeenAt: true, absoluteExpiresAt: true },
+    });
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        current: row.id === user.sessionId,
+        createdAt: row.createdAt.toISOString(),
+        lastSeenAt: row.lastSeenAt.toISOString(),
+        expiresAt: row.absoluteExpiresAt ? row.absoluteExpiresAt.toISOString() : null,
+      })),
+    };
+  }
+
+  /** 退出其他网页会话；当前会话不允许在此撤销，避免按钮点完自己也被踢。 */
+  async revokeSession(user: AuthenticatedUser, request: AuthenticatedRequest, sessionId: string) {
+    await this.assertRate(user, request, "revoke-session");
+    const id = sessionId?.trim();
+    if (!id) throw new AppError("INVALID_ARGUMENT", "sessionId is required");
+    if (id === user.sessionId) throw new AppError("FORBIDDEN", "当前会话不能在这里撤销");
+    const row = await this.prisma.session.findFirst({
+      where: { id, userId: user.userId, sessionType: "web" },
+      select: { id: true, revokedAt: true },
+    });
+    if (!row) throw new AppError("FORBIDDEN", "Session not found", undefined, 404);
+    if (row.revokedAt) return { ok: true };
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.session.update({ where: { id }, data: { revokedAt: now } }),
+      this.prisma.accessToken.updateMany({
+        where: { sessionId: id, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { sessionId: id, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+    ]);
+    return { ok: true };
+  }
+
+  /** 提交反馈：只收白名单分类与长度受限的正文，联系方式默认取登录邮箱。 */
+  async createFeedback(
+    user: AuthenticatedUser,
+    request: AuthenticatedRequest,
+    body: { category?: string; message?: string; contactEmail?: string; host?: string },
+  ) {
+    await this.assertRate(user, request, "feedback");
+    const categories = ["usage", "billing", "bug", "suggestion"];
+    const category = categories.includes(body?.category ?? "") ? (body.category as string) : "usage";
+    const message = (body?.message ?? "").trim();
+    if (message.length < 10 || message.length > 2000) {
+      throw new AppError("INVALID_ARGUMENT", "反馈内容需为 10–2000 字");
+    }
+    const contactEmail = (body?.contactEmail ?? user.email).trim().slice(0, 254);
+    const host = (body?.host ?? "").trim().slice(0, 40) || null;
+    const row = await this.prisma.feedback.create({
+      data: {
+        id: `fb_${randomUUID().replace(/-/g, "").slice(0, 24)}`,
+        userId: user.userId,
+        category,
+        message,
+        contactEmail,
+        host,
+      },
+      select: { id: true, createdAt: true },
+    });
+    return { id: row.id, createdAt: row.createdAt.toISOString() };
+  }
+
+  async feedbackList(user: AuthenticatedUser, request: AuthenticatedRequest) {
+    await this.assertRate(user, request, "feedback-list");
+    const rows = await this.prisma.feedback.findMany({
+      where: { userId: user.userId },
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      select: { id: true, category: true, message: true, status: true, createdAt: true },
+    });
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        category: row.category,
+        message: row.message,
+        status: row.status,
+        createdAt: row.createdAt.toISOString(),
+      })),
     };
   }
 

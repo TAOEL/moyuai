@@ -79,7 +79,9 @@ describe("bootstrap 单飞与恢复", () => {
     const first = await sdk.bootstrap();
     expect(first.status).toBe("anonymous");
     await sdk.bootstrap();
-    expect(calls).toHaveLength(2);
+    // 每次恢复先探 /web/me，失败后再 refresh，所以每次两条请求；refresh 各一次
+    expect(calls.filter((c) => c.url === "/web/bff/refresh")).toHaveLength(2);
+    expect(calls).toHaveLength(4);
   });
 
   it("网络失败落 anonymous，不向界面抛异常", async () => {
@@ -158,7 +160,13 @@ describe("logout / fetchMe", () => {
     });
     const user = await sdk.fetchMe();
     expect(user.email).toBe("t@example.com");
-    expect(calls.map((c) => c.url)).toEqual(["/web/me", "/web/bff/refresh", "/web/me"]);
+    // 恢复时先探 /web/me；成功但无 CSRF 缓存（测试环境无 sessionStorage）才换令牌
+    expect(calls.map((c) => c.url)).toEqual([
+      "/web/me",
+      "/web/me",
+      "/web/bff/refresh",
+      "/web/me",
+    ]);
   });
 
   it("fetchMe 恢复失败时把错误抛给界面（门禁据此回登录页）", async () => {

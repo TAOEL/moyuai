@@ -11,7 +11,7 @@ import { PRODUCT_LINES, getProductLine, productStatusTone } from "@/lib/products
 export async function generateMetadata({ params }: { params: Promise<{ host: string }> }): Promise<Metadata> {
   const { host } = await params;
   const line = getProductLine(host);
-  if (!line) return { title: "产品不存在 — 墨鱼 AI" };
+  if (!line) return { title: "产品不存在" };
   return {
     title: `${line.name} — 墨鱼 AI`,
     description: line.summary,

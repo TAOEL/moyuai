@@ -73,12 +73,13 @@ export function AccountCredits() {
   const total = ledger?.total ?? 0;
   const hasMore = ledger?.hasMore ?? false;
   const unit = balance?.unit ?? "credit";
+  const unitLabel = unit === "credit" || unit === "credits" || unit === "points" ? "点" : unit;
 
   return (
     <div className="w-full">
       <div className="mb-6">
-        <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">积分账户</h1>
-        <p className="text-[12px] text-muted">查看当前余额与不可修改的积分流水。</p>
+        <h1 className="account-title">积分账户</h1>
+        <p className="account-subtitle">查看当前余额与不可修改的积分流水。</p>
       </div>
 
       {error ? (
@@ -93,7 +94,7 @@ export function AccountCredits() {
             <p className="mb-1 text-[11px] text-muted">可用积分</p>
             <p className="text-[32px] font-bold leading-none tracking-[-0.8px]">
               {balance?.balance ?? 0}
-              <span className="ml-2 text-[12px] font-normal text-muted">{unit}</span>
+              <span className="ml-2 text-[12px] font-normal text-muted">{unitLabel}</span>
             </p>
           </div>
           <p className="max-w-[320px] text-right text-[11px] leading-5 text-muted">

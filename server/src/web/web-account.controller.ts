@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
 import { CurrentUser } from "../common/current-user.decorator";
 import { WebAccountService } from "./web-account.service";
@@ -44,6 +44,53 @@ export class WebAccountController {
       page: numberOf(page, 1),
       limit: numberOf(limit, 20),
     });
+  }
+
+  @Get("orders/:orderId")
+  orderDetail(
+    @Param("orderId") orderId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.account.orderDetail(user, request, orderId);
+  }
+
+  @Patch("me/password")
+  changePassword(
+    @Body() body: { currentPassword?: string; newPassword?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.account.changePassword(user, request, body ?? {});
+  }
+
+  @Get("me/sessions")
+  sessions(@CurrentUser() user: AuthenticatedUser, @Req() request: AuthenticatedRequest) {
+    return this.account.sessions(user, request);
+  }
+
+  @Delete("me/sessions/:sessionId")
+  revokeSession(
+    @Param("sessionId") sessionId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.account.revokeSession(user, request, sessionId);
+  }
+
+  @Post("feedback")
+  @HttpCode(201)
+  createFeedback(
+    @Body() body: { category?: string; message?: string; contactEmail?: string; host?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.account.createFeedback(user, request, body ?? {});
+  }
+
+  @Get("feedback")
+  feedbackList(@CurrentUser() user: AuthenticatedUser, @Req() request: AuthenticatedRequest) {
+    return this.account.feedbackList(user, request);
   }
 
   // 用账户余额支付待付款订单（网页端）。写操作同样走 WebTokenGuard 的 Origin+CSRF 校验。

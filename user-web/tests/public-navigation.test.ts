@@ -42,6 +42,9 @@ describe("registryNavItems", () => {
       "/account/credits",
       "/account/devices",
       "/account/profile",
+      "/account/security",
+      "/account/sessions",
+      "/account/support",
     ]);
     expect(sidebar[0].accessPolicy).toBe("authenticated");
   });
@@ -122,6 +125,9 @@ describe("getNavItems", () => {
       "/account/credits",
       "/account/devices",
       "/account/profile",
+      "/account/security",
+      "/account/sessions",
+      "/account/support",
     ]);
   });
 });

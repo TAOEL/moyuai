@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/auth/LoginForm";
 
 /* D5：登录页入页面注册但默认不进导航；noindex 防止收录空表单页。 */
 export const metadata: Metadata = {
-  title: "登录 — 墨鱼 AI",
+  title: "登录",
   robots: { index: false, follow: false },
 };
 

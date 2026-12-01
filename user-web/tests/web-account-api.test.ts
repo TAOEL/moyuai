@@ -1,14 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  changePassword,
   createOrder,
   formatDate,
   formatDateTime,
   formatPrice,
   getCreditBalance,
+  getOrder,
   listCreditLedger,
   listDevices,
+  listMyFeedback,
   listOrders,
   resendVerification,
+  revokeWebSession,
+  submitFeedback,
   subscriptionStatusLabel,
 } from "../src/lib/web-account-api";
 
@@ -158,6 +163,85 @@ describe("web-account-api", () => {
     const formatted = formatDateTime("2026-11-25T06:30:00.000Z");
     expect(formatted).not.toBe("2026-11-25T06:30:00.000Z");
     expect(formatted).toMatch(/\d{2}:\d{2}/);
+  });
+
+  it("订单详情按 id 编码请求", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      expect(url).toBe("/web/orders/ord%2F1");
+      return new Response(JSON.stringify({ id: "ord/1", status: "paid" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const order = await getOrder("ord/1");
+    expect(order.status).toBe("paid");
+  });
+
+  it("改密码 PATCH 带 CSRF 与两个密码字段", async () => {
+    const captured: { method?: string; headers: Record<string, string>; body?: string } = { headers: {} };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        expect(url).toBe("/web/me/password");
+        captured.method = init.method;
+        captured.headers = init.headers as Record<string, string>;
+        captured.body = String(init.body);
+        return new Response(JSON.stringify({ ok: true, revokedOthers: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    const result = await changePassword("old-pass", "new-pass", "csrf-pw");
+    expect(result.revokedOthers).toBe(true);
+    expect(captured.method).toBe("PATCH");
+    expect(captured.headers["x-csrf-token"]).toBe("csrf-pw");
+    expect(JSON.parse(captured.body ?? "{}")).toEqual({ currentPassword: "old-pass", newPassword: "new-pass" });
+  });
+
+  it("撤销会话用 DELETE 且不带请求体", async () => {
+    const captured: { method?: string; body?: string; headers: Record<string, string> } = { headers: {} };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        expect(url).toBe("/web/me/sessions/ses%2F1");
+        captured.method = init.method;
+        captured.body = init.body as string | undefined;
+        captured.headers = init.headers as Record<string, string>;
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    await revokeWebSession("ses/1", "csrf-del");
+    expect(captured.method).toBe("DELETE");
+    expect(captured.body).toBeUndefined();
+    expect(captured.headers["x-csrf-token"]).toBe("csrf-del");
+  });
+
+  it("提交反馈 POST，列表读取历史", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push(`${init.method ?? "GET"} ${url}`);
+        if (url === "/web/feedback" && init.method === "POST") {
+          return new Response(JSON.stringify({ id: "fb_1", createdAt: "2026-12-01T00:00:00.000Z" }), {
+            status: 201,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response(JSON.stringify({ items: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    await submitFeedback({ category: "bug", message: "这是一段至少十个字的反馈" }, "csrf-fb");
+    await listMyFeedback();
+    expect(calls).toEqual(["POST /web/feedback", "GET /web/feedback"]);
   });
 });
 

@@ -86,30 +86,73 @@ async function request(
   return { status: response.status, json };
 }
 
+const CSRF_STORAGE_KEY = "moyu_web_csrf";
+
+/* CSRF token 只存在会话存储里：刷新页面不用重新换令牌，关闭标签页即丢弃。
+ * 不落 localStorage，避免同源脚本长期持有写权限令牌。 */
+function readCsrf(): string | null {
+  try {
+    return window.sessionStorage.getItem(CSRF_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberCsrf(token: string): void {
+  try {
+    window.sessionStorage.setItem(CSRF_STORAGE_KEY, token);
+  } catch {
+    // 隐私模式下存储被禁用时降级为每次刷新重新换令牌，不影响功能
+  }
+}
+
+function forgetCsrf(): void {
+  try {
+    window.sessionStorage.removeItem(CSRF_STORAGE_KEY);
+  } catch {
+    // 同上
+  }
+}
+
 function adoptAuth(body: WebAuthResponse): UserProfile {
   publish({ status: "authenticated", user: body.user, csrfToken: body.csrfToken });
+  rememberCsrf(body.csrfToken);
   return body.user;
 }
 
 let bootstrapPromise: Promise<SessionState> | null = null;
 
 /**
- * 页面加载时恢复登录态：用 refresh Cookie 轮换一次会话。
+ * 页面加载时恢复登录态。
+ * 先用 access Cookie 调 /web/me：正常刷新页面不再消耗 refresh 限流，也不会无谓轮换 refresh token。
+ * 只有 access 过期、或本标签页没有 CSRF 令牌（新开标签页）时才换一次令牌。
  * 单飞：并发调用返回同一个 Promise；完成后释放，允许下一次显式恢复。
- * 任何失败（401/403/网络）都落到 anonymous，不抛给界面——门禁与表单各自处理。
  */
 export function bootstrap(): Promise<SessionState> {
   if (bootstrapPromise) return bootstrapPromise;
   bootstrapPromise = (async () => {
     try {
-      const { json } = await request("/web/bff/refresh", "POST");
-      adoptAuth(json as WebAuthResponse);
-    } catch {
-      publish(ANONYMOUS);
+      try {
+        const { json } = await request("/web/me", "GET");
+        const user = (json as WebMeResponse).user;
+        const csrf = readCsrf();
+        if (csrf) {
+          publish({ status: "authenticated", user, csrfToken: csrf });
+          return state;
+        }
+      } catch {
+        // access 过期/不存在：继续走一次 refresh；网络失败也会在下面落到 anonymous
+      }
+      try {
+        const { json } = await request("/web/bff/refresh", "POST");
+        adoptAuth(json as WebAuthResponse);
+      } catch {
+        publish(ANONYMOUS);
+      }
+      return state;
     } finally {
       bootstrapPromise = null;
     }
-    return state;
   })();
   return bootstrapPromise;
 }
@@ -140,6 +183,7 @@ export async function logout(): Promise<void> {
     // 会话本身已失效（401）时本地照样清态；其余错误抛给界面保留现状
     if (!(error instanceof WebApiError) || error.status !== 401) throw error;
   }
+  forgetCsrf();
   publish(ANONYMOUS);
 }
 

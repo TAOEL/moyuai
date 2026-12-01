@@ -35,6 +35,10 @@ export interface WebOrder {
   subscriptionEndsAt: string | null;
 }
 
+export interface WebOrderDetail extends WebOrder {
+  provider: string;
+}
+
 export interface WebOrderPage {
   items: WebOrder[];
   page: number;
@@ -122,6 +126,22 @@ export interface WebCreditLedgerPage {
   hasMore: boolean;
 }
 
+export interface WebSessionItem {
+  id: string;
+  current: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string | null;
+}
+
+export interface WebFeedbackItem {
+  id: string;
+  category: string;
+  message: string;
+  status: string;
+  createdAt: string;
+}
+
 async function readJson<T>(path: string): Promise<T> {
   let response: Response;
   try {
@@ -165,6 +185,10 @@ export function listOrders(params: { page?: number; limit?: number } = {}): Prom
   return readJson<WebOrderPage>(`/web/orders${suffix}`);
 }
 
+export function getOrder(orderId: string): Promise<WebOrderDetail> {
+  return readJson<WebOrderDetail>(`/web/orders/${encodeURIComponent(orderId)}`);
+}
+
 export function listSubscriptions(
   params: { page?: number; limit?: number } = {},
 ): Promise<WebSubscriptionPage> {
@@ -198,6 +222,14 @@ export function listCreditLedger(
   return readJson<WebCreditLedgerPage>(`/web/credits/ledger${suffix}`);
 }
 
+export function listWebSessions(): Promise<{ items: WebSessionItem[] }> {
+  return readJson<{ items: WebSessionItem[] }>("/web/me/sessions");
+}
+
+export function listMyFeedback(): Promise<{ items: WebFeedbackItem[] }> {
+  return readJson<{ items: WebFeedbackItem[] }>("/web/feedback");
+}
+
 async function postJson<T>(path: string, body?: unknown, csrfToken?: string): Promise<T> {
   let response: Response;
   try {
@@ -225,8 +257,57 @@ async function postJson<T>(path: string, body?: unknown, csrfToken?: string): Pr
   return json as T;
 }
 
-/** 重发验证邮件：服务端只使用当前网页会话的邮箱，不需要前端传 email。
- *  devToken 仅在本地开发（DEV_EXPOSE_EMAIL_TOKENS=true）时返回，用于让用户直接完成验证。 */
+/** PATCH/DELETE 共用：写操作必须带 CSRF，Cookie 同源提交。 */
+async function mutateJson<T>(
+  method: "POST" | "PATCH" | "DELETE",
+  path: string,
+  body: unknown,
+  csrfToken: string,
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        ...(body !== undefined ? { "content-type": "application/json" } : {}),
+        "x-csrf-token": csrfToken,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new WebApiError("NETWORK", 0, true, "");
+  }
+  const text = await response.text();
+  let json: unknown = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  if (!response.ok) throw toError(response.status, json);
+  return json as T;
+}
+
+export function changePassword(
+  currentPassword: string,
+  newPassword: string,
+  csrfToken: string,
+): Promise<{ ok: boolean; revokedOthers: boolean }> {
+  return mutateJson("PATCH", "/web/me/password", { currentPassword, newPassword }, csrfToken);
+}
+
+export function revokeWebSession(sessionId: string, csrfToken: string): Promise<{ ok: boolean }> {
+  return mutateJson("DELETE", `/web/me/sessions/${encodeURIComponent(sessionId)}`, undefined, csrfToken);
+}
+
+export function submitFeedback(
+  input: { category: string; message: string; host?: string },
+  csrfToken: string,
+): Promise<{ id: string; createdAt: string }> {
+  return mutateJson("POST", "/web/feedback", input, csrfToken);
+}
 export function resendVerification(
   csrfToken: string,
 ): Promise<{ status: string; devToken?: string | null }> {

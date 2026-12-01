@@ -178,10 +178,10 @@ export function AccountOrders() {
 
   return (
     <div className="w-full">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
+      <div className="account-section-head">
         <div>
-          <h1 className="mb-1 text-[22px] font-bold tracking-[-0.4px]">订单</h1>
-          <p className="text-[12px] text-muted">下单后直接用账户余额开通，扣款成功立即生效；余额不足可联系管理员充值。</p>
+          <h1 className="account-title">订单</h1>
+          <p className="account-subtitle">下单后直接用账户余额开通，扣款成功立即生效；余额不足可联系管理员充值。</p>
         </div>
         <Link href="/account/subscriptions" className="text-[12px] text-accent hover:underline">
           查看订阅与权益 →
@@ -221,7 +221,11 @@ export function AccountOrders() {
                 <div className="mb-1 flex items-start justify-between gap-2">
                   <h3 className="text-[14px] font-semibold">{plan.name}</h3>
                   <span className="text-[16px] font-bold text-accent">
-                    {formatPrice(plan.priceCents, plan.currency)}
+                    {plan.code === "free"
+                      ? "免费"
+                      : plan.priceCents === 0
+                        ? "待定价"
+                        : formatPrice(plan.priceCents, plan.currency)}
                   </span>
                 </div>
                 <p className="mb-2 text-[11px] text-muted">
@@ -239,10 +243,14 @@ export function AccountOrders() {
                 <button
                   type="button"
                   onClick={() => onBuy(plan)}
-                  disabled={buying !== null}
-                  className="mt-auto min-h-9 rounded-control bg-accent px-3 py-2 text-[12px] font-semibold text-bg transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-45"
+                  disabled={buying !== null || (plan.code !== "free" && plan.priceCents === 0)}
+                  className="mt-auto min-h-9 rounded-control bg-accent px-3 py-2 text-[12px] font-semibold text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {buying === plan.id ? "开通中…" : "用余额开通"}
+                  {plan.code !== "free" && plan.priceCents === 0
+                    ? "价格待定"
+                    : buying === plan.id
+                      ? "开通中…"
+                      : "用余额开通"}
                 </button>
               </article>
             ))}
@@ -295,6 +303,12 @@ export function AccountOrders() {
                     {buying === order.id ? "支付中…" : "用余额支付"}
                   </button>
                 ) : null}
+                <Link
+                  href={`/account/orders/${encodeURIComponent(order.id)}`}
+                  className="mt-2 inline-block text-[11px] text-muted hover:text-text hover:underline"
+                >
+                  查看详情 →
+                </Link>
               </article>
             ))}
           </div>

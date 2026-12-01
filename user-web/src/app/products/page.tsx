@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PRODUCT_LINES, productStatusTone } from "@/lib/products";
 
 export const metadata: Metadata = {
-  title: "产品 — 墨鱼 AI",
+  title: "产品",
   description: "墨鱼 for CDR / PS / AI 三条产品线：能力边界、适配宿主与获取方式。",
 };
 

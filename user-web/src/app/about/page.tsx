@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/Primitives";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
-  title: "关于墨鱼 — 墨鱼 AI",
+  title: "关于墨鱼",
   description: "墨鱼 AI 的来历、做法与边界：把重复劳动收进工具，把选择权留给设计师。",
 };
 
