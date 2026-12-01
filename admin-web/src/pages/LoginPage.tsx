@@ -12,7 +12,7 @@ import type { AdminPrincipal } from "../api/types";
 interface LoginValues {
   email: string;
   password: string;
-  totp: string;
+  totp?: string;
 }
 
 function friendlyLoginError(error: unknown): string {
@@ -43,7 +43,7 @@ export function LoginPage({
       const principal = await login({
         email: values.email.trim(),
         password: values.password,
-        totp: values.totp.trim(),
+        totp: (values.totp ?? "").trim(),
       });
       onLogin(principal);
     } catch (nextError) {
@@ -128,14 +128,11 @@ export function LoginPage({
           <Form.Item
             name="totp"
             label="动态验证码"
-            rules={[
-              { required: true, message: "请输入 6 位动态验证码" },
-              { pattern: /^\d{6}$/, message: "动态验证码必须是 6 位数字" },
-            ]}
+            rules={[{ pattern: /^\d{6}$/, message: "动态验证码必须是 6 位数字" }]}
           >
             <Input
               prefix={<SafetyCertificateOutlined />}
-              placeholder="6 位数字"
+              placeholder="可留空（仅开启双因素时必填）"
               size="large"
               maxLength={6}
               inputMode="numeric"

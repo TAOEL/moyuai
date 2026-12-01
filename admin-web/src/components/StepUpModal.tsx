@@ -22,15 +22,15 @@ export function StepUpModal({
   onCancel: () => void;
   onVerified: () => Promise<void> | void;
 }) {
-  const [form] = Form.useForm<{ totp: string }>();
+  const [form] = Form.useForm<{ totp?: string }>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleFinish(values: { totp: string }) {
+  async function handleFinish(values: { totp?: string }) {
     setLoading(true);
     setError(null);
     try {
-      await stepUp(values.totp.trim());
+      await stepUp((values.totp ?? "").trim());
       form.resetFields();
       message.success("安全验证已通过，正在重试当前操作…");
       await onVerified();
@@ -83,17 +83,14 @@ export function StepUpModal({
           <Form.Item
             name="totp"
             label="动态验证码"
-            rules={[
-              { required: true, message: "请输入 6 位动态验证码" },
-              { pattern: /^\d{6}$/, message: "动态验证码必须是 6 位数字" },
-            ]}
+            rules={[{ pattern: /^\d{6}$/, message: "动态验证码必须是 6 位数字" }]}
           >
             <Input
               autoFocus
               maxLength={6}
               inputMode="numeric"
               autoComplete="one-time-code"
-              placeholder="6 位数字"
+              placeholder="可留空（仅开启双因素时必填）"
               onChange={() => setError(null)}
               className="totp-input"
             />
