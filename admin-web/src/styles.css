@@ -1,17 +1,32 @@
+/*
+ * Admin 皮肤 v2（2026-12-01）。口径：简洁、克制、纯粹、中性。
+ * 只换布局与皮肤，保留 Refine + AntD 交互；色值全部走 variables，页面里不再写十六进制。
+ * 深色是默认，html[data-theme="light"] 切浅色（App.tsx 负责同步 AntD 算法）。
+ */
 :root {
-  --ink-950: #071018;
-  --ink-900: #0b1220;
-  --ink-800: #142033;
-  --brand-green: #07C160;
-  --brand-green-hover: #38CD7F;
-  --brand-green-active: #059A4C;
-  --teal-700: var(--brand-green);
-  --teal-600: var(--brand-green-hover);
-  --teal-100: #e6f9ef;
-  --paper: #f4f7f6;
-  --line: #dfe7e4;
-  --text: #17211f;
-  --muted: #66736f;
+  color-scheme: dark;
+  --abg: #0a0a0a;
+  --asurface: #111111;
+  --aelevated: #161616;
+  --aline: #262626;
+  --astrong-line: #333333;
+  --atext: #ededed;
+  --amuted: #8a8a8a;
+  --abrand: #07c160;
+  --abrand-ink: #04240f;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --abg: #fafafa;
+  --asurface: #ffffff;
+  --aelevated: #f4f4f5;
+  --aline: #e5e5e5;
+  --astrong-line: #d4d4d4;
+  --atext: #171717;
+  --amuted: #737373;
+  --abrand: #07c160;
+  --abrand-ink: #04240f;
 }
 
 * {
@@ -26,8 +41,8 @@ body,
 }
 
 body {
-  color: var(--text);
-  background: var(--paper);
+  color: var(--atext);
+  background: var(--abg);
   font-family:
     "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -37,6 +52,8 @@ a {
   color: inherit;
 }
 
+/* ---------- 启动与登录 ---------- */
+
 .boot-screen {
   min-height: 100vh;
   display: flex;
@@ -44,90 +61,66 @@ a {
   align-items: center;
   justify-content: center;
   gap: 14px;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(7, 193, 96, 0.12), transparent 34%),
-    var(--paper);
+  background: var(--abg);
 }
-
-/* ---------- 登录 ---------- */
 
 .login-page {
   min-height: 100vh;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
   align-items: center;
-  justify-content: center;
-  gap: clamp(40px, 8vw, 110px);
-  padding: 48px;
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(56, 205, 127, 0.28), transparent 32%),
-    radial-gradient(circle at 80% 80%, rgba(180, 83, 9, 0.12), transparent 30%),
-    linear-gradient(135deg, #06121a 0%, #0b1c28 52%, #071018 100%);
+  gap: clamp(40px, 8vw, 96px);
+  padding: clamp(24px, 6vw, 88px);
+  background: var(--abg);
 }
 
 .login-noise {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.18;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: linear-gradient(120deg, black, transparent 75%);
+  display: none;
 }
 
 .login-brand {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 22px;
-  color: #eafffa;
-  max-width: 480px;
+  gap: 18px;
+  max-width: 520px;
 }
 
 .brand-mark {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  border-radius: 13px;
-  color: #05201c;
-  background: linear-gradient(145deg, #ccfbf1, #5eead4);
-  font-weight: 800;
-  font-size: 22px;
-  box-shadow: 0 10px 30px rgba(45, 212, 191, 0.2);
+  border-radius: 8px;
+  color: var(--abrand-ink);
+  background: var(--abrand);
+  font-weight: 700;
+  font-size: 19px;
 }
 
 .brand-mark.large {
-  width: 72px;
-  height: 72px;
-  border-radius: 22px;
-  font-size: 36px;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  font-size: 32px;
 }
 
 .login-brand-title {
-  color: #f2fffc !important;
+  color: var(--atext) !important;
   margin: 0 !important;
-  font-size: clamp(34px, 5vw, 52px) !important;
+  font-size: clamp(30px, 4vw, 46px) !important;
   letter-spacing: -0.03em;
 }
 
 .login-brand-sub {
-  color: #77b8ae !important;
+  color: var(--amuted) !important;
   font-size: 12px;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
 }
 
 .login-card {
-  position: relative;
-  z-index: 1;
-  width: min(430px, 100%);
-  border-radius: 22px;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.38);
+  width: 100%;
+  border-radius: 12px;
 }
 
 .login-card .ant-card-body {
@@ -157,9 +150,9 @@ a {
 }
 
 .login-submit {
-  height: 46px;
+  height: 44px;
   margin-top: 4px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .totp-input {
@@ -173,7 +166,7 @@ a {
   justify-content: center;
   gap: 7px;
   margin-top: 20px;
-  color: #7b8885;
+  color: var(--amuted);
   font-size: 12px;
 }
 
@@ -182,7 +175,7 @@ a {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  color: rgba(218, 255, 247, 0.42) !important;
+  color: var(--amuted) !important;
   font-size: 11px;
   letter-spacing: 0.12em;
   white-space: nowrap;
@@ -197,65 +190,65 @@ a {
 .admin-sider {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 30% 8%, rgba(56, 205, 127, 0.24), transparent 34%),
-    var(--ink-900) !important;
+  border-right: 1px solid var(--aline);
+  background: var(--asurface) !important;
 }
 
 .brand-block {
-  height: 84px;
+  height: 72px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0 18px;
+  border-bottom: 1px solid var(--aline);
 }
 
 .brand-name {
-  color: #eafffa;
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: 0.02em;
+  color: var(--atext);
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: 0.01em;
 }
 
 .brand-sub {
-  color: #6f8b84;
+  color: var(--amuted);
   font-size: 11px;
   margin-top: 2px;
 }
 
 .sider-foot {
   position: absolute;
-  bottom: 18px;
-  left: 20px;
-  right: 20px;
+  bottom: 16px;
+  left: 18px;
+  right: 18px;
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #59736d;
+  color: var(--amuted);
   font-size: 11px;
 }
 
 .admin-header {
-  height: 72px;
-  padding: 0 28px !important;
+  height: 64px;
+  padding: 0 24px !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-bottom: 1px solid var(--aline);
+  background: var(--asurface) !important;
+  box-shadow: none;
 }
 
 .header-title {
   margin: 0 !important;
-  font-size: 18px !important;
+  font-size: 17px !important;
   letter-spacing: -0.01em;
 }
 
 .poc-tag {
   margin-inline-end: 0;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .permission-tag {
@@ -264,7 +257,8 @@ a {
 }
 
 .user-avatar {
-  background: var(--brand-green);
+  background: var(--abrand);
+  color: var(--abrand-ink);
   font-weight: 700;
 }
 
@@ -273,12 +267,12 @@ a {
 }
 
 .user-name {
-  font-weight: 650;
+  font-weight: 600;
   font-size: 13px;
 }
 
 .user-email {
-  color: var(--muted);
+  color: var(--amuted);
   font-size: 11px;
   margin-top: 3px;
 }
@@ -288,14 +282,12 @@ a {
 }
 
 .logout-button {
-  color: var(--muted);
+  color: var(--amuted);
 }
 
 .admin-content {
-  padding: 28px;
-  background:
-    radial-gradient(circle at 95% 0%, rgba(7, 193, 96, 0.06), transparent 26%),
-    var(--paper);
+  padding: 24px;
+  background: var(--abg);
 }
 
 .page-container {
@@ -312,19 +304,19 @@ a {
 }
 
 .page-icon {
-  color: var(--teal-700);
-  font-size: 24px;
+  color: var(--abrand);
+  font-size: 22px;
 }
 
 .page-title {
   margin: 0 !important;
-  font-size: 28px !important;
+  font-size: 26px !important;
   letter-spacing: -0.03em;
 }
 
 .page-subtitle {
   margin: 6px 0 0 !important;
-  color: var(--muted);
+  color: var(--amuted);
 }
 
 .page-alert {
@@ -332,36 +324,37 @@ a {
 }
 
 .orders-card {
-  border-radius: 16px;
-  box-shadow: 0 8px 30px rgba(10, 35, 30, 0.06);
+  border-radius: 12px;
+  box-shadow: none;
 }
 
-/* 订阅页按 UI 契约把筛选条和表格拆成上下两张卡，保留 16px 呼吸间距。 */
-.subscriptions-filter-card {
-  margin-bottom: 16px;
-}
-
-.audit-filter-card {
-  margin-bottom: 16px;
-}
-
-/* 页面库与审计页同一节奏：筛选和表格拆卡，靠 16px 间距呼吸。 */
+.subscriptions-filter-card,
+.audit-filter-card,
 .page-config-filter-card {
   margin-bottom: 16px;
 }
 
 .page-config-route,
-.page-config-mono {
+.page-config-mono,
+.audit-mono,
+.audit-action-tag,
+.order-id,
+.date-cell,
+.module-tag,
+.source-tag,
+.table-muted {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 .page-config-route {
   margin-top: 3px;
-  color: #6b7f7a;
+  color: var(--amuted);
   font-size: 12px;
 }
 
-.page-config-mono {
+.page-config-mono,
+.audit-mono,
+.audit-action-tag {
   font-size: 11px;
 }
 
@@ -378,13 +371,7 @@ a {
   width: 320px;
 }
 
-.audit-action-tag,
-.audit-mono {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
-}
-
-/* 表格里的长 ID 必须在单元格内被省略，否则会把相邻列挤出可视区。 */
+/* 长 ID 必须在单元格内省略，否则会把相邻列挤出可视区。 */
 .audit-mono {
   display: inline-block;
   max-width: 100%;
@@ -394,16 +381,16 @@ a {
   margin-inline-end: 0;
 }
 
-/* 审计附加字段可能嵌套多层，保留等宽格式并限制高度，避免撑破抽屉。 */
+/* 审计附加字段可能嵌套多层：限高滚动，避免撑破抽屉。 */
 .audit-metadata {
   max-height: 360px;
   margin: 8px 0 0;
   padding: 12px;
   overflow: auto;
-  border: 1px solid #e5ece9;
-  border-radius: 10px;
-  background: #f5f8f7;
-  color: #23423d;
+  border: 1px solid var(--aline);
+  border-radius: 8px;
+  background: var(--aelevated);
+  color: var(--atext);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12px;
   line-height: 1.55;
@@ -411,10 +398,8 @@ a {
   word-break: break-word;
 }
 
-/* 日期列固定 150px，字号收小到 12px 并禁止折行，保证 “YYYY-MM-DD HH:mm” 单行可读。 */
 .date-cell {
   display: inline-block;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -428,28 +413,26 @@ a {
 }
 
 .orders-meta {
-  color: var(--muted);
+  color: var(--amuted);
   font-size: 12px;
 }
 
 .orders-table .ant-table-thead > tr > th {
-  color: #4d5d58;
+  color: var(--amuted);
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .order-id {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 12px;
-  color: #23423d;
+  color: var(--atext);
 }
 
 .table-strong {
   font-weight: 600;
 }
 
-/* 邮箱等长文本在表格里保持单行，完整值通过 title/抽屉查看，避免在连字符处断成两行。 */
 .table-email {
   display: block;
   max-width: 100%;
@@ -460,10 +443,9 @@ a {
 }
 
 .table-muted {
-  color: var(--muted);
+  color: var(--amuted);
   font-size: 11px;
   margin-top: 2px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 .status-tag {
@@ -472,20 +454,18 @@ a {
   margin-inline-end: 0;
 }
 
-/* 订阅表格里的模块 key/来源标签：用小号等宽字，方便 ops 快速扫读。 */
 .module-tag,
 .source-tag {
   margin-inline-end: 0;
   font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 .subscriptions-note {
   margin-top: 16px;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 
-/* ---------- 确认抽屉 ---------- */
+/* ---------- 确认抽屉与 step-up ---------- */
 
 .drawer-body {
   width: 100%;
@@ -517,10 +497,10 @@ a {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  color: var(--muted);
-  background: #f7faf9;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  color: var(--amuted);
+  background: var(--aelevated);
+  border: 1px solid var(--aline);
+  border-radius: 8px;
   font-size: 12px;
 }
 
@@ -529,31 +509,82 @@ a {
   justify-content: flex-end;
 }
 
-/* ---------- Step-up ---------- */
-
 .stepup-body {
   padding-top: 6px;
 }
 
 .stepup-icon {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   margin-bottom: 14px;
-  color: var(--teal-700);
-  background: #e6fffa;
-  border-radius: 14px;
-  font-size: 22px;
+  color: var(--abrand);
+  background: var(--aelevated);
+  border: 1px solid var(--aline);
+  border-radius: 8px;
+  font-size: 20px;
 }
 
 .stepup-copy {
-  color: var(--muted);
+  color: var(--amuted);
   line-height: 1.7;
 }
 
 .stepup-alert {
   margin-bottom: 16px;
+}
+
+/* ---------- 用户与市场 ---------- */
+
+.page-loading {
+  padding: 32px 0;
+}
+
+.user-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-cell-sub {
+  font-size: 12px;
+}
+
+.admin-muted {
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+.admin-hero-card .ant-card-body {
+  padding: 20px 22px;
+}
+
+.user-search {
+  width: 220px;
+}
+
+.market-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.market-preview-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--aelevated);
+  border: 1px solid var(--aline);
+}
+
+.market-preview-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--amuted);
+  font-size: 12px;
 }
 
 /* ---------- 响应式 ---------- */
@@ -573,25 +604,28 @@ a {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .login-page {
+    grid-template-columns: 1fr;
     padding: 24px;
   }
 
   .login-brand {
-    display: none;
+    align-items: flex-start;
   }
+}
 
+@media (max-width: 720px) {
   .login-card .ant-card-body {
     padding: 24px;
   }
 
   .admin-header {
-    padding: 0 16px !important;
+    padding: 0 14px !important;
   }
 
   .header-title {
-    font-size: 16px !important;
+    font-size: 15px !important;
   }
 
   .page-heading {
@@ -599,7 +633,7 @@ a {
   }
 
   .page-title {
-    font-size: 24px !important;
+    font-size: 22px !important;
   }
 
   .orders-toolbar {
@@ -613,56 +647,4 @@ a {
   .logout-button span {
     display: none;
   }
-}
-
-/* D8 用户管理页：与页面库一致的密度与层级，不引入新的视觉语言。 */
-.page-loading {
-  padding: 32px 0;
-}
-
-.user-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.user-cell-sub {
-  font-size: 12px;
-}
-
-.admin-muted {
-  color: #64748b;
-  font-size: 12px;
-}
-
-.admin-hero-card .ant-card-body {
-  padding: 22px 24px;
-}
-
-.user-search {
-  width: 220px;
-}
-
-/* T-ADMIN-09 市场预览：模拟用户端卡片，不引入第二套设计语言。 */
-.market-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.market-preview-cover {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 12px;
-  background: #f2f6f5;
-  border: 1px solid #d8e5e1;
-}
-
-.market-preview-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #7f8c89;
-  font-size: 12px;
 }

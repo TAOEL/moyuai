@@ -223,7 +223,7 @@ export function AccountProfile() {
           <button
             type="submit"
             disabled={verifying || !verifyCode.trim()}
-            className="mt-2 min-h-9 rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-[#06251f] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            className="mt-2 min-h-9 rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {verifying ? "验证中…" : "完成验证"}
           </button>
@@ -275,7 +275,7 @@ export function AccountProfile() {
             saving ||
             (displayName.trim() === user?.displayName && avatarUrl.trim() === (user?.avatarUrl ?? ""))
           }
-          className="mt-3 min-h-9 rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-[#06251f] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+          className="mt-3 min-h-9 rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {saving ? "保存中…" : "保存资料"}
         </button>

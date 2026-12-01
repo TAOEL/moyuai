@@ -1,5 +1,5 @@
 // 由 scripts/design/generate-design-tokens.mjs 自动生成，请勿手改。
-// 信息源：contracts/design-tokens.v1.json（T4-05）。
+// 信息源：contracts/design-tokens.v1.json（T4-05）+ contracts/web-tokens.v2.json（设计系统 v2）。
 export const designTokens = {
   "brand": {
     "source": "clients/cdr/docs/UI_DESIGN_SYSTEM.md",
@@ -45,3 +45,63 @@ export const designTokens = {
     "shellBg": "#0b1220"
   }
 } as const;
+export const webTokens = {
+  "brand": {
+    "accent": "#07C160",
+    "accentHover": "#38CD7F",
+    "accentActive": "#059A4C"
+  },
+  "themes": {
+    "dark": {
+      "bg": "#0A0A0A",
+      "surface": "#111111",
+      "elevated": "#161616",
+      "input": "#141414",
+      "line": "#262626",
+      "lineStrong": "#333333",
+      "text": "#EDEDED",
+      "muted": "#8A8A8A",
+      "accent": "#07C160",
+      "accentInk": "#04240F",
+      "danger": "#F87171",
+      "warning": "#FBBF24",
+      "success": "#07C160"
+    },
+    "light": {
+      "bg": "#FAFAFA",
+      "surface": "#FFFFFF",
+      "elevated": "#F4F4F5",
+      "input": "#FFFFFF",
+      "line": "#E5E5E5",
+      "lineStrong": "#D4D4D4",
+      "text": "#171717",
+      "muted": "#737373",
+      "accent": "#07C160",
+      "accentInk": "#04240F",
+      "danger": "#DC2626",
+      "warning": "#B45309",
+      "success": "#059A4C"
+    }
+  },
+  "radii": {
+    "control": "8px",
+    "card": "12px",
+    "badge": "999px"
+  },
+  "layout": {
+    "marketing": "1200px",
+    "account": "1120px",
+    "admin": "1440px"
+  },
+  "typography": {
+    "bodySize": "14px",
+    "bodyLineHeight": "1.7",
+    "h1Size": "clamp(32px, 5vw, 56px)",
+    "h1Weight": 600,
+    "h1LetterSpacing": "-0.03em",
+    "h2Size": "clamp(22px, 2.4vw, 30px)",
+    "h3Size": "17px",
+    "metaSize": "12px"
+  }
+} as const;
+export type WebThemeName = keyof typeof webTokens.themes;

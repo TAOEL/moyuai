@@ -1,5 +1,5 @@
 import "dayjs/locale/zh-cn";
-import { ConfigProvider, App as AntApp, Spin, Result, Button, Typography } from "antd";
+import { ConfigProvider, App as AntApp, Spin, Result, Button, Typography, theme as antdTheme } from "antd";
 import type { ThemeConfig } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { Refine } from "@refinedev/core";
@@ -9,11 +9,11 @@ import { bootstrapSession, logout as apiLogout } from "./api/client";
 import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
 import { dataProvider } from "./providers/data-provider";
-import { designTokens } from "./generated/design-tokens";
+import { designTokens, webTokens } from "./generated/design-tokens";
+import type { WebThemeName } from "./generated/design-tokens";
 import "./styles.css";
 
-// 页面按需加载：登录后只拉当前业务页，避免首屏把 9 个页面一起下载。
-// 这里只改导入方式，页面组件本身和路由行为保持不变。
+// 页面按需加载：登录后只拉当前业务页，避免首屏把全部页面一起下载。
 const LoginPage = lazy(() =>
   import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })),
 );
@@ -53,32 +53,76 @@ const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
 );
 
-const theme: ThemeConfig = {
-  token: {
-    colorPrimary: designTokens.admin.colorPrimary,
-    colorPrimaryActive: designTokens.admin.colorPrimaryActive,
-    colorInfo: designTokens.admin.colorInfo,
-    colorSuccess: designTokens.admin.colorSuccess,
-    colorWarning: "#b45f06",
-    borderRadius: 10,
-    fontFamily:
-      '"Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
-  },
-  components: {
-    Layout: {
-      headerBg: "#ffffff",
-      siderBg: designTokens.admin.shellBg,
+/*
+ * 后台主题：默认深色，localStorage 记住选择。
+ * 为什么不用两套 CSS：AntD 的颜色由算法生成，这里只把语义色喂给 token，
+ * 组件内部层级（hover/disabled/边框）交给算法，避免出现"卡片是深色、输入框是白色"。
+ */
+function readThemeMode(): WebThemeName {
+  try {
+    return localStorage.getItem("moyu-admin-theme") === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function buildTheme(mode: WebThemeName): ThemeConfig {
+  const c = webTokens.themes[mode];
+  return {
+    /* cssVar：主题切换时只换 CSS 变量，已挂载的表格/下拉不会残留上一个主题的深色底。 */
+    cssVar: { key: "moyu-admin" },
+    algorithm: mode === "dark" ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+    token: {
+      colorPrimary: designTokens.admin.colorPrimary,
+      colorPrimaryActive: designTokens.admin.colorPrimaryActive,
+      colorInfo: designTokens.admin.colorInfo,
+      colorSuccess: c.success,
+      colorWarning: c.warning,
+      colorError: c.danger,
+      colorBgBase: c.bg,
+      colorBgContainer: c.surface,
+      colorBgElevated: c.elevated,
+      colorText: c.text,
+      colorTextSecondary: c.muted,
+      colorBorder: c.line,
+      colorBorderSecondary: c.line,
+      borderRadius: 8,
+      fontFamily:
+        '"Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
     },
-    Menu: {
-      darkItemBg: "transparent",
-      darkItemSelectedBg: "#0e3a2a",
-      darkItemSelectedColor: "#d7fff2",
+    components: {
+      Layout: {
+        headerBg: c.surface,
+        siderBg: c.surface,
+        bodyBg: c.bg,
+      },
+      Menu: {
+        itemBg: "transparent",
+        itemColor: c.muted,
+        itemHoverBg: c.elevated,
+        itemHoverColor: c.text,
+        itemSelectedBg: mode === "dark" ? "rgba(7, 193, 96, 0.14)" : "rgba(7, 193, 96, 0.10)",
+        itemSelectedColor: c.text,
+        groupTitleColor: c.muted,
+      },
+      Table: {
+        headerBg: c.elevated,
+        headerColor: c.muted,
+        rowHoverBg: c.elevated,
+        borderColor: c.line,
+      },
+      Card: {
+        colorBgContainer: c.surface,
+        colorBorderSecondary: c.line,
+      },
+      Button: {
+        defaultBg: c.surface,
+        defaultBorderColor: c.line,
+        defaultColor: c.text,
+      },
     },
-    Table: {
-      headerBg: "#f5f8f7",
-    },
-  },
-};
+  };
+}
 
 function LoginLoading() {
   return (
@@ -110,12 +154,21 @@ function ContentLoading() {
 function ProtectedShell({
   session,
   onLogout,
+  themeMode,
+  onToggleTheme,
 }: {
   session: AdminPrincipal;
   onLogout: () => void;
+  themeMode: WebThemeName;
+  onToggleTheme: () => void;
 }) {
   return (
-    <AdminShell session={session} onLogout={onLogout}>
+    <AdminShell
+      session={session}
+      onLogout={onLogout}
+      themeMode={themeMode}
+      onToggleTheme={onToggleTheme}
+    >
       <Suspense fallback={<ContentLoading />}>
         <Outlet />
       </Suspense>
@@ -127,6 +180,22 @@ function App() {
   const [session, setSession] = useState<AdminPrincipal | null>(null);
   const [bootstrapping, setBootstrapping] = useState(true);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [themeMode, setThemeMode] = useState<WebThemeName>("dark");
+
+  useEffect(() => {
+    const initial = readThemeMode();
+    setThemeMode(initial);
+    document.documentElement.setAttribute("data-theme", initial);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", themeMode);
+    try {
+      localStorage.setItem("moyu-admin-theme", themeMode);
+    } catch {
+      /* 隐私模式写不了 localStorage，只影响记忆，不影响本次主题 */
+    }
+  }, [themeMode]);
 
   useEffect(() => {
     let alive = true;
@@ -157,6 +226,10 @@ function App() {
     }
   }
 
+  function toggleTheme() {
+    setThemeMode((current) => (current === "dark" ? "light" : "dark"));
+  }
+
   if (bootstrapping) {
     return (
       <div className="boot-screen">
@@ -184,7 +257,7 @@ function App() {
   }
 
   return (
-    <ConfigProvider locale={zhCN} theme={theme}>
+    <ConfigProvider locale={zhCN} theme={buildTheme(themeMode)}>
       <AntApp>
         <Refine
           dataProvider={dataProvider}
@@ -207,7 +280,12 @@ function App() {
               <Route
                 element={
                   session ? (
-                    <ProtectedShell session={session} onLogout={handleLogout} />
+                    <ProtectedShell
+                      session={session}
+                      onLogout={handleLogout}
+                      themeMode={themeMode}
+                      onToggleTheme={toggleTheme}
+                    />
                   ) : (
                     <Navigate to="/login" replace />
                   )

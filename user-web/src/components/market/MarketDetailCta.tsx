@@ -16,7 +16,7 @@ export function MarketDetailCta({ moduleKey }: { moduleKey: string }) {
       <div className="flex flex-wrap gap-2">
         <Link
           href={`/account/orders?module=${encodeURIComponent(moduleKey)}`}
-          className="rounded-control bg-accent px-5 py-2.5 text-[12px] font-semibold text-[#06251f] transition-colors hover:bg-accent/90"
+          className="rounded-control bg-accent px-5 py-2.5 text-[12px] font-semibold text-accent-ink transition-colors hover:bg-accent/90"
         >
           选套餐开通
         </Link>
@@ -34,7 +34,7 @@ export function MarketDetailCta({ moduleKey }: { moduleKey: string }) {
     <div className="flex flex-wrap gap-2">
       <Link
         href={`/login?next=${encodeURIComponent(next)}`}
-        className="rounded-control bg-accent px-5 py-2.5 text-[12px] font-semibold text-[#06251f] transition-colors hover:bg-accent/90"
+        className="rounded-control bg-accent px-5 py-2.5 text-[12px] font-semibold text-accent-ink transition-colors hover:bg-accent/90"
       >
         登录后开通
       </Link>

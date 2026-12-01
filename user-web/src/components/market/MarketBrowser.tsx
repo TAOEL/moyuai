@@ -156,7 +156,7 @@ export function MarketBrowser({
             />
             <button
               type="submit"
-              className="h-9 shrink-0 rounded-control bg-accent px-4 text-[12px] font-semibold text-[#06251f] transition-colors hover:bg-accent/90"
+              className="h-9 shrink-0 rounded-control bg-accent px-4 text-[12px] font-semibold text-accent-ink transition-colors hover:bg-accent/90"
             >
               搜索
             </button>

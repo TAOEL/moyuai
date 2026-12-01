@@ -42,7 +42,7 @@ export function PrimaryButton({
     <button
       type="submit"
       disabled={busy}
-      className="min-h-9 w-full rounded-control bg-accent px-4 py-2 text-[13px] font-bold text-[#06251f] transition-colors hover:bg-accent/90 disabled:cursor-wait disabled:opacity-45"
+      className="min-h-9 w-full rounded-control bg-accent px-4 py-2 text-[13px] font-bold text-accent-ink transition-colors hover:bg-accent/90 disabled:cursor-wait disabled:opacity-45"
     >
       {busy ? busyText : children}
     </button>

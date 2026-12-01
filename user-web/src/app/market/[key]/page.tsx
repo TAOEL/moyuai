@@ -54,7 +54,7 @@ export default async function MarketDetailPage({ params }: { params: Promise<{ k
       </Link>
 
       <section className="mt-4 grid gap-5 md:grid-cols-[220px_1fr]">
-        <div className="flex h-44 items-center justify-center rounded-card border border-line bg-gradient-to-br from-accent-dark/45 to-[#1b2b45] md:h-52">
+        <div className="flex h-44 items-center justify-center rounded-card border border-line bg-elevated md:h-52">
           <span className="text-5xl font-bold text-accent/90">{module.name.slice(0, 1)}</span>
         </div>
         <div className="min-w-0">

@@ -370,7 +370,7 @@ export function SettingsPage({ session }: { session: AdminPrincipal }) {
                         gap: 32,
                         alignItems: "flex-start",
                         paddingBottom: 14,
-                        borderBottom: "1px dashed #e8eeec",
+                        borderBottom: "1px dashed var(--line)",
                       }}
                     >
                       {row.map((item) => (

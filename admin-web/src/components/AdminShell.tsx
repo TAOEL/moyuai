@@ -1,20 +1,21 @@
 import {
-  AppstoreOutlined,
   AuditOutlined,
   CloudUploadOutlined,
   CrownOutlined,
   LayoutOutlined,
   LogoutOutlined,
   MenuOutlined,
+  MoonOutlined,
   RocketOutlined,
-  SafetyCertificateOutlined,
   SettingOutlined,
   ShoppingCartOutlined,
   ShopOutlined,
+  SunOutlined,
   TeamOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Layout, Menu, Space, Tag, Typography } from "antd";
+import { Avatar, Button, Layout, Menu, Space, Tag, Tooltip, Typography } from "antd";
+import type { MenuProps } from "antd";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -22,86 +23,104 @@ import type { AdminPrincipal } from "../api/types";
 
 const { Header, Sider, Content } = Layout;
 
+/* 路由 → 页头标题。新增页面时只改这一张表，避免再写一长串三元表达式。 */
+const SECTION_TITLES: { prefix: string; title: string }[] = [
+  { prefix: "/overview", title: "数据概览" },
+  { prefix: "/licenses", title: "授权管理" },
+  { prefix: "/devices", title: "设备管理" },
+  { prefix: "/principals", title: "管理员与角色" },
+  { prefix: "/key-rotations", title: "密钥轮换" },
+  { prefix: "/announcements", title: "公告管理" },
+  { prefix: "/feedback", title: "用户反馈" },
+  { prefix: "/settings", title: "系统设置" },
+  { prefix: "/package-releases", title: "安装包发布" },
+  { prefix: "/credits", title: "积分调整" },
+  { prefix: "/module-releases", title: "模块发布" },
+  { prefix: "/plans", title: "套餐与授予" },
+  { prefix: "/market", title: "市场内容" },
+  { prefix: "/users", title: "用户管理" },
+  { prefix: "/page-config", title: "页面与导航" },
+  { prefix: "/audit", title: "审计日志" },
+  { prefix: "/subscriptions", title: "订阅运营" },
+  { prefix: "/orders", title: "订单运营" },
+];
+
 export function AdminShell({
   session,
   onLogout,
+  themeMode,
+  onToggleTheme,
   children,
 }: {
   session: AdminPrincipal;
   onLogout: () => void;
+  themeMode: "dark" | "light";
+  onToggleTheme: () => void;
   children?: ReactNode;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
-  const isSubscriptions = location.pathname.startsWith("/subscriptions");
-  const isAudit = location.pathname.startsWith("/audit");
-  const isPageConfig = location.pathname.startsWith("/page-config");
-  const isUsers = location.pathname.startsWith("/users");
-  const isMarket = location.pathname.startsWith("/market");
-  const isPlans = location.pathname.startsWith("/plans");
-  const isModuleReleases = location.pathname.startsWith("/module-releases");
-  const isPackageReleases = location.pathname.startsWith("/package-releases");
-  const isCredits = location.pathname.startsWith("/credits");
-  const isSettings = location.pathname.startsWith("/settings");
-  const sectionKey = isSettings
-    ? "settings"
-    : isPackageReleases
-    ? "package-releases"
-    : isCredits
-    ? "credits"
-    : isModuleReleases
-    ? "module-releases"
-    : isPlans
-    ? "plans"
-    : isMarket
-    ? "market"
-    : isUsers
-    ? "users"
-    : isPageConfig
-      ? "page-config"
-      : isAudit
-        ? "audit"
-        : isSubscriptions
-          ? "subscriptions"
-          : "orders";
-  const sectionTitle = isSettings
-    ? "系统设置"
-    : isPackageReleases
-    ? "安装包发布"
-    : isCredits
-    ? "积分调整"
-    : isModuleReleases
-    ? "模块发布"
-    : isPlans
-    ? "套餐与授予"
-    : isMarket
-    ? "市场内容"
-    : isUsers
-    ? "用户管理"
-    : isPageConfig
-      ? "页面与导航"
-      : isAudit
-        ? "审计日志"
-        : isSubscriptions
-          ? "订阅运营"
-          : "订单运营";
-  /* D8：没有 user.read 的管理员不渲染用户入口，也不发起用户查询（AC-08-01）。 */
+
+  const sectionTitle =
+    SECTION_TITLES.find((item) => location.pathname.startsWith(item.prefix))?.title ?? "控制台";
+
+  /* 权限门禁口径不变：没有对应 read 权限的入口不渲染，也不发起查询。 */
   const canReadUsers = session.permissions.includes("user.read");
   const canManageMarket = session.permissions.includes("market.write");
   const canReadPlans = session.permissions.includes("product.read");
   const canReadModuleReleases = session.permissions.includes("product.read");
-  /* 安装包发布与模块发布是两条供应链，权限口径也不同：前者看 release.write。 */
   const canManagePackageReleases = session.permissions.includes("release.write");
   const canAdjustCredits = session.permissions.includes("credit.adjust");
-  /* 系统设置是"改线上行为"的入口，必须显式拥有 system.read 才显示菜单。 */
   const canReadSettings = session.permissions.includes("system.read");
+
+  const commerceChildren: MenuProps["items"] = [
+    { key: "orders", icon: <ShoppingCartOutlined />, label: "订单" },
+    { key: "subscriptions", icon: <CrownOutlined />, label: "订阅" },
+    ...(canReadPlans ? [{ key: "plans", label: "套餐与授予" }] : []),
+    ...(canAdjustCredits ? [{ key: "credits", icon: <WalletOutlined />, label: "积分调整" }] : []),
+  ];
+
+  const contentChildren: MenuProps["items"] = [
+    ...(canManageMarket ? [{ key: "market", icon: <ShopOutlined />, label: "市场内容" }] : []),
+    ...(canReadModuleReleases
+      ? [{ key: "module-releases", icon: <CloudUploadOutlined />, label: "模块发布" }]
+      : []),
+    ...(canManagePackageReleases
+      ? [{ key: "package-releases", icon: <RocketOutlined />, label: "安装包发布" }]
+      : []),
+    { key: "page-config", icon: <LayoutOutlined />, label: "页面与导航" },
+  ];
+
+  const systemChildren: MenuProps["items"] = [
+    { key: "audit", icon: <AuditOutlined />, label: "审计日志" },
+    ...(canReadSettings ? [{ key: "settings", icon: <SettingOutlined />, label: "系统设置" }] : []),
+  ];
+
+  const items: MenuProps["items"] = [
+    ...(canReadUsers
+      ? [
+          {
+            key: "user-group",
+            type: "group" as const,
+            label: "用户与授权",
+            children: [{ key: "users", icon: <TeamOutlined />, label: "用户管理" }],
+          },
+        ]
+      : []),
+    { key: "commerce-group", type: "group" as const, label: "商业化", children: commerceChildren },
+    { key: "content-group", type: "group" as const, label: "内容与发布", children: contentChildren },
+    { key: "system-group", type: "group" as const, label: "系统", children: systemChildren },
+  ];
+
+  /* 菜单 key 与一级路径同值（/orders → orders），不用再维护一份映射。 */
+  const selectedKey = location.pathname.split("/")[1] ?? "";
 
   return (
     <Layout className="admin-layout">
       <Sider
         className="admin-sider"
-        width={232}
+        width={224}
         breakpoint="lg"
         collapsedWidth={0}
         collapsed={collapsed}
@@ -112,114 +131,21 @@ export function AdminShell({
           <div className="brand-mark">墨</div>
           <div>
             <div className="brand-name">墨鱼 AI</div>
-            <div className="brand-sub">产品生态控制台 · POC</div>
+            <div className="brand-sub">产品生态控制台</div>
           </div>
         </div>
 
         <Menu
-          theme="dark"
-          selectedKeys={[sectionKey]}
-          items={[
-            {
-              key: "orders",
-              icon: <ShoppingCartOutlined />,
-              label: "订单",
-              onClick: () => navigate("/orders"),
-            },
-            {
-              key: "subscriptions",
-              icon: <CrownOutlined />,
-              label: "订阅",
-              onClick: () => navigate("/subscriptions"),
-            },
-            ...(canReadPlans
-              ? [
-                  {
-                    key: "plans",
-                    icon: <AppstoreOutlined />,
-                    label: "套餐与授予",
-                    onClick: () => navigate("/plans"),
-                  },
-                ]
-              : []),
-            ...(canReadModuleReleases
-              ? [
-                  {
-                    key: "module-releases",
-                    icon: <CloudUploadOutlined />,
-                    label: "模块发布",
-                    onClick: () => navigate("/module-releases"),
-                  },
-                ]
-              : []),
-            ...(canManagePackageReleases
-              ? [
-                  {
-                    key: "package-releases",
-                    icon: <RocketOutlined />,
-                    label: "安装包发布",
-                    onClick: () => navigate("/package-releases"),
-                  },
-                ]
-              : []),
-            ...(canAdjustCredits
-              ? [
-                  {
-                    key: "credits",
-                    icon: <WalletOutlined />,
-                    label: "积分调整",
-                    onClick: () => navigate("/credits"),
-                  },
-                ]
-              : []),
-            {
-              key: "audit",
-              icon: <AuditOutlined />,
-              label: "审计",
-              onClick: () => navigate("/audit"),
-            },
-            ...(canManageMarket
-              ? [
-                  {
-                    key: "market",
-                    icon: <ShopOutlined />,
-                    label: "市场",
-                    onClick: () => navigate("/market"),
-                  },
-                ]
-              : []),
-            ...(canReadUsers
-              ? [
-                  {
-                    key: "users",
-                    icon: <TeamOutlined />,
-                    label: "用户",
-                    onClick: () => navigate("/users"),
-                  },
-                ]
-              : []),
-            {
-              key: "page-config",
-              icon: <LayoutOutlined />,
-              label: "页面与导航",
-              onClick: () => navigate("/page-config"),
-            },
-            ...(canReadSettings
-              ? [
-                  {
-                    key: "settings",
-                    icon: <SettingOutlined />,
-                    label: "系统设置",
-                    onClick: () => navigate("/settings"),
-                  },
-                ]
-              : []),
-          ]}
+          mode="inline"
+          theme={themeMode}
+          selectedKeys={selectedKey ? [selectedKey] : []}
+          items={items}
+          onClick={({ key }) => navigate(`/${key}`)}
+          style={{ borderInlineEnd: "none", paddingTop: 8 }}
         />
 
         <div className="sider-foot">
-          <SafetyCertificateOutlined />
-          <span>Cookie 会话 · TOTP · 审计</span>
+          <span>TOTP · step-up · 全量审计</span>
         </div>
       </Sider>
 
@@ -236,32 +162,32 @@ export function AdminShell({
             <Typography.Title level={4} className="header-title">
               {sectionTitle}
             </Typography.Title>
-            <Tag color="gold" className="poc-tag">
-              POC
-            </Tag>
           </Space>
 
-          <Space size={14}>
+          <Space size={12}>
+            <Tooltip title={themeMode === "dark" ? "切换到浅色" : "切换到深色"}>
+              <Button
+                type="text"
+                aria-label="切换主题"
+                icon={themeMode === "dark" ? <SunOutlined /> : <MoonOutlined />}
+                onClick={onToggleTheme}
+              />
+            </Tooltip>
             {session.permissions.includes("commerce.manage") ? (
-              <Tag className="permission-tag" color="cyan">
+              <Tag className="permission-tag" color="green">
                 commerce.manage
               </Tag>
             ) : (
               <Tag className="permission-tag">只读</Tag>
             )}
-            <Avatar size={32} className="user-avatar">
+            <Avatar size={30} className="user-avatar">
               {session.displayName.slice(0, 1).toUpperCase()}
             </Avatar>
             <div className="user-block">
               <div className="user-name">{session.displayName}</div>
               <div className="user-email">{session.email}</div>
             </div>
-            <Button
-              type="text"
-              icon={<LogoutOutlined />}
-              onClick={onLogout}
-              className="logout-button"
-            >
+            <Button type="text" icon={<LogoutOutlined />} onClick={onLogout} className="logout-button">
               退出
             </Button>
           </Space>

@@ -13,7 +13,7 @@ export function MarketCard({ module }: { module: MarketModule }) {
       className="group flex flex-col rounded-card border border-line bg-card p-4 transition-colors hover:border-accent/70"
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card bg-gradient-to-br from-accent-dark/50 to-[#1b2b45] text-[15px] font-bold text-accent">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card bg-elevated text-[15px] font-bold text-accent">
           {module.name.slice(0, 1)}
         </div>
         <div className="flex flex-wrap justify-end gap-1.5">

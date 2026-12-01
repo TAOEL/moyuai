@@ -5,7 +5,7 @@
   "description": "墨鱼 AI 网页版（用户端）：官网前台 + 账户中心，单一 Next.js 工程",
   "scripts": {
     "dev": "next dev -p 3001",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start -p 3001",
     "test": "vitest run",
     "export:registry": "node scripts/export-page-registry.mjs"

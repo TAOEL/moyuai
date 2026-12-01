@@ -110,7 +110,7 @@ export function ResetPassword() {
           <button
             type="submit"
             disabled={busy}
-            className="mt-4 min-h-9 w-full rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-[#06251f] disabled:cursor-wait disabled:opacity-45"
+            className="mt-4 min-h-9 w-full rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-accent-ink disabled:cursor-wait disabled:opacity-45"
           >
             {busy ? "提交中…" : "确认重置"}
           </button>
@@ -132,7 +132,7 @@ export function ResetPassword() {
           <button
             type="submit"
             disabled={busy}
-            className="mt-4 min-h-9 w-full rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-[#06251f] disabled:cursor-wait disabled:opacity-45"
+            className="mt-4 min-h-9 w-full rounded-control bg-accent px-4 py-2 text-[12px] font-semibold text-accent-ink disabled:cursor-wait disabled:opacity-45"
           >
             {busy ? "发送中…" : "发送重置邮件"}
           </button>

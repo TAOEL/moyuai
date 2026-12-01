@@ -27,7 +27,7 @@ export default function HomePage() {
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link
             href="/register"
-            className="rounded-control bg-accent px-6 py-2.5 text-[13px] font-bold text-[#06251f] transition-colors hover:bg-accent/90"
+            className="rounded-control bg-accent px-6 py-2.5 text-[13px] font-bold text-accent-ink transition-colors hover:bg-accent/90"
           >
             注册墨鱼账号
           </Link>

@@ -9,8 +9,11 @@ import { fileURLToPath } from "node:url";
  */
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contractPath = path.join(root, "contracts", "design-tokens.v1.json");
+const webContractPath = path.join(root, "contracts", "web-tokens.v2.json");
 const outputPath = path.join(root, "admin-web", "src", "generated", "design-tokens.ts");
 const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
+/* v2 双主题令牌：Admin 的深/浅色算法要用同一份值，避免后台自己写一套灰阶。 */
+const webContract = JSON.parse(fs.readFileSync(webContractPath, "utf8"));
 
 const brand = contract.brand;
 const admin = {
@@ -22,9 +25,19 @@ const admin = {
   shellBg: contract.colors.bg,
 };
 
+const webTokens = {
+  brand: webContract.brand,
+  themes: webContract.themes,
+  radii: webContract.radii,
+  layout: webContract.layout,
+  typography: webContract.typography,
+};
+
 const content = `// 由 scripts/design/generate-design-tokens.mjs 自动生成，请勿手改。
-// 信息源：contracts/design-tokens.v1.json（T4-05）。
+// 信息源：contracts/design-tokens.v1.json（T4-05）+ contracts/web-tokens.v2.json（设计系统 v2）。
 export const designTokens = ${JSON.stringify({ brand, admin }, null, 2)} as const;
+export const webTokens = ${JSON.stringify(webTokens, null, 2)} as const;
+export type WebThemeName = keyof typeof webTokens.themes;
 `;
 
 const check = process.argv.includes("--check");
