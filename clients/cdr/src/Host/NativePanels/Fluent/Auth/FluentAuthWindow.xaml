@@ -71,13 +71,55 @@
                 <Setter Property="BorderThickness" Value="0" />
             </Style>
 
-            <Style x:Key="PrimaryActionStyle" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <!--
+                主操作按钮不再使用 WPF-UI 的 Primary 外观：库里的 Primary 取的是它自己的
+                强调色资源，在本插件加载的主题下会被刷成浅灰底 + 浅灰字，文字几乎看不见。
+                这里直接用墨鱼令牌画按钮，保证任何主题下都是绿底白字。
+            -->
+            <Style x:Key="PrimaryActionStyle" TargetType="ui:Button">
                 <Setter Property="Height" Value="40" />
                 <Setter Property="FontSize" Value="14" />
                 <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Appearance" Value="Primary" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{DynamicResource MoyuTextOnAccent}" />
+                <Setter Property="Background" Value="{DynamicResource MoyuAccentPrimary}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ui:Button">
+                            <Border
+                                x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                SnapsToDevicePixels="True">
+                                <ContentPresenter
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    TextElement.Foreground="{TemplateBinding Foreground}" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <!-- 悬停和按下都用更深的绿，避免白字对比度在浅绿上掉下来 -->
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource MoyuAccentPrimaryActive}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource MoyuAccentPrimaryActive}" />
+                                    <Setter TargetName="Root" Property="Opacity" Value="0.88" />
+                                </Trigger>
+                                <!-- 禁用态用浅底 + 次要文字色，仍然读得清，不再出现浅灰字 -->
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource MoyuBgInset}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MoyuTextSecondary}" />
+                                    <Setter Property="Cursor" Value="Arrow" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
         </ResourceDictionary>
     </ui:FluentWindow.Resources>
