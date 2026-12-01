@@ -25,6 +25,10 @@ namespace Moyu.Cdr.Cloud
         private readonly string _deviceName;
         private CloudSessionState _state;
         private DateTime? _onlineVerifiedAt;
+        // 续期单飞锁：面板轮询、工具执行、状态刷新是不同线程，同时发现 access 过期
+        // 就会一起拿同一个 refreshToken 去续期；服务端会按“令牌复用”撤销整个会话，
+        // 用户看到的就是“明明登录了却一直离线”。这里保证同一时刻只有一个续期在跑。
+        private readonly object _refreshLock = new object();
 
         public CloudLicenseService(
             string baseUrl,
@@ -257,11 +261,35 @@ namespace Moyu.Cdr.Cloud
                 _state.Entitlements = new List<CloudEntitlement>();
                 _state.Modules = new List<CloudModuleInfo>();
                 _onlineVerifiedAt = null;
-                _state.LastError = string.IsNullOrEmpty(error.Code) ? "CLOUD_UNAVAILABLE" : error.Code;
+                // 为什么不再统一改写成 CLOUD_UNAVAILABLE：SvcStatus 抛出的
+                // UNAUTHORIZED / TOKEN_REVOKED / SESSION_EXPIRED 都是“登录态失效”，
+                // 以前一律覆盖成 CLOUD_UNAVAILABLE，界面就会提示“请检查网络/离线”，
+                // 用户明明登录着却被告知断网，只能反复怀疑服务没起来。
+                // 现在原样透传服务端错误码，由上层按码给出“请重新登录”等准确文案；
+                // 只有真正没拿到错误码时才退回 CLOUD_UNAVAILABLE（网络不可达）。
+                var failureCode = string.IsNullOrEmpty(error.Code) ? "CLOUD_UNAVAILABLE" : error.Code;
+
+                // 会话已被服务端撤销/判定重放时，本地留着这些 token 只会让每次操作都失败，
+                // 面板会永远卡在“已登录 · 正在同步”。这类错误直接把本地会话清掉，
+                // 让界面回到登录表单，用户重新登录一次就能立刻恢复。
+                if (IsSessionInvalidCode(failureCode))
+                {
+                    _state = null;
+                    _onlineVerifiedAt = null;
+                    _sessionStore.Clear();
+                    ClearLegacyOfflineData();
+                    throw new CloudApiException(
+                        failureCode,
+                        error.Message,
+                        error.StatusCode,
+                        error.CorrelationId);
+                }
+
+                _state.LastError = failureCode;
                 _sessionStore.Save(_state);
                 throw new CloudApiException(
-                    "CLOUD_UNAVAILABLE",
-                    "Online license verification failed; offline use is disabled",
+                    failureCode,
+                    error.Message,
                     error.StatusCode,
                     error.CorrelationId);
             }
@@ -437,6 +465,22 @@ namespace Moyu.Cdr.Cloud
             ClearLegacyOfflineData();
         }
 
+        // 这些错误码代表“这次登录已经彻底不可用”，留着本地 token 只会反复失败。
+        private static bool IsSessionInvalidCode(string code)
+        {
+            switch ((code ?? string.Empty).ToUpperInvariant())
+            {
+                case "UNAUTHORIZED":
+                case "TOKEN_EXPIRED":
+                case "TOKEN_REVOKED":
+                case "SESSION_REUSE_DETECTED":
+                case "CREDENTIAL_REPLAY_REJECTED":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         private static bool HasEntitlement(CloudLicenseStatus status, string entitlementKey)
         {
             if (status.Entitlements == null) return false;
@@ -483,16 +527,26 @@ namespace Moyu.Cdr.Cloud
             {
                 return;
             }
-            if (string.IsNullOrEmpty(_state.RefreshToken))
+            // 拿到锁后必须重新判断一次：等锁期间可能已经有别的线程续期成功，
+            // 直接返回即可，否则会拿已轮换掉的旧 refreshToken 再发一次请求。
+            lock (_refreshLock)
             {
-                throw new CloudApiException("UNAUTHORIZED", "Cloud session expired; sign in again", 401, null);
+                if (_state.AccessExpiresAt.HasValue &&
+                    _state.AccessExpiresAt.Value > DateTime.UtcNow.AddSeconds(60))
+                {
+                    return;
+                }
+                if (string.IsNullOrEmpty(_state.RefreshToken))
+                {
+                    throw new CloudApiException("UNAUTHORIZED", "Cloud session expired; sign in again", 401, null);
+                }
+                var auth = _api.RefreshAccess(_state.RefreshToken);
+                _state.AccessToken = auth.AccessToken;
+                _state.RefreshToken = auth.RefreshToken;
+                _state.AccessExpiresAt = DateTime.UtcNow.AddSeconds(auth.ExpiresIn);
+                _state.RefreshExpiresAt = DateTime.UtcNow.AddSeconds(auth.RefreshExpiresIn);
+                _sessionStore.Save(_state);
             }
-            var auth = _api.RefreshAccess(_state.RefreshToken);
-            _state.AccessToken = auth.AccessToken;
-            _state.RefreshToken = auth.RefreshToken;
-            _state.AccessExpiresAt = DateTime.UtcNow.AddSeconds(auth.ExpiresIn);
-            _state.RefreshExpiresAt = DateTime.UtcNow.AddSeconds(auth.RefreshExpiresIn);
-            _sessionStore.Save(_state);
         }
 
         private void ApplyLicense(CloudLicenseInfo license)

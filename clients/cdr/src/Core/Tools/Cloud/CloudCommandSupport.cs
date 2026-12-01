@@ -80,6 +80,9 @@ namespace Moyu.Cdr.Core.Tools.Cloud
                 case "LICENSE_EXPIRED":
                 case "DEVICE_REVOKED":
                 case "TOKEN_REVOKED":
+                case "TOKEN_EXPIRED":
+                case "SESSION_REUSE_DETECTED":
+                case "CREDENTIAL_REPLAY_REJECTED":
                 case "FORBIDDEN":
                 case "SIGNATURE_INVALID":
                 case "CHALLENGE_EXPIRED":
@@ -117,6 +120,9 @@ namespace Moyu.Cdr.Core.Tools.Cloud
                 case "DEVICE_REVOKED":
                     return "这台设备已被解绑或吊销，请重新登录。";
                 case "TOKEN_REVOKED":
+                case "TOKEN_EXPIRED":
+                case "SESSION_REUSE_DETECTED":
+                case "CREDENTIAL_REPLAY_REJECTED":
                 case "FORBIDDEN":
                     return "登录状态已失效，请重新登录。";
                 case "SIGNATURE_INVALID":

@@ -66,6 +66,10 @@ namespace Moyu.Cdr.Cloud
 
         public CloudAuthResult RefreshAccess(string refreshToken)
         {
+            // 凭证类接口不允许幂等重放：同一个 refreshToken 只要出现第二次请求，
+            // 服务端就按“令牌可能被窃取”拒绝（CREDENTIAL_REPLAY_REJECTED / SESSION_REUSE_DETECTED）。
+            // 所以这里必须每次用新幂等键，并依靠 CloudLicenseService 的续期单飞锁
+            // 保证同一时刻只有一个续期在跑，不能让两个线程同时拿旧 token 去换新的。
             var document = Post("/auth/refresh", new Dictionary<string, object>
             {
                 { "refreshToken", refreshToken }

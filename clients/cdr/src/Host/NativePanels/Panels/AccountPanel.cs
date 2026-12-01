@@ -44,6 +44,8 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
         private string? _deviceId;
         private string? _licenseId;
         private string? _licenseExpiresAt;
+        // 云端最近一次同步失败的错误码（来自 cloud.status 的 lastError），null 表示没失败。
+        private string? _lastErrorCode;
         private JArray? _modules;
 
         public AccountPanel()
@@ -316,14 +318,27 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
                 }
 
                 ApplyStatus(response.Payload);
-                if (userInitiated)
+                if (userInitiated && !string.IsNullOrWhiteSpace(_lastErrorCode))
+                {
+                    // 刷新按钮点了必须有结果：要么权益同步成功，要么把原因说清楚。
+                    ShowMessage("同步失败：" + DescribeSyncFailure(_lastErrorCode!), true);
+                }
+                else if (userInitiated)
                 {
                     ShowMessage("状态已刷新。", false);
                 }
 
                 PublishStatus(
-                    _licenseActive ? "账号权益已同步 · 可以开始使用" : _loggedIn ? "已登录 · 正在同步账号权益" : "未登录 · 请先登录",
-                    _licenseActive ? NativeToolStatusKind.Success : NativeToolStatusKind.Neutral);
+                    _licenseActive
+                        ? "账号权益已同步 · 可以开始使用"
+                        : _loggedIn && !string.IsNullOrWhiteSpace(_lastErrorCode)
+                            ? "账号同步失败 · " + DescribeSyncFailure(_lastErrorCode!)
+                            : _loggedIn ? "已登录 · 正在同步账号权益" : "未登录 · 请先登录",
+                    _licenseActive
+                        ? NativeToolStatusKind.Success
+                        : _loggedIn && !string.IsNullOrWhiteSpace(_lastErrorCode)
+                            ? NativeToolStatusKind.Error
+                            : NativeToolStatusKind.Neutral);
             }
             catch (Exception exception)
             {
@@ -459,6 +474,10 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             _deviceId = payload.Value<string>("deviceId");
             _licenseId = payload.Value<string>("licenseId");
             _licenseExpiresAt = payload.Value<string>("licenseExpiresAt");
+            // 为什么要把 lastError 也读出来：cloud.status 刷新失败时命令本身仍然“成功”，
+            // 只把原因放在这个字段里。以前面板不看它，于是一直显示“正在同步账号权益”，
+            // 用户只能反复点刷新、以为插件连不上服务。
+            _lastErrorCode = payload.Value<string>("lastError");
 
             // 即使服务端说 licenseActive，也必须确认三项宿主权益都在；
             // 这样面板不会在策略被后台收窄时误报“可以用”。
@@ -487,6 +506,12 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             {
                 _statusTitle.Text = "账号已同步";
                 _statusTitle.SetResourceReference(TextBlock.ForegroundProperty, "MoyuStatusSuccessText");
+            }
+            else if (_loggedIn && !string.IsNullOrWhiteSpace(_lastErrorCode))
+            {
+                // 有明确失败原因时不能再显示“正在同步”，否则用户永远等不到结果。
+                _statusTitle.Text = "账号同步失败";
+                _statusTitle.SetResourceReference(TextBlock.ForegroundProperty, "MoyuStatusErrorText");
             }
             else if (_loggedIn)
             {
@@ -534,12 +559,45 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             {
                 parts.Add("设备正在注册");
             }
+            else if (!string.IsNullOrWhiteSpace(_lastErrorCode))
+            {
+                parts.Add("同步失败：" + DescribeSyncFailure(_lastErrorCode));
+            }
             else
             {
                 parts.Add("正在同步账号权益；如果一直停在这里，点“刷新状态”");
             }
 
             return string.Join(" · ", parts);
+        }
+
+        // 把云端错误码翻成用户能执行的动作，避免把“登录态失效”说成“检查网络”。
+        private static string DescribeSyncFailure(string code)
+        {
+            switch ((code ?? string.Empty).ToUpperInvariant())
+            {
+                case "SESSION_REUSE_DETECTED":
+                case "CREDENTIAL_REPLAY_REJECTED":
+                case "TOKEN_REVOKED":
+                case "TOKEN_EXPIRED":
+                case "UNAUTHORIZED":
+                    return "登录状态已失效，请退出登录后重新登录。";
+                case "DEVICE_REVOKED":
+                    return "这台设备已被解绑，请重新登录。";
+                case "DEVICE_NOT_REGISTERED":
+                    return "设备未注册，请重新登录。";
+                case "LICENSE_REVOKED":
+                    return "授权已被撤销，请联系客服。";
+                case "LICENSE_EXPIRED":
+                    return "授权已过期，请续费。";
+                case "LICENSE_INACTIVE":
+                case "LICENSE_NOT_FOUND":
+                    return "账号授权还没同步完成，请重新登录后再刷新。";
+                case "CLOUD_UNAVAILABLE":
+                    return "连不上本地授权服务（127.0.0.1:3000），请确认服务已启动。";
+                default:
+                    return "云端校验失败（" + code + "），请稍后重试。";
+            }
         }
 
         private static bool HasHostBinding(JArray? entitlements)
