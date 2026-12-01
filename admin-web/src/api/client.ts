@@ -153,6 +153,11 @@ export async function bootstrapSession(): Promise<AdminPrincipal | null> {
   }
 }
 
+/** 后台登录能力探测：服务端关闭 TOTP（REQUIRE_ADMIN_TOTP=false）时，登录页不渲染动态验证码。 */
+export async function fetchAdminPolicy(): Promise<{ requireTotp: boolean }> {
+  return request<{ requireTotp: boolean }>("/admin/auth/policy");
+}
+
 export async function fetchMe(): Promise<AdminPrincipal> {
   const response = await request<MeResponse>("/admin/me");
   return {

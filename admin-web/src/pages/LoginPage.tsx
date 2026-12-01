@@ -5,8 +5,8 @@ import {
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
 import { Alert, Button, Card, Form, Input, Space, Tag, Typography } from "antd";
-import { useState } from "react";
-import { login } from "../api/client";
+import { useEffect, useState } from "react";
+import { fetchAdminPolicy, login } from "../api/client";
 import type { AdminPrincipal } from "../api/types";
 
 interface LoginValues {
@@ -35,6 +35,22 @@ export function LoginPage({
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 默认按"需要动态码"渲染；探测到服务端已关闭（REQUIRE_ADMIN_TOTP=false）再隐藏输入框。
+  const [requireTotp, setRequireTotp] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAdminPolicy()
+      .then((policy) => {
+        if (!cancelled) setRequireTotp(policy.requireTotp);
+      })
+      .catch(() => {
+        // 探测失败时保持默认（要求动态码），宁可多要一步也不放宽校验。
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleFinish(values: LoginValues) {
     setLoading(true);
@@ -125,21 +141,23 @@ export function LoginPage({
             />
           </Form.Item>
 
-          <Form.Item
-            name="totp"
-            label="动态验证码"
-            rules={[{ pattern: /^\d{6}$/, message: "动态验证码必须是 6 位数字" }]}
-          >
-            <Input
-              prefix={<SafetyCertificateOutlined />}
-              placeholder="可留空（仅开启双因素时必填）"
-              size="large"
-              maxLength={6}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              className="totp-input"
-            />
-          </Form.Item>
+          {requireTotp ? (
+            <Form.Item
+              name="totp"
+              label="动态验证码"
+              rules={[{ required: true, pattern: /^\d{6}$/, message: "请输入 6 位数字动态验证码" }]}
+            >
+              <Input
+                prefix={<SafetyCertificateOutlined />}
+                placeholder="6 位数字"
+                size="large"
+                maxLength={6}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                className="totp-input"
+              />
+            </Form.Item>
+          ) : null}
 
           <Button
             type="primary"
@@ -157,7 +175,11 @@ export function LoginPage({
 
         <div className="login-foot">
           <SafetyCertificateOutlined />
-          <span>Cookie 会话 · TOTP · 双提交 CSRF · 操作审计</span>
+          <span>
+            {requireTotp
+              ? "Cookie 会话 · TOTP · 双提交 CSRF · 操作审计"
+              : "Cookie 会话 · 双提交 CSRF · 操作审计"}
+          </span>
         </div>
       </Card>
 

@@ -1,7 +1,7 @@
 import { SafetyCertificateOutlined } from "@ant-design/icons";
 import { Alert, Form, Input, Modal, Typography, message } from "antd";
-import { useState } from "react";
-import { stepUp } from "../api/client";
+import { useEffect, useState } from "react";
+import { fetchAdminPolicy, stepUp } from "../api/client";
 
 function friendlyStepUpError(error: unknown): string {
   if (error instanceof Error && /invalid/i.test(error.message)) {
@@ -25,6 +25,39 @@ export function StepUpModal({
   const [form] = Form.useForm<{ totp?: string }>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // 默认按"需要动态码"处理；探测到服务端已关闭（REQUIRE_ADMIN_TOTP=false）就自动静默通过，不再打扰用户。
+  const [requireTotp, setRequireTotp] = useState(true);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetchAdminPolicy()
+      .then(async (policy) => {
+        if (cancelled) return;
+        setRequireTotp(policy.requireTotp);
+        if (policy.requireTotp) return;
+        setLoading(true);
+        setError(null);
+        try {
+          await stepUp("");
+          if (cancelled) return;
+          message.success("已自动完成安全验证，正在重试当前操作…");
+          await onVerified();
+        } catch (nextError) {
+          if (!cancelled) setError(friendlyStepUpError(nextError));
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      })
+      .catch(() => {
+        // 探测失败时保持默认（要求输入动态码），宁可多要一步也不放宽校验。
+      });
+    return () => {
+      cancelled = true;
+    };
+    // 只在弹窗打开时探测一次，避免 onVerified 变化导致重复提交
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   async function handleFinish(values: { totp?: string }) {
     setLoading(true);
@@ -56,6 +89,7 @@ export function StepUpModal({
       okText="验证并继续"
       cancelText="取消"
       confirmLoading={loading}
+      okButtonProps={{ style: requireTotp ? undefined : { display: "none" } }}
       onOk={() => form.submit()}
       destroyOnClose
       width={420}
@@ -65,7 +99,9 @@ export function StepUpModal({
           <SafetyCertificateOutlined />
         </div>
         <Typography.Paragraph className="stepup-copy">
-          敏感读取与操作需要二次验证。请输入管理员 TOTP 动态验证码，验证通过后会重试当前操作。
+          {requireTotp
+            ? "敏感读取与操作需要二次验证。请输入管理员 TOTP 动态验证码，验证通过后会重试当前操作。"
+            : "当前已关闭动态验证码，正在自动完成安全验证并重试当前操作。"}
         </Typography.Paragraph>
 
         {error ? (
@@ -79,23 +115,28 @@ export function StepUpModal({
           />
         ) : null}
 
-        <Form form={form} onFinish={handleFinish} layout="vertical">
-          <Form.Item
-            name="totp"
-            label="动态验证码"
-            rules={[{ pattern: /^\d{6}$/, message: "动态验证码必须是 6 位数字" }]}
-          >
-            <Input
-              autoFocus
-              maxLength={6}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="可留空（仅开启双因素时必填）"
-              onChange={() => setError(null)}
-              className="totp-input"
-            />
-          </Form.Item>
-        </Form>
+        {requireTotp ? (
+          <Form form={form} onFinish={handleFinish} layout="vertical">
+            <Form.Item
+              name="totp"
+              label="动态验证码"
+              rules={[
+                { required: true, message: "请输入 6 位动态验证码" },
+                { pattern: /^\d{6}$/, message: "动态验证码必须是 6 位数字" },
+              ]}
+            >
+              <Input
+                autoFocus
+                maxLength={6}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="6 位数字"
+                onChange={() => setError(null)}
+                className="totp-input"
+              />
+            </Form.Item>
+          </Form>
+        ) : null}
       </div>
     </Modal>
   );
