@@ -469,7 +469,59 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 - 桥接只覆盖了强调色与页面显式引用的令牌；库内部件的 hover / 按下态仍是 WPF-UI 默认值（深色下接近，未逐一替换）。
 - 尚未在 CorelDRAW 进程内实际打开过，宿主加载 `Wpf.Ui.dll` 时的绑定表现需真机确认。
 
-## 十五、回退方式
+## 十五、第十一轮（2026-12-01）：浅色接入 + 工具栏图标入口 + CDR 27 真机打通
+
+### 15.1 结论
+
+工作台面板**已能在 CorelDRAW 27 内由 Dock 图标一键打开**，且**深浅两套主题都跟随插件主题令牌**（不吃 WPF-UI 默认配色）。真机验证：深、浅各一张全屏截图 + 局部放大图，见 `刀-t4-08-verify/t4-09-evidence/cdr-27-workspace-open6.png`（深色）、`cdr-27-workspace-light1.png`（浅色）。
+
+### 15.2 浅色接入：MarkupExtension 按当前主题换字典
+
+`ui:ThemesDictionary Theme="Dark"` 写死在 `FluentResources.xaml` 里，无法运行时切换；页面又由 `NavigationView` 反射创建，无法逐个注入字典。做法：
+
+- 新增 `FluentResourcesLight.xaml`：`Theme="Light"` + `ControlsDictionary` + `NativeLightTheme.xaml` + 同样的强调色桥接。
+- 新增 `FluentThemeResources.cs`（public static）：`CurrentSource` 按 `NativePanelResourceLoader.CurrentTheme` 返回 Dark / Light 两个 `Uri`。
+- 新增 `FluentThemeSourceExtension.cs`（`MarkupExtension`）：`ProvideValue` 转发 `FluentThemeResources.CurrentSource`。面板 + 5 个 Page 的 `Source` 全部改成 `{fluent:FluentThemeSource}`，页面 XAML 不感知深浅。
+- 拆出不含 `MarkupExtension` 的静态类，是为了让单测能直接引用（否则测试项目报 `CS0012: MarkupExtension 定义在未引用的 System.Xaml`）。
+
+### 15.3 工具栏图标入口
+
+- `AddonDockPanelHost` 的 `DockIconKind` 新增 `Workspace`，图标复用 IconPark 的 `LayoutFour`（四象限方框），按钮插在「启动台」之后。
+- 折叠态是**硬编码白名单**：`IsDockCollapsedChildVisible` 必须同步登记 `Workspace`，分隔线索引 `8 → 9`，`DockCollapsedVisibleButtonCount` `4 → 5`；折叠长度因此 `154 → 184`，`DockLayoutSizingTests` 的两个锁定值同步更新（断言意图不变，仍是精确数值）。
+- `FluentWorkspaceWindow`（internal sealed Window，单例）：点击打开、再次点击激活、主题变化时重建；`Topmost`、`ShowInTaskbar=false`。
+
+### 15.4 真机"点了没反应"的真正根因（关键）
+
+日志落到 `%LOCALAPPDATA%\Moyu.Cdr\Logs\fluent-workspace.log` 后拿到原始异常：
+
+```
+XamlParseException: 未能加载文件或程序集“Wpf.Ui, PublicKeyToken=11f9f5cc97b3ffd6”或它的某一个依赖项。系统找不到指定的文件。
+  在 ... FluentWorkspaceWindow..ctor()
+```
+
+CDR 进程的基目录是 `Programs64`，而插件 DLL 全在 `Addons\Moyu.Cdr`，不在默认探测路径里；`Moyu.Cdr.*` 自身能加载是因为 AddonShell 用 `Assembly.LoadFrom` 显式指定了路径，**第三方托管依赖（Wpf.Ui 等）没人管**。
+
+修复：`AddonEntry.EnsureShutdownHooksRegistered()` 里注册一次 `AppDomain.AssemblyResolve`，只按"同名 DLL 真实存在于插件目录"才加载（`EnsureAddonDependencyResolver`）。这条解析器是通用能力，后续任何新增第三方依赖都不用再改部署方式。
+
+同时踩到的两个小坑：
+
+- 异常日志里写 `System.IO.Path` / `Environment` 会被 `Moyu.Cdr.Host.Environment` 命名空间遮蔽（`CS0234`），必须写 `System.IO.Path` / `System.Environment` 全限定。
+- 折叠态点击坐标容易偏：Dock 图标中心在 y≈944 px（1920×1080），换算 cu ≈ 874；点到 y≈870 会落在 Dock 边框外，表现为"按了没反应"。
+
+### 15.5 验证
+
+- `dotnet build clients/cdr/src/Host/Moyu.Cdr.Host.csproj -c Release`：0 错误。
+- `dotnet test clients/cdr/tests/Unit/Moyu.Cdr.Tests/Moyu.Cdr.Tests.csproj -c Release`：**462 通过 / 0 失败**（含新增 2 例主题用例）。
+- 离屏渲染：`--fluent-theme light|dark`，像素统计 `#EDEDED:83235 / #FFFFFF:76142 / #07C160:7` 与 `#111111 / #1E1E1E / #07C160` 均命中。
+- CDR 27 真机（RunAsDate 虚拟桌面）：点顶部"企"图标 → Dock 浮条 5 图标 → 点第 3 个 `LayoutFour` → 面板弹出。深色一次、浅色一次（把 `%LOCALAPPDATA%\Moyu.Cdr\Config\settings.json` 的 `FloatingDock.ThemeMode` 临时改 `Light`，验证后已改回 `Dark`）。
+
+### 15.6 已知局限
+
+- 面板主题跟随 `FloatingDock.ThemeMode`，目前没有面板内的实时主题切换按钮；切换需改配置后重启 CDR（或走已有主题切换入口让配置变更）。
+- 面板是独立置顶窗口，未纳入 `NativeToolWindow` 体系（无 DWM 圆角、不绑 CDR 主窗口 Owner）；如后续要求"面板贴靠主窗口/随主窗口最小化"，需迁移承载方式。
+- 库内部件的 hover / 按下态仍是 WPF-UI 默认值，深浅两极都接近但未逐一替换。
+
+## 十六、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
 - 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
