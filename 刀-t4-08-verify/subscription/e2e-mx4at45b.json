@@ -1,0 +1,218 @@
+{
+  "email": "buyer-mx4at45b@example.test",
+  "userId": "usr_be6873ef6077d48f4e5a6602",
+  "topupCents": 60000,
+  "plans": [
+    "plan_month_batch",
+    "plan_quarter_font",
+    "plan_halfyear_banner",
+    "plan_year_ai",
+    "plan_convert_lifetime"
+  ],
+  "paid": [
+    {
+      "plan": "批量导出+批量排版 · 月付",
+      "orderId": "ord_mx4at4hn_h0phh9vk",
+      "amountCents": 1900,
+      "payStatus": 200,
+      "subscriptionId": "sub_mx4at4ic_wnbnv413",
+      "balanceAfter": 58100
+    },
+    {
+      "plan": "字体助手 · 季付",
+      "orderId": "ord_mx4at4iy_4te98svt",
+      "amountCents": 4900,
+      "payStatus": 200,
+      "subscriptionId": "sub_mx4at4jj_07r4lhht",
+      "balanceAfter": 53200
+    },
+    {
+      "plan": "横幅批量制作 · 半年付",
+      "orderId": "ord_mx4at4kb_b2kvhvtc",
+      "amountCents": 8900,
+      "payStatus": 200,
+      "subscriptionId": "sub_mx4at4kw_kzli0j2b",
+      "balanceAfter": 44300
+    },
+    {
+      "plan": "AI 智能文字识别 · 年付",
+      "orderId": "ord_mx4at4lm_g31ev29p",
+      "amountCents": 12900,
+      "payStatus": 200,
+      "subscriptionId": "sub_mx4at4m4_730ed6aw",
+      "balanceAfter": 31400
+    },
+    {
+      "plan": "批量转曲 · 永久买断",
+      "orderId": "ord_mx4at4mi_m3e2zy9n",
+      "amountCents": 29900,
+      "payStatus": 200,
+      "subscriptionId": "sub_mx4at4mv_h7xkqrka",
+      "balanceAfter": 1500
+    }
+  ],
+  "balance": {
+    "productId": "prod_moyu",
+    "unit": "credit",
+    "balance": 1500,
+    "updatedAt": "2026-12-01T06:10:47.094Z"
+  },
+  "subscriptions": {
+    "items": [
+      {
+        "id": "sub_mx4at4mv_h7xkqrka",
+        "planCode": "convert_lifetime",
+        "planName": "批量转曲 · 永久买断",
+        "status": "active",
+        "periodDays": null,
+        "moduleKeys": [
+          "module.text.convert"
+        ],
+        "startsAt": "2026-12-01T06:10:47.095Z",
+        "endsAt": null,
+        "createdAt": "2026-12-01T06:10:47.096Z"
+      },
+      {
+        "id": "sub_mx4at4m4_730ed6aw",
+        "planCode": "year_ai",
+        "planName": "AI 智能文字识别 · 年付",
+        "status": "active",
+        "periodDays": 365,
+        "moduleKeys": [
+          "module.ai.translate"
+        ],
+        "startsAt": "2026-12-01T06:10:47.068Z",
+        "endsAt": "2027-12-01T06:10:47.068Z",
+        "createdAt": "2026-12-01T06:10:47.069Z"
+      },
+      {
+        "id": "sub_mx4at4kw_kzli0j2b",
+        "planCode": "halfyear_banner",
+        "planName": "横幅批量制作 · 半年付",
+        "status": "active",
+        "periodDays": 180,
+        "moduleKeys": [
+          "module.banner.batch"
+        ],
+        "startsAt": "2026-12-01T06:10:47.024Z",
+        "endsAt": "2027-05-30T06:10:47.024Z",
+        "createdAt": "2026-12-01T06:10:47.025Z"
+      },
+      {
+        "id": "sub_mx4at4jj_07r4lhht",
+        "planCode": "quarter_font",
+        "planName": "字体助手 · 季付",
+        "status": "active",
+        "periodDays": 90,
+        "moduleKeys": [
+          "module.font.assistant"
+        ],
+        "startsAt": "2026-12-01T06:10:46.975Z",
+        "endsAt": "2027-03-01T06:10:46.975Z",
+        "createdAt": "2026-12-01T06:10:46.976Z"
+      },
+      {
+        "id": "sub_mx4at4ic_wnbnv413",
+        "planCode": "month_batch",
+        "planName": "批量导出+批量排版 · 月付",
+        "status": "active",
+        "periodDays": 30,
+        "moduleKeys": [
+          "module.export.batch",
+          "module.layout.batch"
+        ],
+        "startsAt": "2026-12-01T06:10:46.932Z",
+        "endsAt": "2026-12-31T06:10:46.932Z",
+        "createdAt": "2026-12-01T06:10:46.933Z"
+      }
+    ],
+    "page": 1,
+    "pageSize": 10,
+    "total": 5,
+    "hasMore": false
+  },
+  "entitlements": {
+    "productId": "prod_moyu",
+    "activeModuleKeys": [
+      "module.layout.basic",
+      "module.text.convert",
+      "module.export.batch",
+      "module.layout.batch",
+      "module.banner.batch",
+      "module.font.assistant",
+      "module.ai.translate"
+    ],
+    "modules": [
+      {
+        "key": "module.layout.basic",
+        "name": "版式基础",
+        "host": "cdr",
+        "free": true,
+        "state": "free",
+        "source": "free",
+        "validTo": null,
+        "canExecute": true
+      },
+      {
+        "key": "module.text.convert",
+        "name": "批量转曲",
+        "host": "cdr",
+        "free": false,
+        "state": "subscribed",
+        "source": "subscription",
+        "validTo": null,
+        "canExecute": true
+      },
+      {
+        "key": "module.export.batch",
+        "name": "批量导出",
+        "host": "cdr",
+        "free": false,
+        "state": "subscribed",
+        "source": "subscription",
+        "validTo": "2026-12-31T06:10:46.932Z",
+        "canExecute": true
+      },
+      {
+        "key": "module.layout.batch",
+        "name": "批量排版",
+        "host": "cdr",
+        "free": false,
+        "state": "subscribed",
+        "source": "subscription",
+        "validTo": "2026-12-31T06:10:46.932Z",
+        "canExecute": true
+      },
+      {
+        "key": "module.banner.batch",
+        "name": "横幅批量制作",
+        "host": "cdr",
+        "free": false,
+        "state": "subscribed",
+        "source": "subscription",
+        "validTo": "2027-05-30T06:10:47.024Z",
+        "canExecute": true
+      },
+      {
+        "key": "module.font.assistant",
+        "name": "字体助手",
+        "host": "cdr",
+        "free": false,
+        "state": "subscribed",
+        "source": "subscription",
+        "validTo": "2027-03-01T06:10:46.975Z",
+        "canExecute": true
+      },
+      {
+        "key": "module.ai.translate",
+        "name": "AI 智能文字识别",
+        "host": "cdr",
+        "free": false,
+        "state": "subscribed",
+        "source": "subscription",
+        "validTo": "2027-12-01T06:10:47.068Z",
+        "canExecute": true
+      }
+    ]
+  }
+}
