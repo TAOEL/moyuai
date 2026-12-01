@@ -421,7 +421,45 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 
 `admin-web` 此前没有 `node_modules`，本轮执行 `npm ci`（按 `package-lock.json`）安装 286 个包到项目内 `admin-web/node_modules`，未改动全局环境，该目录已被 `.gitignore` 忽略。
 
-## 十四、回退方式
+## 十四、第十轮：WPF-UI 单栏工作台面板（预览）
+
+### 14.1 目标与结论
+
+按用户上传的设计稿结构（深色沉浸式工作台 + 顶部数据概览 + 横向模块导航 + 三列快捷入口），以 `lepoco/wpfui` 4.3.0 官方示例的写法搭一版只读预览面板。结论：**net48 插件工程可以吃 WPF-UI 4.3.0**（包内含 `net462/net472/net481` 资产），面板能离屏渲染、导航与提示条可用，尚未接入 Dock 入口。
+
+### 14.2 结构对照
+
+| 设计稿区域 | 实现控件 | 来源 |
+| :--- | :--- | :--- |
+| 横向模块导航（工作台/功能工具/AI 助手/任务中心/资源中心） | `ui:NavigationView PaneDisplayMode="Top"` + 5 个 `ui:NavigationViewItem` | Gallery `MainWindow.xaml`、`NavigationViewPage.xaml` |
+| 顶部品牌区、数据概览卡 | `ui:TextBlock`、`ui:Card` | Demo.Simple `DashboardPage.xaml`、`CardActionPage.xaml` |
+| 三列快捷入口（15 个工具） | 三列 `Grid` + `ui:CardAction`（`Icon` + `TextBlock` 标题/描述） | `CardActionPage.xaml` |
+| 操作提示条 | `ui:SnackbarPresenter` + `SnackbarService.Show(...)` | Gallery `MainWindow.xaml/.xaml.cs`、`SnackbarViewModel.cs` |
+| 主题 | 面板级合并 `ui:ThemesDictionary Theme="Dark"` + `ui:ControlsDictionary` | Demo `App.xaml` |
+
+### 14.3 改动文件
+
+- 新增 `clients/cdr/src/Host/NativePanels/Fluent/FluentWorkspacePanel.xaml(.cs)`、`FluentSnackbar.cs`
+- 新增 `clients/cdr/src/Host/NativePanels/Fluent/Pages/WorkspacePage.xaml(.cs)` 与 4 个占位页（`ToolsPage`、`AssistantPage`、`TasksPage`、`ResourcesPage`）
+- 修改 `clients/cdr/src/Host/Moyu.Cdr.Host.csproj`：加 `PackageReference WPF-UI 4.3.0`
+- 新增 `clients/cdr/tests/HostHarness/Moyu.Cdr.HostHarness/FluentSnapshot.cs`；`Program.cs` 加 `--fluent-snapshot` 离屏渲染入口
+- 新增 `clients/cdr/tests/Unit/Moyu.Cdr.Tests/FluentWorkspacePanelTests.cs`
+
+### 14.4 验证
+
+- `dotnet build clients/cdr/src/Host/Moyu.Cdr.Host.csproj -c Release`：0 错误（14 个既有可空引用警告，与本次无关）。
+- `dotnet test .../Moyu.Cdr.Tests.csproj -c Release`：**460 通过 / 0 失败**（新增 1 例面板加载冒烟）。
+- 离屏渲染（不占主桌面，窗口在屏幕外且不抢焦点）：`Moyu.Cdr.HostHarness.exe --fluent-snapshot <png> --fluent-snapshot-toast <png>`，输出
+  `刀-t4-08-verify/t4-09-evidence/fluent-workspace-panel.png`、`fluent-workspace-toast.png`。
+- 截图确认：顶栏 5 个导航项与选中指示条、品牌区、4 张数据卡、三列 15 个工具入口、底部状态文案、Snackbar 弹出与关闭按钮均正常。
+
+### 14.5 已知局限
+
+- 面板尚未挂到 Dock 工具入口，只能通过 `HostHarness --fluent-snapshot` 或临时宿主打开；按约定先验收视觉，再决定挂载位置。
+- 深色主题下 `Card` / `CardAction` 默认背景为 5% 白（`CardBackgroundFillColorDefault` = `#0DFFFFFF`），卡片层次很淡；如要更接近设计稿的"黑色模块区"，需要再调背景色。
+- 尚未在 CorelDRAW 进程内实际打开过，宿主加载 `Wpf.Ui.dll` 时的绑定表现需真机确认。
+
+## 十五、回退方式
 
 - 代码：`git revert <本次提交>`，或 `git checkout -- clients/cdr/src/AddonShell/Addons/AddonEntry.cs clients/cdr/installer/*.ps1 clients/cdr/installer/nsis/Moyu.Cdr.nsi`
 - 更新信任根：把 `clients/cdr/src/Cloud/Trust/release-root-keys.json` 改回 `{"schema":"moyu.release.root-trust.v1","environment":"prod","roots":[]}` 即回到“检查更新必失败”的旧状态（fail-closed，不会变成不受信）
