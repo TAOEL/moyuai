@@ -124,3 +124,50 @@
 - 不做跨宿主共享组件库、不做"一套 HTML 三端跑"。
 - 不强行对齐三端页面布局与信息架构；CDR 文本批量页与 PS/AI 能力页各自按业务长。
 - 不把某端的临时视觉决定当成全家族规范；改规范先改本文件，再改代码。
+
+## 9. 设计系统 v2 — Web / Admin（2026-12-01）
+
+**口径（用户拍板）**：简洁、克制、纯粹、中性。全站只有一个强调色（品牌绿），其余全部是中性灰阶；不用渐变、不堆阴影、分隔线一律 1px。双主题，**默认深色**。
+
+### 9.1 唯一信息源与校验
+
+| 文件 | 作用 |
+| --- | --- |
+| `contracts/web-tokens.v2.json` | Web/Admin 色值的唯一机器可读源；`brand.*` 与 v1 同值 |
+| `user-web/src/app/globals.css` | 语义 token → CSS 变量 → 组件类；双主题落地 |
+| `admin-web/src/generated/design-tokens.ts` | 由脚本生成，含 `webTokens.themes`，供 AntD 主题算法使用 |
+| `scripts/design/validate-web-tokens.mjs` | 双主题键集合、CSS/生成文件逐项比对、业务源码禁止十六进制色值 |
+
+命令：`npm run test:web-tokens`。v1 的 `design-tokens.v1.json` 与 CDR 校验保持原样，两套并存互不覆盖。
+
+### 9.2 色值
+
+| 语义 | 深色（默认） | 浅色 |
+| --- | --- | --- |
+| 页面底 `bg` | #0A0A0A | #FAFAFA |
+| 卡片/面板 `surface` | #111111 | #FFFFFF |
+| 浮层/表头 `elevated` | #161616 | #F4F4F5 |
+| 输入框 `input` | #141414 | #FFFFFF |
+| 分隔线 `line` / `lineStrong` | #262626 / #333333 | #E5E5E5 / #D4D4D4 |
+| 正文 `text` | #EDEDED | #171717 |
+| 次要文字 `muted` | #8A8A8A | #737373 |
+| 强调 `accent` | #07C160 | #07C160 |
+| 强调底上的文字 `accentInk` | #04240F | #04240F |
+| 危险 / 警告 / 成功 | #F87171 / #FBBF24 / #07C160 | #DC2626 / #B45309 / #059A4C |
+
+### 9.3 排版、圆角与版心
+
+- 正文 14px / 行高 1.7；辅助文字 12px；H1 `clamp(32px, 5vw, 56px)`、字重 600、字距 -0.03em。
+- 圆角：控件 8px、卡片 12px、标签 999px。
+- 版心：营销 1200px、账户 1120px、后台 1440px。
+
+### 9.4 组件类（Web）
+
+`globals.css` 提供一套与框架无关的类：`.container-page` / `.section` / `.h1`~`.h3` / `.lead` / `.meta` / `.eyebrow` / `.btn`(+`-primary/-ghost/-danger/-sm/-lg/-block`) / `.card`(+`-pad/-head/-hover`) / `.field` / `.input` / `.badge`(+`-ok/-warn/-danger/-accent`) / `.table` / `.tabs` / `.empty` / `.alert` / `.stat-*` / `.account-shell` / `.hero` / `.prose`。
+页面只允许组合这些类，不允许写十六进制色值（校验会 FAIL）。
+
+### 9.5 双主题实现
+
+- `layout.tsx` 首屏内联脚本读 `localStorage.moyu-theme` 并写 `html[data-theme]`，避免刷新闪白；默认 `dark`。
+- 后台：`App.tsx` 用 `antdTheme.darkAlgorithm/defaultAlgorithm`，token 全部取自 `webTokens.themes`；`localStorage.moyu-admin-theme` 记忆选择。
+- 后台只换布局与皮肤，保留 Refine + AntD 交互与全部权限门禁。
