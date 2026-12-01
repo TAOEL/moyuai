@@ -4,19 +4,20 @@ import { AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 type ModuleWithProfile = Prisma.ModuleGetPayload<{
   include: { marketProfile: { include: { category: true } } };
 }>;
 
-const MAX_TAGS = 8;
-const MAX_SCREENSHOTS = 6;
+// 标签与截图上限不再是代码常量：已迁到后台「系统设置」，见 admin.marketMaxTags / admin.marketMaxScreenshots
 
 @Injectable()
 export class AdminMarketService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async listCategories() {
@@ -174,12 +175,13 @@ export class AdminMarketService {
     if (categoryKey !== undefined) data.categoryKey = categoryKey;
     if (input.summary !== undefined) data.summary = this.cleanText(input.summary, 500);
     if (input.tags !== undefined) {
-      data.tagsJson = this.normalizeTags(input.tags) as unknown as Prisma.InputJsonValue;
+      data.tagsJson = (await this.normalizeTags(input.tags)) as unknown as Prisma.InputJsonValue;
     }
     if (input.coverUrl !== undefined) data.coverUrl = this.normalizeAssetUrl(input.coverUrl, "coverUrl");
     if (input.screenshots !== undefined) {
-      if (input.screenshots.length > MAX_SCREENSHOTS) {
-        throw new AppError("INVALID_ARGUMENT", `At most ${MAX_SCREENSHOTS} screenshots are allowed`);
+      const maxScreenshots = await this.settings.getNumber("admin.marketMaxScreenshots");
+      if (input.screenshots.length > maxScreenshots) {
+        throw new AppError("INVALID_ARGUMENT", `At most ${maxScreenshots} screenshots are allowed`);
       }
       data.screenshotsJson = input.screenshots
         .map((value) => this.normalizeAssetUrl(value, "screenshots"))
@@ -390,10 +392,11 @@ export class AdminMarketService {
     };
   }
 
-  private normalizeTags(tags: string[]): string[] {
+  private async normalizeTags(tags: string[]): Promise<string[]> {
     const normalized = [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))];
-    if (normalized.length > MAX_TAGS) {
-      throw new AppError("INVALID_ARGUMENT", `At most ${MAX_TAGS} tags are allowed`);
+    const maxTags = await this.settings.getNumber("admin.marketMaxTags");
+    if (normalized.length > maxTags) {
+      throw new AppError("INVALID_ARGUMENT", `At most ${maxTags} tags are allowed`);
     }
     if (normalized.some((tag) => tag.length > 24)) {
       throw new AppError("INVALID_ARGUMENT", "Tag is too long");

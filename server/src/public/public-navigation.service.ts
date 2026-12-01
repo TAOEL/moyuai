@@ -39,7 +39,7 @@ export class PublicNavigationService {
     }
 
     // 公开只读接口按 IP 限流，防止被当成免费数据源反复抓取。
-    await this.rateLimit.assert(`public-nav:${ip}`, 60, 60);
+    await this.rateLimit.assertScope("publicNavigation", `public-nav:${ip}`);
 
     const rows = await this.prisma.pageConfigNavItem.findMany({
       where: {

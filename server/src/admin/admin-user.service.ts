@@ -3,12 +3,13 @@ import { AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 const USER_STATUSES = new Set(["active", "disabled"]);
 
-function normalizeLimit(value: number): number {
-  if (!Number.isFinite(value)) return 30;
-  return Math.min(Math.max(Math.trunc(value), 1), 100);
+function normalizeLimit(value: number, max: number): number {
+  if (!Number.isFinite(value)) return max;
+  return Math.min(Math.max(Math.trunc(value), 1), max);
 }
 
 /*
@@ -24,6 +25,7 @@ export class AdminUserService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(input: { email?: string; status?: string; limit: number }) {
@@ -36,7 +38,7 @@ export class AdminUserService {
         ...(input.email ? { email: { contains: input.email, mode: "insensitive" } } : {}),
       },
       orderBy: { createdAt: "desc" },
-      take: normalizeLimit(input.limit),
+      take: normalizeLimit(input.limit, await this.settings.getNumber("admin.listPageMax")),
       select: {
         id: true,
         email: true,

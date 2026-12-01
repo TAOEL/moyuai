@@ -8,6 +8,7 @@ import { TokenService } from "../common/token.service";
 import { KeyRotationService } from "../licenses/key-rotation.service";
 import { publicKeyFingerprint } from "../licenses/key-provider.types";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 export type AdminKeyType = "online";
 
@@ -18,6 +19,7 @@ export class AdminKeyRotationService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly keyRotation: KeyRotationService,
+    private readonly settings: SettingsService,
   ) {}
 
   async request(
@@ -235,7 +237,7 @@ export class AdminKeyRotationService {
     return this.prisma.adminApproval.findMany({
       where: input.status ? { status: input.status } : undefined,
       orderBy: { createdAt: "desc" },
-      take: Math.min(Math.max(input.limit, 1), 100),
+      take: Math.min(Math.max(input.limit, 1), await this.settings.getNumber("admin.listPageMax")),
       select: {
         id: true,
         operation: true,

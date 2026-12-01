@@ -8,6 +8,7 @@ import { CreditsService } from "../credits/credits.service";
 import { DevicesService } from "../devices/devices.service";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 const PRODUCT_ID = "prod_moyu";
 
@@ -48,6 +49,7 @@ export class WebAccountService {
     private readonly credits: CreditsService,
     private readonly idempotency: IdempotencyService,
     private readonly rateLimit: RateLimitService,
+    private readonly settings: SettingsService,
   ) {}
 
   async plans(user: AuthenticatedUser, request: AuthenticatedRequest) {
@@ -127,7 +129,10 @@ export class WebAccountService {
   ) {
     await this.assertRate(user, request, "orders");
     const page = Math.min(Math.max(input.page ?? 1, 1), 100);
-    const limit = Math.min(Math.max(input.limit ?? 20, 1), 20);
+    // 默认条数与上限分开配置，运营改默认值时不会连上限一起放开
+    const defaultLimit = await this.settings.getNumber("web.orderPageSize");
+    const maxLimit = await this.settings.getNumber("web.orderPageMax");
+    const limit = Math.min(Math.max(input.limit ?? defaultLimit, 1), maxLimit);
     const now = new Date();
     const [rows, total, activeSubscriptions] = await Promise.all([
       this.prisma.order.findMany({
@@ -180,7 +185,9 @@ export class WebAccountService {
   ) {
     await this.assertRate(user, request, "subscriptions");
     const page = Math.min(Math.max(input.page ?? 1, 1), 100);
-    const limit = Math.min(Math.max(input.limit ?? 20, 1), 20);
+    const defaultLimit = await this.settings.getNumber("web.subscriptionPageSize");
+    const maxLimit = await this.settings.getNumber("web.subscriptionPageMax");
+    const limit = Math.min(Math.max(input.limit ?? defaultLimit, 1), maxLimit);
     const where = { userId: user.userId };
     const [rows, total] = await Promise.all([
       this.prisma.subscription.findMany({
@@ -272,7 +279,7 @@ export class WebAccountService {
   private async assertRate(user: AuthenticatedUser, request: AuthenticatedRequest, scope: string) {
     const ip = request.ip ?? request.socket.remoteAddress ?? "unknown";
     // 双维度：单 IP 防刷整个账户区；单用户防多 IP 同时打自己的数据。
-    await this.rateLimit.assert(`web-account:ip:${ip}`, 120, 60);
-    await this.rateLimit.assert(`web-account:user:${user.userId}:${scope}`, 60, 60);
+    await this.rateLimit.assertScope("webAccountByIp", `web-account:ip:${ip}`);
+    await this.rateLimit.assertScope("webAccountByUser", `web-account:user:${user.userId}:${scope}`);
   }
 }

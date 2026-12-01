@@ -5,6 +5,7 @@ import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { RateLimitService } from "../common/rate-limit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 import type { ClientRelease } from "@prisma/client";
 import { config } from "../config";
 import {
@@ -67,17 +68,19 @@ export class PackageReleaseService {
     @Inject(RELEASE_ARTIFACT_STORAGE) private readonly storage: ReleaseArtifactStorage,
     @Inject(RELEASE_MANIFEST_STORAGE) private readonly manifests: ReleaseManifestStore,
     @Inject(RELEASE_AUTHENTICODE_POLICY) private readonly authenticode: AuthenticodePolicy,
+    private readonly settings: SettingsService,
   ) {}
 
   async latest(query: ReleaseLatestQueryDto, clientIp: string): Promise<PublicReleaseView> {
-    await this.rateLimit.assert(`releases:public:${clientIp}`, 120, 60);
+    await this.rateLimit.assertScope("releaseDownload", `releases:public:${clientIp}`);
     const productId = query.productId ?? config.defaultProductId;
     const channel = assertReleaseChannel(query.channel ?? "stable");
     const now = new Date();
     const rows = await this.prisma.clientRelease.findMany({
       where: { productId, channel, status: "published" },
       orderBy: [{ releaseSequence: "desc" }, { publishedAt: "desc" }],
-      take: 20,
+      // 官网版本列表条数；旧版本仍可通过下载页直接取，不影响回滚
+      take: await this.settings.getNumber("market.publicReleaseListLimit"),
     });
     for (const row of rows) {
       let metadata: ReleaseMetadataV1;
@@ -99,7 +102,7 @@ export class PackageReleaseService {
   }
 
   async version(version: string, query: ReleaseVersionQueryDto, clientIp: string): Promise<PublicReleaseView> {
-    await this.rateLimit.assert(`releases:public:${clientIp}`, 120, 60);
+    await this.rateLimit.assertScope("releaseDownload", `releases:public:${clientIp}`);
     const productId = query.productId ?? config.defaultProductId;
     const channel = assertReleaseChannel(query.channel ?? "stable");
     const row = await this.prisma.clientRelease.findUnique({
@@ -630,7 +633,13 @@ export class PackageReleaseService {
   }
 
   async list(query: PackageReleaseListQueryDto) {
-    const limit = Math.min(Math.max(Number.parseInt(query.limit ?? "50", 10) || 50, 1), 200);
+    // 默认条数与上限分开配置，避免运营调大默认值时顺带放开上限
+    const defaultLimit = await this.settings.getNumber("release.downloadPageSize");
+    const maxLimit = await this.settings.getNumber("release.downloadPageMax");
+    const limit = Math.min(
+      Math.max(Number.parseInt(query.limit ?? String(defaultLimit), 10) || defaultLimit, 1),
+      maxLimit,
+    );
     const rows = await this.prisma.clientRelease.findMany({
       where: {
         ...(query.productId ? { productId: query.productId } : {}),

@@ -73,7 +73,7 @@ export class LicensesService {
     const licenseValidDays = await this.settings.getNumber("license.validDays");
     const maxActiveDevices = await this.settings.getNumber("license.maxDevicesPerProduct");
     const licenseTokenTtlSeconds = await this.settings.getNumber("license.tokenTtlSeconds");
-    await this.rateLimit.assert(`license-activate:${userId}`, 10, 60);
+    await this.rateLimit.assertScope("licenseActivate", `license-activate:${userId}`);
     if (dto.authorizationSource === "activationCode") {
       if (!dto.activationCode) {
         throw new AppError("INVALID_ARGUMENT", "activationCode is required for authorizationSource=activationCode");
@@ -322,7 +322,7 @@ export class LicensesService {
   ) {
     if ((await this.settings.getBoolean("auth.requireEmailVerified")) && !emailVerified)
       throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before using the product");
-    await this.rateLimit.assert(`license-ensure:${userId}`, 20, 60);
+    await this.rateLimit.assertScope("licenseEnsure", `license-ensure:${userId}`);
     const maxActiveDevices = await this.settings.getNumber("license.maxDevicesPerProduct");
     const licenseTokenTtlSeconds = await this.settings.getNumber("license.tokenTtlSeconds");
     await this.assertBindableSession(userId, sessionId, dto.deviceId);
@@ -512,7 +512,7 @@ export class LicensesService {
     correlationId: string,
   ) {
     await this.assertBoundDeviceSession(userId, sessionId, dto.deviceId);
-    await this.rateLimit.assert(`license-refresh:${userId}`, 10, 60);
+    await this.rateLimit.assertScope("licenseRefresh", `license-refresh:${userId}`);
     const licenseTokenTtlSeconds = await this.settings.getNumber("license.tokenTtlSeconds");
     return this.idempotency.run({
       scope: `user:${userId}`,

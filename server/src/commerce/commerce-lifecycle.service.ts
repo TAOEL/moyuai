@@ -4,15 +4,18 @@ import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function sweepSeconds(): number {
-  const parsed = Number(process.env.SUBSCRIPTION_EXPIRY_SWEEP_SECONDS ?? 300);
-  return Number.isInteger(parsed) && parsed >= 30 && parsed <= 86400 ? parsed : 300;
-}
+/*
+ * 扫描间隔不再写在代码/env 里，改为后台配置（commerce.expirySweepSeconds）。
+ * 定时器本身固定 30 秒心跳：onModuleInit 时 Prisma 还没连上，不能在那里读库；
+ * 用「心跳 + 到点才扫」既能读到最新配置，改完最多 30 秒生效，也不必重启服务。
+ */
+const SWEEP_TICK_MS = 30_000;
 
 /*
  * T-COMM-02：订阅生命周期。
@@ -26,21 +29,39 @@ function sweepSeconds(): number {
 export class CommerceLifecycleService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CommerceLifecycleService.name);
   private timer: NodeJS.Timeout | null = null;
+  /** 上一次真正执行扫描的时间戳；0 表示还没扫过，第一次心跳就会扫 */
+  private lastSweepAt = 0;
+  /** 防止上一次扫描还没跑完又叠一次，慢查询时尤其重要 */
+  private ticking = false;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly settings: SettingsService,
   ) {}
 
   onModuleInit(): void {
     if (process.env.SUBSCRIPTION_EXPIRY_JOB_DISABLED === "true") return;
-    this.timer = setInterval(() => {
-      void this.sweepExpirations().catch((error: unknown) => {
-        this.logger.error(`subscription expiry sweep failed: ${(error as Error).message}`);
-      });
-    }, sweepSeconds() * 1000);
+    this.timer = setInterval(() => void this.tick(), SWEEP_TICK_MS);
     this.timer.unref();
+  }
+
+  /** 每 30 秒看一眼「距上次扫描是否已经超过后台配置的间隔」，到点才真正扫。 */
+  private async tick(): Promise<void> {
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      const intervalSeconds = await this.settings.getNumber("commerce.expirySweepSeconds");
+      const now = Date.now();
+      if (now - this.lastSweepAt < intervalSeconds * 1000) return;
+      this.lastSweepAt = now;
+      await this.sweepExpirations();
+    } catch (error) {
+      this.logger.error(`subscription expiry sweep failed: ${(error as Error).message}`);
+    } finally {
+      this.ticking = false;
+    }
   }
 
   onModuleDestroy(): void {

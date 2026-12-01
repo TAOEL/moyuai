@@ -18,7 +18,8 @@ export class RegisterDto {
   password!: string;
 
   @IsString()
-  @Length(1, 80)
+  // 上限放到 200：真正的阈值由后台「昵称最长字数」控制，服务层按配置拒绝
+  @Length(1, 200)
   displayName!: string;
 }
 
@@ -77,7 +78,8 @@ export class PatchProfileDto {
   @IsOptional()
   @IsString()
   // 与注册一致：1–80，内容由 ContentSafetyService.validateNickname 统一校验
-  @Length(1, 80)
+  // 上限放到 200：真正的阈值由后台「昵称最长字数」控制，服务层按配置拒绝
+  @Length(1, 200)
   displayName?: string;
 
   // 头像外链。允许传空字符串表示清除，因此这里不限制最短长度，只限制总长防止塞大字符串。

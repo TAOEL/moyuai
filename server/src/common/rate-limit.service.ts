@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 import { TokenService } from "./token.service";
 import { AppError } from "./errors";
 
@@ -11,7 +12,22 @@ export class RateLimitService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokenService,
+    private readonly settings: SettingsService,
   ) {}
+
+  /**
+   * 按「场景」限流：次数与窗口都从后台配置读取，改完下一个请求就生效。
+   * scope 必须是 settings.registry.ts 里登记过的场景，key 是本次请求的隔离键
+   * （例如 login:邮箱:IP），两者职责不同：scope 决定阈值，key 决定谁和谁共享计数。
+   */
+  async assertScope(scope: string, key: string): Promise<void> {
+    // 总开关放在最前面：排障时能一键停掉全部限流，不必逐个场景改。
+    const enabled = await this.settings.getBoolean("ratelimit.enabled");
+    if (!enabled) return;
+    const limit = await this.settings.getNumber(`ratelimit.${scope}.limit`);
+    const windowSeconds = await this.settings.getNumber(`ratelimit.${scope}.windowSeconds`);
+    await this.assert(key, limit, windowSeconds);
+  }
 
   async assert(key: string, limit: number, windowSeconds: number): Promise<void> {
     if (process.env.RATE_LIMIT_DISABLED === "true") return;
@@ -57,6 +73,6 @@ export class RateLimitService {
   }
 
   async assertAdminSensitive(actorId: string, operation: string): Promise<void> {
-    await this.assert(`admin:${actorId}:${operation}`, 5, 60);
+    await this.assertScope("adminSensitive", `admin:${actorId}:${operation}`);
   }
 }

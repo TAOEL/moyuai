@@ -2,6 +2,7 @@ import { Controller, Get, HttpCode, Post, Query, Req, UseGuards, Body } from "@n
 import type { AdminRequest, AuthenticatedAdmin } from "./admin-auth.guard";
 import { AdminPermissionGuard, AdminTokenGuard, RequireAdminPermission } from "./admin-auth.guard";
 import { AdminAuditService } from "./admin-audit.service";
+import { SettingsService } from "../settings/settings.service";
 import { CurrentAdmin } from "./current-admin.decorator";
 import { AdminReasonDto } from "./admin.dto";
 
@@ -12,12 +13,16 @@ function correlationOf(request: AdminRequest): string {
 @Controller("admin/audit")
 @UseGuards(AdminTokenGuard, AdminPermissionGuard)
 export class AdminAuditController {
-  constructor(private readonly audit: AdminAuditService) {}
+  constructor(
+    private readonly audit: AdminAuditService,
+    private readonly settings: SettingsService,
+  ) {}
 
   @Get()
   @RequireAdminPermission("audit.read")
-  list(@Query("action") action?: string, @Query("limit") limit?: string) {
-    return this.audit.list({ action, limit: Number(limit ?? 50) });
+  async list(@Query("action") action?: string, @Query("limit") limit?: string) {
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
+    return this.audit.list({ action, limit: limit ? Number(limit) : defaultLimit });
   }
 
   @Post("export")

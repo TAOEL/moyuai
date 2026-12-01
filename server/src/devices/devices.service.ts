@@ -8,6 +8,7 @@ import { IdempotencyService } from "../common/idempotency.service";
 import { RateLimitService } from "../common/rate-limit.service";
 import { TokenService } from "../common/token.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 import { DeviceSignatureService } from "./device-signature.service";
 import { DeviceRegisterDto } from "./device.dto";
 
@@ -31,6 +32,7 @@ export class DevicesService {
     private readonly rateLimit: RateLimitService,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   private summary(device: {
@@ -61,7 +63,7 @@ export class DevicesService {
     idempotencyKey: string | undefined,
     correlationId: string,
   ) {
-    await this.rateLimit.assert(`device-register:${userId}`, 5, 3600);
+    await this.rateLimit.assertScope("deviceRegister", `device-register:${userId}`);
     const normalized = this.signatures.normalizePublicKey(dto.publicKey);
     return this.idempotency.run({
       scope: `user:${userId}`,
@@ -140,17 +142,19 @@ export class DevicesService {
   }
 
   async list(userId: string, cursor: string | undefined, correlationId: string) {
-    const take = 51;
+    // 用户中心「设备管理」一屏显示几台由后台决定；多取 1 条用来判断还有没有下一页
+    const listLimit = await this.settings.getNumber("web.deviceListLimit");
+    const take = listLimit + 1;
     const devices = await this.prisma.device.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
       take,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
-    const items = devices.slice(0, 50).map((device) => this.summary(device));
+    const items = devices.slice(0, listLimit).map((device) => this.summary(device));
     return {
       items,
-      nextCursor: devices.length > 50 ? devices[49].id : null,
+      nextCursor: devices.length > listLimit ? devices[listLimit - 1].id : null,
       correlationId,
     };
   }
@@ -161,7 +165,7 @@ export class DevicesService {
     deviceId: string,
     correlationId: string,
   ): Promise<void> {
-    await this.rateLimit.assert(`device-unbind:${userId}`, 5, 3600);
+    await this.rateLimit.assertScope("deviceUnbind", `device-unbind:${userId}`);
     await this.serializableTransaction(async (tx) => {
       const device = await tx.device.findUnique({ where: { id: deviceId } });
       if (!device) throw new AppError("DEVICE_NOT_REGISTERED", "Device not found");
@@ -284,7 +288,7 @@ export class DevicesService {
     operation: "license.activate" | "license.refresh" | "license.ensure",
     correlationId: string,
   ) {
-    await this.rateLimit.assert(`device-challenge:${deviceId}`, 10, 60);
+    await this.rateLimit.assertScope("deviceChallenge", `device-challenge:${deviceId}`);
     const session = await this.prisma.session.findUnique({ where: { id: sessionId } });
     if (!session || session.userId !== userId || session.revokedAt) {
       throw new AppError("TOKEN_REVOKED", "Session revoked");

@@ -1,18 +1,22 @@
 import { Injectable } from "@nestjs/common";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 const PAGE_AREAS = new Set(["public", "account"]);
 const PAGE_STATUSES = new Set(["draft", "published", "offline"]);
 
-function normalizeLimit(value: number): number {
-  if (!Number.isFinite(value)) return 50;
-  return Math.min(Math.max(Math.trunc(value), 1), 100);
+function normalizeLimit(value: number, max: number): number {
+  if (!Number.isFinite(value)) return max;
+  return Math.min(Math.max(Math.trunc(value), 1), max);
 }
 
 @Injectable()
 export class AdminPageConfigService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+  ) {}
 
   /*
    * 只读页面注册表：列表同时返回导航项，便于 Admin 核对页面与导航的分离关系。
@@ -32,7 +36,7 @@ export class AdminPageConfigService {
         ...(input.status ? { status: input.status } : {}),
       },
       orderBy: [{ sortOrder: "asc" }, { route: "asc" }],
-      take: normalizeLimit(input.limit),
+      take: normalizeLimit(input.limit, await this.settings.getNumber("admin.listPageMax")),
       select: {
         id: true,
         pageKey: true,

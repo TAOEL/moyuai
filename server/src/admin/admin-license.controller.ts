@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } f
 import type { AdminRequest, AuthenticatedAdmin } from "./admin-auth.guard";
 import { AdminPermissionGuard, AdminTokenGuard, RequireAdminPermission } from "./admin-auth.guard";
 import { AdminLicenseService } from "./admin-license.service";
+import { SettingsService } from "../settings/settings.service";
 import { CurrentAdmin } from "./current-admin.decorator";
 import { AdminLicenseExtendDto, AdminReasonDto } from "./admin.dto";
 
@@ -12,15 +13,19 @@ function correlationOf(request: AdminRequest): string {
 @Controller("admin/licenses")
 @UseGuards(AdminTokenGuard, AdminPermissionGuard)
 export class AdminLicenseController {
-  constructor(private readonly licenses: AdminLicenseService) {}
+  constructor(
+    private readonly licenses: AdminLicenseService,
+    private readonly settings: SettingsService,
+  ) {}
 
   @Get()
   @RequireAdminPermission("license.read")
-  list(
+  async list(
     @Query("productId") productId?: string,
     @Query("userId") userId?: string,
     @Query("limit") limit?: string,
   ) {
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
     return this.licenses.list({
       productId,
       userId,

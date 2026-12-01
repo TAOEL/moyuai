@@ -17,6 +17,8 @@ export interface SettingView {
   max: number | null;
   step: number | null;
   effectNote: string | null;
+  /** 同一 pairKey 的两项在后台并排显示（典型是「次数 + 统计窗口」），只影响排版 */
+  pairKey: string | null;
   options: { value: string; label: string }[] | null;
   value: boolean | number | string;
   defaultValue: boolean | number | string;
@@ -75,6 +77,7 @@ export class SettingsService {
         max: definition.max ?? null,
         step: definition.step ?? null,
         effectNote: definition.effectNote ?? null,
+        pairKey: definition.pairKey ?? null,
         options: definition.options ?? null,
         value: row ? this.decode(definition, row.value) : definition.defaultValue,
         defaultValue: definition.defaultValue,

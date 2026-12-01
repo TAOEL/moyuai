@@ -63,7 +63,7 @@ export class MarketService {
   async withRateLimit<T>(request: AuthenticatedRequest, action: () => Promise<T>): Promise<T> {
     const ip = request.ip ?? request.socket.remoteAddress ?? "unknown";
     // 市场页是匿名可看的营销入口，按 IP 限流防止被当成免费数据源抓取。
-    await this.rateLimit.assert(`public-market:${ip}`, 60, 60);
+    await this.rateLimit.assertScope("marketBrowse", `public-market:${ip}`);
     return action();
   }
 

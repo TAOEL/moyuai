@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } f
 import type { AdminRequest, AuthenticatedAdmin } from "./admin-auth.guard";
 import { AdminPermissionGuard, AdminTokenGuard, RequireAdminPermission } from "./admin-auth.guard";
 import { AdminUserService } from "./admin-user.service";
+import { SettingsService } from "../settings/settings.service";
 import { CurrentAdmin } from "./current-admin.decorator";
 import { AdminReasonDto } from "./admin.dto";
 
@@ -16,16 +17,21 @@ function correlationOf(request: AdminRequest): string {
 @Controller("admin/users")
 @UseGuards(AdminTokenGuard, AdminPermissionGuard)
 export class AdminUserController {
-  constructor(private readonly users: AdminUserService) {}
+  constructor(
+    private readonly users: AdminUserService,
+    private readonly settings: SettingsService,
+  ) {}
 
   @Get()
   @RequireAdminPermission("user.read")
-  list(
+  async list(
     @Query("email") email?: string,
     @Query("status") status?: string,
     @Query("limit") limit?: string,
   ) {
-    return this.users.list({ email, status, limit: Number(limit ?? 30) });
+    // 默认条数由后台「系统设置」控制，调整时不用发版
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
+    return this.users.list({ email, status, limit: limit ? Number(limit) : defaultLimit });
   }
 
   @Get(":userId")

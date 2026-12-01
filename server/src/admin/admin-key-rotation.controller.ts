@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } f
 import type { AdminRequest, AuthenticatedAdmin } from "./admin-auth.guard";
 import { AdminPermissionGuard, AdminTokenGuard, RequireAdminPermission } from "./admin-auth.guard";
 import { AdminKeyRotationService, AdminKeyType } from "./admin-key-rotation.service";
+import { SettingsService } from "../settings/settings.service";
 import { CurrentAdmin } from "./current-admin.decorator";
 import { AdminKeyRotationRequestDto } from "./admin.dto";
 
@@ -12,12 +13,16 @@ function correlationOf(request: AdminRequest): string {
 @Controller("admin/key-rotations")
 @UseGuards(AdminTokenGuard, AdminPermissionGuard)
 export class AdminKeyRotationController {
-  constructor(private readonly rotations: AdminKeyRotationService) {}
+  constructor(
+    private readonly rotations: AdminKeyRotationService,
+    private readonly settings: SettingsService,
+  ) {}
 
   @Get()
   @RequireAdminPermission("audit.read")
-  list(@Query("status") status?: string, @Query("limit") limit?: string) {
-    return this.rotations.list({ status, limit: Number(limit ?? 50) });
+  async list(@Query("status") status?: string, @Query("limit") limit?: string) {
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
+    return this.rotations.list({ status, limit: limit ? Number(limit) : defaultLimit });
   }
 
   @Post("online")

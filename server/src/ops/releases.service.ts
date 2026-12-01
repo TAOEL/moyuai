@@ -4,6 +4,7 @@ import { AuditService } from "../common/audit.service";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { RateLimitService } from "../common/rate-limit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 import { ReleasesQueryDto } from "./ops.dto";
 
 function compareVersions(left: string, right: string): number {
@@ -29,10 +30,11 @@ export class ReleasesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly rateLimit: RateLimitService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(userId: string, query: ReleasesQueryDto, correlationId: string) {
-    await this.rateLimit.assert(`releases:${userId}`, 30, 60);
+    await this.rateLimit.assertScope("releaseCheck", `releases:${userId}`);
 
     const product = await this.prisma.product.findUnique({ where: { id: query.productId } });
     if (!product) throw new AppError("LICENSE_NOT_FOUND", "Product not found");
@@ -40,7 +42,7 @@ export class ReleasesService {
     const rows = await this.prisma.release.findMany({
       where: { productId: query.productId, status: { in: ["published", "withdrawn"] } },
       orderBy: { publishedAt: "desc" },
-      take: 50,
+      take: await this.settings.getNumber("release.checkListLimit"),
     });
 
     const releases = rows

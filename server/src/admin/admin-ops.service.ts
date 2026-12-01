@@ -4,6 +4,7 @@ import { AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 import type {
   AdminAnnouncementPublishDto,
   AdminAnnouncementRetireDto,
@@ -12,8 +13,7 @@ import type {
   AdminReleaseWithdrawDto,
 } from "./admin-ops.dto";
 
-const FEEDBACK_LIST_DEFAULT = 50;
-const FEEDBACK_LIST_MAX = 200;
+// 列表默认条数与上限不再是常量：统一走后台「系统设置」的 admin.listPageSize / admin.listPageMax
 
 /*
  * C3-A2 的运维入口：发版本、发公告、处理反馈。
@@ -26,6 +26,7 @@ export class AdminOpsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async publishRelease(input: AdminReleasePublishDto, actorId: string, correlationId: string) {
@@ -211,9 +212,11 @@ export class AdminOpsService {
   }
 
   async listFeedback(query: { status?: string; category?: string; limit?: string | number }) {
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
+    const maxLimit = await this.settings.getNumber("admin.listPageMax");
     const limit = Math.min(
-      FEEDBACK_LIST_MAX,
-      Math.max(1, Number(query.limit ?? FEEDBACK_LIST_DEFAULT) || FEEDBACK_LIST_DEFAULT),
+      maxLimit,
+      Math.max(1, Number(query.limit ?? defaultLimit) || defaultLimit),
     );
     const where: { status?: string; category?: string } = {};
     if (query.status) {
@@ -247,9 +250,11 @@ export class AdminOpsService {
    * 不为此扩 admin-policy（扩权限会牵动契约、role 定义与已有 grant 回填，成本远大于收益）。
    */
   async listReleases(query: { channel?: string; status?: string; limit?: string | number }) {
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
+    const maxLimit = await this.settings.getNumber("admin.listPageMax");
     const limit = Math.min(
-      FEEDBACK_LIST_MAX,
-      Math.max(1, Number(query.limit ?? FEEDBACK_LIST_DEFAULT) || FEEDBACK_LIST_DEFAULT),
+      maxLimit,
+      Math.max(1, Number(query.limit ?? defaultLimit) || defaultLimit),
     );
     const where: { channel?: string; status?: string } = {};
     if (query.channel) where.channel = String(query.channel);
@@ -268,9 +273,11 @@ export class AdminOpsService {
   }
 
   async listAnnouncements(query: { status?: string; limit?: string | number }) {
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
+    const maxLimit = await this.settings.getNumber("admin.listPageMax");
     const limit = Math.min(
-      FEEDBACK_LIST_MAX,
-      Math.max(1, Number(query.limit ?? FEEDBACK_LIST_DEFAULT) || FEEDBACK_LIST_DEFAULT),
+      maxLimit,
+      Math.max(1, Number(query.limit ?? defaultLimit) || defaultLimit),
     );
     const where: { status?: string } = {};
     if (query.status) {

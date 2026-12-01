@@ -3,16 +3,20 @@ import { AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 @Injectable()
 export class AdminLicenseService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async list(input: { productId?: string; userId?: string; limit: number }) {
-    const limit = Math.min(Math.max(input.limit, 1), 100);
+    // 单页最多拉多少条由后台「系统设置」控制，防止一次导出把库拖慢
+    const maxLimit = await this.settings.getNumber("admin.listPageMax");
+    const limit = Math.min(Math.max(input.limit, 1), maxLimit);
     const licenses = await this.prisma.license.findMany({
       where: {
         ...(input.productId ? { productId: input.productId } : {}),

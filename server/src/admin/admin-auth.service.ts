@@ -56,7 +56,7 @@ export class AdminAuthService {
     correlationId: string,
   ): Promise<AdminAuthResponseDto> {
     const email = input.email.trim().toLowerCase();
-    await this.rateLimit.assert(`admin-login:${email}:${ip}`, 5, 900);
+    await this.rateLimit.assertScope("adminLogin", `admin-login:${email}:${ip}`);
 
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -85,7 +85,7 @@ export class AdminAuthService {
     // 动态口令是否必填由后台「系统设置」控制（admin.requireTotp），改完立即生效、无需重启。
     // 关闭时只跳过 TOTP，密码与账号状态仍照常校验。
     if (await this.settings.getBoolean("admin.requireTotp")) {
-      await this.rateLimit.assert(`admin-mfa:${principal.id}`, 5, 300);
+      await this.rateLimit.assertScope("adminMfa", `admin-mfa:${principal.id}`);
       const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
       if (!this.totp.verify(secret, input.totp)) return fail("invalid_totp");
     }
@@ -110,7 +110,7 @@ export class AdminAuthService {
     ip: string,
     correlationId: string,
   ): Promise<AdminAuthResponseDto> {
-    await this.rateLimit.assert(`admin-refresh:${ip}`, 10, 60);
+    await this.rateLimit.assertScope("adminRefresh", `admin-refresh:${ip}`);
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: this.tokens.hash(refreshToken) },
       include: {
@@ -170,7 +170,7 @@ export class AdminAuthService {
     totpCode: string,
     correlationId: string,
   ): Promise<{ stepUpUntil: string }> {
-    await this.rateLimit.assert(`admin-step-up:${principalId}`, 5, 300);
+    await this.rateLimit.assertScope("adminStepUp", `admin-step-up:${principalId}`);
     const principal = await this.prisma.adminPrincipal.findUnique({ where: { id: principalId } });
     if (!principal || principal.status !== "active" || principal.userId !== userId) {
       throw new AppError("FORBIDDEN", "Admin principal is not active");

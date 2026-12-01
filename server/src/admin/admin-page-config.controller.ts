@@ -1,20 +1,25 @@
 import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import { AdminPermissionGuard, AdminTokenGuard, RequireAdminPermission } from "./admin-auth.guard";
 import { AdminPageConfigService } from "./admin-page-config.service";
+import { SettingsService } from "../settings/settings.service";
 
 @Controller("admin/page-config")
 @UseGuards(AdminTokenGuard, AdminPermissionGuard)
 export class AdminPageConfigController {
-  constructor(private readonly pages: AdminPageConfigService) {}
+  constructor(
+    private readonly pages: AdminPageConfigService,
+    private readonly settings: SettingsService,
+  ) {}
 
   @Get("pages")
   @RequireAdminPermission("product.read")
-  list(
+  async list(
     @Query("area") area?: string,
     @Query("status") status?: string,
     @Query("limit") limit?: string,
   ) {
-    return this.pages.list({ area, status, limit: Number(limit ?? 50) });
+    const defaultLimit = await this.settings.getNumber("admin.listPageSize");
+    return this.pages.list({ area, status, limit: limit ? Number(limit) : defaultLimit });
   }
 
   @Get("pages/:id")

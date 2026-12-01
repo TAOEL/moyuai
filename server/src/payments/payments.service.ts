@@ -75,7 +75,7 @@ export class PaymentsService {
     if (!provider.acceptsWebhook) {
       throw new AppError("FORBIDDEN", `${provider.name} provider does not accept webhooks`);
     }
-    await this.limits.assert(`payments:webhook:${provider.name}:${context.ip}`, 120, 60);
+    await this.limits.assertScope("paymentWebhook", `payments:webhook:${provider.name}:${context.ip}`);
 
     const event = provider.verifyWebhook({ payload, headers });
     const payloadHash = createHash("sha256").update(canonicalPayload(event), "utf8").digest("hex");

@@ -28,10 +28,10 @@ export class FeedbackService {
     idempotencyKey: string | undefined,
     correlationId: string,
   ) {
-    await this.rateLimit.assert(`feedback:${userId}`, 5, 60);
+    await this.rateLimit.assertScope("opsFeedback", `feedback:${userId}`);
 
     // 审核放在幂等记录之前：被拒的请求不该占住一个幂等键，用户改完内容还能重提。
-    const safety = this.contentSafety.check(dto.message);
+    const safety = await this.contentSafety.check(dto.message);
     if (safety.verdict === "reject") {
       await this.audit.record({
         actorId: userId,

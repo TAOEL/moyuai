@@ -4,6 +4,7 @@ import { AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 const PRODUCT_ID = "prod_moyu";
 const UNIT = "credit";
@@ -28,6 +29,7 @@ export class CreditsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async balance(userId: string) {
@@ -44,7 +46,10 @@ export class CreditsService {
 
   async ledger(userId: string, input: { page?: number; limit?: number } = {}) {
     const page = Math.min(Math.max(input.page ?? 1, 1), 100);
-    const limit = Math.min(Math.max(input.limit ?? 20, 1), 20);
+    // 每页默认条数与上限分开配置：运营想一屏看更多时只调默认值，上限仍能防大表拖库
+    const defaultLimit = await this.settings.getNumber("web.creditLedgerPageSize");
+    const maxLimit = await this.settings.getNumber("web.creditLedgerPageMax");
+    const limit = Math.min(Math.max(input.limit ?? defaultLimit, 1), maxLimit);
     const where = { userId, productId: PRODUCT_ID, unit: UNIT };
     const [rows, total] = await Promise.all([
       this.prisma.creditLedger.findMany({

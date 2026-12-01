@@ -50,13 +50,13 @@ export class AuthService {
     // T-WEB-01：Web BFF 传 "web"；插件调用方不传此参数，默认 "plugin"，行为零变化。
     sessionType: "plugin" | "web" = "plugin",
   ): Promise<AuthResponseDto> {
-    await this.rateLimit.assert(`register:${ip}`, 3, 3600);
+    await this.rateLimit.assertScope("authRegister", `register:${ip}`);
     const email = input.email.trim().toLowerCase();
     /*
      * 昵称校验放在幂等记录之前：违规请求不占用幂等键，
      * 用户把昵称改合规后可以立刻用同一个 Idempotency-Key 重试。
      */
-    const nickname = this.nicknames.validateNickname(input.displayName);
+    const nickname = await this.nicknames.validateNickname(input.displayName);
     if (nickname.reasons.length > 0) {
       throw new AppError("INVALID_ARGUMENT", "Nickname rejected by content policy", {
         reasons: nickname.reasons,
@@ -123,7 +123,7 @@ export class AuthService {
     sessionType: "plugin" | "web" = "plugin",
   ): Promise<AuthResponseDto> {
     const email = input.email.trim().toLowerCase();
-    await this.rateLimit.assert(`login:${email}:${ip}`, 5, 900);
+    await this.rateLimit.assertScope("authLogin", `login:${email}:${ip}`);
     const user = await this.prisma.user.findUnique({
       where: { email },
       include: { profile: true },
@@ -167,7 +167,7 @@ export class AuthService {
     ip: string,
     correlationId: string,
   ): Promise<AuthResponseDto> {
-    await this.rateLimit.assert(`refresh:${ip}`, 10, 60);
+    await this.rateLimit.assertScope("authRefresh", `refresh:${ip}`);
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: this.tokens.hash(refreshToken) },
       include: { session: { include: { user: { include: { profile: true } } } } },
@@ -267,7 +267,7 @@ export class AuthService {
   }
 
   async verifyEmail(token: string, ip: string, correlationId: string): Promise<void> {
-    await this.rateLimit.assert(`verify-email:${ip}`, 5, 900);
+    await this.rateLimit.assertScope("authVerifyEmail", `verify-email:${ip}`);
     const record = await this.prisma.emailVerificationToken.findUnique({
       where: { tokenHash: this.tokens.hash(token) },
     });
@@ -305,7 +305,7 @@ export class AuthService {
   // 否则“注册→验证→CDR 登录”这一步永远靠人工翻服务端日志，链路走不通。
   async resendVerification(emailInput: string, ip: string, correlationId: string): Promise<string | null> {
     const email = emailInput.trim().toLowerCase();
-    await this.rateLimit.assert(`resend:${email}:${ip}`, 3, 3600);
+    await this.rateLimit.assertScope("authResendVerify", `resend:${email}:${ip}`);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.emailVerifiedAt) return null;
     const raw = await this.prisma.$transaction(async (tx) => {
@@ -328,7 +328,7 @@ export class AuthService {
 
   async requestPasswordReset(emailInput: string, ip: string, correlationId: string): Promise<void> {
     const email = emailInput.trim().toLowerCase();
-    await this.rateLimit.assert(`reset:${email}:${ip}`, 3, 3600);
+    await this.rateLimit.assertScope("authPasswordResetRequest", `reset:${email}:${ip}`);
     // 重置链接有效期由后台「系统设置」控制；放在事务外读，避免占着事务连接打库。
     const resetTtlSeconds = await this.settings.getNumber("auth.passwordResetTokenTtlSeconds");
     const user = await this.prisma.user.findUnique({ where: { email } });
@@ -363,7 +363,7 @@ export class AuthService {
     ip: string,
     correlationId: string,
   ): Promise<void> {
-    await this.rateLimit.assert(`password-reset-confirm:${ip}`, 5, 900);
+    await this.rateLimit.assertScope("authPasswordResetConfirm", `password-reset-confirm:${ip}`);
     const record = await this.prisma.passwordResetToken.findUnique({
       where: { tokenHash: this.tokens.hash(token) },
     });
@@ -416,7 +416,7 @@ export class AuthService {
   ): Promise<ProfileResponseDto> {
     if (patch.displayName !== undefined) {
       // 改昵称与注册走同一套规则：长度由 DTO 管，内容与清洗在这里管。
-      const nickname = this.nicknames.validateNickname(patch.displayName);
+      const nickname = await this.nicknames.validateNickname(patch.displayName);
       if (nickname.reasons.length > 0) {
         throw new AppError("INVALID_ARGUMENT", "Nickname rejected by content policy", {
           reasons: nickname.reasons,

@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { SettingsService } from "../settings/settings.service";
 
 export type ContentSafetyVerdict = "allow" | "mask" | "reject";
 
@@ -20,11 +21,8 @@ const PROHIBITED: Array<{ reason: string; words: string[] }> = [
 ];
 
 const URL_PATTERN = /\bhttps?:\/\/[^\s]+/gi;
-const SPAM_RUN = /(.)\1{29,}/u;
 const PHONE = /(?<!\d)1[3-9]\d{9}(?!\d)/g;
 const ID_CARD = /(?<!\d)\d{17}[\dXx](?!\d)/g;
-
-const MAX_LINKS = 3;
 
 export interface NicknameValidation {
   /** 去掉首尾空白后、准备入库的昵称 */
@@ -43,21 +41,33 @@ const EDGE_SPACE = /^[\s\u3000]+|[\s\u3000]+$/gu;
 
 @Injectable()
 export class ContentSafetyService {
+  /*
+   * 阈值全部走后台配置：外链条数、刷屏判定的重复字符数、昵称最长字数。
+   * 这些是会随运营打法调整的「旋钮」，写死在代码里每次都要发版。
+   */
+  constructor(private readonly settings: SettingsService) {}
+
   /**
    * 昵称校验：先清洗，再走与反馈同一套本地内容规则。
    *
    * 与反馈的差异：反馈命中手机号/身份证是"打码入库"，昵称直接拒绝——
    * "138****0000"当昵称既难看也失去意义。
+   *
+   * 改成 async 的原因：长度与内容阈值都要读数据库配置。
    */
-  validateNickname(raw: string): NicknameValidation {
+  async validateNickname(raw: string): Promise<NicknameValidation> {
     const value = raw.replace(EDGE_SPACE, "");
     const reasons: string[] = [];
     if (value.length === 0) return { value, reasons: ["empty"] };
+
+    const maxLength = await this.settings.getNumber("content.nicknameMaxLength");
+    if (value.length > maxLength) reasons.push("too-long");
+
     if (NICKNAME_CONTROL.test(value)) reasons.push("control-character");
     if (!NICKNAME_TEXT.test(value)) reasons.push("symbols-only");
 
     // 复用同一套内容规则：违禁词、链接洪水、刷屏。
-    const safety = this.check(value);
+    const safety = await this.check(value);
     if (safety.verdict === "reject") reasons.push(...safety.reasons);
     if (safety.verdict === "mask") {
       reasons.push(...safety.reasons.map((reason) => `nickname-${reason}`));
@@ -66,7 +76,7 @@ export class ContentSafetyService {
     return { value, reasons };
   }
 
-  check(message: string): ContentSafetyResult {
+  async check(message: string): Promise<ContentSafetyResult> {
     const reasons: string[] = [];
 
     for (const rule of PROHIBITED) {
@@ -75,11 +85,15 @@ export class ContentSafetyService {
       }
     }
 
+    const maxLinks = await this.settings.getNumber("content.maxLinks");
     const links = message.match(URL_PATTERN)?.length ?? 0;
     // 反馈里贴三五个链接很正常（截图地址、日志地址），超过阈值才当广告处理。
-    if (links > MAX_LINKS) reasons.push(`link-flood:${links}`);
+    if (links > maxLinks) reasons.push(`link-flood:${links}`);
 
-    if (SPAM_RUN.test(message)) reasons.push("spam:repeated-characters");
+    // 连续重复字符的正则按配置动态生成：阈值 30 表示同一个字符连打 30 次才算刷屏。
+    const spamThreshold = await this.settings.getNumber("content.spamRepeatThreshold");
+    const spamRun = new RegExp(`(.)\\1{${Math.max(spamThreshold - 1, 1)},}`, "u");
+    if (spamRun.test(message)) reasons.push("spam:repeated-characters");
 
     const rejectReasons = reasons.filter((item) => !item.startsWith("pii:"));
     if (rejectReasons.length > 0) {
