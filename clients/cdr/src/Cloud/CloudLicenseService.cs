@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using Moyu.Cdr.Licensing;
 using Moyu.Cdr.Cloud.Logging;
 
@@ -29,6 +30,9 @@ namespace Moyu.Cdr.Cloud
         // 就会一起拿同一个 refreshToken 去续期；服务端会按“令牌复用”撤销整个会话，
         // 用户看到的就是“明明登录了却一直离线”。这里保证同一时刻只有一个续期在跑。
         private readonly object _refreshLock = new object();
+        // 跨进程续期互斥用的命名互斥量：同一台机器上多个 CorelDRAW 实例共享 session.dat。
+        private const string CrossProcessRefreshMutex = @"Local\Moyu.Cdr.CloudSessionRefresh";
+        private const int RefreshMutexTimeoutMilliseconds = 20000;
 
         public CloudLicenseService(
             string baseUrl,
@@ -522,30 +526,103 @@ namespace Moyu.Cdr.Cloud
         private void EnsureFreshAccessToken()
         {
             if (!_state.HasAccessToken) throw new CloudApiException("UNAUTHORIZED", "Cloud login is required", 401, null);
-            if (_state.AccessExpiresAt.HasValue &&
-                _state.AccessExpiresAt.Value > DateTime.UtcNow.AddSeconds(60))
+            if (IsAccessTokenFresh())
             {
                 return;
             }
-            // 拿到锁后必须重新判断一次：等锁期间可能已经有别的线程续期成功，
-            // 直接返回即可，否则会拿已轮换掉的旧 refreshToken 再发一次请求。
-            lock (_refreshLock)
+
+            // 跨进程互斥：两个 CorelDRAW 实例共用同一份 session.dat，
+            // 进程内的 _refreshLock 管不住别的进程；两边同时拿同一个 refreshToken 换票，
+            // 服务端会判定“票据被盗用”并撤销整个会话，表现就是重启一次就得重新登录一次。
+            var mutex = new Mutex(false, CrossProcessRefreshMutex);
+            var acquired = false;
+            try
             {
-                if (_state.AccessExpiresAt.HasValue &&
-                    _state.AccessExpiresAt.Value > DateTime.UtcNow.AddSeconds(60))
+                try
+                {
+                    acquired = mutex.WaitOne(RefreshMutexTimeoutMilliseconds);
+                }
+                catch (AbandonedMutexException)
+                {
+                    // 另一个进程在持锁时崩溃，互斥量被放弃，这里直接接管继续续期。
+                    acquired = true;
+                }
+
+                if (!acquired)
+                {
+                    throw new CloudApiException(
+                        "CLOUD_UNAVAILABLE",
+                        "Another CorelDRAW instance is refreshing the cloud session",
+                        0,
+                        null);
+                }
+
+                // 拿到锁后必须重新判断一次：等锁期间可能已经有别的线程/进程续期成功，
+                // 直接返回即可，否则会拿已轮换掉的旧 refreshToken 再发一次请求。
+                lock (_refreshLock)
+                {
+                    if (IsAccessTokenFresh())
+                    {
+                        return;
+                    }
+
+                    // 磁盘才是多实例共享的真相：别的实例可能刚换过票，
+                    // 采用它的新票就不用再请求一次，避免第二次撞车。
+                    AdoptNewerSessionFromDisk();
+                    if (IsAccessTokenFresh())
+                    {
+                        return;
+                    }
+
+                    if (string.IsNullOrEmpty(_state.RefreshToken))
+                    {
+                        throw new CloudApiException("UNAUTHORIZED", "Cloud session expired; sign in again", 401, null);
+                    }
+                    var auth = _api.RefreshAccess(_state.RefreshToken);
+                    _state.AccessToken = auth.AccessToken;
+                    _state.RefreshToken = auth.RefreshToken;
+                    _state.AccessExpiresAt = DateTime.UtcNow.AddSeconds(auth.ExpiresIn);
+                    _state.RefreshExpiresAt = DateTime.UtcNow.AddSeconds(auth.RefreshExpiresIn);
+                    _sessionStore.Save(_state);
+                }
+            }
+            finally
+            {
+                if (acquired)
+                {
+                    mutex.ReleaseMutex();
+                }
+                mutex.Dispose();
+            }
+        }
+
+        private bool IsAccessTokenFresh()
+        {
+            return _state != null &&
+                   _state.AccessExpiresAt.HasValue &&
+                   _state.AccessExpiresAt.Value > DateTime.UtcNow.AddSeconds(60);
+        }
+
+        // 用磁盘上更新的会话覆盖内存态；只接受 refreshToken 真的换了的那种更新。
+        private void AdoptNewerSessionFromDisk()
+        {
+            try
+            {
+                var onDisk = _sessionStore.Load();
+                if (onDisk == null || string.IsNullOrEmpty(onDisk.RefreshToken))
                 {
                     return;
                 }
-                if (string.IsNullOrEmpty(_state.RefreshToken))
+                if (string.Equals(onDisk.RefreshToken, _state.RefreshToken, StringComparison.Ordinal))
                 {
-                    throw new CloudApiException("UNAUTHORIZED", "Cloud session expired; sign in again", 401, null);
+                    return;
                 }
-                var auth = _api.RefreshAccess(_state.RefreshToken);
-                _state.AccessToken = auth.AccessToken;
-                _state.RefreshToken = auth.RefreshToken;
-                _state.AccessExpiresAt = DateTime.UtcNow.AddSeconds(auth.ExpiresIn);
-                _state.RefreshExpiresAt = DateTime.UtcNow.AddSeconds(auth.RefreshExpiresIn);
-                _sessionStore.Save(_state);
+                _state = onDisk;
+            }
+            catch (Exception exception)
+            {
+                // 读不到就当没发生：继续用内存里的票去续期，不能因为磁盘异常卡死在这里。
+                CloudLog.Info("cloud.session", "Failed to re-read session from disk: " + exception.Message);
             }
         }
 
