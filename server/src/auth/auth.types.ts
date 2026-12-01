@@ -2,6 +2,8 @@ export interface UserProfileDto {
   userId: string;
   email: string;
   displayName: string;
+  // 头像地址（http/https 外链）。为空表示沿用默认头像占位，不影响登录与权益。
+  avatarUrl?: string | null;
   status: "active" | "disabled";
   emailVerified: boolean;
   emailVerifiedAt?: string;

@@ -79,4 +79,10 @@ export class PatchProfileDto {
   // 与注册一致：1–80，内容由 ContentSafetyService.validateNickname 统一校验
   @Length(1, 80)
   displayName?: string;
+
+  // 头像外链。允许传空字符串表示清除，因此这里不限制最短长度，只限制总长防止塞大字符串。
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  avatarUrl?: string;
 }

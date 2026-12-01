@@ -105,6 +105,7 @@ export interface PlanSeed {
   priceCents: number;
   currency: string;
   periodDays: number | null;
+  permanent?: boolean;
   deviceLimit: number | null;
   modules: string[];
 }
@@ -162,5 +163,63 @@ export const PLAN_SEED: PlanSeed[] = [
     periodDays: 365,
     deviceLimit: 10,
     modules: MODULE_SEED.map((module) => module.key),
+  },
+  // 以下 5 个“单模块周期套餐”用于把订阅按 月/季/半年/年 + 永久买断 这几种售卖口径跑通。
+  // 价格是演示价（单位：分），正式售价由商务确认后只改这里，不动业务代码。
+  {
+    id: "plan_month_batch",
+    code: "month_batch",
+    name: "批量导出+批量排版 · 月付",
+    description: "按月订阅，30 天有效",
+    priceCents: 1900,
+    currency: "CNY",
+    periodDays: 30,
+    deviceLimit: 1,
+    modules: ["module.export.batch", "module.layout.batch"],
+  },
+  {
+    id: "plan_quarter_font",
+    code: "quarter_font",
+    name: "字体助手 · 季付",
+    description: "按季订阅，90 天有效",
+    priceCents: 4900,
+    currency: "CNY",
+    periodDays: 90,
+    deviceLimit: 1,
+    modules: ["module.font.assistant"],
+  },
+  {
+    id: "plan_halfyear_banner",
+    code: "halfyear_banner",
+    name: "横幅批量制作 · 半年付",
+    description: "按半年订阅，180 天有效",
+    priceCents: 8900,
+    currency: "CNY",
+    periodDays: 180,
+    deviceLimit: 1,
+    modules: ["module.banner.batch"],
+  },
+  {
+    id: "plan_year_ai",
+    code: "year_ai",
+    name: "AI 智能文字识别 · 年付",
+    description: "按年订阅，365 天有效",
+    priceCents: 12900,
+    currency: "CNY",
+    periodDays: 365,
+    deviceLimit: 1,
+    modules: ["module.ai.translate"],
+  },
+  {
+    id: "plan_convert_lifetime",
+    code: "convert_lifetime",
+    name: "批量转曲 · 永久买断",
+    description: "一次买断，永久可用",
+    priceCents: 29900,
+    currency: "CNY",
+    periodDays: null,
+    permanent: true,
+    deviceLimit: 1,
+    modules: ["module.text.convert"],
   },
 ];

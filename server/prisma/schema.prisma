@@ -36,6 +36,8 @@ model User {
 model UserProfile {
   userId      String   @id
   displayName String
+  // 头像地址：当前只存可访问的 http(s) 链接，不落地文件存储，避免再引入一套上传基础设施。
+  avatarUrl   String?  @db.Text
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -383,6 +385,9 @@ model Plan {
   priceCents  Int      @default(0)
   currency    String   @default("CNY")
   periodDays  Int?
+  // 永久买断标记：为 true 时订阅不发到期日（endsAt=null），权益按“永久有效”计算。
+  // 不能只靠 periodDays 表达，因为 null 已被“不限周期”占用，且 0 天会被当成过期。
+  permanent   Boolean  @default(false)
   deviceLimit Int?
   modules     PlanModule[]
   subscriptions Subscription[]

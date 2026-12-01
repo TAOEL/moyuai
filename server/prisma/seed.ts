@@ -98,6 +98,7 @@ async function main(): Promise<void> {
         priceCents: plan.priceCents,
         currency: plan.currency,
         periodDays: plan.periodDays,
+        permanent: plan.permanent ?? false,
         deviceLimit: plan.deviceLimit,
       },
       create: {
@@ -109,6 +110,7 @@ async function main(): Promise<void> {
         priceCents: plan.priceCents,
         currency: plan.currency,
         periodDays: plan.periodDays,
+        permanent: plan.permanent ?? false,
         deviceLimit: plan.deviceLimit,
       },
     });

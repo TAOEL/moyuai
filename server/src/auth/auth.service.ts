@@ -33,6 +33,7 @@ export class AuthService {
       userId: user.id,
       email: user.email,
       displayName: user.profile?.displayName ?? user.email.split("@")[0] ?? "User",
+      avatarUrl: user.profile?.avatarUrl ?? null,
       status: user.status === "disabled" ? "disabled" : "active",
       emailVerified: user.emailVerifiedAt !== null,
       ...(user.emailVerifiedAt ? { emailVerifiedAt: user.emailVerifiedAt.toISOString() } : {}),
@@ -400,7 +401,11 @@ export class AuthService {
     return { user: this.profileOf(user), correlationId };
   }
 
-  async patchMe(userId: string, patch: { displayName?: string }, correlationId: string): Promise<ProfileResponseDto> {
+  async patchMe(
+    userId: string,
+    patch: { displayName?: string; avatarUrl?: string | null },
+    correlationId: string,
+  ): Promise<ProfileResponseDto> {
     if (patch.displayName !== undefined) {
       // 改昵称与注册走同一套规则：长度由 DTO 管，内容与清洗在这里管。
       const nickname = this.nicknames.validateNickname(patch.displayName);
@@ -414,6 +419,28 @@ export class AuthService {
         create: { userId, displayName: nickname.value },
         update: { displayName: nickname.value },
       });
+    }
+    if (patch.avatarUrl !== undefined) {
+      // 头像只接受 http(s) 外链；传空字符串等于清除头像，避免把历史外链锁死改不掉。
+      const avatarUrl = patch.avatarUrl === null ? null : patch.avatarUrl.trim();
+      if (avatarUrl !== null && avatarUrl.length > 0 && !/^https?:\/\/\S+$/i.test(avatarUrl)) {
+        throw new AppError("INVALID_ARGUMENT", "avatarUrl must be an http(s) URL");
+      }
+      const normalized = avatarUrl && avatarUrl.length > 0 ? avatarUrl : null;
+      const profile = await this.prisma.userProfile.findUnique({ where: { userId } });
+      if (profile) {
+        await this.prisma.userProfile.update({ where: { userId }, data: { avatarUrl: normalized } });
+      } else {
+        await this.prisma.userProfile.create({
+          data: {
+            userId,
+            displayName: this.profileOf(
+              await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { profile: true } }),
+            ).displayName,
+            avatarUrl: normalized,
+          },
+        });
+      }
     }
     return this.me(userId, correlationId);
   }

@@ -107,6 +107,19 @@ export class WebAccountService {
     });
   }
 
+  /**
+   * 网页端用余额支付待付款订单。
+   * 只做入口校验与限流，真正的扣款/发权益在 CommerceService 的同一个事务里完成。
+   */
+  async payOrder(user: AuthenticatedUser, request: AuthenticatedRequest, orderId: string) {
+    await this.assertRate(user, request, "pay-order");
+    const id = orderId?.trim();
+    if (!id || !/^ord_[A-Za-z0-9_-]{4,64}$/.test(id)) {
+      throw new AppError("INVALID_ARGUMENT", "orderId is invalid");
+    }
+    return this.commerce.payOrderWithCredits(id, user.userId, request.correlationId ?? "corr-unknown");
+  }
+
   async orders(
     user: AuthenticatedUser,
     request: AuthenticatedRequest,

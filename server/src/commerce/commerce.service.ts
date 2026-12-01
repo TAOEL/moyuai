@@ -43,6 +43,7 @@ export class CommerceService {
       priceCents: plan.priceCents,
       currency: plan.currency,
       periodDays: plan.periodDays,
+      permanent: plan.permanent,
       deviceLimit: plan.deviceLimit,
       modules: plan.modules.map((item) => ({
         key: item.module.key,
@@ -150,7 +151,9 @@ export class CommerceService {
         throw new AppError("INVALID_ARGUMENT", "Order is not pending");
       }
       const now = new Date();
-      const endsAt = new Date(now.getTime() + (plan.periodDays ?? 365) * 86400_000);
+      // 永久买断的套餐不发到期日：endsAt=null 在权益计算里等于“一直有效”。
+      // 其余套餐按 periodDays 发放；periodDays 缺失时沿用 365 天兜底，避免出现“买到即过期”。
+      const endsAt = plan.permanent ? null : new Date(now.getTime() + (plan.periodDays ?? 365) * 86400_000);
       const subscription = await tx.subscription.create({
         data: {
           id: makeId("sub"),
@@ -204,6 +207,137 @@ export class CommerceService {
         alreadyPaid: false,
         correlationId,
         actorUserId,
+      };
+    });
+  }
+
+  /**
+   * 余额支付订单：整条“扣款 + 订单置为已付 + 发订阅/模块授权”放在同一个事务里。
+   * 为什么不用先调 CreditsService 再调 markOrderPaid：那样是两段事务，扣款成功而发放失败会形成中间态。
+   * 这里用条件更新（status=pending、balance>=金额）保证并发与重复请求只生效一次。
+   */
+  async payOrderWithCredits(orderId: string, userId: string, correlationId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) throw new AppError("INVALID_ARGUMENT", "Order not found");
+      if (order.userId !== userId) throw new AppError("FORBIDDEN", "Order does not belong to you");
+      if (order.status === "paid") {
+        return { orderId, orderStatus: "paid", alreadyPaid: true, correlationId };
+      }
+      if (order.status !== "pending") throw new AppError("INVALID_ARGUMENT", "Order is not pending");
+      const plan = await tx.plan.findUnique({ where: { id: order.planId }, include: { modules: true } });
+      if (!plan) throw new AppError("INVALID_ARGUMENT", "Plan not found");
+
+      const claimed = await tx.order.updateMany({
+        where: { id: orderId, status: "pending" },
+        data: { status: "paid", paidAt: new Date() },
+      });
+      if (claimed.count !== 1) {
+        const latest = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } });
+        if (latest?.status === "paid") {
+          return { orderId, orderStatus: "paid", alreadyPaid: true, correlationId };
+        }
+        throw new AppError("INVALID_ARGUMENT", "Order is not pending");
+      }
+
+      let balanceAfter: number | null = null;
+      if (order.amountCents > 0) {
+        const wallet = await tx.creditWallet.upsert({
+          where: { userId_productId_unit: { userId, productId: "prod_moyu", unit: "credit" } },
+          update: {},
+          create: {
+            id: makeId("crw"),
+            userId,
+            productId: "prod_moyu",
+            unit: "credit",
+            balance: 0,
+          },
+        });
+        const debited = await tx.creditWallet.updateMany({
+          where: { id: wallet.id, balance: { gte: order.amountCents } },
+          data: { balance: { decrement: order.amountCents } },
+        });
+        if (debited.count !== 1) {
+          throw new AppError("INVALID_ARGUMENT", "Insufficient credits");
+        }
+        const after = await tx.creditWallet.findUniqueOrThrow({ where: { id: wallet.id } });
+        balanceAfter = after.balance;
+        await tx.creditLedger.create({
+          data: {
+            id: makeId("crl"),
+            walletId: wallet.id,
+            userId,
+            productId: "prod_moyu",
+            unit: "credit",
+            amount: -order.amountCents,
+            balanceAfter: after.balance,
+            reason: `购买套餐：${plan.name}`,
+            refType: "order",
+            refId: orderId,
+            actorUserId: userId,
+            // 一个订单只允许一条扣款流水，重复请求会撞唯一键而不是再扣一次。
+            idempotencyKey: `order:${orderId}`,
+          },
+        });
+      }
+
+      const now = new Date();
+      const endsAt = plan.permanent ? null : new Date(now.getTime() + (plan.periodDays ?? 365) * 86400_000);
+      const subscription = await tx.subscription.create({
+        data: {
+          id: makeId("sub"),
+          userId,
+          planId: order.planId,
+          status: "active",
+          source: "order",
+          sourceRef: order.id,
+          startsAt: now,
+          endsAt,
+          planSnapshot: {
+            planId: plan.id,
+            code: plan.code,
+            name: plan.name,
+            priceCents: plan.priceCents,
+            currency: plan.currency,
+            periodDays: plan.periodDays,
+            permanent: plan.permanent,
+            moduleKeys: plan.modules.map((item) => item.moduleKey),
+          },
+        },
+      });
+      for (const item of plan.modules) {
+        await tx.moduleGrant.upsert({
+          where: {
+            userId_productId_moduleKey_source_sourceId: {
+              userId,
+              productId: "prod_moyu",
+              moduleKey: item.moduleKey,
+              source: "subscription",
+              sourceId: subscription.id,
+            },
+          },
+          update: { status: "active", validFrom: now, validTo: subscription.endsAt },
+          create: {
+            id: makeId("gr"),
+            userId,
+            productId: "prod_moyu",
+            moduleKey: item.moduleKey,
+            source: "subscription",
+            sourceId: subscription.id,
+            status: "active",
+            validFrom: now,
+            validTo: subscription.endsAt,
+          },
+        });
+      }
+      return {
+        orderId,
+        orderStatus: "paid",
+        alreadyPaid: false,
+        subscriptionId: subscription.id,
+        paidCents: order.amountCents,
+        balanceAfter,
+        correlationId,
       };
     });
   }

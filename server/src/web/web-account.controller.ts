@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
 import { CurrentUser } from "../common/current-user.decorator";
 import { WebAccountService } from "./web-account.service";
@@ -44,6 +44,17 @@ export class WebAccountController {
       page: numberOf(page, 1),
       limit: numberOf(limit, 20),
     });
+  }
+
+  // 用账户余额支付待付款订单（网页端）。写操作同样走 WebTokenGuard 的 Origin+CSRF 校验。
+  @Post("orders/:orderId/pay")
+  @HttpCode(200)
+  payOrder(
+    @Param("orderId") orderId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.account.payOrder(user, request, orderId);
   }
 
   @Get("subscriptions")
