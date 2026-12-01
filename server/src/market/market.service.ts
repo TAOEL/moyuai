@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import type { AuthenticatedRequest } from "../common/access-token.guard";
 import { RateLimitService } from "../common/rate-limit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 
 export interface MarketListItem {
   key: string;
@@ -56,6 +57,7 @@ export class MarketService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
+    private readonly settings: SettingsService,
   ) {}
 
   async withRateLimit<T>(request: AuthenticatedRequest, action: () => Promise<T>): Promise<T> {
@@ -101,7 +103,10 @@ export class MarketService {
     const host = input.host?.trim() || null;
     const freeOnly = Boolean(input.freeOnly);
     const page = Math.min(Math.max(input.page ?? 1, 1), 50);
-    const pageSize = Math.min(Math.max(input.pageSize ?? 12, 1), 50);
+    // 每页条数的默认值与上限都可在后台调整，第 1 页展示多少条由运营决定
+    const defaultPageSize = await this.settings.getNumber("market.listDefaultPageSize");
+    const maxPageSize = await this.settings.getNumber("market.listMaxPageSize");
+    const pageSize = Math.min(Math.max(input.pageSize ?? defaultPageSize, 1), maxPageSize);
     const offset = (page - 1) * pageSize;
     const sortKey = input.sort === "hot" || input.sort === "popular" ? "popular" : input.sort ?? "default";
     const orderClause = ORDER_CLAUSES[sortKey] ?? ORDER_CLAUSES.default;
@@ -166,15 +171,20 @@ export class MarketService {
     if (!row) {
       return null;
     }
-    const related = await this.related(moduleKey, 3);
+    // 详情页底部的相关推荐默认条数同样由后台控制
+    const relatedLimit = await this.settings.getNumber("market.relatedDefaultLimit");
+    const related = await this.related(moduleKey, relatedLimit);
     return { ...this.toItem(row), detailMarkdown: row.detailMarkdown, related };
   }
 
-  async related(moduleKey: string, limit = 3): Promise<MarketListItem[]> {
+  async related(moduleKey: string, limit?: number): Promise<MarketListItem[]> {
     const row = await this.findRow(moduleKey);
     if (!row) {
       return [];
     }
+    const defaultLimit = await this.settings.getNumber("market.relatedDefaultLimit");
+    const maxLimit = await this.settings.getNumber("market.relatedMaxLimit");
+    const effectiveLimit = Math.min(Math.max(limit ?? defaultLimit, 1), maxLimit);
     const rows = await this.prisma.$queryRaw<MarketRow[]>(Prisma.sql`
       SELECT m."key", m."name", m."host", m."description", p."summary",
              p."categoryKey", c."name" AS "categoryName",
@@ -197,9 +207,9 @@ export class MarketService {
         AND m."key" <> ${moduleKey}
         AND (${row.categoryKey}::text IS NULL OR p."categoryKey" = ${row.categoryKey})
       ORDER BY p."featured" DESC, stats.cnt DESC
-      LIMIT ${Math.min(Math.max(limit, 1), 6)}
+      LIMIT ${effectiveLimit}
     `);
-    if (rows.length >= limit) {
+    if (rows.length >= effectiveLimit) {
       return rows.map((item) => this.toItem(item));
     }
     // 同分类不足时用精选补齐，避免详情页出现空白推荐位。
@@ -216,7 +226,7 @@ export class MarketService {
         AND m."key" <> ${moduleKey}
         AND m."key" NOT IN (${Prisma.join(excludeKeys)})
       ORDER BY p."featured" DESC, p."sortOrder" ASC
-      LIMIT ${limit - rows.length}
+      LIMIT ${effectiveLimit - rows.length}
     `);
     return [...rows, ...fill].map((item) => this.toItem(item));
   }

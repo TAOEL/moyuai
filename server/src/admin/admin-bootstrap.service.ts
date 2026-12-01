@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { config } from "../config";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { AppError } from "../common/errors";
 import { TokenService } from "../common/token.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 import { AdminPrincipalService, CreatePrincipalResult } from "./admin-principal.service";
 
 @Injectable()
@@ -14,11 +14,14 @@ export class AdminBootstrapService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly principals: AdminPrincipalService,
+    private readonly settings: SettingsService,
   ) {}
 
   async createToken(): Promise<{ token: string; expiresAt: Date }> {
     const token = this.tokens.opaque("abt");
-    const expiresAt = new Date(Date.now() + config.adminBootstrapTokenTtlSeconds * 1000);
+    // 一次性钥匙的有效期由后台配置，避免写死在环境变量里
+    const ttlSeconds = await this.settings.getNumber("admin.bootstrapTokenTtlSeconds");
+    const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
     await this.prisma.adminBootstrapToken.create({
       data: {
         id: this.tokens.id("abo"),

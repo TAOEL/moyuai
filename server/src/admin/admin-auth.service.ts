@@ -139,7 +139,7 @@ export class AdminAuthService {
     if (!session.absoluteExpiresAt || session.absoluteExpiresAt <= new Date()) {
       throw new AppError("TOKEN_EXPIRED", "Admin session absolute lifetime ended");
     }
-    if (session.lastSeenAt.getTime() + config.adminIdleTimeoutSeconds * 1000 <= Date.now()) {
+    if (session.lastSeenAt.getTime() + (await this.settings.getNumber("admin.idleTimeoutSeconds")) * 1000 <= Date.now()) {
       throw new AppError("TOKEN_EXPIRED", "Admin session idle timeout");
     }
     const principal = session.adminPrincipal;
@@ -191,6 +191,8 @@ export class AdminAuthService {
       }
     }
     const now = new Date();
+    // 免重复验证的时长由后台配置：改完立即影响下一次敏感操作判定
+    const stepUpWindowSeconds = await this.settings.getNumber("admin.stepUpWindowSeconds");
     await this.prisma.$transaction(async (tx) => {
       const updated = await tx.session.updateMany({
         where: { id: sessionId, adminPrincipalId: principalId, sessionType: "admin", revokedAt: null },
@@ -209,7 +211,7 @@ export class AdminAuthService {
         tx,
       );
     });
-    return { stepUpUntil: new Date(now.getTime() + config.adminStepUpWindowSeconds * 1000).toISOString() };
+    return { stepUpUntil: new Date(now.getTime() + stepUpWindowSeconds * 1000).toISOString() };
   }
 
   async logout(sessionId: string, userId: string, correlationId: string): Promise<void> {
@@ -246,13 +248,17 @@ export class AdminAuthService {
     principalId: string,
     correlationId: string,
   ): Promise<AdminTokensDto> {
+    // 三个有效期都在事务外先读好，避免事务里再查设置表
+    const accessTokenTtlSeconds = await this.settings.getNumber("admin.accessTokenTtlSeconds");
+    const refreshTokenTtlSeconds = await this.settings.getNumber("admin.refreshTokenTtlSeconds");
+    const absoluteTimeoutSeconds = await this.settings.getNumber("admin.absoluteTimeoutSeconds");
     const now = new Date();
     const sessionId = this.tokens.id("ses");
     const familyId = this.tokens.id("fam");
     const accessToken = this.tokens.opaque("aat");
     const refreshToken = this.tokens.opaque("art");
     const csrfToken = this.tokens.opaque("acsrf");
-    const absoluteExpiresAt = new Date(now.getTime() + config.adminAbsoluteTimeoutSeconds * 1000);
+    const absoluteExpiresAt = new Date(now.getTime() + absoluteTimeoutSeconds * 1000);
     await this.prisma.$transaction(async (tx) => {
       await tx.session.create({
         data: {
@@ -274,7 +280,7 @@ export class AdminAuthService {
           tokenHash: this.tokens.hash(accessToken),
           userId,
           sessionId,
-          expiresAt: new Date(now.getTime() + config.adminAccessTokenTtlSeconds * 1000),
+          expiresAt: new Date(now.getTime() + accessTokenTtlSeconds * 1000),
         },
       });
       await tx.refreshToken.create({
@@ -300,9 +306,9 @@ export class AdminAuthService {
     });
     return {
       accessToken,
-      expiresIn: config.adminAccessTokenTtlSeconds,
+      expiresIn: accessTokenTtlSeconds,
       refreshToken,
-      refreshExpiresIn: config.adminRefreshTokenTtlSeconds,
+      refreshExpiresIn: refreshTokenTtlSeconds,
       tokenType: "Bearer",
       csrfToken,
     };
@@ -315,6 +321,8 @@ export class AdminAuthService {
     absoluteExpiresAt: Date,
     correlationId: string,
   ): Promise<AdminTokensDto> {
+    const accessTokenTtlSeconds = await this.settings.getNumber("admin.accessTokenTtlSeconds");
+    const refreshTokenTtlSeconds = await this.settings.getNumber("admin.refreshTokenTtlSeconds");
     const now = new Date();
     const accessToken = this.tokens.opaque("aat");
     const refreshToken = this.tokens.opaque("art");
@@ -348,7 +356,7 @@ export class AdminAuthService {
           tokenHash: this.tokens.hash(accessToken),
           userId,
           sessionId,
-          expiresAt: new Date(now.getTime() + config.adminAccessTokenTtlSeconds * 1000),
+          expiresAt: new Date(now.getTime() + accessTokenTtlSeconds * 1000),
         },
       });
       await tx.session.updateMany({
@@ -369,9 +377,9 @@ export class AdminAuthService {
     });
     return {
       accessToken,
-      expiresIn: config.adminAccessTokenTtlSeconds,
+      expiresIn: accessTokenTtlSeconds,
       refreshToken,
-      refreshExpiresIn: config.adminRefreshTokenTtlSeconds,
+      refreshExpiresIn: refreshTokenTtlSeconds,
       tokenType: "Bearer",
       csrfToken,
     };

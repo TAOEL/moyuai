@@ -71,7 +71,7 @@ export class AuthService {
       handler: async () => {
         const existing = await this.prisma.user.findUnique({ where: { email } });
         if (existing) throw new AppError("EMAIL_TAKEN", "Email already registered");
-        this.passwords.validatePolicy(input.password);
+        await this.passwords.validatePolicy(input.password);
         const passwordHash = await this.passwords.hash(input.password);
 
         let verificationToken: string | null = null;
@@ -370,7 +370,7 @@ export class AuthService {
     if (!record || record.consumedAt || record.expiresAt <= new Date()) {
       throw new AppError("VERIFICATION_INVALID", "Password reset token is invalid or expired");
     }
-    this.passwords.validatePolicy(newPassword);
+    await this.passwords.validatePolicy(newPassword);
     const passwordHash = await this.passwords.hash(newPassword);
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
@@ -462,6 +462,9 @@ export class AuthService {
     auditMetadata: Record<string, boolean | number | string | null>,
     tx?: Prisma.TransactionClient,
   ) {
+    // 令牌有效期从后台设置读取：必须在建会话/事务之前取好，避免事务里再打一次设置表
+    const accessTokenTtlSeconds = await this.settings.getNumber("auth.accessTokenTtlSeconds");
+    const refreshTokenTtlSeconds = await this.settings.getNumber("auth.refreshTokenTtlSeconds");
     const now = new Date();
     const sessionId = this.tokens.id("ses");
     const familyId = this.tokens.id("fam");
@@ -485,7 +488,7 @@ export class AuthService {
           tokenHash: this.tokens.hash(accessToken),
           userId,
           sessionId,
-          expiresAt: new Date(now.getTime() + config.accessTokenTtlSeconds * 1000),
+          expiresAt: new Date(now.getTime() + accessTokenTtlSeconds * 1000),
         },
       });
       await client.refreshToken.create({
@@ -494,7 +497,7 @@ export class AuthService {
           sessionId,
           tokenHash: this.tokens.hash(refreshToken),
           generation: 1,
-          expiresAt: new Date(now.getTime() + config.refreshTokenTtlSeconds * 1000),
+          expiresAt: new Date(now.getTime() + refreshTokenTtlSeconds * 1000),
         },
       });
       await this.audit.record(
@@ -513,9 +516,9 @@ export class AuthService {
     else await this.prisma.$transaction(record);
     return {
       accessToken,
-      expiresIn: config.accessTokenTtlSeconds,
+      expiresIn: accessTokenTtlSeconds,
       refreshToken,
-      refreshExpiresIn: config.refreshTokenTtlSeconds,
+      refreshExpiresIn: refreshTokenTtlSeconds,
       tokenType: "Bearer" as const,
     };
   }
@@ -526,6 +529,9 @@ export class AuthService {
     userId: string,
     correlationId: string,
   ) {
+    // 同上：有效期在事务外先读好
+    const accessTokenTtlSeconds = await this.settings.getNumber("auth.accessTokenTtlSeconds");
+    const refreshTokenTtlSeconds = await this.settings.getNumber("auth.refreshTokenTtlSeconds");
     const now = new Date();
     const accessToken = this.tokens.opaque("at");
     const refreshToken = this.tokens.opaque("rt");
@@ -565,7 +571,7 @@ export class AuthService {
           sessionId,
           tokenHash: this.tokens.hash(refreshToken),
           generation: 2,
-          expiresAt: new Date(now.getTime() + config.refreshTokenTtlSeconds * 1000),
+          expiresAt: new Date(now.getTime() + refreshTokenTtlSeconds * 1000),
         },
       });
       await tx.refreshToken.update({
@@ -578,7 +584,7 @@ export class AuthService {
           tokenHash: this.tokens.hash(accessToken),
           userId,
           sessionId,
-          expiresAt: new Date(now.getTime() + config.accessTokenTtlSeconds * 1000),
+          expiresAt: new Date(now.getTime() + accessTokenTtlSeconds * 1000),
         },
       });
       await this.audit.record(
@@ -596,9 +602,9 @@ export class AuthService {
 
     return {
       accessToken,
-      expiresIn: config.accessTokenTtlSeconds,
+      expiresIn: accessTokenTtlSeconds,
       refreshToken,
-      refreshExpiresIn: config.refreshTokenTtlSeconds,
+      refreshExpiresIn: refreshTokenTtlSeconds,
       tokenType: "Bearer" as const,
     };
   }

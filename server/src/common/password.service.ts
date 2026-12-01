@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import argon2 from "argon2";
+import { SettingsService } from "../settings/settings.service";
 import { AppError } from "./errors";
 
-// 产品决策（2026-11-21）：本地/早期阶段放宽密码门槛，最短 8 位即可，降低使用成本
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 128;
+// 密码长度上下限已改为后台可配置（settings.registry: auth.passwordMinLength / auth.passwordMaxLength），
+// 原产品决策为最短 8 位，现作为注册表里的默认值保留。
 
 // P0 local deny list. Production should replace this with a breached-password service/feed.
 const DENY_LIST = new Set([
@@ -20,15 +20,20 @@ const DENY_LIST = new Set([
 
 @Injectable()
 export class PasswordService {
-  validatePolicy(password: string): void {
-    if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+  constructor(private readonly settings: SettingsService) {}
+
+  // 改成 async：长度门槛从后台设置里取，管理端调整后下一次校验立即生效
+  async validatePolicy(password: string): Promise<void> {
+    const minLength = await this.settings.getNumber("auth.passwordMinLength");
+    const maxLength = await this.settings.getNumber("auth.passwordMaxLength");
+    if (password.length < minLength || password.length > maxLength) {
       throw new AppError(
         "INVALID_ARGUMENT",
-        `Password must be ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} characters`,
+        `密码长度需在 ${minLength}-${maxLength} 位之间`,
       );
     }
     if (DENY_LIST.has(password.toLowerCase())) {
-      throw new AppError("INVALID_ARGUMENT", "Password is too common");
+      throw new AppError("INVALID_ARGUMENT", "这个密码太常见，请换一个");
     }
   }
 

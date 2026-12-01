@@ -12,6 +12,7 @@ import { AuditService } from "../common/audit.service";
 import { hashToken } from "../common/access-token.guard";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { SettingsService } from "../settings/settings.service";
 import { AdminAccessService, AdminGrantView } from "./admin-access.service";
 import { AdminPermission } from "./admin-policy";
 
@@ -113,6 +114,7 @@ export class AdminTokenGuard implements CanActivate {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly access: AdminAccessService,
+    private readonly settings: SettingsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -193,9 +195,9 @@ export class AdminTokenGuard implements CanActivate {
     if (!absolute || absolute <= now) {
       throw new AppError("TOKEN_EXPIRED", "Admin session absolute lifetime ended");
     }
-    if (
-      record.session.lastSeenAt.getTime() + config.adminIdleTimeoutSeconds * 1000 <= now.getTime()
-    ) {
+    // 空闲阈值从后台设置读取：管理员改完「后台无操作自动退出」后下一次请求即按新阈值判定
+    const idleTimeoutSeconds = await this.settings.getNumber("admin.idleTimeoutSeconds");
+    if (record.session.lastSeenAt.getTime() + idleTimeoutSeconds * 1000 <= now.getTime()) {
       throw new AppError("TOKEN_EXPIRED", "Admin session idle timeout");
     }
 
@@ -227,6 +229,7 @@ export class AdminPermissionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -261,9 +264,10 @@ export class AdminPermissionGuard implements CanActivate {
 
     if (requiresStepUp) {
       const stepUpAt = admin.stepUpAt;
+      const stepUpWindowSeconds = await this.settings.getNumber("admin.stepUpWindowSeconds");
       if (
         !stepUpAt ||
-        stepUpAt.getTime() + config.adminStepUpWindowSeconds * 1000 <= Date.now()
+        stepUpAt.getTime() + stepUpWindowSeconds * 1000 <= Date.now()
       ) {
         await this.audit.record({
           actorId: admin.userId,
