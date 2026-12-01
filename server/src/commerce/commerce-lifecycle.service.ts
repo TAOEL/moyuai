@@ -42,7 +42,12 @@ export class CommerceLifecycleService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (process.env.SUBSCRIPTION_EXPIRY_JOB_DISABLED === "true") return;
+    /*
+     * 定时器必须常驻：是否真的扫描由 tick() 里读后台开关 commerce.expirySweepEnabled 决定，
+     * 这样后台一关就停扫、一开就恢复，不用重启服务。
+     * 环境变量只在 Jest 进程里保留逃生阀，避免后台扫描与用例中的手动扫描互相干扰。
+     */
+    if (process.env.NODE_ENV === "test" && process.env.SUBSCRIPTION_EXPIRY_JOB_DISABLED === "true") return;
     this.timer = setInterval(() => void this.tick(), SWEEP_TICK_MS);
     this.timer.unref();
   }
@@ -52,6 +57,8 @@ export class CommerceLifecycleService implements OnModuleInit, OnModuleDestroy {
     if (this.ticking) return;
     this.ticking = true;
     try {
+      // 总开关：关掉后只是不再自动扫描，手动/脚本调用 sweepExpirations 仍可用
+      if (!(await this.settings.getBoolean("commerce.expirySweepEnabled"))) return;
       const intervalSeconds = await this.settings.getNumber("commerce.expirySweepSeconds");
       const now = Date.now();
       if (now - this.lastSweepAt < intervalSeconds * 1000) return;

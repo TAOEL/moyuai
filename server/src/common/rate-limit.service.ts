@@ -30,7 +30,11 @@ export class RateLimitService {
   }
 
   async assert(key: string, limit: number, windowSeconds: number): Promise<void> {
-    if (process.env.RATE_LIMIT_DISABLED === "true") return;
+    /*
+     * 业务总开关是后台的 ratelimit.enabled（assertScope 已先判定），生产环境不再读 .env。
+     * 这里只保留 Jest 进程的逃生阀：部分用例需要绕过限流造数据。
+     */
+    if (process.env.NODE_ENV === "test" && process.env.RATE_LIMIT_DISABLED === "true") return;
     if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(windowSeconds) || windowSeconds < 1) {
       throw new Error("Rate limit and window must be positive integers");
     }

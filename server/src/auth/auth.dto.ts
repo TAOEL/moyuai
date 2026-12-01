@@ -18,7 +18,8 @@ export class RegisterDto {
   password!: string;
 
   @IsString()
-  // 上限放到 200：真正的阈值由后台「昵称最长字数」控制，服务层按配置拒绝
+  // 200 是注册表允许的配置上限（content.nicknameMaxLength 的 max），
+  // 真正的阈值由后台「昵称最长字数」决定，服务层按配置拒绝；配置在 2–200 内都完整生效
   @Length(1, 200)
   displayName!: string;
 }
@@ -77,8 +78,7 @@ export class PasswordResetConfirmDto {
 export class PatchProfileDto {
   @IsOptional()
   @IsString()
-  // 与注册一致：1–80，内容由 ContentSafetyService.validateNickname 统一校验
-  // 上限放到 200：真正的阈值由后台「昵称最长字数」控制，服务层按配置拒绝
+  // 与注册一致：200 是配置上限的硬顶，内容与真实长度由 ContentSafetyService 按后台配置校验
   @Length(1, 200)
   displayName?: string;
 

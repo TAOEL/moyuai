@@ -4,7 +4,8 @@ import { AppError } from "../common/errors";
 import { RateLimitService } from "../common/rate-limit.service";
 import { CommerceService } from "../commerce/commerce.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { FakeSandboxPaymentProvider } from "./fake-sandbox.provider";
+import { SettingsService } from "../settings/settings.service";
+import { FakeSandboxPaymentProvider, type FakeSandboxRuntimeConfig } from "./fake-sandbox.provider";
 import { ManualPaymentProvider } from "./manual.provider";
 import {
   canonicalPayload,
@@ -34,13 +35,17 @@ export interface PaymentWebhookContext {
 export class PaymentsService {
   private readonly providers: Map<string, PaymentProvider>;
 
+  /** 沙箱渠道的运行时配置快照：异步读库一次，同步签名校验直接读它 */
+  private sandboxConfig: FakeSandboxRuntimeConfig = { enabled: false, toleranceSeconds: 300 };
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly commerce: CommerceService,
     private readonly limits: RateLimitService,
+    private readonly settings: SettingsService,
   ) {
     const manual = new ManualPaymentProvider();
-    const fakeSandbox = new FakeSandboxPaymentProvider();
+    const fakeSandbox = new FakeSandboxPaymentProvider(() => this.sandboxConfig);
     const entries: Array<[string, PaymentProvider]> = [
       [manual.name, manual],
       [fakeSandbox.name, fakeSandbox],
@@ -48,12 +53,27 @@ export class PaymentsService {
     this.providers = new Map(entries);
   }
 
-  listProviders(): Array<{ name: string; configured: boolean; acceptsWebhook: boolean }> {
+  async listProviders(): Promise<Array<{ name: string; configured: boolean; acceptsWebhook: boolean }>> {
+    // 开关在后台，展示前先刷新快照，避免页面显示启动时的旧状态
+    await this.refreshSandboxConfig();
     return [...this.providers.values()].map((provider) => ({
       name: provider.name,
       configured: provider.isConfigured(),
       acceptsWebhook: provider.acceptsWebhook,
     }));
+  }
+
+  /**
+   * 把后台的支付开关与时间容差读进内存快照。
+   * 为什么不在 provider 里直接注入 SettingsService：verifyWebhook 是同步方法，
+   * 而读设置是异步的；所以在异步入口（处理回调前）统一刷新，同步路径只读快照。
+   */
+  private async refreshSandboxConfig(): Promise<void> {
+    const [enabled, toleranceSeconds] = await Promise.all([
+      this.settings.getBoolean("payment.fakeSandboxEnabled"),
+      this.settings.getNumber("payment.webhookToleranceSeconds"),
+    ]);
+    this.sandboxConfig = { enabled, toleranceSeconds };
   }
 
   private provider(name: string): PaymentProvider {
@@ -69,6 +89,8 @@ export class PaymentsService {
     context: PaymentWebhookContext,
   ) {
     const provider = this.provider(providerName);
+    // 先刷新后台开关，再判断渠道是否可用：改完下一笔回调就生效
+    await this.refreshSandboxConfig();
     if (!provider.isConfigured()) {
       throw new AppError("FORBIDDEN", `${provider.name} provider is not configured`);
     }

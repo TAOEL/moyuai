@@ -865,6 +865,42 @@ const CORE_SETTINGS: SettingDefinition[] = [
     max: 500,
     unit: "条",
   },
+  // 订阅与计费：自动扫描的总开关（间隔在 commerce.expirySweepSeconds）
+  {
+    key: "commerce.expirySweepEnabled",
+    label: "自动扫描到期订阅",
+    description:
+      "打开后按「扫描间隔」自动把到期订阅置为已过期并回收模块授权；关掉只是停止自动扫描，手动续费与查询不受影响。",
+    kind: "boolean",
+    defaultValue: true,
+    group: "订阅与计费",
+    effectNote: "立即生效：最多 30 秒内按新开关决定是否继续扫描，不需要重启服务。",
+  },
+  // 版本与支付：沙箱渠道开关与回调时间容差
+  {
+    key: "payment.fakeSandboxEnabled",
+    label: "测试支付渠道开关",
+    description:
+      "打开后仅用于联调的 fake_sandbox 回调渠道才可用；仍需在服务器环境变量里配置签名密钥。生产环境不要打开。",
+    kind: "boolean",
+    defaultValue: false,
+    group: "版本与支付",
+    risk: "high",
+    effectNote: "立即生效：下一笔回调就按新开关判定，已支付订单不受影响。",
+  },
+  {
+    key: "payment.webhookToleranceSeconds",
+    label: "支付回调时间容差",
+    description:
+      "回调时间戳与服务器时间相差超过这么多秒就判为过期签名并拒绝，用于防重放；调太小会误杀网络慢的合法回调。",
+    kind: "number",
+    defaultValue: 300,
+    group: "版本与支付",
+    min: 30,
+    max: 900,
+    unit: "秒",
+    effectNote: "立即生效：下一次回调校验就按新容差，不需要重启服务。",
+  },
 ];
 
 export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [

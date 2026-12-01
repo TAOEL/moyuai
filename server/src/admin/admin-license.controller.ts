@@ -29,7 +29,8 @@ export class AdminLicenseController {
     return this.licenses.list({
       productId,
       userId,
-      limit: Number(limit ?? 50),
+      // 未显式传 limit 时用后台配置的默认条数；上限再由 service 按 admin.listPageMax 收一次
+      limit: limit ? Number(limit) : defaultLimit,
     });
   }
 

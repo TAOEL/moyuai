@@ -12,30 +12,34 @@ import {
   type PaymentWebhookPayload,
 } from "./payment.types";
 
-function enableFlag(): boolean {
-  return process.env.PAYMENT_FAKE_SANDBOX_ENABLED === "true";
+/**
+ * 渠道开关与回调时间容差都来自后台「系统设置」：
+ * PaymentsService 在每次处理回调前把最新值刷新进这个快照，改完不用重启服务。
+ * 只有签名密钥 PAYMENT_FAKE_SANDBOX_SECRET 仍留在环境变量——
+ * 密钥属于凭据，不入库、不上界面，避免被后台账号顺手导出。
+ */
+export interface FakeSandboxRuntimeConfig {
+  enabled: boolean;
+  toleranceSeconds: number;
 }
 
 function secret(): string {
   return process.env.PAYMENT_FAKE_SANDBOX_SECRET ?? "";
 }
 
-function toleranceSeconds(): number {
-  const parsed = Number(process.env.PAYMENT_FAKE_SANDBOX_TOLERANCE_SECONDS ?? 300);
-  return Number.isInteger(parsed) && parsed >= 30 && parsed <= 900 ? parsed : 300;
-}
-
 /*
  * 仅用于测试/联调的回调渠道：没有真实商户、没有真实扣款。
- * 默认关闭；只有显式设置 PAYMENT_FAKE_SANDBOX_ENABLED=true 且配置 secret 才启用。
+ * 默认关闭；只有后台开关打开且配置了 secret 才启用。
  * 签名覆盖 eventId/type/orderId/amount/currency 与时间戳，避免只签空 body 的假回调。
  */
 export class FakeSandboxPaymentProvider implements PaymentProvider {
   readonly name = "fake_sandbox";
   readonly acceptsWebhook = true;
 
+  constructor(private readonly runtime: () => FakeSandboxRuntimeConfig) {}
+
   isConfigured(): boolean {
-    return enableFlag() && secret().length > 0;
+    return this.runtime().enabled && secret().length > 0;
   }
 
   async createPayment(input: PaymentCreateInput): Promise<PaymentCreateResult> {
@@ -69,7 +73,7 @@ export class FakeSandboxPaymentProvider implements PaymentProvider {
       throw new AppError("SIGNATURE_INVALID", "Missing webhook signature", undefined, 401);
     }
     const seconds = Number(timestamp);
-    if (Math.abs(Date.now() / 1000 - seconds) > toleranceSeconds()) {
+    if (Math.abs(Date.now() / 1000 - seconds) > this.runtime().toleranceSeconds) {
       throw new AppError("SIGNATURE_INVALID", "Webhook timestamp outside tolerance", undefined, 401);
     }
 
