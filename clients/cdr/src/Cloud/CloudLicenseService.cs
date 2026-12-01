@@ -295,7 +295,34 @@ namespace Moyu.Cdr.Cloud
             // 没有 License 时先静默开户；只有设备证明失败或账号被撤销才真正拒绝。
             if (!_state.HasLicense)
             {
-                EnsureAccountAccess();
+                // 为什么单独兜住这一段：开户（/licenses/ensure）在邮箱未验证时会直接返回
+                // EMAIL_NOT_VERIFIED 并抛错。以前这行在下面的 try 之外，错误码既没写进
+                // LastError 也没有清理会话，面板只能永远显示“正在同步账号权益”，
+                // 用户反复点刷新也等不到任何原因。现在把失败码落盘，面板刷新一次就能看到可执行提示。
+                try
+                {
+                    EnsureAccountAccess();
+                }
+                catch (CloudApiException bootstrapError)
+                {
+                    var bootstrapCode = string.IsNullOrEmpty(bootstrapError.Code)
+                        ? "CLOUD_UNAVAILABLE"
+                        : bootstrapError.Code;
+                    if (IsSessionInvalidCode(bootstrapCode))
+                    {
+                        // 会话已失效：留着本地 token 只会让每次操作都失败，直接清掉回登录态。
+                        _state = null;
+                        _onlineVerifiedAt = null;
+                        _sessionStore.Clear();
+                        ClearLegacyOfflineData();
+                    }
+                    else
+                    {
+                        _state.LastError = bootstrapCode;
+                        _sessionStore.Save(_state);
+                    }
+                    throw;
+                }
             }
             CloudLicenseStatus status;
             try

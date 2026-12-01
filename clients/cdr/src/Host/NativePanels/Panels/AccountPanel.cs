@@ -554,6 +554,9 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
                     return "授权已被撤销，请联系客服。";
                 case "LICENSE_EXPIRED":
                     return "授权已过期，请续费。";
+                case "EMAIL_NOT_VERIFIED":
+                    // 开户和权益同步都会卡在这里；必须给出能点得到的下一步，不能只说“稍后重试”。
+                    return "邮箱还没验证：请到网页端“个人资料”页点“重新发送验证邮件”完成验证，再回来点“刷新状态”。";
                 case "LICENSE_INACTIVE":
                 case "LICENSE_NOT_FOUND":
                     return "账号授权还没同步完成，请重新登录后再刷新。";
