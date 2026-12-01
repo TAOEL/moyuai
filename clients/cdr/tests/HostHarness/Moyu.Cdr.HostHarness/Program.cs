@@ -34,6 +34,17 @@ namespace Moyu.Cdr.HostHarness
                 return;
             }
 
+            // 离屏渲染 Fluent 工作台面板，便于不启动 CorelDRAW 时验收界面。
+            var snapshotIndex = Array.IndexOf(args, "--fluent-snapshot");
+            if (snapshotIndex >= 0 && snapshotIndex + 1 < args.Length)
+            {
+                var width = ParseInt(ReadArgumentValue(args, "--fluent-snapshot-width"), 920);
+                var height = ParseInt(ReadArgumentValue(args, "--fluent-snapshot-height"), 600);
+                var toastPath = ReadArgumentValue(args, "--fluent-snapshot-toast");
+                Environment.ExitCode = FluentSnapshot.Run(args[snapshotIndex + 1], toastPath, width, height) ? 0 : 1;
+                return;
+            }
+
             var app = new Application
             {
                 ShutdownMode = HasAutomationArgument(args) ? ShutdownMode.OnExplicitShutdown : ShutdownMode.OnMainWindowClose
@@ -890,6 +901,11 @@ namespace Moyu.Cdr.HostHarness
             }
 
             return null;
+        }
+
+        private static int ParseInt(string? raw, int fallback)
+        {
+            return int.TryParse(raw, out var value) && value > 0 ? value : fallback;
         }
 
         private sealed class StaticConfigStore : IPluginConfigStore
