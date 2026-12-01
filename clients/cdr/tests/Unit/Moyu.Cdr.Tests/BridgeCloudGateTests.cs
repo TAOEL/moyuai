@@ -206,6 +206,9 @@ namespace Moyu.Cdr.Tests
             public string ProductId => Moyu.Cdr.Cloud.Modules.CloudEndpointConfig.DefaultProductId;
             public CloudSessionState State => new CloudSessionState();
             public CloudAuthResult Login(string email, string password) => throw _exception;
+            public CloudAuthResult Register(string email, string password, string displayName) => throw _exception;
+            public void RequestPasswordReset(string email) => throw _exception;
+            public void ConfirmPasswordReset(string token, string newPassword) => throw _exception;
             public CloudDeviceInfo EnsureDevice() => throw _exception;
             public CloudLicenseInfo ActivateWithCode(string activationCode) => throw _exception;
             public CloudLicenseInfo EnsureAccountAccess() => throw _exception;

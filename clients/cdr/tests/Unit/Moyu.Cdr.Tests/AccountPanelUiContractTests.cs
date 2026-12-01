@@ -15,13 +15,28 @@ namespace Moyu.Cdr.Tests
             var panel = ReadSource("src", "Host", "NativePanels", "Panels", "AccountPanel.cs");
             var styles = ReadSource("src", "Host", "NativePanels", "Styles", "NativeFormStyles.xaml");
             StringAssert.Contains(panel, "class AccountPanel : NativeToolPanelBase");
-            StringAssert.Contains(panel, "Actions.CloudLogin");
+            // 登录表单已搬到独立 Fluent 弹窗，面板只负责打开它，不再自己收发邮箱密码。
+            StringAssert.Contains(panel, "FluentAuthWindowController.Show");
             StringAssert.Contains(panel, "Actions.CloudActivate");
             StringAssert.Contains(panel, "Actions.CloudStatus");
             StringAssert.Contains(panel, "Actions.CloudLogout");
-            StringAssert.Contains(panel, "MoyuPasswordBox");
             StringAssert.Contains(styles, "x:Key=\"MoyuPasswordBox\"");
             StringAssert.Contains(styles, "CaretBrush\" Value=\"{DynamicResource MoyuInputCaret}\"");
+        }
+
+        [TestMethod]
+        public void FluentAuthWindowCoversLoginRegisterAndPasswordReset()
+        {
+            var code = ReadSource("src", "Host", "NativePanels", "Fluent", "Auth", "FluentAuthWindow.xaml.cs");
+            var xaml = ReadSource("src", "Host", "NativePanels", "Fluent", "Auth", "FluentAuthWindow.xaml");
+            // 三条链路都必须真的打到云端命令，不能被本地假数据顶替。
+            StringAssert.Contains(code, "Actions.CloudLogin");
+            StringAssert.Contains(code, "Actions.CloudRegister");
+            StringAssert.Contains(code, "Actions.CloudPasswordResetRequest");
+            StringAssert.Contains(code, "Actions.CloudPasswordResetConfirm");
+            // 密码输入必须用 WPF-UI 的密码框（带显示/隐藏按钮），不能退回普通 TextBox。
+            StringAssert.Contains(xaml, "<ui:PasswordBox");
+            StringAssert.Contains(xaml, "RevealButtonEnabled=\"True\"");
         }
 
         [TestMethod]

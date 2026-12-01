@@ -11,6 +11,15 @@ namespace Moyu.Cdr.Cloud
         string ProductId { get; }
         CloudSessionState State { get; }
         CloudAuthResult Login(string email, string password);
+
+        // 注册与登录返回同一套凭证结构，成功后调用方可以直接当作已登录使用。
+        CloudAuthResult Register(string email, string password, string displayName);
+
+        // 找回密码分两步：先申请（服务端发信），再凭邮件里的令牌换新密码。
+        void RequestPasswordReset(string email);
+
+        void ConfirmPasswordReset(string token, string newPassword);
+
         CloudDeviceInfo EnsureDevice();
         CloudLicenseInfo EnsureAccountAccess();
         CloudLicenseInfo ActivateWithCode(string activationCode);

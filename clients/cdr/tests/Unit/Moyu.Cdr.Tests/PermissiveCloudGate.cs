@@ -44,6 +44,24 @@ namespace Moyu.Cdr.Tests
             };
         }
 
+        public CloudAuthResult Register(string email, string password, string displayName)
+        {
+            return new CloudAuthResult
+            {
+                UserId = State.UserId,
+                Email = email,
+                DisplayName = displayName
+            };
+        }
+
+        public void RequestPasswordReset(string email)
+        {
+        }
+
+        public void ConfirmPasswordReset(string token, string newPassword)
+        {
+        }
+
         public CloudDeviceInfo EnsureDevice()
         {
             return new CloudDeviceInfo

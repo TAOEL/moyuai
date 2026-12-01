@@ -37,5 +37,9 @@ namespace Moyu.Cdr.Shared
         public const string CloudOrder = "cloud.order";
         public const string CloudSyncPull = "cloud.sync.pull";
         public const string CloudSyncPush = "cloud.sync.push";
+        // 注册与找回密码：供登录弹窗直接调用，不需要用户离开 CorelDRAW。
+        public const string CloudRegister = "cloud.register";
+        public const string CloudPasswordResetRequest = "cloud.password.resetRequest";
+        public const string CloudPasswordResetConfirm = "cloud.password.resetConfirm";
     }
 }

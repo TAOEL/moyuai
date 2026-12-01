@@ -76,11 +76,48 @@ namespace Moyu.Cdr.Cloud
                 { "email", email },
                 { "password", password }
             }, null, null);
+            return ParseAuthDocument(document, "Login");
+        }
+
+        // 注册契约与登录一致：成功直接返回 tokens + user，调用方不必再登录一次。
+        // displayName 会先过服务端昵称合规校验，被拒时抛 INVALID_ARGUMENT。
+        public CloudAuthResult Register(string email, string password, string displayName)
+        {
+            var document = Post("/auth/register", new Dictionary<string, object>
+            {
+                { "email", email },
+                { "password", password },
+                { "displayName", displayName }
+            }, null, NewIdempotencyKey());
+            return ParseAuthDocument(document, "Register");
+        }
+
+        // 202 空响应；服务端对不存在的邮箱也回 202，避免被用来探测账号是否注册。
+        public void RequestPasswordReset(string email)
+        {
+            Post("/auth/password-reset/request", new Dictionary<string, object>
+            {
+                { "email", email }
+            }, null, null);
+        }
+
+        // 204 空响应；令牌无效或过期会抛 INVALID_ARGUMENT / UNAUTHORIZED。
+        public void ConfirmPasswordReset(string token, string newPassword)
+        {
+            Post("/auth/password-reset/confirm", new Dictionary<string, object>
+            {
+                { "token", token },
+                { "newPassword", newPassword }
+            }, null, null);
+        }
+
+        private static CloudAuthResult ParseAuthDocument(IDictionary<string, object> document, string operation)
+        {
             var tokens = CloudJson.GetObject(document, "tokens");
             var user = CloudJson.GetObject(document, "user");
             if (tokens == null || user == null)
             {
-                throw InvalidResponse("Login response is missing tokens or user");
+                throw InvalidResponse(operation + " response is missing tokens or user");
             }
             return new CloudAuthResult
             {

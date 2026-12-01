@@ -9,6 +9,7 @@ using System.Windows.Media;
 using Newtonsoft.Json.Linq;
 using Moyu.Cdr.Bridge.DTO;
 using Moyu.Cdr.Host.NativePanels.Components;
+using Moyu.Cdr.Host.NativePanels.Fluent.Auth;
 using Moyu.Cdr.Shared;
 
 namespace Moyu.Cdr.Host.NativePanels.Panels
@@ -24,11 +25,9 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
         private readonly StackPanel _moduleSection;
         private readonly StackPanel _moduleRows;
         private readonly StackPanel _planRows;
-        private readonly TextBox _emailBox;
-        private readonly PasswordBox _passwordBox;
         private readonly TextBox _activationBox;
         private readonly TextBlock _messageBlock;
-        private readonly Button _loginButton;
+        private readonly Button _authButton;
         private readonly Button _activateButton;
         private readonly Button _refreshButton;
         private readonly Button _logoutButton;
@@ -52,8 +51,6 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
         {
             _statusTitle = CreateStatusTitle();
             _statusDetail = CreateStatusDetail();
-            _emailBox = CreateTextBox("");
-            _passwordBox = CreatePasswordBox();
             _activationBox = CreateTextBox("");
             _messageBlock = new TextBlock
             {
@@ -69,13 +66,14 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             _planRows = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
             _moduleSection = CreateModulesSection();
 
-            _loginButton = CreateButton("登录", true);
+            _authButton = CreateButton("登录 / 注册", true);
             _activateButton = CreateButton("兑换", true);
             _refreshButton = CreateButton("刷新状态", false);
             _logoutButton = CreateButton("退出登录", false);
             _redeemToggleButton = CreateButton("使用兑换码", false);
 
-            _loginButton.Click += async (sender, args) => await LoginAsync();
+            // 登录表单搬到独立 Fluent 弹窗：账号面板只留状态与权益，避免把长表单塞进侧栏。
+            _authButton.Click += (sender, args) => ShowAuthWindow(AuthView.Login);
             _activateButton.Click += async (sender, args) => await ActivateAsync();
             _refreshButton.Click += async (sender, args) => await RefreshStatusAsync(true);
             _logoutButton.Click += async (sender, args) => await LogoutAsync();
@@ -119,11 +117,21 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
 
         public void ResetSettings()
         {
-            _emailBox.Text = string.Empty;
-            _passwordBox.Password = string.Empty;
             _activationBox.Text = string.Empty;
             ShowMessage(string.Empty, false);
             PublishStatus("账号表单已重置", NativeToolStatusKind.Neutral);
+        }
+
+        /// <summary>
+        /// 打开独立的登录弹窗。登录/注册成功后回调刷新一次状态，
+        /// 这样用户关掉弹窗时面板上的权益已经是新数据，不用再手动点“刷新状态”。
+        /// </summary>
+        private void ShowAuthWindow(AuthView view)
+        {
+            FluentAuthWindowController.Show(view, (sender, args) =>
+            {
+                Dispatcher.BeginInvoke(new Action(() => _ = RefreshStatusAsync(false)));
+            });
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -168,15 +176,14 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
         private StackPanel CreateLoginSection()
         {
             var section = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
-            section.Children.Add(CreateField("邮箱", _emailBox));
-            section.Children.Add(CreateField("密码", _passwordBox));
+            section.Children.Add(CreateNotice("还没登录。点下面的按钮打开登录窗口，登录或注册都在里面。"));
             var actions = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Margin = new Thickness(0, 2, 0, 6)
+                Margin = new Thickness(0, 4, 0, 6)
             };
-            actions.Children.Add(_loginButton);
+            actions.Children.Add(_authButton);
             section.Children.Add(actions);
             return section;
         }
@@ -290,13 +297,6 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             return button;
         }
 
-        private static PasswordBox CreatePasswordBox()
-        {
-            var box = new PasswordBox();
-            box.SetResourceReference(StyleProperty, "MoyuPasswordBox");
-            return box;
-        }
-
         private async Task RefreshStatusAsync(bool userInitiated)
         {
             if (_busy)
@@ -352,32 +352,6 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             }
         }
 
-        private async Task LoginAsync()
-        {
-            if (_busy)
-            {
-                return;
-            }
-
-            var email = _emailBox.Text.Trim();
-            var password = _passwordBox.Password;
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            {
-                ShowMessage("请先填写邮箱和密码。", true);
-                return;
-            }
-
-            await ExecuteAccountCommandAsync(
-                Actions.CloudLogin,
-                new JObject
-                {
-                    ["email"] = email,
-                    ["password"] = password
-                },
-                "登录成功。",
-                clearPassword: true);
-        }
-
         private async Task ActivateAsync()
         {
             if (_busy)
@@ -416,7 +390,6 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             string action,
             JObject payload,
             string successMessage,
-            bool clearPassword = false,
             bool clearActivationCode = false)
         {
             SetBusy(true);
@@ -431,11 +404,6 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
                     ShowResponseError(response);
                     PublishStatus(response.Message ?? "账号操作失败", NativeToolStatusKind.Error);
                     return;
-                }
-
-                if (clearPassword)
-                {
-                    _passwordBox.Password = string.Empty;
                 }
 
                 if (clearActivationCode)
@@ -485,10 +453,6 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
             _licenseActive = _licenseActive && HasHostBinding(entitlements);
 
             _modules = payload["modules"] as JArray;
-            if (!string.IsNullOrWhiteSpace(_email))
-            {
-                _emailBox.Text = _email!;
-            }
 
             RenderModules();
             ApplySections();
@@ -931,13 +895,11 @@ namespace Moyu.Cdr.Host.NativePanels.Panels
         private void SetBusy(bool isBusy)
         {
             _busy = isBusy;
-            _loginButton.IsEnabled = !isBusy;
+            _authButton.IsEnabled = !isBusy;
             _activateButton.IsEnabled = !isBusy;
             _refreshButton.IsEnabled = !isBusy;
             _logoutButton.IsEnabled = !isBusy;
             _redeemToggleButton.IsEnabled = !isBusy;
-            _emailBox.IsEnabled = !isBusy;
-            _passwordBox.IsEnabled = !isBusy;
             _activationBox.IsEnabled = !isBusy;
         }
 

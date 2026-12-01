@@ -85,6 +85,45 @@ namespace Moyu.Cdr.Cloud
         {
             EnsureTrustedClock();
             var auth = _api.Login(email, password);
+            ApplyAuthResult(auth);
+            return auth;
+        }
+
+        public CloudAuthResult Register(string email, string password, string displayName)
+        {
+            EnsureTrustedClock();
+            // 注册接口直接返回凭证，注册成功即等于登录成功，用户不必再输一遍密码。
+            var auth = _api.Register(email, password, displayName);
+            ApplyAuthResult(auth);
+            return auth;
+        }
+
+        public void RequestPasswordReset(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                throw new ArgumentException("email is required", "email");
+            }
+            _api.RequestPasswordReset(email.Trim());
+        }
+
+        public void ConfirmPasswordReset(string token, string newPassword)
+        {
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                throw new ArgumentException("token is required", "token");
+            }
+            if (string.IsNullOrWhiteSpace(newPassword))
+            {
+                throw new ArgumentException("newPassword is required", "newPassword");
+            }
+            _api.ConfirmPasswordReset(token.Trim(), newPassword);
+        }
+
+        // 登录与注册共用的会话写入：设备身份只在同一用户时继承。
+        // 换账号时保留旧设备 ID 会让服务端的设备计数记错人，所以这里必须清空。
+        private void ApplyAuthResult(CloudAuthResult auth)
+        {
             var previous = _state;
             _state = new CloudSessionState
             {
@@ -108,7 +147,6 @@ namespace Moyu.Cdr.Cloud
             };
             _onlineVerifiedAt = null;
             _sessionStore.Save(_state);
-            return auth;
         }
 
         public CloudDeviceInfo EnsureDevice()
