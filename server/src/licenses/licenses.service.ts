@@ -13,6 +13,7 @@ import { DevicesService } from "../devices/devices.service";
 import { EntitlementsService } from "../entitlements/entitlements.service";
 import { LicenseKeyService } from "./license-key.service";
 import { LicenseActivateDto, LicenseEnsureDto, LicenseRefreshDto, OfflineGrantRequestDto } from "./license.dto";
+import { SettingsService } from "../settings/settings.service";
 
 type EntitlementValue = { key: string; value: boolean | string | number };
 
@@ -52,6 +53,7 @@ export class LicensesService {
     private readonly rateLimit: RateLimitService,
     private readonly audit: AuditService,
     private readonly entitlementEngine: EntitlementsService,
+    private readonly settings: SettingsService,
   ) {}
 
   async activate(
@@ -62,7 +64,8 @@ export class LicensesService {
     idempotencyKey: string | undefined,
     correlationId: string,
   ) {
-    if (config.requireEmailVerified && !emailVerified)
+    // 是否强制邮箱验证由后台「系统设置」的 auth.requireEmailVerified 控制，改完立即生效。
+    if ((await this.settings.getBoolean("auth.requireEmailVerified")) && !emailVerified)
       throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before activating a license");
     await this.rateLimit.assert(`license-activate:${userId}`, 10, 60);
     if (dto.authorizationSource === "activationCode") {
@@ -311,7 +314,7 @@ export class LicensesService {
     dto: LicenseEnsureDto,
     correlationId: string,
   ) {
-    if (config.requireEmailVerified && !emailVerified)
+    if ((await this.settings.getBoolean("auth.requireEmailVerified")) && !emailVerified)
       throw new AppError("EMAIL_NOT_VERIFIED", "Verify email before using the product");
     await this.rateLimit.assert(`license-ensure:${userId}`, 20, 60);
     await this.assertBindableSession(userId, sessionId, dto.deviceId);

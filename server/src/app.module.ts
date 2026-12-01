@@ -16,6 +16,7 @@ import { OpsModule } from "./ops/ops.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { PublicModule } from "./public/public.module";
+import { SettingsModule } from "./settings/settings.module";
 import { ReleaseModule } from "./releases/release.module";
 import { SyncModule } from "./sync/sync.module";
 import { WebModule } from "./web/web.module";
@@ -23,6 +24,7 @@ import { WebModule } from "./web/web.module";
 @Module({
   imports: [
     PrismaModule,
+    SettingsModule,
     CommonModule,
     NotificationsModule,
     ContentSafetyModule,

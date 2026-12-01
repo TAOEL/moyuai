@@ -36,6 +36,7 @@ import { AdminPrincipalService } from "./admin-principal.service";
 import { AdminProductController } from "./admin-product.controller";
 import { AdminProductService } from "./admin-product.service";
 import { AdminSecretService } from "./admin-secret.service";
+import { AdminSettingsController } from "./admin-settings.controller";
 import { AdminTotpService } from "./admin-totp.service";
 import { AdminUserController } from "./admin-user.controller";
 import { AdminUserService } from "./admin-user.service";
@@ -61,6 +62,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminPageConfigController,
     AdminPlanController,
     AdminUserController,
+    AdminSettingsController,
   ],
   providers: [
     AdminTotpService,

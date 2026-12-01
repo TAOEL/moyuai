@@ -874,3 +874,14 @@ model ModuleMarketProfile {
   @@index([status, featured, sortOrder])
   @@index([categoryKey, status])
 }
+
+/// 后台可配置的功能开关与参数（2026-12-01 决议：功能行为参数不写死在代码/环境变量里）。
+/// 由管理员在后台「系统设置」页修改，服务端运行时读取数据库，改完立即生效、无需重启。
+model SystemSetting {
+  key       String   @id
+  value     String
+  valueType String   @default("boolean")
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

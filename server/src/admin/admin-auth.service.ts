@@ -11,6 +11,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AdminAccessService } from "./admin-access.service";
 import { AdminSecretService } from "./admin-secret.service";
 import { AdminTotpService } from "./admin-totp.service";
+import { SettingsService } from "../settings/settings.service";
 
 export interface AdminTokensDto {
   accessToken: string;
@@ -46,6 +47,7 @@ export class AdminAuthService {
     private readonly secrets: AdminSecretService,
     private readonly totp: AdminTotpService,
     private readonly access: AdminAccessService,
+    private readonly settings: SettingsService,
   ) {}
 
   async login(
@@ -80,8 +82,9 @@ export class AdminAuthService {
       return fail("admin_principal_missing_or_disabled");
     }
 
-    // 本地联调可关闭动态口令（REQUIRE_ADMIN_TOTP=false）：仅跳过 TOTP 校验，密码与账号状态仍照常校验。
-    if (config.requireAdminTotp) {
+    // 动态口令是否必填由后台「系统设置」控制（admin.requireTotp），改完立即生效、无需重启。
+    // 关闭时只跳过 TOTP，密码与账号状态仍照常校验。
+    if (await this.settings.getBoolean("admin.requireTotp")) {
       await this.rateLimit.assert(`admin-mfa:${principal.id}`, 5, 300);
       const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
       if (!this.totp.verify(secret, input.totp)) return fail("invalid_totp");
@@ -173,7 +176,7 @@ export class AdminAuthService {
       throw new AppError("FORBIDDEN", "Admin principal is not active");
     }
     // 关闭 TOTP 时同样放行高危二次验证，但仍然记录 step-up 时间，保证高危操作的时效窗口不变。
-    if (config.requireAdminTotp) {
+    if (await this.settings.getBoolean("admin.requireTotp")) {
       const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
       if (!this.totp.verify(secret, totpCode)) {
         await this.audit.record({

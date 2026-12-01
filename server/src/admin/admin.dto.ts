@@ -106,3 +106,9 @@ export class AdminKeyRotationRequestDto extends AdminReasonDto {
   @IsNotEmpty()
   publicKeyPem: string;
 }
+
+/** 系统设置开关的写请求：目前只支持布尔开关。 */
+export class AdminSettingUpdateDto {
+  @IsBoolean()
+  value: boolean;
+}

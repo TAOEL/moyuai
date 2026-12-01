@@ -14,6 +14,8 @@ export const ADMIN_ROLES = {
     "feedback.read",
     "user.read",
     "user.manage",
+    "system.read",
+    "system.write",
     "key.online.rotate.approve",
   ],
   ops: [
@@ -69,6 +71,8 @@ export const ADMIN_PERMISSIONS = [
   "feedback.read",
   "user.read",
   "user.manage",
+  "system.read",
+  "system.write",
   "key.online.rotate.request",
   "key.online.rotate.approve",
 ] as const;
@@ -100,6 +104,7 @@ export const SENSITIVE_OPERATIONS = [
   "subscription.grant",
   "module.grant",
   "subscription.renew",
+  "system.setting.update",
 ] as const;
 
 /*
@@ -120,6 +125,7 @@ export const ADMIN_STEP_UP_OPERATIONS = new Set<string>([
   "audit.export",
   "user.manage",
   "credit.adjust",
+  "system.write",
   "key.online.rotate.request",
 ]);
 
