@@ -66,9 +66,14 @@ function requestOrigin(request: Request): string | null {
 function expectedOrigin(request: Request): string | null {
   const configured = normalizedOrigin(config.webBffOrigin);
   if (configured) return configured;
-  const forwarded = request.header("x-forwarded-proto")?.split(",")[0]?.trim();
-  const protocol = forwarded || request.protocol;
-  const host = request.header("host");
+  /*
+   * Next 的同源反代会把 Host 改写成 API 端口，真实前台域名在 x-forwarded-* 里。
+   * 优先取转发头，否则生产反代下所有 Cookie 写操作都会被误判为跨站。
+   */
+  const forwardedProto = request.header("x-forwarded-proto")?.split(",")[0]?.trim();
+  const forwardedHost = request.header("x-forwarded-host")?.split(",")[0]?.trim();
+  const protocol = forwardedProto || request.protocol;
+  const host = forwardedHost || request.header("host");
   if (!protocol || !host) return null;
   return `${protocol}://${host}`.toLowerCase();
 }
