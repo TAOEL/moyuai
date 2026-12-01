@@ -4,6 +4,7 @@ import { AdminTokenGuard } from "./admin-auth.guard";
 import { AdminAuthService } from "./admin-auth.service";
 import { CurrentAdmin } from "./current-admin.decorator";
 import { AdminLoginDto, AdminRefreshDto, AdminStepUpDto } from "./admin.dto";
+import { config } from "../config";
 
 function ipOf(request: AdminRequest): string {
   return request.ip ?? request.socket.remoteAddress ?? "unknown";
@@ -44,6 +45,12 @@ export class AdminAuthController {
       body.totp,
       correlationOf(request),
     );
+  }
+
+  // 公开能力探测：前端登录页据此决定是否渲染"动态验证码"输入框（REQUIRE_ADMIN_TOTP 关闭时不渲染）。
+  @Get("policy")
+  policy() {
+    return { requireTotp: config.requireAdminTotp };
   }
 
   @Post("logout")
