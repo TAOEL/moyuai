@@ -17,7 +17,13 @@ function rateLimitFixture() {
     rateLimitBucket: { deleteMany: async () => ({ count: 0 }) },
   };
   const tokens = { id: (prefix: string) => `${prefix}_test` };
-  return new RateLimitService(prisma as never, tokens as never);
+  return new RateLimitService(prisma as never, tokens as never, {} as never);
+}
+
+function passwordSettings() {
+  return {
+    getNumber: async (key: string) => (key === "auth.passwordMinLength" ? 8 : 128),
+  };
 }
 
 describe("security primitives", () => {
@@ -37,15 +43,15 @@ describe("security primitives", () => {
     await expect(service.assert("login:b", 3, 900)).resolves.toBeUndefined();
   });
 
-  it("enforces the 8-128 password policy without composition rules", () => {
-    const service = new PasswordService();
-    expect(() => service.validatePolicy("lowercaseonlypassword")).not.toThrow();
+  it("enforces the 8-128 password policy without composition rules", async () => {
+    const service = new PasswordService(passwordSettings() as never);
+    await expect(service.validatePolicy("lowercaseonlypassword")).resolves.toBeUndefined();
     // 8 位是新的最短门槛，应通过
-    expect(() => service.validatePolicy("demo1234")).not.toThrow();
+    await expect(service.validatePolicy("demo1234")).resolves.toBeUndefined();
     // 7 位仍应被拒绝
-    expect(() => service.validatePolicy("abc1234")).toThrow(AppError);
-    expect(() => service.validatePolicy("A".repeat(129))).toThrow(AppError);
-    expect(() => service.validatePolicy("passwordpassword")).toThrow(AppError);
+    await expect(service.validatePolicy("abc1234")).rejects.toBeInstanceOf(AppError);
+    await expect(service.validatePolicy("A".repeat(129))).rejects.toBeInstanceOf(AppError);
+    await expect(service.validatePolicy("passwordpassword")).rejects.toBeInstanceOf(AppError);
   });
 
   it("fails closed when the shared rate-limit store is unavailable", async () => {
@@ -56,7 +62,7 @@ describe("security primitives", () => {
       },
       rateLimitBucket: { deleteMany: async () => ({ count: 0 }) },
     };
-    const service = new RateLimitService(prisma as never, tokens as never);
+    const service = new RateLimitService(prisma as never, tokens as never, {} as never);
     await expect(service.assert("login:a", 3, 900)).rejects.toMatchObject({
       code: "CLOUD_UNAVAILABLE",
     });

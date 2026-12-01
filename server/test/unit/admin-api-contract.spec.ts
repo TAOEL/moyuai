@@ -9,6 +9,7 @@ import { AdminBffController } from "../../src/admin/admin-bff.controller";
 import { AdminDeviceController } from "../../src/admin/admin-device.controller";
 import { AdminKeyRotationController } from "../../src/admin/admin-key-rotation.controller";
 import { AdminLicenseController } from "../../src/admin/admin-license.controller";
+import { AdminOverviewController } from "../../src/admin/admin-overview.controller";
 import { AdminPrincipalController } from "../../src/admin/admin-principal.controller";
 import { AdminProductController } from "../../src/admin/admin-product.controller";
 
@@ -22,6 +23,7 @@ const controllerClasses = [
   AdminAuditController,
   AdminProductController,
   AdminKeyRotationController,
+  AdminOverviewController,
 ];
 
 const contract = JSON.parse(
@@ -65,7 +67,7 @@ describe("Admin OpenAPI contract covers registered routes", () => {
       }
     }
 
-    expect(registered).toHaveLength(24);
+    expect(registered).toHaveLength(26);
     for (const route of registered) {
       const operation = contract.paths[route.path]?.[route.method];
       expect(operation).toBeDefined();
