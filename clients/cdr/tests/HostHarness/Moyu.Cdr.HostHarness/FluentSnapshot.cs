@@ -95,8 +95,7 @@ namespace Moyu.Cdr.HostHarness
             return succeeded;
         }
 
-        private static void ShowPreviewToast()
-        {
+        private static void ShowPreviewToast()        {
             // FluentSnackbar 是 internal，这里用反射调用，避免为了截图去打开生产代码的可见性。
             var type = typeof(FluentWorkspacePanel)
                 .Assembly

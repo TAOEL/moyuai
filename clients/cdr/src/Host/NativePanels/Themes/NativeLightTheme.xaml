@@ -15,6 +15,8 @@
   <SolidColorBrush x:Key="MoyuInputBorderFocus" Color="#26000000" />
 
   <SolidColorBrush x:Key="MoyuAccentPrimary" Color="#07C160" />
+  <!-- WPF-UI 的强调色画刷按 Color 取值，这里提供同源的 Color 令牌供桥接，避免复制色值。 -->
+  <Color x:Key="MoyuAccentPrimaryColor">#07C160</Color>
   <SolidColorBrush x:Key="MoyuAccentPrimarySoft" Color="#1A07C160" />
   <SolidColorBrush x:Key="MoyuAccentPrimaryBorderSoft" Color="#4D07C160" />
   <SolidColorBrush x:Key="MoyuAccentPrimaryHover" Color="#38CD7F" />

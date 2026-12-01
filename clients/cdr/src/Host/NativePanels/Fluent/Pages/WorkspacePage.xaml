@@ -9,8 +9,27 @@
     d:DesignWidth="860"
     mc:Ignorable="d">
 
-    <ScrollViewer Padding="28,24,28,24" VerticalScrollBarVisibility="Auto">
-        <StackPanel>
+    <!--  页面被 Frame 承载时父链上的面板资源不可见，这里自带同一份资源配方。  -->
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Moyu.Cdr.Host;component/NativePanels/Fluent/FluentResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  内容区单独滚动，底部状态栏固定。  -->
+        <ScrollViewer
+            Grid.Row="0"
+            Padding="28,24,28,12"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel>
 
             <!--  顶部品牌区  -->
             <Grid>
@@ -23,7 +42,7 @@
                     <ui:TextBlock FontSize="30" Text="墨鱼 AI" />
                     <ui:TextBlock
                         Margin="0,2,0,0"
-                        Appearance="Secondary"
+                        Foreground="{DynamicResource MoyuTextSecondary}"
                         FontSize="12"
                         Text="CREATIVE WORKSPACE" />
                 </StackPanel>
@@ -39,7 +58,7 @@
                     <ui:TextBlock Text="CorelDRAW · 已连接" />
                     <ui:TextBlock
                         Margin="10,0,0,0"
-                        Appearance="Secondary"
+                        Foreground="{DynamicResource MoyuTextSecondary}"
                         Text="运行正常" />
                 </StackPanel>
             </Grid>
@@ -59,40 +78,48 @@
                 <ui:Card
                     Grid.Column="0"
                     Padding="16,12,16,12"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    Background="{DynamicResource MoyuBgSurface}"
+                    BorderBrush="{DynamicResource MoyuBorderDefault}"
+                    BorderThickness="1">
                     <StackPanel>
                         <ui:TextBlock FontSize="26" Text="56" />
-                        <ui:TextBlock Appearance="Secondary" Text="可用工具" />
+                        <ui:TextBlock Foreground="{DynamicResource MoyuTextSecondary}" Text="可用工具" />
                     </StackPanel>
                 </ui:Card>
 
                 <ui:Card
                     Grid.Column="2"
                     Padding="16,12,16,12"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    Background="{DynamicResource MoyuBgSurface}"
+                    BorderBrush="{DynamicResource MoyuBorderDefault}"
+                    BorderThickness="1">
                     <StackPanel>
                         <ui:TextBlock FontSize="26" Text="15" />
-                        <ui:TextBlock Appearance="Secondary" Text="示例工具" />
+                        <ui:TextBlock Foreground="{DynamicResource MoyuTextSecondary}" Text="示例工具" />
                     </StackPanel>
                 </ui:Card>
 
                 <ui:Card
                     Grid.Column="4"
                     Padding="16,12,16,12"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    Background="{DynamicResource MoyuBgSurface}"
+                    BorderBrush="{DynamicResource MoyuBorderDefault}"
+                    BorderThickness="1">
                     <StackPanel>
                         <ui:TextBlock FontSize="26" Text="3" />
-                        <ui:TextBlock Appearance="Secondary" Text="今日任务" />
+                        <ui:TextBlock Foreground="{DynamicResource MoyuTextSecondary}" Text="今日任务" />
                     </StackPanel>
                 </ui:Card>
 
                 <ui:Card
                     Grid.Column="6"
                     Padding="16,12,16,12"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    Background="{DynamicResource MoyuBgSurface}"
+                    BorderBrush="{DynamicResource MoyuBorderDefault}"
+                    BorderThickness="1">
                     <StackPanel>
                         <ui:TextBlock FontSize="26" Text="1280" />
-                        <ui:TextBlock Appearance="Secondary" Text="积分" />
+                        <ui:TextBlock Foreground="{DynamicResource MoyuTextSecondary}" Text="积分" />
                     </StackPanel>
                 </ui:Card>
             </Grid>
@@ -104,7 +131,7 @@
                 Text="快捷入口" />
             <ui:TextBlock
                 Margin="0,0,0,12"
-                Appearance="Secondary"
+                Foreground="{DynamicResource MoyuTextSecondary}"
                 Text="15 个示例工具" />
 
             <!--  三列快捷入口  -->
@@ -120,14 +147,16 @@
                 <StackPanel Grid.Column="0">
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Grid24, FontSize=22}"
                         Tag="智能对齐与分布">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="智能对齐与分布" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="快速对齐与均匀分布对象"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -135,14 +164,16 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon ArrowSync24, FontSize=22}"
                         Tag="批量尺寸调整">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="批量尺寸调整" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="统一修改对象宽度与高度"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -150,14 +181,16 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Layer24, FontSize=22}"
                         Tag="对象批量整理">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="对象批量整理" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="排序、分组与对象管理"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -165,28 +198,32 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon PaintBrush24, FontSize=22}"
                         Tag="颜色批量替换">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="颜色批量替换" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="批量替换填充与轮廓颜色"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardAction>
 
                     <ui:CardAction
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon DesignIdeas24, FontSize=22}"
                         Tag="节点智能清理">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="节点智能清理" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="识别并清理冗余节点"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -196,14 +233,16 @@
                 <StackPanel Grid.Column="2">
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Sparkle24, FontSize=22}"
                         Tag="曲线平滑优化">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="曲线平滑优化" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="优化路径转折与曲线质量"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -211,14 +250,16 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Checkmark24, FontSize=22}"
                         Tag="路径闭合检测">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="路径闭合检测" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="检查开放路径与异常节点"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -226,14 +267,16 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon TextFont24, FontSize=22}"
                         Tag="文字批量规范">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="文字批量规范" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="统一字体、字号与属性"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -241,28 +284,32 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Document24, FontSize=22}"
                         Tag="文字转曲辅助">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="文字转曲辅助" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="批量处理文字对象"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardAction>
 
                     <ui:CardAction
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Wrench24, FontSize=22}"
                         Tag="字体缺失检查">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="字体缺失检查" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="检查文档中的缺失字体"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -272,14 +319,16 @@
                 <StackPanel Grid.Column="4">
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Folder24, FontSize=22}"
                         Tag="多页面管理">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="多页面管理" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="管理页面尺寸与顺序"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -287,14 +336,16 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Grid24, FontSize=22}"
                         Tag="智能拼版">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="智能拼版" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="自动排列对象与页面"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -302,14 +353,16 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Image24, FontSize=22}"
                         Tag="批量导出中心">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="批量导出中心" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="批量输出多种文件格式"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -317,40 +370,50 @@
 
                     <ui:CardAction
                         Margin="0,0,0,8"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Table24, FontSize=22}"
                         Tag="文件规范化">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="文件规范化" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="统一文件命名与输出规则"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardAction>
 
                     <ui:CardAction
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        Background="{DynamicResource MoyuBgSurface}"
+                        BorderBrush="{DynamicResource MoyuBorderDefault}"
+                        BorderThickness="1"
                         Click="OnToolActionClick"
                         Icon="{ui:SymbolIcon Checkmark24, FontSize=22}"
                         Tag="印前检查">
                         <StackPanel>
                             <ui:TextBlock FontTypography="BodyStrong" Text="印前检查" />
                             <ui:TextBlock
-                                Appearance="Secondary"
+                                Foreground="{DynamicResource MoyuTextSecondary}"
                                 Text="检测印刷文件常见问题"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </ui:CardAction>
                 </StackPanel>
             </Grid>
+            </StackPanel>
+        </ScrollViewer>
 
-            <!--  底部状态栏  -->
+        <Border
+            Grid.Row="1"
+            Padding="28,10,28,10"
+            Background="{DynamicResource MoyuBgBase}"
+            BorderBrush="{DynamicResource MoyuBorderDefault}"
+            BorderThickness="0,1,0,0">
             <ui:TextBlock
-                Margin="0,28,0,0"
-                Appearance="Secondary"
+                Foreground="{DynamicResource MoyuTextSecondary}"
                 Text="CorelDRAW 连接正常 · 墨鱼 AI · UI Demo" />
-        </StackPanel>
-    </ScrollViewer>
+        </Border>
+    </Grid>
 </Page>

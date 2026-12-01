@@ -8,21 +8,24 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     d:DesignHeight="620"
     d:DesignWidth="880"
-    Background="{DynamicResource ApplicationBackgroundBrush}"
+    Background="{DynamicResource MoyuBgBase}"
+    TextElement.Foreground="{DynamicResource MoyuTextPrimary}"
     mc:Ignorable="d">
 
-    <!--  主题字典只合并到本面板，避免影响现有的手写面板体系。  -->
+    <!--  配色沿用项目自有令牌（NativeDarkTheme.xaml），只借 WPF-UI 的控件与交互，不吃库默认主题。  -->
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ui:ThemesDictionary Theme="Dark" />
-                <ui:ControlsDictionary />
+                <ResourceDictionary Source="/Moyu.Cdr.Host;component/NativePanels/Fluent/FluentResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
 
     <ui:NavigationView
         x:Name="RootNavigation"
+        Background="{DynamicResource MoyuBgElevated}"
+        BorderBrush="{DynamicResource MoyuBorderDefault}"
+        BorderThickness="0,0,0,1"
         FrameMargin="0"
         IsBackButtonVisible="Collapsed"
         IsFooterSeparatorVisible="False"
