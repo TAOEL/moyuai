@@ -84,14 +84,19 @@ function requestOrigin(request: Request): string | null {
   }
 }
 
-function expectedOrigin(request: Request): string | null {
-  const configured = normalizedOrigin(config.adminBffOrigin);
-  if (configured) return configured;
+function expectedOrigins(request: Request): string[] {
+  // 支持用逗号配置多个后台来源（例如本机 3000 与 3002 两个入口），
+  // 否则换端口后所有写操作都会被 CSRF 来源校验挡下，前端只看到 403。
+  const configured = (config.adminBffOrigin ?? "")
+    .split(",")
+    .map((item) => normalizedOrigin(item.trim()))
+    .filter((item): item is string => Boolean(item));
+  if (configured.length > 0) return configured;
   const forwarded = request.header("x-forwarded-proto")?.split(",")[0]?.trim();
   const protocol = forwarded || request.protocol;
   const host = request.header("host");
-  if (!protocol || !host) return null;
-  return `${protocol}://${host}`.toLowerCase();
+  if (!protocol || !host) return [];
+  return [`${protocol}://${host}`.toLowerCase()];
 }
 
 export const RequireAdminPermission = (permission: AdminPermission, stepUp = false) => {
@@ -146,8 +151,8 @@ export class AdminTokenGuard implements CanActivate {
 
     if (viaCookie && requiresCsrf(request)) {
       const actualOrigin = requestOrigin(request);
-      const allowedOrigin = expectedOrigin(request);
-      if (!actualOrigin || !allowedOrigin || actualOrigin !== allowedOrigin) {
+      const allowedOrigins = expectedOrigins(request);
+      if (!actualOrigin || !allowedOrigins.includes(actualOrigin)) {
         await this.audit.record({
           actorId: record.userId,
           action: AUDIT_ACTIONS.adminPermissionDenied,
