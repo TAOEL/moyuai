@@ -440,7 +440,9 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 ### 14.3 改动文件
 
 - 新增 `clients/cdr/src/Host/NativePanels/Fluent/FluentWorkspacePanel.xaml(.cs)`、`FluentSnackbar.cs`
+- 新增 `clients/cdr/src/Host/NativePanels/Fluent/FluentResources.xaml`：共享资源配方（WPF-UI 主题 + 控件样式 + 墨鱼令牌桥接）
 - 新增 `clients/cdr/src/Host/NativePanels/Fluent/Pages/WorkspacePage.xaml(.cs)` 与 4 个占位页（`ToolsPage`、`AssistantPage`、`TasksPage`、`ResourcesPage`）
+- 修改 `clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml`、`NativeLightTheme.xaml`：各加一条 `MoyuAccentPrimaryColor` Color 令牌，供 WPF-UI 画刷桥接（原 Brush 令牌未动）
 - 修改 `clients/cdr/src/Host/Moyu.Cdr.Host.csproj`：加 `PackageReference WPF-UI 4.3.0`
 - 新增 `clients/cdr/tests/HostHarness/Moyu.Cdr.HostHarness/FluentSnapshot.cs`；`Program.cs` 加 `--fluent-snapshot` 离屏渲染入口
 - 新增 `clients/cdr/tests/Unit/Moyu.Cdr.Tests/FluentWorkspacePanelTests.cs`
@@ -449,14 +451,22 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 
 - `dotnet build clients/cdr/src/Host/Moyu.Cdr.Host.csproj -c Release`：0 错误（14 个既有可空引用警告，与本次无关）。
 - `dotnet test .../Moyu.Cdr.Tests.csproj -c Release`：**460 通过 / 0 失败**（新增 1 例面板加载冒烟）。
-- 离屏渲染（不占主桌面，窗口在屏幕外且不抢焦点）：`Moyu.Cdr.HostHarness.exe --fluent-snapshot <png> --fluent-snapshot-toast <png>`，输出
+- 离屏渲染（不占主桌面，窗口在屏幕外且不抢焦点）：`Moyu.Cdr.HostHarness.exe --fluent-snapshot <png> --fluent-snapshot-toast <png> --fluent-snapshot-height 780`，输出
   `刀-t4-08-verify/t4-09-evidence/fluent-workspace-panel.png`、`fluent-workspace-toast.png`。
-- 截图确认：顶栏 5 个导航项与选中指示条、品牌区、4 张数据卡、三列 15 个工具入口、底部状态文案、Snackbar 弹出与关闭按钮均正常。
+- 截图确认：顶栏 5 个导航项 + 品牌绿选中条、品牌区、4 张数据卡、三列 15 个工具卡（图标 / 标题 / 描述 / 箭头）、固定底部状态栏、Snackbar 弹出。
+
+### 14.4.1 令牌配方（不吃库默认主题）
+
+- 面板与每个 Page 各自合并 `FluentResources.xaml`：`ui:ThemesDictionary Theme="Dark"` + `ui:ControlsDictionary` + `NativeDarkTheme.xaml`，再在末尾把库的强调色键桥接回墨鱼令牌。
+- 页面内配色一律用墨鱼令牌的 `DynamicResource`：底色 `MoyuBgBase`(#111111)、导航条 `MoyuBgElevated`(#191919)、卡片 `MoyuBgSurface`(#1E1E1E)、描边 `MoyuBorderDefault`、正文 `MoyuTextPrimary`、次要文字 `MoyuTextSecondary`。
+- 桥接的库键（值来自令牌，不复制色值）：`AccentFillColorDefaultBrush`、`NavigationViewSelectionIndicatorForeground` → `MoyuAccentPrimaryColor`(#07C160)，截图实测选中条已是品牌绿。
+- **踩到的坑**：`ui:NavigationView` 用 `Frame` 承载 `TargetPageType` 页面，Page 的逻辑父链断在 Frame，Page 内控件查不到面板级 `Resources`。表现为 Card/CardAction 只显示默认 ContentControl 外观（无背景、无图标、无 Padding）。解决办法是让每个 Page 自带同一份 `FluentResources.xaml`，不能只依赖面板层合并。
 
 ### 14.5 已知局限
 
 - 面板尚未挂到 Dock 工具入口，只能通过 `HostHarness --fluent-snapshot` 或临时宿主打开；按约定先验收视觉，再决定挂载位置。
-- 深色主题下 `Card` / `CardAction` 默认背景为 5% 白（`CardBackgroundFillColorDefault` = `#0DFFFFFF`），卡片层次很淡；如要更接近设计稿的"黑色模块区"，需要再调背景色。
+- 只做了深色一版（`Theme="Dark"` 固定），尚未跟随 `NativePanelThemeMode` 切换浅色。
+- 桥接只覆盖了强调色与页面显式引用的令牌；库内部件的 hover / 按下态仍是 WPF-UI 默认值（深色下接近，未逐一替换）。
 - 尚未在 CorelDRAW 进程内实际打开过，宿主加载 `Wpf.Ui.dll` 时的绑定表现需真机确认。
 
 ## 十五、回退方式
