@@ -80,9 +80,12 @@ export class AdminAuthService {
       return fail("admin_principal_missing_or_disabled");
     }
 
-    await this.rateLimit.assert(`admin-mfa:${principal.id}`, 5, 300);
-    const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
-    if (!this.totp.verify(secret, input.totp)) return fail("invalid_totp");
+    // 本地联调可关闭动态口令（REQUIRE_ADMIN_TOTP=false）：仅跳过 TOTP 校验，密码与账号状态仍照常校验。
+    if (config.requireAdminTotp) {
+      await this.rateLimit.assert(`admin-mfa:${principal.id}`, 5, 300);
+      const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
+      if (!this.totp.verify(secret, input.totp)) return fail("invalid_totp");
+    }
 
     const tokens = await this.createSession(user.id, principal.id, correlationId);
     const grants = await this.access.grantsFor(principal.id);
@@ -169,17 +172,20 @@ export class AdminAuthService {
     if (!principal || principal.status !== "active" || principal.userId !== userId) {
       throw new AppError("FORBIDDEN", "Admin principal is not active");
     }
-    const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
-    if (!this.totp.verify(secret, totpCode)) {
-      await this.audit.record({
-        actorId: userId,
-        action: AUDIT_ACTIONS.adminPermissionDenied,
-        targetType: AUDIT_TARGET_TYPES.admin,
-        targetId: principalId,
-        correlationId,
-        metadata: { operation: "admin.step_up", reason: "invalid_totp" },
-      });
-      throw new AppError("FORBIDDEN", "Admin step-up TOTP is invalid");
+    // 关闭 TOTP 时同样放行高危二次验证，但仍然记录 step-up 时间，保证高危操作的时效窗口不变。
+    if (config.requireAdminTotp) {
+      const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
+      if (!this.totp.verify(secret, totpCode)) {
+        await this.audit.record({
+          actorId: userId,
+          action: AUDIT_ACTIONS.adminPermissionDenied,
+          targetType: AUDIT_TARGET_TYPES.admin,
+          targetId: principalId,
+          correlationId,
+          metadata: { operation: "admin.step_up", reason: "invalid_totp" },
+        });
+        throw new AppError("FORBIDDEN", "Admin step-up TOTP is invalid");
+      }
     }
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {

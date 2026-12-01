@@ -23,8 +23,9 @@ export class AdminLoginDto {
   @Length(8, 128)
   password: string;
 
+  // 允许空串：本地联调可用 REQUIRE_ADMIN_TOTP=false 关闭动态口令；默认开启时仍必须是 6 位数字。
   @IsString()
-  @Matches(/^\d{6}$/)
+  @Matches(/^(\d{6})?$/)
   totp: string;
 }
 
@@ -35,8 +36,9 @@ export class AdminRefreshDto {
 }
 
 export class AdminStepUpDto {
+  // 同 AdminLoginDto：关闭 REQUIRE_ADMIN_TOTP 时允许留空。
   @IsString()
-  @Matches(/^\d{6}$/)
+  @Matches(/^(\d{6})?$/)
   totp: string;
 }
 
