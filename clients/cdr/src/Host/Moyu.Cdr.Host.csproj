@@ -47,5 +47,7 @@
     <None Include="Assets\**\*.*" CopyToOutputDirectory="PreserveNewest" />
     <!-- 只读授权公钥必须与 Moyu.Cdr.Host.dll 同目录；部署脚本整目录复制即可带上。 -->
     <None Include="..\Cloud\keys\license-keys.json" Link="license-keys.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 登录弹窗品牌标：编译进程序集，XAML 用相对 pack URI 引用，不依赖部署目录里多一个文件。 -->
+    <Resource Include="NativePanels\Fluent\Auth\Assets\moyu-logo.png" />
   </ItemGroup>
 </Project>

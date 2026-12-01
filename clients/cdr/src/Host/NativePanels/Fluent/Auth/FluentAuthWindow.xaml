@@ -161,10 +161,25 @@
                 </Grid.RowDefinitions>
 
                 <!-- 标题区 -->
-                <StackPanel Grid.Row="0">
-                    <TextBlock x:Name="Headline" Style="{StaticResource HeadlineStyle}" Text="欢迎回来" />
-                    <TextBlock x:Name="Subline" Style="{StaticResource SublineStyle}" Text="登录后自动同步账号权益，不用再填激活码。" />
-                </StackPanel>
+                <!-- 标题区：左侧品牌标 + 右侧标题，标和标题同一行，避免把 640 高的窗口再撑高。 -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Image
+                        Grid.Column="0"
+                        Width="38"
+                        Height="38"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Top"
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="Assets/moyu-logo.png" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock x:Name="Headline" Style="{StaticResource HeadlineStyle}" Text="欢迎回来" />
+                        <TextBlock x:Name="Subline" Style="{StaticResource SublineStyle}" Text="登录后自动同步账号权益，不用再填激活码。" />
+                    </StackPanel>
+                </Grid>
 
                 <!-- 登录 / 注册 分段 -->
                 <Border
