@@ -49,6 +49,9 @@ const PackageReleasesPage = lazy(() =>
     default: m.PackageReleasesPage,
   })),
 );
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
 
 const theme: ThemeConfig = {
   token: {
@@ -232,6 +235,7 @@ function App() {
                   path="/page-config"
                   element={<PageConfigPage session={session!} />}
                 />
+                <Route path="/settings" element={<SettingsPage session={session!} />} />
               </Route>
               <Route
                 path="*"

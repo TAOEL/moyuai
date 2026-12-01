@@ -8,6 +8,7 @@ import {
   MenuOutlined,
   RocketOutlined,
   SafetyCertificateOutlined,
+  SettingOutlined,
   ShoppingCartOutlined,
   ShopOutlined,
   TeamOutlined,
@@ -42,7 +43,10 @@ export function AdminShell({
   const isModuleReleases = location.pathname.startsWith("/module-releases");
   const isPackageReleases = location.pathname.startsWith("/package-releases");
   const isCredits = location.pathname.startsWith("/credits");
-  const sectionKey = isPackageReleases
+  const isSettings = location.pathname.startsWith("/settings");
+  const sectionKey = isSettings
+    ? "settings"
+    : isPackageReleases
     ? "package-releases"
     : isCredits
     ? "credits"
@@ -61,7 +65,9 @@ export function AdminShell({
         : isSubscriptions
           ? "subscriptions"
           : "orders";
-  const sectionTitle = isPackageReleases
+  const sectionTitle = isSettings
+    ? "系统设置"
+    : isPackageReleases
     ? "安装包发布"
     : isCredits
     ? "积分调整"
@@ -88,6 +94,8 @@ export function AdminShell({
   /* 安装包发布与模块发布是两条供应链，权限口径也不同：前者看 release.write。 */
   const canManagePackageReleases = session.permissions.includes("release.write");
   const canAdjustCredits = session.permissions.includes("credit.adjust");
+  /* 系统设置是"改线上行为"的入口，必须显式拥有 system.read 才显示菜单。 */
+  const canReadSettings = session.permissions.includes("system.read");
 
   return (
     <Layout className="admin-layout">
@@ -196,6 +204,16 @@ export function AdminShell({
               label: "页面与导航",
               onClick: () => navigate("/page-config"),
             },
+            ...(canReadSettings
+              ? [
+                  {
+                    key: "settings",
+                    icon: <SettingOutlined />,
+                    label: "系统设置",
+                    onClick: () => navigate("/settings"),
+                  },
+                ]
+              : []),
           ]}
         />
 

@@ -158,6 +158,32 @@ export async function fetchAdminPolicy(): Promise<{ requireTotp: boolean }> {
   return request<{ requireTotp: boolean }>("/admin/auth/policy");
 }
 
+/** 后台可配置开关的条目（与服务端 SETTING_DEFINITIONS 一一对应）。 */
+export interface AdminSettingItem {
+  key: string;
+  label: string;
+  description: string;
+  kind: "boolean";
+  group: string;
+  tightenWhenOn: boolean;
+  value: boolean;
+  defaultValue: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export async function fetchSettings(): Promise<AdminSettingItem[]> {
+  const response = await request<{ items: AdminSettingItem[] }>("/admin/settings");
+  return response.items;
+}
+
+export async function updateSetting(key: string, value: boolean): Promise<AdminSettingItem> {
+  return request<AdminSettingItem>(`/admin/settings/${encodeURIComponent(key)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ value }),
+  });
+}
+
 export async function fetchMe(): Promise<AdminPrincipal> {
   const response = await request<MeResponse>("/admin/me");
   return {
