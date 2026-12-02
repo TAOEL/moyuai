@@ -318,10 +318,10 @@ if ($webOwner.Pid -gt 0) {
   $env:API_PROXY_TARGET = "http://127.0.0.1:$ServerPort"
   if (-not $SkipBuild) {
     Write-Host "[build] user-web (API_PROXY_TARGET=$($env:API_PROXY_TARGET))"
-    Push-Location (Join-Path $root "user-web")
+    Push-Location (Join-Path $root "apps\user-web")
     try { npm run build 2>&1 | Out-Host; if ($LASTEXITCODE -ne 0) { throw "user-web build failed" } } finally { Pop-Location }
   }
-  $record = Start-MoyuRecordedProcess -Key "web" -Port $WebPort -WorkingDirectory (Join-Path $root "user-web") `
+  $record = Start-MoyuRecordedProcess -Key "web" -Port $WebPort -WorkingDirectory (Join-Path $root "apps\user-web") `
     -CommandLine "npx next start -p $WebPort" -WaitSeconds $HealthWaitSeconds
   $processes["web"] = $record
   Save-MoyuStateFile -Processes $processes

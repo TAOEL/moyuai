@@ -71,8 +71,8 @@ Invoke-Step "server:unit" "server" "npm.cmd" @("test")
 Invoke-Step "server:e2e" "server" "npm.cmd" @("run", "test:e2e")
 
 # 用户端 Web
-Invoke-Step "user-web:test" "user-web" "npm.cmd" @("test")
-Invoke-Step "user-web:build" "user-web" "npm.cmd" @("run", "build")
+Invoke-Step "user-web:test" "apps/user-web" "npm.cmd" @("test")
+Invoke-Step "user-web:build" "apps/user-web" "npm.cmd" @("run", "build")
 
 # Admin Web
 Invoke-Step "admin-web:test" "admin-web" "npm.cmd" @("test")

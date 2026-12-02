@@ -166,7 +166,7 @@
     },
     "user-web": {
       "brandLayer": "brand",
-      "css": "user-web/src/app/globals.css",
+      "css": "apps/user-web/src/app/globals.css",
       "additionalBrandFiles": [],
       "density": "web",
       "notApplicable": [

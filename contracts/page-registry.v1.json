@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "user-web/src/page-registry.ts",
+  "source": "apps/user-web/src/page-registry.ts",
   "pages": [
     {
       "pageKey": "home",

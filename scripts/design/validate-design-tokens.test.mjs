@@ -22,7 +22,7 @@ const fixtureFiles = [
   "clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml",
   "clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml",
   "clients/cdr/src/WebUI/assets/index.css",
-  "user-web/src/app/globals.css",
+  "apps/user-web/src/app/globals.css",
   "admin-web/src/generated/design-tokens.ts",
   "admin-web/src/styles.css",
   "admin-web/src/App.tsx",
@@ -264,8 +264,8 @@ test("17 CDR 构建产物目录中的品牌字符串不会误报", () => {
 
 test("18 user-web 新增品牌消费文件但未登记时，校验失败", () => {
   withFixture((root) => {
-    writeFile(root, "user-web/src/brand-extra.css", readFile(root, "user-web/src/app/globals.css"));
-    expectFailure(root, /unregistered brand consumer file.*user-web: user-web\/src\/brand-extra\.css/i);
+    writeFile(root, "apps/user-web/src/brand-extra.css", readFile(root, "apps/user-web/src/app/globals.css"));
+    expectFailure(root, /unregistered brand consumer file.*user-web: apps\/user-web\/src\/brand-extra\.css/i);
   });
 });
 
@@ -281,12 +281,12 @@ test("19 user-web 新增消费文件登记并映射校验后，校验通过", ()
       .join("\n");
     writeFile(
       root,
-      "user-web/src/brand-extra.css",
+      "apps/user-web/src/brand-extra.css",
       `:root {\n${declarations}\n  --font-body: ${contract.typography.body.family};\n}\n`,
     );
     const contractPath = "contracts/design-tokens.v1.json";
     contract.consumers["user-web"].additionalBrandFiles = [
-      { path: "user-web/src/brand-extra.css", map: "user-css" },
+      { path: "apps/user-web/src/brand-extra.css", map: "user-css" },
     ];
     writeFile(root, contractPath, `${JSON.stringify(contract, null, 2)}\n`);
     const result = runValidator(root);
@@ -299,10 +299,10 @@ test("20 已登记 user-web 消费文件缺失时，校验失败", () => {
     const contractPath = "contracts/design-tokens.v1.json";
     const contract = JSON.parse(readFile(root, contractPath));
     contract.consumers["user-web"].additionalBrandFiles = [
-      { path: "user-web/src/brand-extra.css", map: "user-css" },
+      { path: "apps/user-web/src/brand-extra.css", map: "user-css" },
     ];
     writeFile(root, contractPath, `${JSON.stringify(contract, null, 2)}\n`);
-    expectFailure(root, /registered file does not exist.*user-web\/src\/brand-extra\.css/i);
+    expectFailure(root, /registered file does not exist.*apps\/user-web\/src\/brand-extra\.css/i);
   });
 });
 

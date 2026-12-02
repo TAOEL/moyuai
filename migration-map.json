@@ -17,9 +17,9 @@
       "from": "user-web",
       "to": "apps/user-web",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B3",
-      "note": "整体移动；保留 Next.js 工程内部结构"
+      "note": "整体移动；保留 Next.js 工程内部结构。2026-12-02 完成，84 个跟踪文件全部识别为重命名；npm --prefix、设计令牌校验脚本、启停栈与回归脚本、两份跨端契约 JSON 的路径已同步"
     },
     {
       "id": "M-003",

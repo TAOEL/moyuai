@@ -458,7 +458,7 @@ function scanUnregisteredConsumers(
     },
     {
       name: "user-web",
-      directory: "user-web/src",
+      directory: "apps/user-web/src",
       extensions: [".css", ".ts", ".tsx", ".js", ".jsx"],
       patterns: [...webTokens, ...contractHexes, "designTokens"],
       whitelist: [],
