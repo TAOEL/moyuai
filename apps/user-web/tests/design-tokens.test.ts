@@ -8,7 +8,11 @@ import { describe, expect, it } from "vitest";
  * v2 起网页端以 contracts/web-tokens.v2.json 为准（双主题）；v1 契约仍供 CDR 校验使用。
  */
 const root = process.cwd();
-const repoRoot = path.resolve(root, "..");
+/*
+ * 2026-12-02 迁移到 apps/user-web 后，本工程距仓库根从 1 层变成 2 层；
+ * 这里少写一层 ".." 就会把 apps/ 当成仓库根，契约路径直接 ENOENT。
+ */
+const repoRoot = path.resolve(root, "..", "..");
 const tokens = JSON.parse(
   readFileSync(path.join(repoRoot, "contracts", "web-tokens.v2.json"), "utf8"),
 );
