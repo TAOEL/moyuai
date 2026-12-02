@@ -179,9 +179,9 @@
     },
     "admin-web": {
       "brandLayer": "brand",
-      "generatedTs": "admin-web/src/generated/design-tokens.ts",
-      "css": "admin-web/src/styles.css",
-      "themeConfig": "admin-web/src/App.tsx",
+      "generatedTs": "apps/admin-web/src/generated/design-tokens.ts",
+      "css": "apps/admin-web/src/styles.css",
+      "themeConfig": "apps/admin-web/src/App.tsx",
       "additionalBrandFiles": [],
       "density": "web",
       "notApplicable": [

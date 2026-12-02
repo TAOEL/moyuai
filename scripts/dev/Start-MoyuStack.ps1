@@ -353,7 +353,7 @@ if ($WithAdmin) {
     Write-Host "[skip] admin-web $AdminPort 已在监听（$(Get-PortOwnerText $AdminPort)）"
   } else {
     $env:ADMIN_API_TARGET = "http://127.0.0.1:$ServerPort"
-    $record = Start-MoyuRecordedProcess -Key "admin" -Port $AdminPort -WorkingDirectory (Join-Path $root "admin-web") `
+    $record = Start-MoyuRecordedProcess -Key "admin" -Port $AdminPort -WorkingDirectory (Join-Path $root "apps\admin-web") `
       -CommandLine "npm run dev -- --port $AdminPort" -WaitSeconds $HealthWaitSeconds
     $processes["admin"] = $record
     Save-MoyuStateFile -Processes $processes

@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contractPath = path.join(root, "contracts", "web-tokens.v2.json");
 const webCssPath = path.join(root, "apps", "user-web", "src", "app", "globals.css");
-const adminGeneratedPath = path.join(root, "admin-web", "src", "generated", "design-tokens.ts");
+const adminGeneratedPath = path.join(root, "apps", "admin-web", "src", "generated", "design-tokens.ts");
 
 const failures = [];
 const checks = [];
@@ -67,14 +67,14 @@ for (const [themeName, theme] of Object.entries({ dark, light })) {
 const scanRoots = [
   path.join(root, "apps", "user-web", "src", "app"),
   path.join(root, "apps", "user-web", "src", "components"),
-  path.join(root, "admin-web", "src"),
+  path.join(root, "apps", "admin-web", "src"),
 ];
 const allow = new Set([
   /* globals.css 就是 token 的落地文件，它必须写十六进制；页面文件才禁止。 */
   path.join(root, "apps", "user-web", "src", "app", "globals.css"),
-  path.join(root, "admin-web", "src", "generated", "design-tokens.ts"),
-  path.join(root, "admin-web", "src", "styles.css"),
-  path.join(root, "admin-web", "src", "styles-v2.css"),
+  path.join(root, "apps", "admin-web", "src", "generated", "design-tokens.ts"),
+  path.join(root, "apps", "admin-web", "src", "styles.css"),
+  path.join(root, "apps", "admin-web", "src", "styles-v2.css"),
 ]);
 const hexPattern = /#[0-9a-fA-F]{3,8}\b/;
 const offenders = [];

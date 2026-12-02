@@ -466,7 +466,7 @@ function scanUnregisteredConsumers(
     },
     {
       name: "admin-web",
-      directory: "admin-web/src",
+      directory: "apps/admin-web/src",
       extensions: [".css", ".ts", ".tsx", ".js", ".jsx"],
       patterns: [...webTokens, ...contractHexes, "designTokens"],
       whitelist: [],

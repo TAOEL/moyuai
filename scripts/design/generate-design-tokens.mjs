@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contractPath = path.join(root, "contracts", "design-tokens.v1.json");
 const webContractPath = path.join(root, "contracts", "web-tokens.v2.json");
-const outputPath = path.join(root, "admin-web", "src", "generated", "design-tokens.ts");
+const outputPath = path.join(root, "apps", "admin-web", "src", "generated", "design-tokens.ts");
 const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
 /* v2 双主题令牌：Admin 的深/浅色算法要用同一份值，避免后台自己写一套灰阶。 */
 const webContract = JSON.parse(fs.readFileSync(webContractPath, "utf8"));

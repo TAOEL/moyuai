@@ -23,9 +23,9 @@ const fixtureFiles = [
   "clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml",
   "clients/cdr/src/WebUI/assets/index.css",
   "apps/user-web/src/app/globals.css",
-  "admin-web/src/generated/design-tokens.ts",
-  "admin-web/src/styles.css",
-  "admin-web/src/App.tsx",
+  "apps/admin-web/src/generated/design-tokens.ts",
+  "apps/admin-web/src/styles.css",
+  "apps/admin-web/src/App.tsx",
 ];
 
 function writeFile(root, relativePath, content) {
@@ -104,7 +104,7 @@ function collectContractHexColors(tokens) {
 
 test("01 删除一个已登记的品牌令牌，校验失败", () => {
   withFixture((root) => {
-    const generatedPath = "admin-web/src/generated/design-tokens.ts";
+    const generatedPath = "apps/admin-web/src/generated/design-tokens.ts";
     const before = readFile(root, generatedPath);
     writeFile(root, generatedPath, before.replace('    "accentPrimaryHover": "#38CD7F",\n', ""));
     expectFailure(root, /generated designTokens values do not match contract/);
@@ -113,7 +113,7 @@ test("01 删除一个已登记的品牌令牌，校验失败", () => {
 
 test("02 修改一个已登记令牌的值，校验失败", () => {
   withFixture((root) => {
-    const generatedPath = "admin-web/src/generated/design-tokens.ts";
+    const generatedPath = "apps/admin-web/src/generated/design-tokens.ts";
     const before = readFile(root, generatedPath);
     writeFile(root, generatedPath, before.replace('"accentPrimary": "#07C160"', '"accentPrimary": "#000000"'));
     expectFailure(root, /generated designTokens values do not match contract/);
@@ -122,7 +122,7 @@ test("02 修改一个已登记令牌的值，校验失败", () => {
 
 test("03 删除 --brand-green-active，校验失败", () => {
   withFixture((root) => {
-    const cssPath = "admin-web/src/styles.css";
+    const cssPath = "apps/admin-web/src/styles.css";
     const before = readFile(root, cssPath);
     writeFile(root, cssPath, before.replace("  --brand-green-active: #059A4C;\n", ""));
     expectFailure(root, /missing --brand-green-active/);
@@ -131,7 +131,7 @@ test("03 删除 --brand-green-active，校验失败", () => {
 
 test("04 修改 --teal-600 为旧值，校验失败", () => {
   withFixture((root) => {
-    const cssPath = "admin-web/src/styles.css";
+    const cssPath = "apps/admin-web/src/styles.css";
     const before = readFile(root, cssPath);
     writeFile(root, cssPath, before.replace("--teal-600: var(--brand-green-hover);", "--teal-600: #0f766e;"));
     expectFailure(root, /--teal-600 must be var\(--brand-green-hover\)/i);
@@ -140,7 +140,7 @@ test("04 修改 --teal-600 为旧值，校验失败", () => {
 
 test("05 修改 Admin colorInfo，校验失败", () => {
   withFixture((root) => {
-    const generatedPath = "admin-web/src/generated/design-tokens.ts";
+    const generatedPath = "apps/admin-web/src/generated/design-tokens.ts";
     const before = readFile(root, generatedPath);
     writeFile(root, generatedPath, before.replace('"colorInfo": "#07C160"', '"colorInfo": "#000000"'));
     expectFailure(root, /generated designTokens values do not match contract/);
@@ -162,7 +162,7 @@ test("06 修改 CDR Light/Dark 的已登记 neutral token，校验失败", () =>
 
 test("07 CSS 追加同名冲突声明，校验失败", () => {
   withFixture((root) => {
-    const cssPath = "admin-web/src/styles.css";
+    const cssPath = "apps/admin-web/src/styles.css";
     writeFile(root, cssPath, `${readFile(root, cssPath)}\n:root { --brand-green: #07C160; }\n`);
     expectFailure(root, /duplicate declaration --brand-green/);
   });
@@ -182,18 +182,18 @@ test("08 XAML 追加重复品牌资源，校验失败", () => {
 
 test("09 新增未登记品牌消费文件，校验失败", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/brand-extra.css", ":root { --brand-green: #07C160; }\n");
+    writeFile(root, "apps/admin-web/src/brand-extra.css", ":root { --brand-green: #07C160; }\n");
     expectFailure(root, /unregistered brand consumer file.*brand-extra\.css/);
   });
 });
 
 test("10 将新增消费文件正确登记后，校验通过", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/brand-extra.css", readFile(root, "admin-web/src/styles.css"));
+    writeFile(root, "apps/admin-web/src/brand-extra.css", readFile(root, "apps/admin-web/src/styles.css"));
     const contractPath = "contracts/design-tokens.v1.json";
     const contract = JSON.parse(readFile(root, contractPath));
     contract.consumers["admin-web"].additionalBrandFiles = [
-      { path: "admin-web/src/brand-extra.css", map: "admin-css" },
+      { path: "apps/admin-web/src/brand-extra.css", map: "admin-css" },
     ];
     writeFile(root, contractPath, `${JSON.stringify(contract, null, 2)}\n`);
     const result = runValidator(root);
@@ -203,8 +203,8 @@ test("10 将新增消费文件正确登记后，校验通过", () => {
 
 test("11 删除已登记消费文件，校验失败", () => {
   withFixture((root) => {
-    fs.rmSync(path.join(root, "admin-web/src/styles.css"));
-    expectFailure(root, /registered file does not exist.*admin-web\/src\/styles\.css/i);
+    fs.rmSync(path.join(root, "apps/admin-web/src/styles.css"));
+    expectFailure(root, /registered file does not exist.*apps\/admin-web\/src\/styles\.css/i);
   });
 });
 
@@ -308,7 +308,7 @@ test("20 已登记 user-web 消费文件缺失时，校验失败", () => {
 
 test("21 CSS 注释中的品牌色和品牌变量不会误报", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/comment-only.css", "/* #07C160 --brand-green rgb(7, 193, 96) */\n");
+    writeFile(root, "apps/admin-web/src/comment-only.css", "/* #07C160 --brand-green rgb(7, 193, 96) */\n");
     const result = runValidator(root);
     assert.equal(result.status, 0, `comment-only brand text should pass: ${result.stderr}`);
   });
@@ -316,14 +316,14 @@ test("21 CSS 注释中的品牌色和品牌变量不会误报", () => {
 
 test("22 未登记文件使用等价 RGB 品牌色时，校验失败", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/rgb-brand.css", ":root { --custom-brand: rgb(7, 193, 96); }\n");
-    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/rgb-brand\.css/i);
+    writeFile(root, "apps/admin-web/src/rgb-brand.css", ":root { --custom-brand: rgb(7, 193, 96); }\n");
+    expectFailure(root, /unregistered brand consumer file.*apps\/admin-web\/src\/rgb-brand\.css/i);
   });
 });
 
 test("23 未登记文件使用无关 RGB 颜色时，不会误报", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/rgb-unrelated.css", ":root { --custom: rgb(1, 2, 3); }\n");
+    writeFile(root, "apps/admin-web/src/rgb-unrelated.css", ":root { --custom: rgb(1, 2, 3); }\n");
     const result = runValidator(root);
     assert.equal(result.status, 0, `unrelated rgb should pass: ${result.stderr}`);
   });
@@ -331,22 +331,22 @@ test("23 未登记文件使用无关 RGB 颜色时，不会误报", () => {
 
 test("24 未登记变量直接引用已登记品牌变量时，校验失败", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/var-brand.css", ":root { --custom-brand: var(--brand-green); }\n");
-    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/var-brand\.css/i);
+    writeFile(root, "apps/admin-web/src/var-brand.css", ":root { --custom-brand: var(--brand-green); }\n");
+    expectFailure(root, /unregistered brand consumer file.*apps\/admin-web\/src\/var-brand\.css/i);
   });
 });
 
 test("25 注释剥离后真实源码中的品牌引用仍会被发现", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/comment-plus-code.css", "/* #07C160 */\n:root { --custom-brand: #07C160; }\n");
-    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/comment-plus-code\.css/i);
+    writeFile(root, "apps/admin-web/src/comment-plus-code.css", "/* #07C160 */\n:root { --custom-brand: #07C160; }\n");
+    expectFailure(root, /unregistered brand consumer file.*apps\/admin-web\/src\/comment-plus-code\.css/i);
   });
 });
 
 test("26 未登记文件使用等价 RGBA 品牌色时，校验失败", () => {
   withFixture((root) => {
-    writeFile(root, "admin-web/src/rgba-brand.css", ":root { --custom-brand: rgba(7, 193, 96, 0.6); }\n");
-    expectFailure(root, /unregistered brand consumer file.*admin-web\/src\/rgba-brand\.css/i);
+    writeFile(root, "apps/admin-web/src/rgba-brand.css", ":root { --custom-brand: rgba(7, 193, 96, 0.6); }\n");
+    expectFailure(root, /unregistered brand consumer file.*apps\/admin-web\/src\/rgba-brand\.css/i);
   });
 });
 

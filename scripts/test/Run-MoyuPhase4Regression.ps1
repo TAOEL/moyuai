@@ -75,8 +75,8 @@ Invoke-Step "user-web:test" "apps/user-web" "npm.cmd" @("test")
 Invoke-Step "user-web:build" "apps/user-web" "npm.cmd" @("run", "build")
 
 # Admin Web
-Invoke-Step "admin-web:test" "admin-web" "npm.cmd" @("test")
-Invoke-Step "admin-web:build" "admin-web" "npm.cmd" @("run", "build")
+Invoke-Step "admin-web:test" "apps/admin-web" "npm.cmd" @("test")
+Invoke-Step "admin-web:build" "apps/admin-web" "npm.cmd" @("run", "build")
 
 # CDR 现役工程
 Invoke-Step "cdr:restore" "clients\cdr" "dotnet" @("restore", "Moyu.Cdr.sln")

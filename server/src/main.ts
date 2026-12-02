@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -8,6 +9,20 @@ import { CloudExceptionFilter } from "./common/cloud-exception.filter";
 import { installRequestBodyLimits } from "./common/request-body-limits";
 import { config, loadEnv } from "./config";
 import { assertVerifyDatabaseUrl } from "./config/database-url-guard";
+
+/*
+ * 从当前工作目录向上找仓库根：命中仓库标记文件即返回，找不到就退回起点。
+ * 为什么不用固定层数：server 已从仓库根搬到 services/cloud，层数会变。
+ */
+function findRepoRoot(start: string): string {
+  let dir = start;
+  for (;;) {
+    if (fs.existsSync(path.join(dir, "migration-map.json"))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) return start;
+    dir = parent;
+  }
+}
 
 async function bootstrap(): Promise<void> {
   loadEnv();
@@ -84,7 +99,12 @@ async function bootstrap(): Promise<void> {
    * Admin Refine POC 与旧台并存：新台独立构建、同源挂在 /admin-next，旧台保持原路径回退。
    * 静态资源之外的 /admin-next/* GET 交给前端路由，避免刷新 /admin-next/orders 时 404。
    */
-  const adminNextDist = path.resolve(process.cwd(), "..", "admin-web", "dist");
+  /*
+   * 目录重构后 server 不再是仓库根的直接子目录，靠“向上几层”推仓库根会随搬迁失效。
+   * 这里改为向上找仓库标记文件（migration-map.json 只存在于仓库根），
+   * 以后 server 再搬位置也不用改这一行。
+   */
+  const adminNextDist = path.join(findRepoRoot(process.cwd()), "apps", "admin-web", "dist");
   app.useStaticAssets(adminNextDist, { prefix: "/admin-next" });
   app
     .getHttpAdapter()

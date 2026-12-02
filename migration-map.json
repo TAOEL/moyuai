@@ -26,9 +26,9 @@
       "from": "admin-web",
       "to": "apps/admin-web",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B3",
-      "note": "整体移动；保留 Vite 工程内部结构"
+      "note": "整体移动；保留 Vite 工程内部结构。2026-12-02 完成，51 个跟踪文件全部识别为重命名；npm --prefix、设计令牌校验/生成、启停栈与回归脚本、契约 JSON、server 静态目录均已同步"
     },
     {
       "id": "M-004",
