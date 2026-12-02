@@ -20,6 +20,7 @@
     "test:phase4": "pwsh -NoProfile -File scripts/test/Run-MoyuPhase4Regression.ps1",
     "check:project": "node scripts/governance/check-project.mjs",
     "check:secrets": "node scripts/governance/check-memory-secrets.mjs",
+    "check:docs": "node scripts/governance/check-doc-links.mjs",
     "test:governance": "node --test scripts/governance/check-project.test.mjs scripts/governance/check-memory-secrets.test.mjs"
   }
 }
