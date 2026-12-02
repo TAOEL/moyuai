@@ -40,7 +40,7 @@
 
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
-1. **模板冷启动演练（AC-052）**：用 `scripts/maintenance/New-ProjectBase.ps1` 生成一个空底座，让无上下文第三方只读它的入口文档，回答“项目名 / 怎么跑 / 目录 / 下一步 / 哪些是待填模板”，记录后更新 AC-052。真实项目的冷启动（AC-030）已于 2026-12-02 三轮通过，别重复做。
+1. **模板冷启动演练（AC-052）**：用 `scripts/maintenance/New-ProjectBase.ps1` 生成一个空底座，让无上下文第三方只读它的入口文档，回答“项目名 / 怎么跑 / 目录 / 下一步 / 哪些是待填模板”，记录后更新 AC-052。演练包已备：`artifacts/cold-start/template-drill-20261202-132830/`（题目、评分表、7 文件拼接包）。真实项目的冷启动（AC-030）已于 2026-12-02 三轮通过，别重复做。
 2. **归档**：冷启动通过、并经技术负责人明确同意后，把 `.spec-flow/active/moyu-project-harness/` 移到 `.spec-flow/archive/`。
 3. **待拍板**：`docs/AI执行契约.md` 要不要搬；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；测试账号 `smoke-20261202120334@example.test` 与临时数据是否清理；是否 push 分支。
 
