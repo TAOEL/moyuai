@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>设置新密码 · 墨鱼 AI</title>
+    <style>
+      /* 与 /verify-email 同一套视觉：零依赖单文件，邮件点开时不会因外链资源被墙而白屏 */
+      :root {
+        color-scheme: dark;
+        --bg: #0f1115;
+        --card: #161a22;
+        --line: rgba(255, 255, 255, 0.08);
+        --text: #e8ecf3;
+        --muted: #9aa4b2;
+        --ok: #3ddc97;
+        --bad: #ff6b6b;
+        --warn: #f4c95d;
+        --accent: #5b8cff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(1200px 600px at 50% -10%, #1b2331 0%, var(--bg) 60%);
+        color: var(--text);
+        font: 15px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      }
+      .card {
+        width: min(440px, 100%);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 28px 28px 24px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        text-align: center;
+      }
+      .brand {
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .icon {
+        width: 56px;
+        height: 56px;
+        margin: 22px auto 14px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .icon svg { width: 26px; height: 26px; }
+      h1 {
+        font-size: 20px;
+        line-height: 1.35;
+        margin: 0 0 8px;
+        font-weight: 600;
+      }
+      p { margin: 0; color: var(--muted); }
+      .hint {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--muted);
+        min-height: 0;
+      }
+      .hint:empty { display: none; }
+
+      form { margin-top: 20px; text-align: left; }
+      form[hidden] { display: none; }
+      label {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0 0 6px;
+      }
+      input {
+        width: 100%;
+        padding: 11px 12px;
+        margin-bottom: 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        font: inherit;
+        outline: none;
+      }
+      input:focus { border-color: var(--accent); background: rgba(91, 140, 255, 0.06); }
+      input[aria-invalid="true"] { border-color: var(--bad); }
+      .error {
+        min-height: 0;
+        margin: -4px 0 12px;
+        font-size: 13px;
+        color: var(--bad);
+      }
+      .error:empty { display: none; }
+      button {
+        width: 100%;
+        padding: 12px 14px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--accent);
+        color: #0b1020;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.6; cursor: default; }
+      button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+      .is-ok .icon { border-color: rgba(61, 220, 151, 0.4); background: rgba(61, 220, 151, 0.1); }
+      .is-ok h1 { color: var(--ok); }
+      .is-bad .icon { border-color: rgba(255, 107, 107, 0.4); background: rgba(255, 107, 107, 0.1); }
+      .is-bad h1 { color: var(--bad); }
+      .is-warn h1 { color: var(--warn); }
+    </style>
+  </head>
+  <body>
+    <main class="card" id="card" role="status" aria-live="polite">
+      <div class="brand">墨鱼 AI</div>
+      <div class="icon" id="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#9aa4b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="10.5" width="16" height="10" rx="2.5" />
+          <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+        </svg>
+      </div>
+      <h1 id="title">设置新密码</h1>
+      <p id="detail">设置后这个链接立即失效，请在这里直接完成。</p>
+
+      <form id="form" novalidate>
+        <label for="pw">新密码</label>
+        <input id="pw" name="pw" type="password" autocomplete="new-password" placeholder="至少 8 位" />
+        <label for="pw2">再输入一次</label>
+        <input id="pw2" name="pw2" type="password" autocomplete="new-password" placeholder="与上面保持一致" />
+        <p class="error" id="error" role="alert"></p>
+        <button id="submit" type="submit">设置新密码</button>
+      </form>
+
+      <p class="hint" id="hint">密码 8–128 位；不要用 password、12345678 这类常见口令。</p>
+    </main>
+    <script>
+      (function () {
+        var token = new URLSearchParams(location.search).get("token") || "";
+        /*
+         * 与验证页同理：读完立刻把 token 从地址栏抹掉，
+         * 之后截屏、复制链接、浏览器历史都不会再带着这个一次性凭证。
+         */
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+
+        var card = document.getElementById("card");
+        var icon = document.getElementById("icon");
+        var title = document.getElementById("title");
+        var detail = document.getElementById("detail");
+        var hint = document.getElementById("hint");
+        var form = document.getElementById("form");
+        var pw = document.getElementById("pw");
+        var pw2 = document.getElementById("pw2");
+        var error = document.getElementById("error");
+        var submit = document.getElementById("submit");
+
+        function setState(kind, heading, text, extra) {
+          card.className = "card " + kind;
+          title.textContent = heading;
+          detail.textContent = text;
+          hint.textContent = extra || "";
+        }
+        function okIcon() {
+          icon.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 7"/></svg>';
+        }
+        function badIcon() {
+          icon.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg>';
+        }
+        function fail(heading, text, extra) {
+          form.hidden = true;
+          badIcon();
+          setState("is-bad", heading, text, extra);
+        }
+        function markInvalid(input, message) {
+          input.setAttribute("aria-invalid", "true");
+          error.textContent = message;
+          input.focus();
+        }
+        function clearMark() {
+          error.textContent = "";
+          pw.removeAttribute("aria-invalid");
+          pw2.removeAttribute("aria-invalid");
+        }
+
+        if (!token) {
+          fail("链接不完整", "这个地址里没有重置参数，可能是复制时被截断了。", "请回到客户端重新发起「忘记密码」，或把邮件里的验证码粘贴到客户端。");
+          return;
+        }
+
+        pw.addEventListener("input", clearMark);
+        pw2.addEventListener("input", clearMark);
+
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          clearMark();
+
+          var value = pw.value;
+          /*
+           * 前端只做能立刻判断的两件事：长度和两次一致。
+           * 是否命中弱口令名录由服务端判定，前端不复制那份名单，避免两边口径漂移。
+           */
+          if (value.length < 8 || value.length > 128) {
+            markInvalid(pw, "密码需要 8–128 位。");
+            return;
+          }
+          if (value !== pw2.value) {
+            markInvalid(pw2, "两次输入的密码不一致。");
+            return;
+          }
+
+          submit.disabled = true;
+          submit.textContent = "正在提交…";
+
+          fetch("/auth/password-reset/confirm", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ token: token, newPassword: value }),
+          })
+            .then(function (res) {
+              if (res.status === 204) {
+                form.hidden = true;
+                okIcon();
+                setState(
+                  "is-ok",
+                  "密码已更新",
+                  "新密码已经生效，这个链接也已失效。",
+                  "出于安全，之前登录的设备都已退出，请用新密码重新登录。"
+                );
+                return;
+              }
+              return res
+                .json()
+                .catch(function () { return null; })
+                .then(function (body) {
+                  var code = body && body.error ? body.error.code : "";
+                  if (code === "VERIFICATION_INVALID") {
+                    fail("链接无效或已过期", "这个重置链接已经用过，或者超过了有效期。", "请回到客户端重新发起「忘记密码」；如果刚设置成功，请直接用新密码登录。");
+                  } else if (code === "INVALID_ARGUMENT") {
+                    submit.disabled = false;
+                    submit.textContent = "设置新密码";
+                    markInvalid(pw, "这个密码不符合要求：需要 8–128 位，且不能是常见口令。");
+                  } else if (code === "RATE_LIMITED") {
+                    submit.disabled = false;
+                    submit.textContent = "设置新密码";
+                    error.textContent = "同一网络短时间内尝试次数过多，请等几分钟再试。";
+                  } else {
+                    submit.disabled = false;
+                    submit.textContent = "设置新密码";
+                    error.textContent = "服务端没有接受这次修改，请稍后重试。";
+                  }
+                });
+            })
+            .catch(function () {
+              submit.disabled = false;
+              submit.textContent = "设置新密码";
+              error.textContent = "没能连上服务，请检查网络后重试。";
+            });
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+﻿{
+    "capturedAt":  "2026-12-01T22:18:20.3305044+08:00",
+    "backupExists":  false,
+    "restoreExists":  false,
+    "freeBytes":  309308243968,
+    "sourceBytesIncludingRebuildable":  1744024276,
+    "sourceFileCountIncludingRebuildable":  33243,
+    "git":  "C:\\Program Files\\Git\\cmd\\git.exe",
+    "gitVersion":  "git version 2.53.0.windows.3",
+    "node":  "C:\\Program Files\\nodejs\\node.exe",
+    "nodeVersion":  "v25.9.0",
+    "npm":  "C:\\Program Files\\nodejs\\npm.cmd",
+    "npmVersion":  "11.12.1",
+    "robocopy":  "C:\\Windows\\system32\\Robocopy.exe",
+    "powerShell":  "5.1.26100.10068"
+}

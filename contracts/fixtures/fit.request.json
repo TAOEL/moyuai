@@ -1,0 +1,16 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-fit-1",
+  "command": "text.fitSize",
+  "payload": {
+    "scope": "selection",
+    "width": 20,
+    "height": 10,
+    "padding": { "left": 1, "right": 1, "top": 1, "bottom": 1 },
+    "unit": "mm",
+    "minFontSize": 4,
+    "maxFontSize": 200,
+    "maxItems": 100
+  }
+}

@@ -1,0 +1,36 @@
+Adobe Illustrator 2026 真实宿主证据
+Date: 2026-11-20
+Host: Adobe Illustrator 2026
+HostVersion: 30.0.0
+CEP engine: 12.1.0
+Extension: com.designstudio.cep
+Panel: DESIGN STUDIO M2
+
+Observed panel values:
+- Host: Adobe Illustrator 2026
+- Version: 30.0.0
+- Document: 未标题-1
+- Page / Layer: 画板1 / 图层1
+- Selection: 0 个对象
+- Unit: mm
+- Bridge: CEP 已连接
+- Capabilities: host.getSnapshot
+
+Final snapshot log:
+[15:02:41] host.getSnapshot doc=未标题-1 page=画板1 layer=图层1 selection=0
+
+FileName behavior:
+- Before fix: file=C:\Windows\System32\未标题-1 was emitted for an unsaved document.
+- After fix: doc.fullName.exists !== true yields FileName=null; no file= line appears in the final snapshot log.
+
+Selection limitation:
+- A rectangle was created and selected on the artboard (visible selection handles).
+- After Ctrl+A and refresh, the panel still showed Selection: 0 个对象.
+- Illustrator returns an empty doc.selection while the CEP panel holds focus; AI selection support is recorded as PARTIAL and is not a compatibility claim.
+
+Evidence screenshot:
+- docs/archive/m2/evidence/host-adobe-ai-panel-20261120.png
+- 193033 bytes, 1920x1080
+
+Final JSX SHA-256:
+- 9E4417130B2959B84BB1D58B2DA7CFA55C48E44C38E538B1BCA17B039A06BDBD

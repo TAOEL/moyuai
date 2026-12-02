@@ -1,0 +1,392 @@
+<ui:FluentWindow
+    x:Class="Moyu.Cdr.Host.NativePanels.Fluent.Auth.FluentAuthWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:fluent="clr-namespace:Moyu.Cdr.Host.NativePanels.Fluent"
+    Title="墨鱼 AI 账号"
+    Width="440"
+    Height="640"
+    Background="{DynamicResource MoyuBgBase}"
+    ExtendsContentIntoTitleBar="True"
+    FontFamily="Microsoft YaHei UI, Segoe UI"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    TextElement.Foreground="{DynamicResource MoyuTextPrimary}"
+    Topmost="True"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterOwner"
+    d:DesignHeight="640"
+    d:DesignWidth="440"
+    mc:Ignorable="d">
+
+    <!--
+        登录弹窗自带一份 Fluent 配方：CorelDRAW 里没有 Application.Resources，
+        WPF-UI 的控件样式只能靠窗口级字典撑起来。这里只借用库的控件与主题，不用工作台那套页面骨架。
+    -->
+    <ui:FluentWindow.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="{fluent:FluentThemeSource}" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Margin" Value="2,0,0,6" />
+                <Setter Property="Foreground" Value="{DynamicResource MoyuTextSecondary}" />
+            </Style>
+
+            <Style x:Key="HeadlineStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="22" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource MoyuTextPrimary}" />
+            </Style>
+
+            <Style x:Key="SublineStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Margin" Value="0,6,0,0" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{DynamicResource MoyuTextSecondary}" />
+            </Style>
+
+            <!-- 分段切换的两种形态：选中是浅绿底，未选中是透明，避免用两套控件拼。 -->
+            <Style x:Key="SegmentSelectedStyle" TargetType="ui:Button">
+                <Setter Property="Appearance" Value="Secondary" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource MoyuAccentPrimary}" />
+                <Setter Property="Background" Value="{DynamicResource MoyuAccentPrimarySoft}" />
+                <Setter Property="BorderThickness" Value="0" />
+            </Style>
+
+            <Style x:Key="SegmentStyle" TargetType="ui:Button">
+                <Setter Property="Appearance" Value="Transparent" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{DynamicResource MoyuTextSecondary}" />
+                <Setter Property="BorderThickness" Value="0" />
+            </Style>
+
+            <!--
+                主操作按钮不再使用 WPF-UI 的 Primary 外观：库里的 Primary 取的是它自己的
+                强调色资源，在本插件加载的主题下会被刷成浅灰底 + 浅灰字，文字几乎看不见。
+                这里直接用墨鱼令牌画按钮，保证任何主题下都是绿底白字。
+            -->
+            <Style x:Key="PrimaryActionStyle" TargetType="ui:Button">
+                <Setter Property="Height" Value="40" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{DynamicResource MoyuTextOnAccent}" />
+                <Setter Property="Background" Value="{DynamicResource MoyuAccentPrimary}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ui:Button">
+                            <Border
+                                x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                SnapsToDevicePixels="True">
+                                <ContentPresenter
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    TextElement.Foreground="{TemplateBinding Foreground}" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <!-- 悬停和按下都用更深的绿，避免白字对比度在浅绿上掉下来 -->
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource MoyuAccentPrimaryActive}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource MoyuAccentPrimaryActive}" />
+                                    <Setter TargetName="Root" Property="Opacity" Value="0.88" />
+                                </Trigger>
+                                <!-- 禁用态用浅底 + 次要文字色，仍然读得清，不再出现浅灰字 -->
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource MoyuBgInset}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MoyuTextSecondary}" />
+                                    <Setter Property="Cursor" Value="Arrow" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </ui:FluentWindow.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar
+            Grid.Row="0"
+            Title="墨鱼 AI 账号"
+            CanMaximize="False"
+            ShowHelp="False"
+            ShowMaximize="False"
+            ShowMinimize="False">
+            <ui:TitleBar.Icon>
+                <ui:SymbolIcon Symbol="Key24" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 品牌色竖条：让窗口和插件其它面一眼是同一套东西。 -->
+            <Border Grid.Column="0" Background="{DynamicResource MoyuAccentPrimary}" />
+
+            <Grid Grid.Column="1" Margin="28,10,28,22">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 标题区 -->
+                <!-- 标题区：左侧品牌标 + 右侧标题，标和标题同一行，避免把 640 高的窗口再撑高。 -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Image
+                        Grid.Column="0"
+                        Width="38"
+                        Height="38"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Top"
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="Assets/moyu-logo.png" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock x:Name="Headline" Style="{StaticResource HeadlineStyle}" Text="欢迎回来" />
+                        <TextBlock x:Name="Subline" Style="{StaticResource SublineStyle}" Text="登录后自动同步账号权益，不用再填激活码。" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- 登录 / 注册 分段 -->
+                <Border
+                    Grid.Row="1"
+                    Margin="0,20,0,0"
+                    Padding="4"
+                    Background="{DynamicResource MoyuBgInset}"
+                    BorderBrush="{DynamicResource MoyuBorderDefault}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:Button
+                            x:Name="SegmentLogin"
+                            Grid.Column="0"
+                            Click="OnSegmentLoginClick"
+                            Content="登录"
+                            Style="{StaticResource SegmentSelectedStyle}" />
+                        <ui:Button
+                            x:Name="SegmentRegister"
+                            Grid.Column="1"
+                            Click="OnSegmentRegisterClick"
+                            Content="注册"
+                            Style="{StaticResource SegmentStyle}" />
+                    </Grid>
+                </Border>
+
+                <!-- 三个视图叠在同一个格子里，靠 Visibility 切换，避免窗口跳动 -->
+                <Grid Grid.Row="2" Margin="0,20,0,0">
+
+                    <!--  登录  -->
+                    <StackPanel x:Name="LoginView" Visibility="Visible">
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="邮箱" />
+                        <ui:TextBox
+                            x:Name="LoginEmail"
+                            Height="38"
+                            Margin="0,0,0,14"
+                            PlaceholderText="name@company.com" />
+
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="密码" />
+                        <ui:PasswordBox
+                            x:Name="LoginPassword"
+                            Height="38"
+                            Margin="0,0,0,8"
+                            PlaceholderText="输入密码"
+                            RevealButtonEnabled="True" />
+
+                        <ui:Button
+                            x:Name="LoginButton"
+                            Margin="0,14,0,0"
+                            Click="OnLoginClick"
+                            Content="登录"
+                            Style="{StaticResource PrimaryActionStyle}" />
+
+                        <ui:Button
+                            x:Name="ForgotLink"
+                            Margin="0,10,0,0"
+                            HorizontalAlignment="Left"
+                            Appearance="Transparent"
+                            Click="OnForgotClick"
+                            Content="忘记密码？"
+                            FontSize="12"
+                            Foreground="{DynamicResource MoyuAccentPrimary}" />
+                    </StackPanel>
+
+                    <!--  注册  -->
+                    <StackPanel x:Name="RegisterView" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="昵称" />
+                        <ui:TextBox
+                            x:Name="RegisterName"
+                            Height="38"
+                            Margin="0,0,0,12"
+                            MaxLength="80"
+                            PlaceholderText="作品里会显示这个名字" />
+
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="邮箱" />
+                        <ui:TextBox
+                            x:Name="RegisterEmail"
+                            Height="38"
+                            Margin="0,0,0,12"
+                            PlaceholderText="name@company.com" />
+
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="密码" />
+                        <ui:PasswordBox
+                            x:Name="RegisterPassword"
+                            Height="38"
+                            Margin="0,0,0,4"
+                            PlaceholderText="至少 8 位"
+                            RevealButtonEnabled="True" />
+                        <TextBlock
+                            x:Name="PasswordHint"
+                            Margin="2,0,0,10"
+                            FontSize="11"
+                            Foreground="{DynamicResource MoyuTextTertiary}"
+                            Text="建议混合字母和数字，至少 8 位。" />
+
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="确认密码" />
+                        <ui:PasswordBox
+                            x:Name="RegisterConfirm"
+                            Height="38"
+                            Margin="0,0,0,6"
+                            PlaceholderText="再输一次"
+                            RevealButtonEnabled="True" />
+
+                        <ui:Button
+                            x:Name="RegisterButton"
+                            Margin="0,10,0,0"
+                            Click="OnRegisterClick"
+                            Content="注册并登录"
+                            Style="{StaticResource PrimaryActionStyle}" />
+                    </StackPanel>
+
+                    <!--  找回密码：先申请，再凭邮件里的重置码改密码  -->
+                    <StackPanel x:Name="ResetView" Visibility="Collapsed">
+                        <StackPanel x:Name="ResetRequestPanel">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" Text="注册邮箱" />
+                            <ui:TextBox
+                                x:Name="ResetEmail"
+                                Height="38"
+                                Margin="0,0,0,14"
+                                PlaceholderText="name@company.com" />
+
+                            <ui:Button
+                                x:Name="SendResetButton"
+                                Click="OnSendResetClick"
+                                Content="发送重置码"
+                                Style="{StaticResource PrimaryActionStyle}" />
+
+                            <TextBlock
+                                Margin="0,10,0,0"
+                                FontSize="12"
+                                Foreground="{DynamicResource MoyuTextTertiary}"
+                                Text="我们会把重置码发到这个邮箱，10 分钟内有效。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="ResetConfirmPanel" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" Text="邮件里的重置码" />
+                            <ui:TextBox
+                                x:Name="ResetToken"
+                                Height="38"
+                                Margin="0,0,0,12"
+                                PlaceholderText="粘贴邮件中的一长串字符" />
+
+                            <TextBlock Style="{StaticResource FieldLabelStyle}" Text="新密码" />
+                            <ui:PasswordBox
+                                x:Name="ResetPassword"
+                                Height="38"
+                                Margin="0,0,0,4"
+                                PlaceholderText="至少 8 位"
+                                RevealButtonEnabled="True" />
+                            <TextBlock
+                                x:Name="ResetPasswordHint"
+                                Margin="2,0,0,10"
+                                FontSize="11"
+                                Foreground="{DynamicResource MoyuTextTertiary}"
+                                Text="改完之后用新密码登录。" />
+
+                            <ui:Button
+                                x:Name="ConfirmResetButton"
+                                Click="OnConfirmResetClick"
+                                Content="确认修改密码"
+                                Style="{StaticResource PrimaryActionStyle}" />
+                        </StackPanel>
+
+                        <ui:Button
+                            Margin="0,12,0,0"
+                            HorizontalAlignment="Left"
+                            Appearance="Transparent"
+                            Click="OnBackToLoginClick"
+                            Content="返回登录"
+                            FontSize="12"
+                            Foreground="{DynamicResource MoyuTextSecondary}" />
+                    </StackPanel>
+                </Grid>
+
+                <!--  统一提示条：错误与成功都走这里，不再弹系统对话框  -->
+                <ui:InfoBar
+                    x:Name="Notice"
+                    Grid.Row="3"
+                    Margin="0,12,0,0"
+                    FontSize="12"
+                    IsClosable="False"
+                    IsOpen="False"
+                    Severity="Error" />
+
+                <StackPanel Grid.Row="4" Margin="0,14,0,0">
+                    <ProgressBar
+                        x:Name="BusyBar"
+                        Height="2"
+                        Margin="0,0,0,8"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="{DynamicResource MoyuAccentPrimary}"
+                        IsIndeterminate="True"
+                        Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="FooterHint"
+                        FontSize="11"
+                        Foreground="{DynamicResource MoyuTextTertiary}"
+                        Text="账号与设备绑定，换电脑登录会自动登记新设备。"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

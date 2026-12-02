@@ -1,0 +1,69 @@
+C3-17 昵称内容校验（displayName）验证记录
+日期：2026-11-23
+分支：feat/c4-semantics
+环境：Windows 11 + PowerShell 7.6.4 / Node v22.23.2 / Prisma 6.19.3
+
+一、编译
+命令：cd server; npm run build
+输出：> designstudio-cloud@0.1.0 build / > nest build
+结果：PASS（无 TS 报错）
+
+二、单元测试
+命令：cd server; npx jest test/unit --runInBand
+输出：
+PASS test/unit/nickname-policy.spec.ts (6.065 s)
+PASS test/unit/email-queue.spec.ts
+PASS test/unit/admin-api-contract.spec.ts
+PASS test/unit/security.spec.ts
+PASS test/unit/admin-secret.spec.ts
+PASS test/unit/admin-policy.spec.ts
+Test Suites: 6 passed, 6 total
+Tests:       30 passed, 30 total
+结果：PASS（新增 10 条，总数由 20 → 30）
+
+nickname-policy.spec.ts 覆盖：
+  1) 首尾空白（含全角空格）被去掉后通过
+  2) 纯空白 → empty
+  3) 🐱 / 🎉🎉 / !!! → symbols-only
+  4) "张三\n李四" / U+200B / U+0000 → control-character
+  5) "刷单" → prohibited:fraud，且返回的 reasons 不含违禁词原文
+  6) 手机号 → nickname-pii:phone，value 保留原文（不脱敏）
+  7) 身份证 → nickname-pii:id-card
+  8) 重复字符刷屏 → spam:repeated-characters
+  9) 链接超限 → link-flood:N
+  10) 中文 / 中英混排 / 带数字 → 通过
+
+三、端到端测试
+命令：cd server; npx jest --config ./test/jest-e2e.json --runInBand
+输出：
+PASS test/app.e2e-spec.ts (24.69 s)
+PASS test/admin.e2e-spec.ts (8.3 s)
+PASS test/ops.e2e-spec.ts (5.244 s)
+PASS test/admin-ops.e2e-spec.ts (5.544 s)
+PASS test/notifications-worker.e2e-spec.ts
+PASS test/admin-rate-limit.e2e-spec.ts
+Test Suites: 6 passed, 6 total
+Tests:       66 passed, 66 total
+结果：PASS（新增 2 条，总数由 64 → 66）
+
+新增 e2e 用例：
+1) 昵称内容校验：空白/纯 emoji/控制符/违禁词被拒，正常中文通过
+   - POST /auth/register "   " → 400 INVALID_ARGUMENT，details.reasons 含 "empty"
+   - "🐱" → 400，含 "symbols-only"
+   - "张三\n李四" → 400，含 "control-character"
+   - "刷单王" → 400，含 "prohibited:fraud"
+   - "  　设计小王  "（含全角空格）→ 201，user.displayName === "设计小王"
+2) 改昵称走同一套校验（PATCH /me）
+   - 前置：createVerifiedUser + registerDevice + activateWithCode(C1_DEVICE_CODE) → 201
+   - PATCH /me { displayName: "🐱" } → 400，含 "symbols-only"
+   - PATCH /me { displayName: "  改名成功  " } → 200，user.displayName === "改名成功"
+
+四、运行实例探测（主服务 http://127.0.0.1:3000，重启加载新 dist 后 pid 57324，/health 200）
+命令：Invoke-WebRequest POST /auth/register（displayName 分别为 "🐱" 与 "刷单王"）
+输出：
+emoji: 400 {"error":{"code":"INVALID_ARGUMENT","category":"protocol","message":"Nickname rejected by content policy","retryable":false,"details":{"reasons":["symbols-only"]},"correlationId":"corr-29700889-..."}}
+fraud: 400 {"error":{"code":"INVALID_ARGUMENT","category":"protocol","message":"Nickname rejected by content policy","retryable":false,"details":{"reasons":["prohibited:fraud"]},"correlationId":"corr-6dbb5a30-..."}}
+结果：PASS（两条均 400 且只给原因类别，不回显违规词；被拒请求不落库）
+
+五、结论
+注册与改名两条入口共用 ContentSafetyService.validateNickname，编译、单测、全量 e2e 全绿，运行实例探测一致；存量数据未改动，主服务已重启加载新 dist。

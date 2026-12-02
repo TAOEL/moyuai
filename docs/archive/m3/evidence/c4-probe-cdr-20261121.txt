@@ -1,0 +1,5 @@
+host=CorelDRAW version=25.0
+unit=cdrInch input=(1,1,2,1)
+PositionX=1 PositionY=2
+LeftX=1 TopY=2 RightX=3 BottomY=1
+SizeWidth=2 SizeHeight=1

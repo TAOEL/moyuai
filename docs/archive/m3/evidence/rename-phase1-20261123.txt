@@ -1,0 +1,56 @@
+阶段一更名执行证据（2026-11-23）
+====================================
+
+范围：刀仓库服务端 + CEP + 契约 + 脚本 + 数据库；供体仅同步 3 个协议常量。
+历史证据文档（docs/*/evidence、CHANGELOG 历史条目）未改。
+
+1. 数据库（PostgreSQL 18，本地）
+   ALTER DATABASE designstudio_local RENAME TO moyu_local;   -- ALTER DATABASE
+   ALTER DATABASE designstudio_test  RENAME TO moyu_test;    -- ALTER DATABASE
+   ALTER DATABASE designstudio_bench RENAME TO moyu_bench;   -- ALTER DATABASE
+   ALTER DATABASE designstudio       RENAME TO moyu;         -- ALTER DATABASE（模板库）
+   产品行事务迁移（moyu_local）：Product 新行 prod_moyu/moyu/墨鱼 AI 设计工作台，
+   子表 ActivationCode 18 / Announcement 4 / License 13 / Release 6 行同步，旧行删除。
+   moyu_test 同法迁移。数据库用户名 designstudio 未改（需超级用户，单独请示）。
+
+2. 代码替换（三轮，UTF-8 无 BOM）
+   第一轮 59 文件 / 140 处；第二轮 22 文件 / 36 处；第三轮 6 文件。
+   关键映射：prod_designstudio→prod_moyu；designstudio-cloud→moyu-cloud（iss/health/包名）；
+   designstudio-plugin→moyu-plugin（aud）；DESIGNSTUDIO-DEVICE-PROOF-V1→MOYU-DEVICE-PROOF-V1；
+   com.designstudio.cep→com.moyu.cep；ds.cloud.*→moyu.cloud.*；
+   DesignStudioBridge(.jsx)→MoyuBridge(.jsx)；DesignStudioCloud/Diag/TrustKeys→Moyu*；
+   DesignStudioCep→MoyuCep（诊断目录）；policyId designstudio-*-v1→moyu-*-v1；
+   DESIGN STUDIO→墨鱼 AI（标题/邮件/页头）；弱口令 designstudiodesign→moyumoyu。
+   git mv：src/DesignStudio.AdobeCep→src/Moyu.AdobeCep；jsx/DesignStudioBridge.jsx→jsx/MoyuBridge.jsx。
+   .env 原位更新 DATABASE_URL/DEFAULT_PRODUCT_ID/DEFAULT_PRODUCT_CODE（未打印值）。
+   供体常量：CloudLicenseService.DefaultProductId、LicenseTokenVerifier.ExpectedIssuer/Audience；
+   EntitlementPolicy.g.cs 由 generate-entitlement-policy-cs.mjs 重新生成（moyu-entitlements-v1）。
+
+3. 回归（全部实测）
+   npm run build                     -> 0 错误（moyu-cloud@0.1.0）
+   npx jest test/unit --runInBand    -> 6 suites / 30 tests PASS
+   npx jest --config ./test/jest-e2e.json --runInBand -> 6 suites / 66 tests PASS（moyu_test）
+   node contracts/validate-admin-policy.mjs        -> PASS 15 permissions / 4 roles / 10 sensitive
+   node contracts/validate-entitlement-policy.mjs  -> PASS 12 entitlements / 16 capabilities
+   node contracts/validate-admin-api.mjs           -> PASS 28 paths / 32 operations
+   node contracts/validate-cloud.mjs               -> PASS 23 operations / 22 paths
+   node contracts/test-adobe-cep.mjs               -> PASS 13 files
+   scripts/Build-AdobeCepRelease.ps1               -> Moyu-CEP-0.1.0.zip 30504B
+     sha256 f4ebab2094bd23c170955c945208a6ecaf0c2b06cadc1d8834450ff37bec9a84
+   node contracts/test-adobe-cep-release.mjs（解压目录） -> PASS
+   scripts/Build-Cdr2024.ps1                       -> 0 警告 0 错误
+
+4. 部署与冒烟
+   旧 CEP 扩展 com.designstudio.cep 移至 %APPDATA%\Adobe\CEP\extensions-backup-20261123\（未删除）。
+   新包解压至 extensions\com.moyu.cep，安装目录契约 PASS。
+   供体旧 DLL 三版备份至 artifacts\cdr-dll-backup-20261123\；
+   Install-Cdr2024Poc.ps1 -SuiteVersion 26 部署成功（CorelDRAW 2025 26.2.0.170）。
+   suite 25/27 宿主进程运行中（pid 56164/4196，含用户工作文档），未部署、未杀进程。
+   主服务重启 pid 46724；GET /health -> {"status":"ok","service":"moyu-cloud"}。
+   POST /auth/register（Idempotency-Key: moyu-smoke-register-20261123-001）
+     -> 201 用户 usr_22169335f08727257ebc9500 / smoke-moyu@example.test / 墨鱼仔冒烟 / active（令牌不记录）。
+   页面标题：verify-email=邮箱验证 · 墨鱼 AI；reset-password=设置新密码 · 墨鱼 AI；admin-console=墨鱼 AI · 运维控制台。
+
+5. 待人工确认
+   PS/AI 宿主未启动：墨鱼 for PS/AI 面板重登与拒收文案需人工点开验证。
+   CDR 2024/2026 供体新 DLL 待宿主关闭后部署（命令见汇报）。

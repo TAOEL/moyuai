@@ -1,0 +1,9 @@
+﻿C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Test-MoyuProjectBackup.ps1 : 备份校验或恢复失败：Could not 
+find a part of the path 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-restore-check\synthetic-negative-test-r4\goo
+d\synthetic-git-init.stdout.txt'.
+At C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Test-MoyuProjectBackup.ps1:499 char:5
++     Write-Error ("备份校验或恢复失败：{0}" -f $_.Exception.Message)
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,Test-MoyuProjectBackup.ps1
+ 

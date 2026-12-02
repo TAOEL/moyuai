@@ -1,0 +1,44 @@
+M2 退出门禁证据
+Date: 2026-11-20
+Gate: CONDITIONAL PASS
+
+## Build
+Command: dotnet build DesignStudio.sln -c Release -p:Platform=x64 --nologo
+Result: Build succeeded, 0 warnings, 0 errors
+Output: src/DesignStudio.Cdr2024/bin/Release/net48/DesignStudio.Cdr2024.dll
+
+## Contract
+node contracts/validate.mjs
+Bridge contract validation PASS: 12 commands, 28 fixtures, 23 error codes.
+
+node contracts/test-ui-capabilities.mjs
+UI capability contract PASS: 10 bindings, 10 capabilities.
+
+node contracts/test-ui-behavior.mjs
+UI capability behavior PASS: unsupported entry disabled, notice shown, preflight blocked the request.
+
+node contracts/test-adobe-cep.mjs
+Adobe CEP M2 static checks PASS: 7 files, manifest hosts PHSP/PHXS/ILST, capability host.getSnapshot
+
+node --experimental-strip-types -e "import('./contracts/bridge.v1.ts').then(() => console.log('TypeScript syntax PASS'))"
+TypeScript syntax PASS
+
+tsc --noEmit
+BLOCKED: tsc is not installed on this machine. Node type-stripping syntax is not a type check.
+
+## Hashes
+DesignStudio.Cdr2024.dll | 89600 | 5B30D319073F9CDCA325BE0A3CE72E831F56BDAE16927A3774BF4B10480EF98C
+DesignStudio-0.1.0-portable.zip | 411141 | 2A6B4F9D721A391CB5385EC8F61CAFF9648D1A670ED9015AA58DD8EF2CFB9C74
+Installed CEP jsx/DesignStudioBridge.jsx | 10672 | 9E4417130B2959B84BB1D58B2DA7CFA55C48E44C38E538B1BCA17B039A06BDBD
+Installed CEP CSXS/manifest.xml | 1462 | 16509F09498B652C86058AEE930BD66CF80D0160F3FA6A5B232DA13935AD67F9
+CDR Addons DesignStudio.Cdr2024.dll | 87552 | 64CF652884264E940B2998C1E1898EC867156C1C70DCD1758C8E11FEE66CD41B
+
+## Host evidence
+CDR 2024: 25.0.0.230, normal capability and degraded capability both validated on real host; Addons restored to 0.1.0.
+Photoshop 2026: 27.9.1.1, panel loaded, CEP connected, hello, document Canvas/background, selection 1 object, unit px.
+Illustrator 2026: 30.0.0, panel loaded, CEP connected, 未标题-1 / 画板1 / 图层1 / mm; FileName null for unsaved document; selection 0 while rectangle is visually selected -> PARTIAL.
+Adobe ProcessId: fixed 0 (ExtendScript has no reliable PID).
+
+## Not tested
+CDR 2025 / 2026 isolated smoke: NOT EXECUTED.
+Adobe commands beyond host.getSnapshot: NOT IMPLEMENTED.

@@ -1,0 +1,7 @@
+{
+  "category": "bug",
+  "message": "在 CDR 2024 上批量改色后，撤销一次没有回到原色，需要再按一次 Ctrl+Z。",
+  "appVersion": "0.1.0",
+  "host": "cdr",
+  "hostVersion": "25.0.0.230"
+}

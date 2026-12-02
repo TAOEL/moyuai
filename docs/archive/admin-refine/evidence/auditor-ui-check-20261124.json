@@ -1,0 +1,37 @@
+{
+  "acceptance": "AC-02-05",
+  "checkedAt": "2026-11-24T05:23:37Z",
+  "email": "cdr-refresh-1795494235087@example.test",
+  "principalId": "adm_8e6b388dba5d2d1b6b7170ea",
+  "pendingOrderId": "ord_mwu8x6no_ubvueaw8",
+  "confirmButtonCount": 0,
+  "noPermissionTextCount": 1,
+  "readonlyTagCount": 1,
+  "commerceTagCount": 0,
+  "orderRowVisible": true,
+  "me": {
+    "status": 200,
+    "body": {
+      "principal": {
+        "principalId": "adm_8e6b388dba5d2d1b6b7170ea",
+        "userId": "usr_cbf2986e5462ac20e56c1f10",
+        "email": "cdr-refresh-1795494235087@example.test",
+        "displayName": "CDR Refresh",
+        "status": "active"
+      },
+      "permissions": [
+        "audit.export",
+        "audit.read",
+        "device.read",
+        "feedback.read",
+        "license.read",
+        "product.read"
+      ],
+      "correlationId": "corr-95860eaf-fcb1-46ab-9e72-442f1bd02527"
+    }
+  },
+  "screenshot": "C:\\Users\\Administrator\\Desktop\\DEo\\doubao\\刀\\docs\\admin-refine\\evidence\\admin-refine-auditor-no-confirm-20261124.png",
+  "logoutSuccess": true,
+  "pageErrors": [],
+  "failedRequests": []
+}

@@ -1,0 +1,5 @@
+{
+  "errorShown": true,
+  "errorText": "邮箱、密码或动态验证码不正确。请核对后重试。",
+  "screenshot": "admin-refine-login-invalid-totp-20261124.png"
+}

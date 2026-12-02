@@ -1,0 +1,42 @@
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+bin/
+obj/
+coverage/
+*.log
+*.user
+.vs/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Test-generated signing keys
+server/**/test/.keys/
+# T4-07 私钥与 keyring 不能进入 Git；真正的边界由 release-keygen 的输出路径检查与 Windows ACL 负责。
+*.pem
+*.key
+*.p12
+*.pfx
+release-keyring.json
+root-trust.json
+
+# Generated packages and local backups
+artifacts/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# TypeScript 增量编译缓存（可重建，不入库）
+*.tsbuildinfo
+
+# 临时调试脚本（用户本地排查用，不入库）
+*.tmp.js
+# 测试用的本地密钥材料（可重建，不入库）
+**/test/.keys/

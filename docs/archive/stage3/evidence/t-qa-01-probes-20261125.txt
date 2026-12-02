@@ -1,0 +1,24 @@
+# T-QA-01 真实接口探针
+- 时间：2026-11-25 23:27:29
+- 分支：feat/user-web-base
+- HEAD：39ec14b
+
+## 四端健康检查
+PASS  server     http://127.0.0.1:3000/public/navigation?navKey=account_sidebar -> 200
+PASS  web        http://127.0.0.1:3001/login -> 200
+PASS  web-gate   http://127.0.0.1:3001/account -> 307
+PASS  web-me     http://127.0.0.1:3001/web/me -> 401
+PASS  verify     http://127.0.0.1:3002/public/navigation?navKey=account_sidebar -> 200
+PASS  admin      http://localhost:5173/admin-next/ -> 200
+[result] PASS（四端可访问；3000/3001 为真实库，3002/5173 为测试环境）
+
+market list: total=7, first=module.layout.basic, second=module.ai.translate
+market detail: hasDetail=True, hasRelated=True
+sensitive-field check: commandsJson=False, downloadUrl=False, signature=False, sha256=False
+unknown module status: 404
+
+web login: csrf=True, userId=usr_1b619f323683a4d62cc35b5e
+web me: qa-stage3-232539@example.com verified=False
+web orders: total=1, firstStatus=pending
+web plans: count=17 (测试库含 e2e 套餐夹具；干净种子库 4 条)
+credits balance: 0 credit

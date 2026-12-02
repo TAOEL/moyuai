@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "category": "cloud",
+    "message": "Web session required",
+    "retryable": false,
+    "correlationId": "corr-example"
+  }
+}

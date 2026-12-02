@@ -1,0 +1,43 @@
+C4 CDR 2024 HOST VERIFY — 2026-11-21 evening (real host, pip CDR 25.0.0.230)
+==================================================================================
+BUILD UNDER TEST: DesignStudio.Cdr2024.dll built 2026-11-21 19:32:08 (132096 bytes), deployed to
+Addons\DesignStudioPoc (previous DLL kept as DesignStudio.Cdr2024.dll.bak-20261121). Host restarted
+after deployment so the panel ran the C4 code, not the pre-C4 build.
+
+DOCUMENT: new 600x400 mm page document created via Ctrl+N; document.Unit reported by the panel is
+cdrInch, page rulers show mm. Panel input unit = document unit (inch) per decision A.
+
+CASE 1 — CREATE (center -> native lower-left conversion)
+  panel: x=2, y=1.5, width=2, height=1 (inch) -> "创建并选中矩形"
+  property bar: X 50.8 mm, Y 38.1 mm, W 50.8 mm, H 25.4 mm
+  panel: 1 object #4 / unit cdrInch / host 25.0.0.230
+  expectation met: 2 in = 50.8 mm and 1.5 in = 38.1 mm are the CENTER reported by CDR;
+  CreateRectangle2 receives x-width/2, y-height/2 (CorelDRAW reports the upper-left X/Y).
+  evidence: c4-cdr-create-center-20261121.png
+
+CASE 2 — MODIFY WIDTH ONLY (absolute size, center anchored)
+  panel: new width=3, new height=1 (unchanged), dX=0, dY=0 -> "应用尺寸与位移"
+  property bar: X 50.8 mm, Y 38.1 mm, W 76.2 mm, H 25.4 mm
+  expectation met: width 2 in -> 3 in (76.2 mm) while the center stayed at 50.8/38.1 mm.
+  The adapter records CenterX/CenterY, assigns SizeWidth/SizeHeight (which CorelDRAW anchors
+  at the left/top edge), then writes the center back before applying delta.
+  evidence: c4-cdr-modify-center-20261121.png
+
+CASE 3 — DELTA TRANSLATION (deltaX only)
+  panel: new width=3 (unchanged), new height=1 (unchanged), dX=0.5, dY=0 -> apply
+  property bar: X 63.5 mm, Y 38.1 mm, W 76.2 mm, H 25.4 mm
+  expectation met: 0.5 in = 12.7 mm shift on X only (50.8 -> 63.5), size unchanged.
+  evidence: c4-cdr-delta-20261121.png
+
+CASE 4 — ONE-STEP UNDO (command group)
+  canvas-focused Ctrl+Z after case 3
+  property bar: X 50.8 mm, Y 38.1 mm, W 76.2 mm, H 25.4 mm
+  expectation met: the whole delta move is reverted in a single undo while the earlier
+  width change remains.
+  evidence: c4-cdr-undo-20261121.png
+
+CLEANUP: both the test document ("未命名-1") and the host's recovered document
+("已恢复_未命名-1") were closed WITHOUT saving (user instruction), then CorelDRAW exited.
+No file was written to disk by the test.
+
+RESULT: PASS for create / width-modify / delta / single-undo under document unit cdrInch.

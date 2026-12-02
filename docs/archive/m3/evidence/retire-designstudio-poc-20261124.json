@@ -1,0 +1,46 @@
+{
+  "product": "DESIGN STUDIO",
+  "operation": "retire-legacy-addon",
+  "dryRun": false,
+  "suiteVersions": [
+    "25",
+    "26",
+    "27"
+  ],
+  "quarantineRoot": "C:\\Users\\Administrator\\AppData\\Local\\Moyu.Cdr\\_retired-addons",
+  "records": [
+    {
+      "suite": "25",
+      "host": "CorelDRAW 2024",
+      "status": "retired",
+      "source": "C:\\Program Files\\Corel\\CorelDRAW Graphics Suite\\25\\Programs64\\Addons\\DesignStudioPoc",
+      "quarantine": "C:\\Users\\Administrator\\AppData\\Local\\Moyu.Cdr\\_retired-addons\\DesignStudioPoc-suite25-20261124-134138",
+      "files": 19,
+      "bytes": 1426328.0,
+      "manifestSha256": "ac93fbdd6f667de264d822c15e01cc8d371f60a9c6380555e50faadcca9fc817",
+      "retiredAt": "2026-11-24T13:41:38.8154722+08:00"
+    },
+    {
+      "suite": "26",
+      "host": "CorelDRAW 2025",
+      "status": "retired",
+      "source": "C:\\Program Files\\Corel\\CorelDRAW Graphics Suite\\26\\Programs64\\Addons\\DesignStudioPoc",
+      "quarantine": "C:\\Users\\Administrator\\AppData\\Local\\Moyu.Cdr\\_retired-addons\\DesignStudioPoc-suite26-20261124-134138",
+      "files": 16,
+      "bytes": 1258401.0,
+      "manifestSha256": "8e9e8fd4d7f22b30605c52277e66f23810baac5416da0d5ae26812214ab19470",
+      "retiredAt": "2026-11-24T13:41:38.8471798+08:00"
+    },
+    {
+      "suite": "27",
+      "host": "CorelDRAW 2026",
+      "status": "retired",
+      "source": "C:\\Program Files\\Corel\\CorelDRAW Graphics Suite\\27\\Programs64\\Addons\\DesignStudioPoc",
+      "quarantine": "C:\\Users\\Administrator\\AppData\\Local\\Moyu.Cdr\\_retired-addons\\DesignStudioPoc-suite27-20261124-160858",
+      "files": 15,
+      "bytes": 1227215.0,
+      "manifestSha256": "4a907084c5d419225326ae887b5a56ec04c205abab49c86c858b855f0697b261",
+      "retiredAt": "2026-11-24T16:08:58.2281451+08:00"
+    }
+  ]
+}

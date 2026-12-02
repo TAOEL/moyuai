@@ -1,0 +1,59 @@
+C3-18 内容安全拒收原因可视化 验证记录
+日期：2026-11-23
+分支：feat/c4-semantics
+环境：Windows + PowerShell 7.6.4 / Node v22.23.2 / .NET Framework 4.8（csc v4.0.30319）
+
+一、CDR 编译与产物
+命令：.\scripts\Build-Cdr2024.ps1 -Configuration Release
+输出：
+  DesignStudio.Cdr2024 -> artifacts\cdr2024-poc\DesignStudio.Cdr2024.dll
+  已成功生成。0 个警告 0 个错误
+  Build verified: artifacts\cdr2024-poc
+结果：PASS
+
+二、C# reasons 解析（本地桩，不依赖真实账号/设备）
+做法：csc 编译 Program.cs + src\DesignStudio.Cdr2024\Cloud\{CloudApiClient,CloudJson,CloudModels}.cs；
+      Program 内置 HttpListener 在 127.0.0.1:18241 返回固定 400：
+      {"error":{"code":"INVALID_ARGUMENT","message":"Feedback rejected by content safety policy",
+       "details":{"reasons":["prohibited:fraud","link-flood:4"]},"correlationId":"corr-check"}}
+      再调用 client.SubmitFeedback 捕获 CloudApiException。
+输出：
+  code=INVALID_ARGUMENT
+  status=400
+  reasons=prohibited:fraud,link-flood:4
+  PASS
+结果：PASS（CloudApiException.Reasons 正确带出两个类别）
+
+三、面板映射（直接抽取真实源码片段，node vm 执行）
+做法：从 CDR UI/app.js 与 CEP js/app.js 截取 REJECT_REASON_LABELS + rejectReasonText，
+      对 6 组输入断言返回文案。
+输出：
+  cdr | {"details":{"reasons":["prohibited:fraud"]}} -> "提交失败：疑似欺诈/刷单类内容，请修改后再试" PASS
+  cdr | {"details":{"reasons":["link-flood:5"]}} -> "提交失败：链接过多，请修改后再试" PASS
+  cdr | {"details":{"reasons":["spam:repeated-characters","prohibited:gambling"]}} -> "提交失败：内容重复刷屏、疑似博彩类内容，请修改后再试" PASS
+  cdr | {"details":{"reasons":["nickname-pii:phone"]}} -> "" PASS
+  cdr | {} -> "" PASS
+  cdr | {"details":{"reasons":[]}} -> "" PASS
+  cep | （同上 6 组）PASS
+  ALL PASS
+结果：PASS（12/12）
+
+四、CEP 正式包与契约
+命令：.\scripts\Build-AdobeCepRelease.ps1
+输出：
+  [cep-release] zip entries: 11
+  [cep-release] sha256: fcfa15cc60d08720828e4fab9627d9fc82d158d48ab384de02d8c078107f2dcc
+  [cep-release] size: 30571 bytes
+  Adobe CEP release package checks PASS: no CEFCommandLine, no diag/dev-tools, baseUrl=http://127.0.0.1:3000, appVersion=0.1.0
+命令：Expand-Archive 到 artifacts\cep-check-20261123；node contracts\test-adobe-cep-release.mjs <该目录>
+结果：PASS（contract-exit 0）
+
+五、部署
+- CDR：复制 artifacts\cdr2024-poc\UI\app.js 到 Addons\DesignStudioPoc\UI\app.js（旧文件备份为 app.js.bak-20261123），安装后 sha256 前缀 F6CA05F506A9。
+- CEP：新包解压覆盖 %APPDATA%\Adobe\CEP\extensions\com.designstudio.cep；覆盖后
+  js/app.js 含 REJECT_REASON_LABELS 3 处、js/cloud.js 含 info.details 1 处；
+  对已安装目录再跑契约 PASS。
+
+六、未做/待人工
+- CDR 宿主当时开着未保存文档，未重启；新 app.js 需重开面板后生效，中文提示待人工确认。
+- PS/AI 未启动实测（扩展目录已更新）。

@@ -1,0 +1,19 @@
+{
+  "principal": {
+    "principalId": "adm_example",
+    "userId": "usr_example",
+    "email": "owner@example.com",
+    "displayName": "Owner",
+    "status": "active"
+  },
+  "permissions": [
+    "admin.principal.manage",
+    "audit.read",
+    "device.read",
+    "key.online.rotate.approve",
+    "license.read",
+    "product.read",
+    "product.write"
+  ],
+  "correlationId": "corr-example"
+}

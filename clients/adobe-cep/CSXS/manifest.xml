@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="7.0"
+                   ExtensionBundleId="com.moyu.cep"
+                   ExtensionBundleVersion="0.1.0"
+                   ExtensionBundleName="墨鱼 AI"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ExtensionList>
+    <Extension Id="com.moyu.cep.panel" Version="0.1.0" />
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="PHSP" Version="[20.0,99.0]" />
+      <Host Name="PHXS" Version="[20.0,99.0]" />
+      <Host Name="ILST" Version="[20.0,99.0]" />
+    </HostList>
+    <LocaleList>
+      <Locale Code="All" />
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="12.0" />
+    </RequiredRuntimeList>
+    <!-- 仅 PoC/开发期：开启 Node，供面板把诊断日志落盘以便验收；正式包必须移除。 -->
+    <CEFCommandLine>
+      <Parameter>--enable-nodejs</Parameter>
+      <Parameter>--mixed-context</Parameter>
+    </CEFCommandLine>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.moyu.cep.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+          <ScriptPath>./jsx/MoyuBridge.jsx</ScriptPath>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>墨鱼 AI M2</Menu>
+          <Geometry>
+            <Size>
+              <Width>340</Width>
+              <Height>500</Height>
+            </Size>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>

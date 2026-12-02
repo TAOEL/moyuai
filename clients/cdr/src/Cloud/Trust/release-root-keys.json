@@ -1,0 +1,18 @@
+{
+  "schema": "moyu.release.root-trust.v1",
+  "environment": "prod",
+  "roots": [
+    {
+      "rootKeyId": "root-prod-0001",
+      "algorithm": "RSA-PSS-SHA256",
+      "publicKeySpki": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAosbh7rC2GTmMULJqeWN3JNjV6e6A6W3IcHH-mi0qUVohLQfcE6pQh9iLfjJkkj4fVdFINJsY1rpfyj-cAViQEjTl1deNTxyNLBE5Wv1c6ZxdG3fXe4uw8jyFTqlDxuXVYpD_9OLdLqqXbHI2KD-gwNmpXdibVCjTC23BByoqJC2xnM1rjbJQSOTEoOAMECiLqFN76SOA33Dmd_EmCCrvYmqjsOwCcO_su5zsiGwG5c4eB5HqqKC6shBfqwov9HL7wyBswNe_ZVJ76_JIrnCUkK9ThofZvCUSQ0_wNZ4C0xjcFuJAOoQJZda4qVsQmullsLBJ5HyKgkC1Tk9QJBfkkwIDAQAB",
+      "fingerprint": "adx6i0mcRK_POsDdEkIFH8DoPuHv94okbggwxWi6vjY",
+      "purpose": "release-keyring",
+      "status": "active",
+      "validFrom": "2026-11-29T08:14:19Z",
+      "validTo": "2027-11-30T08:14:19Z",
+      "revokedAt": null,
+      "revokedReason": null
+    }
+  ]
+}

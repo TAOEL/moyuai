@@ -1,0 +1,526 @@
+{
+  "protocolVersion": "1",
+  "status": "frozen-v1-current-behavior-with-c4-semantics",
+  "notes": "v1 按 0.1.0 现状冻结；host 系列结果仍为 PascalCase，text/font 系列为 camelCase。统一大小写属于 v2，需兼容层。C4-14 语义（2026-11-21 实机探测确认）：host.createRectangle 的 x/y 为矩形中心点、y 向上、单位=当前文档单位；host.modifySelection 的 width/height 为绝对尺寸且中心锚定，deltaX/deltaY 为整体平移（y 向上为正）；ShapeSnapshot.PositionX/PositionY 报中心点。text.* 的 TextBounds x/y 维持左上角口径，不受此语义变更影响。",
+  "requestEnvelope": {
+    "required": ["protocolVersion", "requestId", "command", "payload"],
+    "properties": {
+      "protocolVersion": { "type": "string", "const": "1" },
+      "hostSessionId": { "type": ["string", "null"], "description": "bridge.hello 时为 null；其他命令必须等于当前会话" },
+      "requestId": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "command": { "type": "string" },
+      "payload": { "type": "object" }
+    }
+  },
+  "responseEnvelope": {
+    "required": ["type", "requestId", "ok", "hostSessionId"],
+    "properties": {
+      "type": { "const": "response" },
+      "requestId": { "type": "string" },
+      "ok": { "type": "boolean" },
+      "hostSessionId": { "type": "string" },
+      "data": { "type": "object", "description": "ok=true 时存在" },
+      "error": { "$ref": "#/definitions/error" }
+    }
+  },
+  "eventEnvelope": {
+    "required": ["type", "event", "hostSessionId", "subscriptionId", "seq", "data"],
+    "properties": {
+      "type": { "const": "event" },
+      "event": { "type": "string" },
+      "hostSessionId": { "type": "string" },
+      "subscriptionId": { "type": "string" },
+      "seq": { "type": "integer", "minimum": 1 },
+      "data": { "$ref": "#/definitions/HostSnapshot" }
+    }
+  },
+  "capabilities": [
+    "host.getSnapshot",
+    "host.createRectangle",
+    "host.modifySelection",
+    "events.subscribe",
+    "events.unsubscribe",
+    "font.list",
+    "text.list",
+    "text.replaceFont",
+    "text.fitSize",
+    "text.setFillColor"
+  ],
+  "commands": {
+    "bridge.hello": {
+      "payload": {
+        "optional": { "client": { "type": "string", "maxLength": 64 } }
+      },
+      "result": "HelloResult"
+    },
+    "host.ping": {
+      "payload": {},
+      "result": "PingResult"
+    },
+    "host.devCreateDocument": {
+      "payload": {},
+      "result": "DevAckResult",
+      "x-selftestOnly": true
+    },
+    "host.devCreateText": {
+      "payload": {
+        "optional": { "text": { "type": "string", "maxLength": 64 } }
+      },
+      "result": "DevAckResult",
+      "x-selftestOnly": true
+    },
+    "host.devWriteSelftestResult": {
+      "payload": {
+        "required": { "json": { "type": "string", "maxLength": 65536 } }
+      },
+      "result": "DevAckResult",
+      "x-selftestOnly": true
+    },
+    "cloud.status": {
+      "payload": {},
+      "result": "CloudStatusResult"
+    },
+    "cloud.login": {
+      "payload": {
+        "required": {
+          "email": { "type": "string", "maxLength": 320 },
+          "password": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "result": "CloudStatusResult"
+    },
+    "cloud.activate": {
+      "payload": {
+        "required": {
+          "activationCode": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "result": "CloudStatusResult"
+    },
+    "cloud.logout": {
+      "payload": {},
+      "result": "CloudStatusResult"
+    },
+    "cloud.releases": {
+      "payload": {
+        "optional": {
+          "hostVersion": { "type": "string", "maxLength": 32 }
+        }
+      },
+      "result": "CloudReleaseListResult"
+    },
+    "cloud.announcements": {
+      "payload": {},
+      "result": "CloudAnnouncementListResult"
+    },
+    "cloud.feedbackSubmit": {
+      "payload": {
+        "required": {
+          "category": { "enum": ["bug", "suggestion", "other"] },
+          "message": { "type": "string", "minLength": 10, "maxLength": 2000 }
+        }
+      },
+      "result": "CloudFeedbackResult"
+    },
+    "host.getSnapshot": {
+      "payload": {},
+      "result": "HostSnapshot"
+    },
+    "host.createRectangle": {
+      "payload": {
+        "required": {
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "width": { "type": "number", "exclusiveMinimum": 0 },
+          "height": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      },
+      "result": "ShapeSnapshot"
+    },
+    "host.modifySelection": {
+      "payload": {
+        "optional": {
+          "width": { "type": "number", "exclusiveMinimum": 0 },
+          "height": { "type": "number", "exclusiveMinimum": 0 },
+          "deltaX": { "type": "number" },
+          "deltaY": { "type": "number" }
+        },
+        "constraint": "至少提供 width / height / deltaX / deltaY 之一"
+      },
+      "result": "ShapeSnapshot"
+    },
+    "font.list": {
+      "payload": {
+        "optional": {
+          "query": { "type": "string", "maxLength": 128 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 200, "default": 200 },
+          "includeStyles": { "type": "boolean", "default": true }
+        }
+      },
+      "result": "FontListResult"
+    },
+    "text.list": {
+      "payload": {
+        "optional": {
+          "scope": { "enum": ["selection", "page"], "default": "selection" },
+          "includeGeometry": { "type": "boolean", "default": true },
+          "includeTextPreview": { "type": "boolean", "default": true },
+          "maxItems": { "type": "integer", "minimum": 1, "maximum": 200, "default": 200 }
+        }
+      },
+      "result": "TextListResult"
+    },
+    "text.replaceFont": {
+      "payload": {
+        "required": {
+          "targetFont": { "type": "string", "minLength": 1, "maxLength": 128 }
+        },
+        "optional": {
+          "scope": { "enum": ["selection", "page"], "default": "selection" },
+          "sourceFont": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "targetStyle": { "type": "string", "maxLength": 128 },
+          "includeArtistic": { "type": "boolean", "default": true },
+          "includeParagraph": { "type": "boolean", "default": true },
+          "expandGroups": { "type": "boolean", "default": true },
+          "maxItems": { "type": "integer", "minimum": 1, "maximum": 200, "default": 200 }
+        }
+      },
+      "result": "TextMutationResult"
+    },
+    "text.fitSize": {
+      "payload": {
+        "required": {
+          "unit": { "const": "mm" }
+        },
+        "optional": {
+          "scope": { "enum": ["selection", "page"], "default": "selection" },
+          "containerShapeId": { "type": "integer", "minimum": 1 },
+          "width": { "type": "number", "exclusiveMinimum": 0 },
+          "height": { "type": "number", "exclusiveMinimum": 0 },
+          "padding": { "$ref": "#/definitions/TextPadding" },
+          "minFontSize": { "type": "number", "exclusiveMinimum": 0, "default": 4 },
+          "maxFontSize": { "type": "number", "default": 200 },
+          "includeArtistic": { "type": "boolean", "default": true },
+          "includeParagraph": { "type": "boolean", "default": true },
+          "expandGroups": { "type": "boolean", "default": true },
+          "maxItems": { "type": "integer", "minimum": 1, "maximum": 100, "default": 100 }
+        },
+        "constraint": "containerShapeId，或同时提供 width/height"
+      },
+      "result": "TextMutationResult"
+    },
+    "text.setFillColor": {
+      "payload": {
+        "required": {
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+        },
+        "optional": {
+          "scope": { "enum": ["selection", "page"], "default": "selection" },
+          "includeArtistic": { "type": "boolean", "default": true },
+          "includeParagraph": { "type": "boolean", "default": true },
+          "expandGroups": { "type": "boolean", "default": true },
+          "maxItems": { "type": "integer", "minimum": 1, "maximum": 200, "default": 200 }
+        }
+      },
+      "result": "TextMutationResult"
+    },
+    "events.subscribe": { "payload": {}, "result": "SubscribeResult" },
+    "events.unsubscribe": { "payload": {}, "result": "UnsubscribeResult" }
+  },
+  "definitions": {
+    "error": {
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "HelloResult": {
+      "required": ["host", "hostVersion", "hostSessionId", "protocolVersion", "capabilities"],
+      "properties": {
+        "host": { "enum": ["CorelDRAW 2024", "Adobe Photoshop 2026", "Adobe Illustrator 2026"] },
+        "hostVersion": { "type": "string" },
+        "hostSessionId": { "type": "string" },
+        "protocolVersion": { "const": "1" },
+        "capabilities": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "PingResult": {
+      "required": ["timestamp"],
+      "properties": { "timestamp": { "type": "string", "format": "date-time" } }
+    },
+    "CloudStatusResult": {
+      "required": [
+        "loggedIn",
+        "deviceRegistered",
+        "licenseActive",
+        "revocationEpoch",
+        "entitlements"
+      ],
+      "properties": {
+        "loggedIn": { "type": "boolean" },
+        "deviceRegistered": { "type": "boolean" },
+        "licenseActive": { "type": "boolean" },
+        "email": { "type": ["string", "null"] },
+        "deviceId": { "type": ["string", "null"] },
+        "licenseId": { "type": ["string", "null"] },
+        "revocationEpoch": { "type": "integer", "minimum": 0 },
+        "entitlements": {
+          "type": "array",
+          "items": {
+            "required": ["key", "value"],
+            "properties": {
+              "key": { "type": "string" },
+              "value": { "type": ["number", "string", "boolean"] }
+            }
+          }
+        },
+        "lastError": { "type": ["string", "null"] },
+        "lastSyncAt": { "type": ["string", "null"] },
+        "onlineVerifiedAt": { "type": ["string", "null"] }
+      }
+    },
+    "DevAckResult": {
+      "description": "自测命令的应答：只用于 selftest 通道，不做结构约束。",
+      "properties": {}
+    },
+    "CloudReleaseListResult": {
+      "required": ["releases", "hostVersion"],
+      "properties": {
+        "hostVersion": { "type": ["string", "null"] },
+        "releases": {
+          "type": "array",
+          "items": {
+            "required": ["releaseId", "version", "channel", "withdrawn"],
+            "properties": {
+              "releaseId": { "type": "string" },
+              "version": { "type": "string" },
+              "channel": { "type": "string" },
+              "minHostVersion": { "type": ["string", "null"] },
+              "sha256": { "type": ["string", "null"] },
+              "sizeBytes": { "type": "integer", "minimum": 0 },
+              "downloadUrl": { "type": ["string", "null"] },
+              "notes": { "type": ["string", "null"] },
+              "withdrawn": { "type": "boolean" },
+              "publishedAt": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "CloudAnnouncementListResult": {
+      "required": ["announcements"],
+      "properties": {
+        "announcements": {
+          "type": "array",
+          "items": {
+            "required": ["announcementId", "title", "body", "level", "dismissible"],
+            "properties": {
+              "announcementId": { "type": "string" },
+              "title": { "type": "string" },
+              "body": { "type": "string" },
+              "level": { "enum": ["info", "warning", "critical"] },
+              "dismissible": { "type": "boolean" },
+              "startsAt": { "type": ["string", "null"] },
+              "endsAt": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "CloudFeedbackResult": {
+      "required": ["feedbackId"],
+      "properties": {
+        "feedbackId": { "type": "string" },
+        "receivedAt": { "type": ["string", "null"] },
+        "correlationId": { "type": ["string", "null"] }
+      }
+    },
+    "ShapeSnapshot": {
+      "required": ["StaticId", "Name", "Type", "PositionX", "PositionY", "Width", "Height"],
+      "properties": {
+        "StaticId": { "type": "integer" },
+        "Name": { "type": "string" },
+        "Type": { "type": "string" },
+        "PositionX": { "type": "number", "description": "矩形中心 X（文档单位）" },
+        "PositionY": { "type": "number", "description": "矩形中心 Y（文档单位，y 向上）" },
+        "Width": { "type": "number" },
+        "Height": { "type": "number" }
+      },
+      "x-legacyCasing": true
+    },
+    "HostSnapshot": {
+      "required": ["Host", "HostVersion", "ProcessId", "HasDocument"],
+      "properties": {
+        "Host": { "type": "string" },
+        "HostVersion": { "type": "string" },
+        "ProcessId": { "type": "integer" },
+        "HasDocument": { "type": "boolean" },
+        "DocumentName": { "type": ["string", "null"] },
+        "FileName": { "type": ["string", "null"] },
+        "PageCount": { "type": "integer" },
+        "ActivePage": { "type": ["string", "null"] },
+        "ActivePageIndex": { "type": "integer" },
+        "ActiveLayer": { "type": ["string", "null"] },
+        "DocumentUnit": { "type": ["string", "null"] },
+        "SelectionCount": { "type": "integer" },
+        "SelectedShape": { "anyOf": [{ "$ref": "#/definitions/ShapeSnapshot" }, { "type": "null" }] },
+        "ReadError": { "type": ["string", "null"] }
+      },
+      "x-legacyCasing": true
+    },
+    "FontInfo": {
+      "required": ["family", "style", "fullName", "postScriptName", "isInstalled"],
+      "properties": {
+        "family": { "type": "string" },
+        "style": { "type": "string" },
+        "fullName": { "type": "string" },
+        "postScriptName": { "type": "string" },
+        "isInstalled": { "type": "boolean" }
+      }
+    },
+    "FontListResult": {
+      "required": ["total", "returned", "truncated", "items"],
+      "properties": {
+        "total": { "type": "integer" },
+        "returned": { "type": "integer" },
+        "truncated": { "type": "boolean" },
+        "items": { "type": "array", "items": { "$ref": "#/definitions/FontInfo" } }
+      }
+    },
+    "TextPadding": {
+      "properties": {
+        "left": { "type": "number", "minimum": 0, "default": 0 },
+        "right": { "type": "number", "minimum": 0, "default": 0 },
+        "top": { "type": "number", "minimum": 0, "default": 0 },
+        "bottom": { "type": "number", "minimum": 0, "default": 0 }
+      }
+    },
+    "TextBounds": {
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      }
+    },
+    "TextFillInfo": {
+      "required": ["kind", "hex"],
+      "properties": {
+        "kind": { "type": "string" },
+        "hex": { "type": ["string", "null"] }
+      }
+    },
+    "TextItemSnapshot": {
+      "required": ["staticId", "pageIndex", "name", "kind", "fontFamily", "fontStyle", "charCount", "rotation", "locked"],
+      "properties": {
+        "staticId": { "type": "integer" },
+        "pageIndex": { "type": "integer" },
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "fontFamily": { "type": "string" },
+        "fontStyle": { "type": "string" },
+        "fontSize": { "type": ["number", "null"] },
+        "textPreview": { "type": ["string", "null"] },
+        "charCount": { "type": "integer" },
+        "fill": { "anyOf": [{ "$ref": "#/definitions/TextFillInfo" }, { "type": "null" }] },
+        "bounds": { "anyOf": [{ "$ref": "#/definitions/TextBounds" }, { "type": "null" }] },
+        "rotation": { "type": "number" },
+        "locked": { "type": "boolean" },
+        "skipReason": { "type": ["string", "null"] }
+      }
+    },
+    "TextListResult": {
+      "required": ["scope", "documentUnit", "pageIndex", "total", "returned", "truncated", "items"],
+      "properties": {
+        "scope": { "enum": ["selection", "page"] },
+        "documentUnit": { "type": "string" },
+        "pageIndex": { "type": "integer" },
+        "total": { "type": "integer" },
+        "returned": { "type": "integer" },
+        "truncated": { "type": "boolean" },
+        "items": { "type": "array", "items": { "$ref": "#/definitions/TextItemSnapshot" } }
+      }
+    },
+    "TextMutationItem": {
+      "required": ["staticId", "status"],
+      "properties": {
+        "staticId": { "type": "integer" },
+        "status": { "type": "string" },
+        "reason": { "type": "string" },
+        "fromFont": { "type": "string" },
+        "toFont": { "type": "string" },
+        "beforeFontSize": { "type": "number" },
+        "afterFontSize": { "type": "number" },
+        "beforeBounds": { "$ref": "#/definitions/TextBounds" },
+        "afterBounds": { "$ref": "#/definitions/TextBounds" },
+        "fits": { "type": "boolean" }
+      }
+    },
+    "TextMutationResult": {
+      "required": ["operationId", "total", "changed", "skipped", "failed", "colorShift", "items"],
+      "properties": {
+        "operationId": { "type": "string" },
+        "total": { "type": "integer" },
+        "changed": { "type": "integer" },
+        "skipped": { "type": "integer" },
+        "failed": { "type": "integer" },
+        "colorShift": { "type": "boolean" },
+        "items": { "type": "array", "items": { "$ref": "#/definitions/TextMutationItem" } }
+      }
+    },
+    "SubscribeResult": {
+      "required": ["subscriptionId"],
+      "properties": { "subscriptionId": { "type": "string" } }
+    },
+    "UnsubscribeResult": {
+      "required": ["unsubscribed"],
+      "properties": { "unsubscribed": { "const": true } }
+    }
+  },
+  "errors": [
+    "INVALID_MESSAGE",
+    "PROTOCOL_MISMATCH",
+    "SESSION_MISMATCH",
+    "COMMAND_NOT_ALLOWED",
+    "ONLINE_REQUIRED",
+    "ENTITLEMENT_REQUIRED",
+    "CLOUD_NOT_CONFIGURED",
+    "INVALID_ARGUMENT",
+    "INVALID_COLOR",
+    "NO_DOCUMENT",
+    "NO_SELECTION",
+    "EMPTY_SELECTION",
+    "LIMIT_EXCEEDED",
+    "FONT_NOT_FOUND",
+    "FONT_ENUM_FAILED",
+    "TEXT_NOT_FOUND",
+    "PARTIAL_COMMIT",
+    "CDR_WRITE_FAILED",
+    "HOST_UNAVAILABLE",
+    "HOST_DISPOSED",
+    "HOST_BUSY",
+    "HOST_DISPATCH_FAILED",
+    "HOST_TIMEOUT",
+    "CONTAINER_NOT_FOUND",
+    "EVENT_SUBSCRIBE_FAILED",
+    "UNSUPPORTED_CAPABILITY"
+  ],
+  "limits": {
+    "messageBytes": "1 MB",
+    "requestIdLength": 80,
+    "fontListDefaultLimit": 200,
+    "textListDefaultMaxItems": 200,
+    "replaceFontMaxItems": 200,
+    "fitSizeMaxItems": 100,
+    "setFillColorMaxItems": 200,
+    "requestTimeoutMs": 35000,
+    "longRequestTimeoutMs": 65000,
+    "operationLockStaleMs": 120000
+  },
+  "events": {
+    "host.documentClosed": { "data": "HostSnapshot", "sideEffect": "subscription released" },
+    "host.selectionChanged": { "data": "HostSnapshot" }
+  }
+}

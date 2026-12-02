@@ -1,0 +1,5 @@
+before: LeftX=1 CenterX=2 PositionX=1 TopY=2 CenterY=1.5 PositionY=2
+afterW4: LeftX=1 CenterX=3 PositionX=1 TopY=2 CenterY=1.5 PositionY=2
+afterH3: LeftX=1 CenterX=3 PositionX=1 TopY=2 CenterY=0.5 PositionY=2
+afterCenterX5: LeftX=3 CenterX=5 PositionX=3
+afterCenterY5: TopY=6.5 CenterY=5 PositionY=6.5

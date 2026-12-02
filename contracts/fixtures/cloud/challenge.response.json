@@ -1,0 +1,9 @@
+{
+  "challenge": {
+    "challengeId": "chl_example0001",
+    "nonce": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "operation": "license.activate",
+    "expiresAt": "2026-11-20T07:02:00Z"
+  },
+  "correlationId": "corr-example-device-challenge"
+}

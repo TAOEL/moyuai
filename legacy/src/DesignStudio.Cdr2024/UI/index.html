@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DESIGN STUDIO 0.1.0 · CorelDRAW 2024 技术预览</title>
+  <link rel="stylesheet" href="styles.css?v=20261122a">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">DESIGN STUDIO / 0.1.0</p>
+        <h1>CorelDRAW 2024</h1>
+        <p class="subtitle">技术预览 · 在线授权 + 受控 Bridge</p>
+      </div>
+      <span id="connection" class="pill offline">未连接</span>
+    </header>
+
+    <div id="announcements" class="announcements" hidden></div>
+
+    <p id="capabilityNotice" class="hint" hidden></p>
+
+    <section class="card" aria-labelledby="cloud-title">
+      <div class="section-heading">
+        <h2 id="cloud-title">在线授权</h2>
+        <span id="cloudState" class="pill offline">未登录</span>
+      </div>
+      <p id="cloudHint" class="hint">本产品仅支持联网使用；断网或授权校验失败时，所有业务命令都会被拒绝。</p>
+      <div class="field-grid">
+        <label>邮箱<input id="cloudEmail" type="email" autocomplete="username" placeholder="name@example.com"></label>
+        <label>密码<input id="cloudPassword" type="password" autocomplete="current-password"></label>
+      </div>
+      <div class="button-row">
+        <button id="cloudLogin" class="button secondary" type="button">登录</button>
+        <button id="cloudLogout" class="button ghost" type="button">退出登录</button>
+      </div>
+      <div class="field-grid">
+        <label>激活码<input id="cloudActivationCode" type="text" autocomplete="off" placeholder="ACT-…"></label>
+      </div>
+      <div class="button-row">
+        <button id="cloudActivate" class="button primary" type="button">激活当前设备</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="host-title">
+      <div class="section-heading">
+        <h2 id="host-title">宿主快照</h2>
+        <button id="refresh" class="button ghost" type="button">刷新</button>
+      </div>
+      <dl class="facts">
+        <div><dt>版本</dt><dd id="hostVersion">—</dd></div>
+        <div><dt>文档</dt><dd id="documentName">—</dd></div>
+        <div><dt>页面 / 图层</dt><dd id="pageLayer">—</dd></div>
+        <div><dt>选区</dt><dd id="selection">—</dd></div>
+        <div><dt>文档单位</dt><dd id="documentUnit">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="create-title">
+      <h2 id="create-title">创建矩形</h2>
+      <p class="hint">坐标与尺寸使用当前文档单位。</p>
+      <div class="field-grid">
+        <label>X<input id="createX" type="number" step="any" value="1"></label>
+        <label>Y<input id="createY" type="number" step="any" value="1"></label>
+        <label>宽度<input id="createWidth" type="number" step="any" min="0.0001" value="2"></label>
+        <label>高度<input id="createHeight" type="number" step="any" min="0.0001" value="1"></label>
+      </div>
+      <button id="create" class="button primary" type="button">创建并选中矩形</button>
+    </section>
+
+    <section class="card" aria-labelledby="modify-title">
+      <h2 id="modify-title">修改首个选中对象</h2>
+      <p class="hint">留空表示该项不修改，至少填写一项。</p>
+      <div class="field-grid">
+        <label>新宽度<input id="modifyWidth" type="number" step="any" min="0.0001" value="3"></label>
+        <label>新高度<input id="modifyHeight" type="number" step="any" min="0.0001" value="1.5"></label>
+        <label>ΔX<input id="deltaX" type="number" step="any" value="0.25"></label>
+        <label>ΔY<input id="deltaY" type="number" step="any" value="0.25"></label>
+      </div>
+      <button id="modify" class="button primary" type="button">应用尺寸与位移</button>
+    </section>
+
+    <section class="card" aria-labelledby="events-title">
+      <h2 id="events-title">事件订阅</h2>
+      <p id="subscription" class="hint">未订阅</p>
+      <div class="button-row">
+        <button id="subscribe" class="button secondary" type="button">订阅选区 / 关闭</button>
+        <button id="unsubscribe" class="button ghost" type="button">取消订阅</button>
+        <button id="unlock" class="button ghost" type="button">强制解锁</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="text-title">
+      <div class="section-heading">
+        <h2 id="text-title">文本批量</h2>
+        <span id="textCount" class="hint">未读取</span>
+      </div>
+      <div class="field-grid">
+        <label>范围
+          <select id="textScope">
+            <option value="selection">当前选区</option>
+            <option value="page">当前页面</option>
+          </select>
+        </label>
+        <label>容器静态 ID
+          <input id="fitContainerId" type="number" min="1" step="1" placeholder="可选">
+        </label>
+      </div>
+      <div class="button-row">
+        <button id="readTexts" class="button secondary" type="button">读取文本</button>
+        <button id="refreshFonts" class="button ghost" type="button">刷新字体</button>
+      </div>
+      <div class="field-grid">
+        <label>源字体
+          <select id="sourceFont"><option value="">全部字体</option></select>
+        </label>
+        <label>目标字体
+          <select id="targetFont"><option value="">先刷新字体</option></select>
+        </label>
+        <label>目标样式
+          <select id="targetStyle">
+            <option value="">保留原样式</option>
+            <option value="Regular">Regular</option>
+            <option value="Bold">Bold</option>
+            <option value="Italic">Italic</option>
+            <option value="BoldItalic">BoldItalic</option>
+          </select>
+        </label>
+        <label>填充色
+          <input id="textFillColor" type="color" value="#ff6600">
+        </label>
+      </div>
+      <div class="button-row">
+        <button id="replaceFont" class="button primary" type="button">批量替换字体</button>
+        <button id="setFillColor" class="button primary" type="button">批量改色</button>
+      </div>
+      <div class="field-grid">
+        <label>可用宽 (mm)
+          <input id="fitWidth" type="number" step="any" min="0.0001" placeholder="无容器时必填">
+        </label>
+        <label>可用高 (mm)
+          <input id="fitHeight" type="number" step="any" min="0.0001" placeholder="无容器时必填">
+        </label>
+        <label>内边距 (mm)
+          <input id="fitPadding" type="number" step="any" min="0" value="1">
+        </label>
+        <label>字号下限
+          <input id="fitMin" type="number" step="any" min="0.1" value="4">
+        </label>
+        <label>字号上限
+          <input id="fitMax" type="number" step="any" min="0.1" value="200">
+        </label>
+      </div>
+      <div class="hint">宽/高/内边距统一按毫米（mm）输入，宿主自动换算到当前文档单位。</div>
+      <button id="fitText" class="button primary" type="button">字号拟合容器</button>
+      <div id="textList" class="text-list">尚未读取文本。</div>
+    </section>
+
+    <section class="card" aria-labelledby="update-title">
+      <div class="section-heading">
+        <h2 id="update-title">版本与更新</h2>
+        <span id="releaseState" class="hint">未检查</span>
+      </div>
+      <p class="hint">只读取发布清单，不会自动下载或安装。</p>
+      <button id="checkReleases" class="button primary" type="button">检查更新</button>
+      <div id="releaseList" class="text-list" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="feedback-title">
+      <div class="section-heading">
+        <h2 id="feedback-title">意见反馈</h2>
+        <span id="feedbackState" class="hint">需要在线授权</span>
+      </div>
+      <p class="hint">只发送你填写的文字，不会上传设计文件。至少 10 个字。</p>
+      <div class="field-grid">
+        <label>类型
+          <select id="feedbackCategory">
+            <option value="bug">问题 / 报错</option>
+            <option value="suggestion">功能建议</option>
+            <option value="other">其他</option>
+          </select>
+        </label>
+        <label class="wide">内容
+          <textarea id="feedbackMessage" rows="4" maxlength="2000" placeholder="描述遇到的问题、复现步骤，或希望增加的功能…"></textarea>
+        </label>
+      </div>
+      <button id="submitFeedback" class="button primary" type="button">提交反馈</button>
+    </section>
+
+    <section class="card log-card" aria-labelledby="log-title">
+      <div class="section-heading">
+        <h2 id="log-title">运行日志</h2>
+        <button id="clearLog" class="button ghost" type="button">清空</button>
+      </div>
+      <pre id="log" aria-live="polite">等待 Bridge hello…</pre>
+    </section>
+
+    <footer>ONLINE LICENSE REQUIRED · CONTROLLED BRIDGE</footer>
+  </main>
+  <script src="app.js?v=20261122a"></script>
+</body>
+</html>

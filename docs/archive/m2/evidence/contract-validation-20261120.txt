@@ -1,0 +1,14 @@
+# Bridge v1 契约与 Adobe CEP 静态校验证据
+Generated: 2026-11-20 15:10:38 +08:00
+
+## node contracts/validate.mjs
+Bridge contract validation PASS: 12 commands, 28 fixtures, 23 error codes.
+
+## node contracts/test-ui-capabilities.mjs
+UI capability contract PASS: 10 bindings, 10 capabilities.
+
+## node contracts/test-ui-behavior.mjs
+UI capability behavior PASS: unsupported entry disabled, notice shown, preflight blocked the request.
+
+## node contracts/test-adobe-cep.mjs
+Adobe CEP M2 static checks PASS: 7 files, manifest hosts PHSP/PHXS/ILST, capability host.getSnapshot

@@ -1,0 +1,22 @@
+{
+  "type": "response",
+  "requestId": "req-replace-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": {
+    "operationId": "op-replace-1",
+    "total": 2,
+    "changed": 2,
+    "skipped": 0,
+    "failed": 0,
+    "colorShift": false,
+    "items": [
+      {
+        "staticId": 10,
+        "status": "changed",
+        "fromFont": "思源黑体 CN Heavy",
+        "toFont": "Arial"
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+# C1-4 Online/Offline key rotation (2026-11-20)
+# Runtime rotation executed by E2E test "C1-4 rotates online and offline keys..."
+# Assertions: old kid->trusted, new kid->active, one active per keyType, old token/grant verify.
+# Also asserts production startup refuses configured/persisted active-kid mismatch.
+# Command: npx jest --config ./test/jest-e2e.json --runInBand -t "C1-4"
+# Persisted state follows:
+{
+  "keyRecords": [
+    {
+      "kid": "offline-2026-11",
+      "keyType": "offline",
+      "status": "trusted"
+    },
+    {
+      "kid": "offline-2026-12",
+      "keyType": "offline",
+      "status": "active"
+    },
+    {
+      "kid": "license-2026-11",
+      "keyType": "online",
+      "status": "trusted"
+    },
+    {
+      "kid": "license-2026-12",
+      "keyType": "online",
+      "status": "active"
+    }
+  ],
+  "audits": [
+    {
+      "action": "key.online.rotated",
+      "targetId": "license-2026-12",
+      "metadata": {
+        "keyType": "online",
+        "previousKid": "license-2026-11"
+      }
+    },
+    {
+      "action": "key.offline.rotated",
+      "targetId": "offline-2026-12",
+      "metadata": {
+        "keyType": "offline",
+        "previousKid": "offline-2026-11"
+      }
+    }
+  ]
+}

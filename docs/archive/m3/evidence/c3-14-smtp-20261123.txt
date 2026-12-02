@@ -1,0 +1,60 @@
+C3-14 真实邮件通道（SMTP）验收记录
+日期：2026-11-23
+设计见：docs/archive/m3/M3_C_C3_14_SMTP_MAIL.md
+
+一、改动
+  新增 server/src/notifications/smtp-mailer.ts        nodemailer 封装 + 运行时读 env + 收件人映射 + 脱敏摘要
+  改   server/src/notifications/notification-delivery.worker.ts
+       · DS_NOTIFY_PROVIDER=local|smtp 选择投递终点，默认 local（既有行为不变）
+       · smtp 模式失败 attempts+1，达到 DS_NOTIFY_MAX_ATTEMPTS 转 failed
+       · Jest 环境强制 local，避免 e2e 真发信
+  改   server/src/auth/email.service.ts                 验证/重置邮件改为写 NotificationOutbox（正文含一次性验证码）
+  增   test/unit/email-queue.spec.ts                    3 例：验证邮件入队 / 重置文案 / 入队失败不抛错
+  改   test/ops.e2e-spec.ts                            两处 outbox 断言按 targetType=feedback 精确化（注册现在会多一封验证邮件）
+  改   server/.env.example                             追加 DS_NOTIFY_* / DS_SMTP_* / APP_BASE_URL 说明
+  增   server/.local/smtp-check.mjs                    一键自检（gitignore，不进版本库）
+  依赖 server/package.json                             + nodemailer 10.6.1，devDependency @types/nodemailer
+
+二、构建与测试
+  npm run build                                   PASS
+  npx jest test/unit --runInBand                  5 suites / 19 tests PASS（原 4/16 + 新增 3）
+  npx jest --config ./test/jest-e2e.json --runInBand
+                                                  6 suites / 61 tests PASS
+
+三、降级路径（实机，2026-11-23 13:48）
+  命令：DS_NOTIFY_PROVIDER=smtp PORT=3101 DS_NOTIFY_WORKER_ENABLED=false node dist/main.js
+  日志：WARN [NotificationDeliveryWorker] DS_NOTIFY_PROVIDER=smtp 但 SMTP 配置不全，已降级为 local
+  结果：服务正常监听，说明配置缺失不会导致启动失败
+
+四、自检脚本现状
+  node .local/smtp-check.mjs
+  → 配置摘要：host=(空) port=465 secure=true user=*** from=***
+  → 缺少配置：DS_SMTP_HOST, DS_SMTP_USER, DS_SMTP_PASS, DS_SMTP_FROM/USER；请先在 server/.env 补齐。
+  → exit=2
+  说明：server/.env 当前没有任何 SMTP 配置（已按键名核对，未读取值）。填好后重跑应输出
+  「① 连接与登录：OK」「② 发信：OK」。
+
+五、主服务
+  重建并重启 127.0.0.1:3000，pid 4592，GET /health = 200；当前仍是 DS_NOTIFY_PROVIDER 未设置 → local 模式。
+
+六、真实发信实测（2026-11-23 13:56–13:58）
+  .env 的 DS_NOTIFY_PROVIDER 由 local 改为 smtp（改前备份 .env.bak-smtp-<时间戳>）
+  临时实例日志：SMTP 连接自检通过：smtp.qq.com:465 secure=true from=ni***@qq.com（无降级告警）
+  正式服务重启 pid 37872，GET /health = 200
+  用 DS_NOTIFY_ADMIN_EMAIL 指向的邮箱注册：201，userId=usr_7e5367f8e2b1450708a43c7f，emailVerified=false
+  NotificationOutbox：event=auth.verification status=delivered attempts=2 lastError=null
+  注册 05:56:42Z，worker 05:57:38Z 发出（约 56 秒，符合 60 秒轮询）
+  用户已确认收信邮箱收到自检邮件（2026-11-23 13:58）
+
+七、验证闭环（2026-11-23 13:59）
+  POST /auth/verify-email（用邮件正文里的 evt_ 令牌）→ 204
+  User.emailVerifiedAt = 2026-11-23T05:59:29.843Z，status=active
+  EmailVerificationToken 已消费 1 条
+  审计 auth.email_verified target=usr_7e5367f8e2b1450708a43c7f
+  POST /auth/login（同一账号）→ 200，user.emailVerified=true
+  说明：验证邮件是否进收件箱未单独询问；SMTP 已接受（messageId 返回），自检邮件已确认到达。
+
+八、未完成
+  邮件点击落地页（/verify-email）已于 2026-11-23 完成，见 evidence/c3-15-verify-page-20261123.txt；
+  SPF/DKIM、退信处理、发信频率限制未做；
+  测试账号 usr_7e5367f8e2b1450708a43c7f 已在主库并验证通过，密码 Test1234（验收用），等用户决定保留或改密。

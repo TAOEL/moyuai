@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://example.com; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DESIGN STUDIO · 外部资源测试</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">DESIGN STUDIO / SECURITY</p>
+        <h1>外部资源 403</h1>
+        <p class="subtitle">仅 POC 验证用</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>资源请求</h2>
+      <p class="hint">页面只允许加载本测试域的静态资源；下方图片来自 <code>https://example.com</code>，预期被 WebResourceRequested 返回 403。</p>
+      <img id="externalProbe" alt="external probe" width="1" height="1">
+      <p id="probeResult" class="hint">请求中…</p>
+    </section>
+
+    <section class="card">
+      <div class="button-row">
+        <button id="back" class="button primary" type="button">返回主界面</button>
+      </div>
+    </section>
+  </main>
+  <script src="security-resource-test.js"></script>
+</body>
+</html>

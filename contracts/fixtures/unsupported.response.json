@@ -1,0 +1,10 @@
+{
+  "type": "response",
+  "requestId": "req-unsupported-1",
+  "ok": false,
+  "hostSessionId": "session-20261120-001",
+  "error": {
+    "code": "UNSUPPORTED_CAPABILITY",
+    "message": "当前宿主未提供能力：host.createRectangle"
+  }
+}

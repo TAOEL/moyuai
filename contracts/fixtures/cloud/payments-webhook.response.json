@@ -1,0 +1,8 @@
+{
+  "provider": "fake_sandbox",
+  "eventId": "evt_payment_20261126_0001",
+  "orderId": "ord_payment_20261126_0001",
+  "orderStatus": "paid",
+  "duplicate": false,
+  "ignored": false
+}

@@ -1,0 +1,75 @@
+# 交接断点（HANDOFF）
+
+> 给「新接手的 AI 或人」看的。**看完这页就能接着干**，不用翻历史聊天。
+> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）｜**四阶段、22 条 AC、冷启动与收尾均已闭环**
+
+## 一、项目在做什么
+
+「墨鱼 AI」仓库底座整理，路线为**方案 C**：把混乱的多套目录，收敛成
+`apps / services / packages / clients` 四层，并让任何新接手的 AI 能在 10 分钟内接手。
+
+- 提案 / 需求 / 设计 / 任务清单：`.spec-flow/archive/moyu-project-harness/`
+- 目录现状与目标：`PROJECT_MAP.md`
+- 项目规矩（唯一）：`AGENTS.md`
+
+## 二、现在到哪一步了
+
+| 阶段 | 状态 | 说明 |
+| :--- | :--- | :--- |
+| 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
+| 第二阶段 Implementation（T-101～T-117） | ✅ **完成 17/17** | **B0～B6 全部完成**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`、文档 → `docs/{product,architecture,decisions,work,acceptance,runbooks,archive}`。文档迁移：151 份 .md + 243 份附件、517 处引用改写；结构检查 0 警告、治理 14/14、契约 52/52 |
+| 第三阶段 Testing（T-201～T-206） | ✅ **完成 6/6** | 契约 52/52、令牌 52/52、云端 142 项 + 构建 + `tsc --noEmit`、用户端 40/40、管理端 41/41、SDK 7/7、CDR 464/464、进程 33+90、假秘密被拦截；新增 `npm run check:docs`，全仓 319 个 Markdown 断链 0。真实数据库 e2e、宿主内运行、真实签名与发布**未验证**（都不在本次范围） |
+| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；六份 ADR；底座模板 + 合成套版测试 15/15；最终报告已入库；22 条 AC：**通过 22、部分 0**；AC-030（真实项目三轮）与 AC-052（模板底座 5/5）均于 2026-12-02 通过 |
+
+**收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
+
+**当前分支**：`feat/web-v2-delivery`｜**HEAD**：见 `git log -1`（本轮全部为本地提交，按 refactor/docs/chore/fix 分类；**已 push 到 `origin/feat/web-v2-delivery`**）
+
+### 第一阶段留下的东西（别重复做）
+
+| 产物 | 位置 | 用途 |
+| :--- | :--- | :--- |
+| 有效备份 | `..\刀-t4-08-backup\方案C-迁移前-r2` | 1640 文件 / 980,083,767 字节；含工作区快照 + `git/history.bundle` |
+| 恢复演练副本 | `..\刀-t4-08-restore-check\方案C-迁移前-r2\repository` | 1639 文件哈希一致、HEAD 一致、337 提交；仅作验证，**不要当工作区用** |
+| 备份/恢复脚本 | `scripts/maintenance/Backup-MoyuProject.ps1`、`Test-MoyuProjectBackup.ps1` | 以退出码判定；目标已存在即失败；不删不改既有备份 |
+| 证据 | `docs/evidence/project-harness/*.md` + `.spec-flow/.../evidence/*` | 备份恢复、契约令牌、Cloud、两端、宿主工具 |
+
+**回退方法（一句话）**：把 r2 的 `worktree/` 覆盖回仓库（保留原 `.git`），Git 历史用 `history.bundle`；已验证逐文件哈希一致。
+
+## 三、下一步做什么（按顺序，不要跳）
+
+**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
+
+1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；`docs/AI执行契约.md` 保留并纳入文档索引；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
+2. **push 已完成（2026-12-02）**：`feat/web-v2-delivery` 已推送到 `https://github.com/TAOEL/moyuai`，远端分支同名；`main` 未动。
+
+冷启动（AC-030 / AC-052）已全部通过，**不要再重复测**。
+
+历史任务的验收标准在归档的 `tasks.md` 里，只作追溯，不再作为当前任务单。
+
+## 四、接手时必须知道的硬约束
+
+| 约束 | 具体要求 |
+| :--- | :--- |
+| 语言 | 全程简体中文，对零基础用户说人话（专业词第一次出现要打比方） |
+| 先确认 | 用户说「可以 / 开始 / 同意 / 执行第 N 阶段」之前，**不新建不修改不删除文件**；只读动作可以直接做 |
+| 失败即停 | 任一验证失败立刻停，汇报现场，不带着错误继续、不重试覆盖 |
+| 两次熔断 | 同一问题连续修 2 次没好，必须停下汇报并给取舍方案 |
+| 不删文件 | 除用户明确点名的目录，不执行任何批量删除 |
+| 不装东西 | 装软件/依赖前必须说明并获批（本轮已获批安装 PowerShell 7.7.0） |
+| Git | 未经明确同意，不 `commit` / `push` / `reset` / `rebase` / `clean -fd` / 删分支 |
+| 生产 | 不连生产库、不改生产配置、不停用户常驻服务 |
+| 界面 | 浏览器测试只用隔离窗口，不占用主窗口 |
+| 终端 | 命令给 PowerShell 写法；`.ps1` 必须用 `pwsh` 跑（5.1 会因 UTF-8 无 BOM 误报语法错） |
+
+## 五、容易踩的坑（都实测过）
+
+1. **`git bundle verify` 的 stderr**：成功提示写在 stderr，PowerShell 5.1 会当致命错误 → 必须 stdout/stderr 分文件重定向，且用退出码判定。
+2. **恢复副本 `git status` 变多**：Robocopy 刷新时间戳导致索引缓存失效，会误报大量 `M`；跑一次 `git diff` 刷新索引即恢复真实结果（真差异只有 `docs/README.md`）。真回退要用「快照覆盖原仓库」，不要在新仓库 checkout。
+3. **目录名含中文**（如 `docs/evidence/t4-08`）：路径一律用 `-LiteralPath`，脚本内避免依赖 `-Path` 的通配解析。
+4. **常驻服务**：本机有 uvicorn 服务占着 cmd 窗口，**不要在它里面敲命令**；另开 PowerShell 窗口操作。
+
+## 六、当前状态（无待决）
+
+- 收尾项已全部执行：归档、AI 契约归属、空目录清理、测试账号清理均于 2026-12-02 完成。
+- push 已完成：`feat/web-v2-delivery` 已推送到 `origin`（`https://github.com/TAOEL/moyuai`），`main` 未动。

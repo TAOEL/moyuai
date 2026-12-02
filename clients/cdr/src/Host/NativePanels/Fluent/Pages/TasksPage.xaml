@@ -1,0 +1,24 @@
+<Page
+    x:Class="Moyu.Cdr.Host.NativePanels.Fluent.Pages.TasksPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:fluent="clr-namespace:Moyu.Cdr.Host.NativePanels.Fluent">
+
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="{fluent:FluentThemeSource}" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <StackPanel Margin="28,24,28,24">
+        <ui:TextBlock FontSize="26" Text="任务中心" />
+        <ui:TextBlock
+            Margin="0,8,0,0"
+            Appearance="Secondary"
+            Text="任务统计、筛选与详情待接入。"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</Page>

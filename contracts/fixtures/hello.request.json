@@ -1,0 +1,7 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": null,
+  "requestId": "req-hello-1",
+  "command": "bridge.hello",
+  "payload": { "client": "local-poc-ui" }
+}

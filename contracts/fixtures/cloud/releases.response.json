@@ -1,0 +1,19 @@
+{
+  "releases": [
+    {
+      "releaseId": "rel_moyu_010",
+      "productId": "prod_moyu",
+      "channel": "stable",
+      "version": "0.1.0",
+      "minHostVersion": "25.0.0",
+      "minBridgeVersion": "1.0.0",
+      "sha256": "2a6b4f9d721a391cb5385ec8f61caff9648d1a670ed9015aa58dd8ef2cfb9c74",
+      "sizeBytes": 411141,
+      "downloadUrl": "https://downloads.example.test/moyu/0.1.0/Moyu-0.1.0-portable.zip",
+      "notes": "Internal technical preview for CorelDRAW 2024.",
+      "withdrawn": false,
+      "publishedAt": "2026-11-20T12:00:00Z"
+    }
+  ],
+  "correlationId": "corr-example-releases"
+}

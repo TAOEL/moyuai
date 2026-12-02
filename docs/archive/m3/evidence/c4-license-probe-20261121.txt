@@ -1,0 +1,50 @@
+C4 LICENSE PROBE — 2026-11-21 evening (local)
+=============================================
+WHY: C3-B changed the local account password (8-char policy); the probe config still held the
+old 16-char value, so every probe run returned INVALID_CREDENTIALS/401. The probe only verifies
+that C4 coordinate work did not disturb the authorization chain.
+
+CONFIG REPAIR (server/.local is gitignored, never committed)
+----------------------------------------------------------
+- server/.local/local-admin.txt: email + current 8-char password (demo1234 policy).
+- c3-probe-config.json password 16 -> 8 chars; backup c3-probe-config.json.bak-20261121.
+- Activation code ACT-PROBE-20261121C was already redeemed by the earlier C3-B probe run;
+  a fresh unused code ACT-PROBE-20261121D was seeded into ActivationCode (status=available)
+  with the one-off local script server/.local/seed-probe-code.mjs (deleted after use).
+- No other table was modified.
+
+PROBE RESULT (tools/DesignStudio.LicensingProbe --cloud)
+-------------------------------------------------------
+PASS device fingerprint
+PASS auth login (verified=True)
+PASS device register dev_90b5fb873d9860fd76b738d2
+PASS license activate lic_65fc5cbee366e9ab2297eba0 status=active
+PASS license entitlements count=6 (core.app, host.bridge, host.cdr, host.photoshop, host.illustrator, max.objects)
+PASS license status active/epoch=0
+PASS license refresh rotated
+PASS online access core.app active
+PASS online rejects cloud.ai ENTITLEMENT_REQUIRED
+PASS license token verifies (kid trusted, RS256 + claims ok)
+PASS tampered token rejected LICENSE_TOKEN_INVALID
+PASS wrong epoch rejected LICENSE_TOKEN_INVALID
+PASS wrong device rejected LICENSE_TOKEN_INVALID
+PASS policy full grant passes / hard cap 200 / missing host.cdr denied / false core.app denied
+PASS policy entitlement cap 50 / missing max.objects zero / unknown command denied / text.* limited
+PASS trust missing denied LICENSE_TRUST_MISSING
+PASS trust missing clears state
+PASS offline endpoint retired 410/OFFLINE_DISABLED
+PASS no local offline grant file
+PASS session DPAPI reload lic_65fc5cbee366e9ab2297eba0
+PASS session DPAPI at rest token plaintext absent
+PASS status view entitlements=6
+PASS offline access denied CLOUD_UNAVAILABLE
+PASS offline state revoked active=False/entitlements=0
+
+CLOUD_PROBE_SUMMARY {"email":"local-admin@example.test","deviceId":"dev_90b5fb873d9860fd76b738d2",
+"licenseId":"lic_65fc5cbee366e9ab2297eba0","revocationEpoch":0,
+"entitlements":["core.app","host.bridge","host.cdr","host.photoshop","host.illustrator","max.objects"],
+"offlineEndpointStatus":410,"offlineDenialCode":"CLOUD_UNAVAILABLE","licenseKeyId":"license-2026-11",
+"policyHardCap":200}
+
+RESULT: PASS (30 checks). C4 coordinate semantics did not regress online-only gating,
+LicenseToken RS256 verification, entitlement policy mirror or DPAPI session storage.

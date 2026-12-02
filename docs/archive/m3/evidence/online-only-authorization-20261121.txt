@@ -1,0 +1,56 @@
+DESIGN STUDIO · only-online authorization evidence
+Date: 2026-11-21
+Scope: local Windows server + C# LicensingProbe
+
+[server build]
+npm run build: PASS
+
+[server unit]
+Test Suites: 4 passed, 4 total
+Tests:       16 passed, 16 total
+
+[server e2e]
+Test Suites: 3 passed, 3 total
+Tests:       37 passed, 37 total
+
+[contracts]
+PASS 20 operations, 19 paths, 32 schemas, 29 error codes, 17 fixtures
+PASS AdminApi v1: 22 paths, 24 operations, 20 protected, 13 error codes, 3 fixtures
+PASS AdminPolicy v1: 12 permissions, 4 roles, 7 sensitive operations
+PASS EntitlementPolicy v1: 12 entitlements, 16 host capabilities
+
+[C# build]
+DesignStudio.Cdr2024: 0 warnings, 0 errors
+DesignStudio.LicensingProbe: 0 warnings, 0 errors
+
+[local server]
+GET /health: 200
+Mapped key rotation routes:
+- POST /admin/key-rotations/online
+- POST /admin/key-rotations/online/:approvalId/approve
+No offline key rotation route.
+
+[CloudProbe]
+PASS device fingerprint
+PASS auth login
+PASS device register
+PASS license activate: status=active
+PASS license entitlements: count=6
+PASS license status: active/epoch=0
+PASS license refresh: rotated
+PASS online access core.app: active/epoch=0
+PASS online rejects cloud.ai: ENTITLEMENT_REQUIRED
+PASS offline endpoint retired: 410/OFFLINE_DISABLED
+PASS no local offline grant file
+PASS session DPAPI reload
+PASS session DPAPI at rest: token plaintext absent
+PASS status view: entitlements=6
+PASS offline access denied: CLOUD_UNAVAILABLE
+PASS offline state revoked: active=False/entitlements=0
+PASS
+CLOUD_PROBE_SUMMARY deviceId=dev_fdf58bd86e8459f1294a72ea licenseId=lic_649b30d64bb281a4f6d0f2cc
+
+[portable package]
+DesignStudio-0.1.1-online-only-portable.zip
+SHA-256 1786ab79fe95aa001a8d62e9deff3999d46cea8efc78240022a05d6136b159db
+Payload files: 12

@@ -1,0 +1,17 @@
+{
+  "navKey": "public_header",
+  "groups": [
+    {
+      "groupKey": "main",
+      "items": [
+        {
+          "label": "首页",
+          "route": "/",
+          "pageKey": "home",
+          "accessPolicy": "public",
+          "sortOrder": 10
+        }
+      ]
+    }
+  ]
+}

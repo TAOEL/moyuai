@@ -1,0 +1,7 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-create-1",
+  "command": "host.createRectangle",
+  "payload": { "x": 1, "y": 1, "width": 2, "height": 1 }
+}

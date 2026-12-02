@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "updated": "2026-12-02",
+  "description": "方案 C 目录迁移清单。status: pending=未迁移, done=已迁移, keep=明确保持原位, manual=需人工确认后处理。",
+  "items": [
+    {
+      "id": "M-001",
+      "from": "server",
+      "to": "services/cloud",
+      "mode": "move",
+      "status": "done",
+      "batch": "B4",
+      "note": "整体移动；NestJS/Prisma 内部结构不变。2026-12-02 完成，275 个跟踪文件识别为重命名；scripts/release 三个脚本的 serverRoot 与本批同批切到 services/cloud；package.json、启停栈、回归脚本、三份契约校验脚本、platform-sdk 的 39 条源码路径、legacy 打包脚本、server 内部 6 处固定层数已同步"
+    },
+    {
+      "id": "M-002",
+      "from": "user-web",
+      "to": "apps/user-web",
+      "mode": "move",
+      "status": "done",
+      "batch": "B3",
+      "note": "整体移动；保留 Next.js 工程内部结构。2026-12-02 完成，84 个跟踪文件全部识别为重命名；npm --prefix、设计令牌校验脚本、启停栈与回归脚本、两份跨端契约 JSON 的路径已同步"
+    },
+    {
+      "id": "M-003",
+      "from": "admin-web",
+      "to": "apps/admin-web",
+      "mode": "move",
+      "status": "done",
+      "batch": "B3",
+      "note": "整体移动；保留 Vite 工程内部结构。2026-12-02 完成，51 个跟踪文件全部识别为重命名；npm --prefix、设计令牌校验/生成、启停栈与回归脚本、契约 JSON、server 静态目录均已同步"
+    },
+    {
+      "id": "M-004",
+      "from": "src/Moyu.Platform.Sdk",
+      "to": "packages/platform-sdk",
+      "mode": "move",
+      "status": "done",
+      "batch": "B2",
+      "note": "整体移动；解决方案与项目内部相对引用不应变化。2026-12-02 完成，迁移时按用户批准的 A 方案清除了三个工程的 bin/obj 编译产物"
+    },
+    {
+      "id": "M-005",
+      "from": "src/Moyu.AdobeCep",
+      "to": "clients/adobe-cep",
+      "mode": "move",
+      "status": "done",
+      "batch": "B2",
+      "note": "整体移动；与 CDR 同属宿主客户端。2026-12-02 完成，同步修正 contracts/test-adobe-cep.mjs 与两个 .ps1 的写死路径；源目录无残留（无 bin/obj）"
+    },
+    {
+      "id": "M-006",
+      "from": "clients/cdr",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "不搬；解决方案内部引用完整，搬动无收益"
+    },
+    {
+      "id": "M-007",
+      "from": "contracts",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "跨端事实源，不是可发布 npm 包"
+    },
+    {
+      "id": "M-008",
+      "from": "tests",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "跨工程公共 fixture"
+    },
+    {
+      "id": "M-009",
+      "from": "tools/release",
+      "to": "scripts/release",
+      "mode": "move",
+      "status": "done",
+      "batch": "B2",
+      "note": "消除 tools 与 scripts 双入口。2026-12-02 完成：脚本用 $PSScriptRoot\\..\\.. 推仓库根，迁移后层级不变，无需改内容；serverRoot 仍指 server/，待 B4 与 Cloud 同批切换"
+    },
+    {
+      "id": "M-010",
+      "from": "demo",
+      "to": "docs/prototypes/admin",
+      "mode": "move",
+      "status": "done",
+      "batch": "B5",
+      "note": "HTML/PNG 原型，非现役应用"
+    },
+    {
+      "id": "M-011",
+      "from": "刀-t4-08-verify",
+      "to": "docs/evidence/t4-08",
+      "mode": "move",
+      "status": "done",
+      "batch": "B5",
+      "note": "原始证据只移动不改写；内容含敏感信息，禁止外传"
+    },
+    {
+      "id": "M-012",
+      "from": "legacy",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "历史契约与旧解决方案依赖其内部结构"
+    },
+    {
+      "id": "M-013",
+      "from": "docs",
+      "mode": "manual",
+      "status": "done",
+      "batch": "B6",
+      "note": "155 条逐文件映射经用户批准（2026-12-02“搬”）后执行：151 份 .md、243 份附件搬入分类目录与 docs/archive/，517 处引用改写；2 份未提交工作稿与 AI执行契约.md 按约定留在原处"
+    },
+    {
+      "id": "M-014",
+      "from": "clients/cdr/docs",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "模块文档留在模块旁，由根文档索引登记"
+    },
+    {
+      "id": "M-015",
+      "from": "clients/cdr/memory",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "已在 clients/cdr/AGENTS.md 标注为历史参考，不再新增"
+    },
+    {
+      "id": "M-016",
+      "from": "src",
+      "mode": "retire",
+      "status": "done",
+      "batch": "B2",
+      "note": "2026-12-02 复核为 0 文件，已删除空目录"
+    },
+    {
+      "id": "M-017",
+      "from": "tools",
+      "mode": "retire",
+      "status": "done",
+      "batch": "B2",
+      "note": "2026-12-02 复核为 0 文件，已删除空目录"
+    }
+  ]
+}

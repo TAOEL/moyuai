@@ -1,0 +1,122 @@
+C2 ADMIN VERIFICATION EVIDENCE
+Date: 2026-11-21 10:55 Asia/Shanghai
+Environment: local Windows, PostgreSQL 18.3 at 127.0.0.1:5432
+Project: C:\Users\Administrator\Desktop\DEo\doubao\刀
+Working directory for commands: server
+
+COMMANDS AND ACTUAL RESULTS
+
+1) Prisma client regeneration
+$ npx prisma generate
+Generated Prisma Client (v6.19.3)
+exit code 0
+
+2) Server build
+$ npm run build
+> nest build
+exit code 0
+
+3) Unit tests
+$ npm test -- --runInBand
+PASS test/unit/admin-secret.spec.ts
+PASS test/unit/admin-policy.spec.ts
+PASS test/unit/admin-api-contract.spec.ts
+PASS test/unit/security.spec.ts
+Test Suites: 4 passed, 4 total
+Tests: 17 passed, 17 total
+
+4) End-to-end tests
+$ npm run test:e2e -- --runInBand
+PASS test/app.e2e-spec.ts (20 C1 tests)
+PASS test/admin.e2e-spec.ts (15 C2 admin tests)
+PASS test/admin-rate-limit.e2e-spec.ts (3 admin rate-limit probes)
+Test Suites: 3 passed, 3 total
+Tests: 38 passed, 38 total
+
+C2 admin tests observed:
+- full deny-by-default matrix: owner/ops/secops/auditor x 18 protected operations; every operation returns 403 with the missing permission for every role that does not hold it
+- bootstrap owner with one-time token, TOTP login, token single use
+- admin token on /me -> 403; plugin/no token on /admin/me -> 403/401
+- admin refresh token on /auth/refresh -> 403
+- end-user logout-all does not revoke admin session
+- auditor license revoke -> 403 with permission denial
+- MFA cleared on admin session -> 403
+- BFF login -> 200, response has principal/csrfToken and no tokens; two Set-Cookie headers include HttpOnly and SameSite=Strict
+- BFF cookie-only GET /admin/me -> 200
+- BFF cookie POST /admin/bff/logout without Origin -> 403
+- BFF cookie POST /admin/bff/logout with Origin https://evil.example -> 403
+- BFF cookie POST /admin/bff/logout with Origin but no x-csrf-token -> 403
+- BFF cookie POST /admin/bff/logout with matching Origin + x-csrf-token -> 204; subsequent cookie GET /admin/me -> 401
+- expired step-up -> 403, license remains active
+- audit write failure injected -> 500, license transaction rolled back, no sensitive audit
+- login attempts 5x401 -> 6th 429
+- multi-instance login: 5x401 on instance A, 6th request on instance B -> 429
+- multi-instance step-up: 5x403 on instance A, 6th request on instance B -> 429; step-up bucket count=6
+- MFA limiter: login buckets cleared before each attempt, 6th wrong TOTP -> 429; MFA bucket count=6
+- ops audit export -> 403; auditor audit export -> 200 with audit.export audit
+- ops license revoke without step-up -> 403; after step-up -> 200; audit metadata operation=license.revoke
+- product policy high-risk ai.generate -> 400; valid policy -> 200; audit metadata operation=product.write
+- key rotation request by secops; self-approve -> 409 after explicit approve grant; owner approve -> 200; requestedBy != approvedBy; undisclosed offline kid -> 400; CLI-service execute -> active kid license-2026-12, approval status executed, executedAt set, stage=executed audit
+
+5) Contract validators
+$ node ..\contracts\validate-admin-policy.mjs
+PASS AdminPolicy v1: 14 permissions, 4 roles, 8 sensitive operations
+
+$ node ..\contracts\validate-entitlement-policy.mjs
+PASS EntitlementPolicy v1: 12 entitlements, 16 host capabilities, 4 offline entitlements
+
+$ node ..\contracts\validate-cloud.mjs
+PASS 20 operations, 19 paths, 34 schemas, 28 error codes, 19 fixtures
+
+$ node ..\contracts\validate-offline-grant.mjs
+PASS OfflineGrant v1: 19 claims, 3 offline entitlements
+
+$ node ..\contracts\validate-admin-api.mjs
+PASS AdminApi v1: 24 paths, 26 operations, 22 protected, 13 error codes, 3 fixtures
+
+6) Database migrations
+Applied migrations: 7 in both designstudio and designstudio_test
+- 20261120084505_init
+- 20261120130000_session_device_binding
+- 20261120150000_c1_security_foundation
+- 20261120153000_activation_revocation_epoch
+- 20261120123001_c2_admin (edited to DROP INDEX IF EXISTS; checksum resynced)
+- 20261120155000_c2_restore_activation_index
+- 20261121101000_c2_admin_csrf
+
+Checksums (dev DB `_prisma_migrations`):
+20261120084505_init                        cb5512edd3fecb09925dfb30b0012a0686ec486b53136f64062f518b2e5460e3
+20261120130000_session_device_binding      7b1b87ae3b4bbb4b353246c03ef39d8c96f4e99bc76c83397c5bfe5c185b0e78
+20261120150000_c1_security_foundation      b416e7c0598dc7847bda1d72731ec7b367482f00fefe529addd8ab9987ff13b8
+20261120153000_activation_revocation_epoch bf8ba7a6753c010e0cd0cb93b91e97dc1c2fcdbd31b7c95f80e0e8eb1ebe55ff
+20261120123001_c2_admin                    00678a6f993bfeae31966ceff1d567873434c8b88cf344761b034c5d377553cb
+20261120155000_c2_restore_activation_index d70c352be05286f08301a944dc24dca59adb644d89f67550eb063d256cc0f7da
+20261121101000_c2_admin_csrf              1594f305bf8a14f95bb6df250f1d370f062ef3db3d47adb3c7acb3a72638d009
+
+Index check:
+SELECT indexname FROM pg_indexes WHERE tablename='LicenseActivation';
+rows include LicenseActivation_deviceId_revocationEpoch_idx.
+
+CSRF column check (designstudio_test):
+SELECT column_name, data_type, is_nullable FROM information_schema.columns
+WHERE table_name='Session' AND column_name='csrfHash';
+csrfHash | text | YES
+
+7) Admin bootstrap CLI smoke test
+$ npm run admin:bootstrap -- token
+exit code 0, returned one-time token and expiresAt (token value omitted from evidence).
+
+8) MFA key ring rekey probe
+Setup: planted one legacy `v1.<iv>.<tag>.<ciphertext>` MFA secret for adm_3c1e84c43bbbac36a36acbfa in designstudio_test; other 3 rows already `v2.legacy`.
+$ npx ts-node -r ./test/setup-env.ts scripts/admin-mfa-rekey.ts
+{"activeKeyId":"legacy","rotated":1,"skipped":3,"total":4}
+$ npx ts-node -r ./test/setup-env.ts scripts/admin-mfa-rekey.ts
+{"activeKeyId":"legacy","rotated":0,"skipped":4,"total":4}
+SQL after run: 4 rows, all prefix `v2.legacy`.
+Conclusion: rekey is idempotent and converts legacy ciphertext; no secret printed.
+
+KNOWN GAPS / NOT PROVEN IN THIS ROUND
+- Key rotation execution is implemented only through the deployment-side CLI (`admin-key-rotate`); no HTTP execute endpoint. Private keys use the managed-file baseline in `docs/archive/m3/M3_C_DEPLOY_SECRETS_BASELINE.md`; KMS/HSM are DEFERRED.
+- Admin UI (login page, MFA enrollment, audit export UI) is DEFERRED and out of C2 scope.
+- MFA key ring, startup fail-fast and `admin:mfa-rekey` are implemented and proven in the test DB; production managed-file permissions, backup/restore and panel hardening are pending deployment-side execution and are not proven here.
+- C2 server scope may be read as CONDITIONAL PASS only; Admin UI and KMS/HSM must not be read as completed.

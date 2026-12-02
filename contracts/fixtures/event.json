@@ -1,0 +1,31 @@
+{
+  "type": "event",
+  "event": "host.selectionChanged",
+  "hostSessionId": "session-20261120-001",
+  "subscriptionId": "sub-20261120-001",
+  "seq": 7,
+  "data": {
+    "Host": "CorelDRAW 2024",
+    "HostVersion": "25.0.0.230",
+    "ProcessId": 12345,
+    "HasDocument": true,
+    "DocumentName": "1_1.cdr",
+    "FileName": "C:\\Users\\Administrator\\Desktop\\1_1.cdr",
+    "PageCount": 1,
+    "ActivePage": "页 1",
+    "ActivePageIndex": 1,
+    "ActiveLayer": "图层 1",
+    "DocumentUnit": "cdrMillimeter",
+    "SelectionCount": 1,
+    "SelectedShape": {
+      "StaticId": 4,
+      "Name": "矩形",
+      "Type": "cdrRectangleShape",
+      "PositionX": 50.8,
+      "PositionY": 50.8,
+      "Width": 50.8,
+      "Height": 25.4
+    },
+    "ReadError": null
+  }
+}

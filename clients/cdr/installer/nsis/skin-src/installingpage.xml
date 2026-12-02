@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Windows>
+  <VerticalLayout>
+    <Container height="392" />
+    <HorizontalLayout height="34">
+      <Container />
+      <Label name="progress_tip" width="360" text="正在安装 Moyu.Cdr" textcolor="#FF2F3035" font="4" align="center" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="28" />
+    <HorizontalLayout height="8">
+      <Container />
+      <Slider name="slrProgress" width="520" height="8" bkimage="file='slider_back.png'" foreimage="file='slider_fore.png'" isstretchfore="false" mouse="false" />
+      <Container />
+    </HorizontalLayout>
+    <Container height="16" />
+    <HorizontalLayout height="21">
+      <Container width="60" />
+      <Label name="progress_detail" width="280" text="正在初始化" textcolor="#FF2F3035" align="left" font="0" />
+      <Control />
+      <Label name="progress_pos" width="120" text="0%" textcolor="#FFACACAE" align="right" font="5" />
+      <Container width="60" />
+    </HorizontalLayout>
+  </VerticalLayout>
+</Windows>

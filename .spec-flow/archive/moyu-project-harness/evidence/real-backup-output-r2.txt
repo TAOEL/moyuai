@@ -1,0 +1,3 @@
+﻿备份完成：1640 个文件，980083767 字节。
+SHA-256 清单：C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-backup\方案C-迁移前-r2\manifest\files.json
+Git 历史：C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-backup\方案C-迁移前-r2\git\history.bundle

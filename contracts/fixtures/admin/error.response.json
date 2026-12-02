@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "category": "cloud",
+    "message": "Admin permission license.revoke is not granted",
+    "retryable": false,
+    "correlationId": "corr-example"
+  }
+}

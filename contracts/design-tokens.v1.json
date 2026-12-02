@@ -1,0 +1,214 @@
+{
+  "version": "1.1.0",
+  "source": "DESIGN.md §2 Tokens v1（品牌层取 CDR 微信黑白灰基线，2026-11-26 T4-05 对齐）",
+  "note": "唯一机器可读信息源。改数值必须先改 DESIGN.md，再改本文件，最后由各端消费/生成；T4-05 由 scripts/design/validate-design-tokens.mjs 做三端漂移校验。CDR 使用品牌层与 4px 密度；user-web/Admin 继承品牌层，但不强制使用 CDR 的 4px 组件密度。",
+  "colorScheme": "dark",
+  "colors": {
+    "bg": "#0b1220",
+    "card": "#121c2e",
+    "line": "#26364d",
+    "text": "#eef4ff",
+    "muted": "#98a8bd",
+    "accent": "#07C160",
+    "accent-dark": "#059A4C",
+    "warning": "#fbbf24",
+    "danger": "#fb7185",
+    "input-bg": "#0b1525",
+    "log-text": "#b9c9db"
+  },
+  "brand": {
+    "source": "clients/cdr/docs/UI_DESIGN_SYSTEM.md",
+    "accentPrimary": "#07C160",
+    "accentPrimaryHover": "#38CD7F",
+    "accentPrimaryActive": "#059A4C",
+    "neutral": {
+      "light": {
+        "bgBase": "#EDEDED",
+        "bgSurface": "#FFFFFF",
+        "bgElevated": "#F7F7F7",
+        "bgInset": "#FFFFFF",
+        "bgHover": "#ECECEC"
+      },
+      "dark": {
+        "bgBase": "#111111",
+        "bgSurface": "#1E1E1E",
+        "bgElevated": "#191919",
+        "bgInset": "#202020",
+        "bgHover": "#2C2C2C"
+      }
+    },
+    "density": "4px",
+    "spacingCdr": [4, 8, 12, 16, 24],
+    "radiiCdr": {
+      "sm": "4px",
+      "md": "4px",
+      "lg": "8px"
+    }
+  },
+  "consumers": {
+    "cdr": {
+      "brandLayer": "brand",
+      "themeLight": "clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml",
+      "themeDark": "clients/cdr/src/Host/NativePanels/Themes/NativeDarkTheme.xaml",
+      "density": "4px",
+      "webui": {
+        "css": "clients/cdr/src/WebUI/assets/index.css",
+        "map": "cdr-web-css",
+        "themes": {
+          "dark": {
+            "--accent": "#07C160",
+            "--accent-soft": "#07c1601f",
+            "--text": "#ffffffdb",
+            "--text-secondary": "#ffffff8a",
+            "--panel": "#1f1f1f",
+            "--panel-elevated": "#252525",
+            "--border": "#ffffff1a",
+            "--shadow": "0 20px 48px #0000004d"
+          },
+          "light": {
+            "--accent-soft": "#07c1601a",
+            "--text": "#000000e0",
+            "--text-secondary": "#00000085",
+            "--panel": "#fff",
+            "--panel-elevated": "#f7f7f7",
+            "--border": "#0000001a",
+            "--shadow": "0 20px 48px #0000001f"
+          }
+        }
+      },
+      "scanExemptions": [
+        {
+          "path": "clients/cdr/src/Core/Host/BannerBatchMakeOptions.cs",
+          "line": 69,
+          "snippet": "public string TextColor { get; set; } = \"#FFFFFF\";",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的文字颜色业务默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Core/Tools/Banner/BannerBatchMakeService.cs",
+          "line": 25,
+          "snippet": "[\"白\"] = \"#FFFFFF\",",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的颜色名称映射默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Core/Tools/Banner/BannerBatchMakeService.cs",
+          "line": 26,
+          "snippet": "[\"白色\"] = \"#FFFFFF\",",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的颜色名称映射默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Core/Tools/Banner/BannerBatchMakeService.cs",
+          "line": 199,
+          "snippet": "TextColor = NormalizeColor(ReadStringOrDefault(item, \"textColor\", \"#FFFFFF\")),",
+          "value": "#FFFFFF",
+          "reason": "横幅批量制作的文字颜色回退默认值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Infrastructure/Config/PluginConfig.cs",
+          "line": 329,
+          "snippet": "public string OcrTextColor { get; set; } = \"#191919\";",
+          "value": "#191919",
+          "reason": "OCR 文字识别的业务默认色，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        },
+        {
+          "path": "clients/cdr/src/Infrastructure/Config/PluginConfig.cs",
+          "line": 401,
+          "snippet": "return \"#191919\";",
+          "value": "#191919",
+          "reason": "OCR 文字识别的业务默认色回退值，不是品牌 UI 令牌",
+          "owner": "T4-05"
+        }
+      ],
+      "referenceOnlyGlobs": [
+        "clients/cdr/src/Host/NativePanels/Components/MoyuContextMenu.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuInputStepper.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuSegmentControl.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuSourceSwitch.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuStatusPresenter.cs",
+        "clients/cdr/src/Host/NativePanels/Components/MoyuTokenSorter.cs",
+        "clients/cdr/src/Host/NativePanels/NativeInputDialog.cs",
+        "clients/cdr/src/Host/NativePanels/NativePromptDialog.cs",
+        "clients/cdr/src/Host/NativePanels/NativeToolWindow.cs",
+        "clients/cdr/src/Host/NativePanels/Fluent/Auth/FluentAuthWindow.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentResources.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentResourcesLight.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentWorkspacePanel.xaml",
+        "clients/cdr/src/Host/NativePanels/Fluent/FluentWorkspaceWindow.cs",
+        "clients/cdr/src/Host/NativePanels/Fluent/Pages/WorkspacePage.xaml",
+        "clients/cdr/src/Host/NativePanels/Panels/BannerBatchMakerPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/BatchExportPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/BatchLayoutPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/BatchReplaceFontPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/FontManagerPanel.cs",
+        "clients/cdr/src/Host/NativePanels/Panels/SmartTranslatePanel.cs",
+        "clients/cdr/src/Host/NativePanels/Styles/NativeButtonStyles.xaml",
+        "clients/cdr/src/Host/NativePanels/Styles/NativeFormStyles.xaml",
+        "clients/cdr/src/Host/NativePanels/Styles/NativeWindowStyles.xaml"
+      ],
+      "notApplicable": [
+        "colors.*",
+        "typography.*",
+        "spacing",
+        "radii",
+        "card",
+        "focusRing",
+        "transition",
+        "icons"
+      ],
+      "note": "WPF 主题 XAML 直接消费品牌层；T4-05 不改变既有微信黑白灰视觉，只增加机器校验。Components/Panels/Styles 与 T4-08 Fluent 工作台的既有文件通过 DynamicResource 引用主题资源，不直接定义品牌值；这些文件列入显式只读白名单，新增文件必须先登记。referenceOnlyGlobs 是精确文件路径，不允许通配符，且文件必须存在。"
+    },
+    "user-web": {
+      "brandLayer": "brand",
+      "css": "apps/user-web/src/app/globals.css",
+      "additionalBrandFiles": [],
+      "density": "web",
+      "notApplicable": [
+        "brand.neutral.*",
+        "brand.density",
+        "brand.spacingCdr",
+        "brand.radiiCdr"
+      ],
+      "note": "Next.js 通过 CSS 变量消费后台面板色彩，品牌主色取 brand.accentPrimary。additionalBrandFiles 用于登记新增的 user-web CSS 品牌消费文件（map 固定为 user-css）。"
+    },
+    "admin-web": {
+      "brandLayer": "brand",
+      "generatedTs": "apps/admin-web/src/generated/design-tokens.ts",
+      "css": "apps/admin-web/src/styles.css",
+      "themeConfig": "apps/admin-web/src/App.tsx",
+      "additionalBrandFiles": [],
+      "density": "web",
+      "notApplicable": [
+        "brand.neutral.*",
+        "brand.density",
+        "brand.spacingCdr",
+        "brand.radiiCdr"
+      ],
+      "note": "Ant Design 主题从生成 TS 读取品牌主色；Admin 不继承 4px 组件密度。additionalBrandFiles 用于登记新增的 Admin CSS 品牌消费文件（map 固定为 admin-css）。"
+    }
+  },
+  "typography": {
+    "body": {
+      "size": "13px",
+      "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif"
+    },
+    "h1": { "sizeRange": "22-23px", "weightRange": "600-700", "letterSpacing": "-0.4px" },
+    "h2": { "size": "14px" },
+    "eyebrow": { "size": "10px", "letterSpacing": "1.8px", "color": "accent" },
+    "aux": { "sizeRange": "11-12px", "color": "muted" },
+    "mono": { "size": "11px", "lineHeight": "1.55", "family": "Consolas, monospace" }
+  },
+  "spacing": [4, 8, 12, 16, 24, 32],
+  "radii": { "input": "7px", "button": "7px", "card": "12px", "badge": "999px" },
+  "card": { "padding": "16px", "gap": "12px" },
+  "focusRing": { "width": "2px", "color": "accent" },
+  "disabledOpacity": 0.45,
+  "transition": { "duration": ".15s", "properties": ["background", "border"] },
+  "icons": { "style": "inline-svg", "viewport": "16px", "strokeWidth": "1.5px", "color": "currentColor", "source": "Lucide (MIT)，按需复制" }
+}

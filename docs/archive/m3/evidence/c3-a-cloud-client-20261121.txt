@@ -1,0 +1,42 @@
+DESIGN STUDIO · C3-A Cloud Client Evidence
+Date: 2026-11-21 (Asia/Shanghai)
+Host: Windows, PowerShell 7.6.4
+Server: http://127.0.0.1:3000 (local designstudio_local)
+Client: tools/DesignStudio.LicensingProbe --cloud (net48, Release)
+Config: server/.local/c3-probe-config.json (gitignored; secrets omitted here)
+
+Build:
+- dotnet build src/DesignStudio.Cdr2024/DesignStudio.Cdr2024.csproj -c Release -p:Platform=x64
+  -> 0 warnings, 0 errors
+- dotnet build tools/DesignStudio.LicensingProbe/DesignStudio.LicensingProbe.csproj -c Release
+  -> 0 warnings, 0 errors
+
+Probe output:
+PASS device fingerprint: 043a21d25695562df51050deb5f773660705a92d383b558d3fe1046dcbf4f4b1
+PASS auth login: corr-cdr-bc6d1a116df4416dac93cf0a00064b7c/verified=True
+PASS device register: dev_ea73ad3d117135431442ffb6
+PASS license activate: lic_223e65e4ff014b09bef8012c/status=active
+PASS license entitlements: count=6
+PASS license status: active/epoch=0
+PASS license refresh: rotated
+PASS offline grant: og_fa5587f02e3a84578016c6bb/kid=offline-2026-11
+PASS offline grant allowlist: core.app,host.bridge,host.cdr,max.objects
+PASS offline evaluate core.app: Active/OFFLINE_ACTIVE
+PASS offline rejects cloud.ai: EntitlementMissing/ENTITLEMENT_NOT_OFFLINE
+PASS session DPAPI reload: lic_223e65e4ff014b09bef8012c
+PASS session DPAPI at rest: token plaintext absent
+PASS offline grant DPAPI at rest: plaintext grant absent
+PASS status view: entitlements=6
+CLOUD_PROBE_SUMMARY {"email":"local-admin@example.test","deviceId":"dev_ea73ad3d117135431442ffb6","licenseId":"lic_223e65e4ff014b09bef8012c","revocationEpoch":0,"entitlements":["core.app","host.bridge","host.cdr","host.photoshop","host.illustrator","max.objects"],"grantId":"og_fa5587f02e3a84578016c6bb","offlineUntil":"2026-11-28T04:15:22.0000000Z"}
+PASS
+
+Existing offline regression probe:
+- tools/DesignStudio.LicensingProbe.exe (without --cloud)
+- 21 checks PASS (signature, device binding, clock rollback, expiry, revocation epoch, DPAPI at rest).
+
+Notes:
+- The local activation code used by this probe was consumed by the local database.
+- Device private key, access token, refresh token, license token and offline grant are
+  not printed. The probe only emits identifiers and entitlement keys.
+- This proves the C# client and local API contract; it does not prove WebView wiring,
+  command gating or real CorelDRAW host acceptance.

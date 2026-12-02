@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+coverage
+*.log
+# T4-07 私钥边界：这些文件不能进入 Docker build context。
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/release-keyring.json
+**/root-trust.json
+test/.keys/

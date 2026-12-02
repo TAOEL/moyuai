@@ -1,0 +1,7 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-subscribe-1",
+  "command": "events.subscribe",
+  "payload": {}
+}

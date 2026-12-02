@@ -1,0 +1,95 @@
+M3-C6 生产多实例压测证据
+执行时间：2026-11-23 15:19 ~ 15:24（Asia/Shanghai）
+代码版本：72caf3c（工作区干净）
+运行环境：Node v22.23.2 / Windows / 本机 PostgreSQL
+
+一、环境与启动
+1) 压测库
+   designstudio_bench 由 `$env:DATABASE_URL=<bench>; npx prisma migrate deploy` 从零迁移：
+   "All migrations have been successfully applied."
+   为什么不用 designstudio_test：其 KeyIdRecord 中 license-2026-11 指纹为 TX2D…，与当前私钥 igx7… 不一致，
+   启动即抛 `Signing key license-2026-11 is already registered with a different scope or public key`。
+
+2) 四个实例（均 node dist/main.js，工作目录 server）
+   - 3201 / 3202：限流开、worker 开
+       DATABASE_URL=.../designstudio_bench
+       DS_NOTIFY_PROVIDER=local
+       DS_NOTIFY_WORKER_ENABLED=true
+       DS_NOTIFY_WORKER_INTERVAL_MS=5000
+       DS_OUTBOX_DIR=%TEMP%\ds-bench\outbox-3201（另一个为 outbox-3202）
+       pid=35764 / 40088，GET /health → 200
+   - 3203 / 3204：限流关（RATE_LIMIT_DISABLED=true）、worker 关，用于吞吐对照
+       pid=30868 / 50172，GET /health → 200
+   - 主服务 3000（pid 49552）全程未参与、未受影响。
+
+3) worker 启动日志（3201）
+   [NotificationDeliveryWorker] 通知投递 worker 已启动：每 5000ms 最多 20 条
+
+二、S1 跨实例共享限流（reset:email:ip，额度 3/3600s）
+请求序列与响应：
+   A-1 → 202
+   A-2 → 202
+   B-1 → 202
+   B-2 → 429 RATE_LIMITED
+         details: { retryAfterSeconds: 2284, limit: 3, windowSeconds: 3600 }
+库内计数（RateLimitBucket）：
+   [ { count: 4, windowStart: 2026-11-23T15:00:00.000Z } ]
+结论：第 3 次在 B 上通过、第 4 次在 B 上被拒，计数在库内跨实例累加 → PASS。
+
+三、S2 刷新令牌并发轮换（同一 refreshToken，8 并发跨 3201/3202）
+响应分布：
+   200:OK ×1
+   401:SESSION_REUSE_DETECTED ×7
+旧令牌重放：
+   401:SESSION_REUSE_DETECTED（同一会话被整体吊销）
+结论：只有一个赢家，复用被识别 → PASS。
+
+四、S3 同邮箱 3 并发注册（register:ip，额度 3/3600s，恰好用满）
+响应分布：
+   201 + 2 × 500 {"error":{"code":"INTERNAL_ERROR","category":"cloud","message":"Internal error","retryable":true}}
+库内 users(email)=1
+结论：数据正确但契约错误（应 409 EMAIL_TAKEN）→ FAIL，缺陷 F2。
+根因位置：src/auth/auth.service.ts:55-56 先 findUnique 预检查，:62 tx.user.create 撞唯一索引后未捕获 P2002。
+
+五、S3b 同一 Idempotency-Key 2 并发注册
+响应分布：
+   201 + 409 CREDENTIAL_REPLAY_REJECTED
+库内 users=1，两次响应 userId 一致（1 个）
+结论：观察项（幂等与唯一约束竞争），不改代码。
+
+六、S4 多 worker 队列去重（预置 20 条 queued，间隔 5s、批量 20）
+数据库状态：
+   delivered=20，failed=0，queued=0
+副作用文件（delivered/<date>/*.eml）：
+   outbox-3201：本批 20 个 + 历史 2 个（S2/S3 注册邮件）
+   outbox-3202：1 个（ntf_bench_mwsxty7t_19.eml）
+   前缀 ntf_bench_mwsxty7t_* 合计 21 个 vs 记录 20 条 → 重复 1
+worker 日志（同一秒 15:22:06）：
+   3201：通知投递：scan=20 delivered=20 failed=0
+   3202：通知已被其他执行者投递，跳过（ntf_bench_mwsxty7t_19）
+   3202：通知投递：scan=1 delivered=0 failed=0
+结论：DB 不重复，但**副作用重复**（先写盘 177-181 行，后抢占 193-201 行）→ FAIL，缺陷 F1。
+若为 DS_NOTIFY_PROVIDER=smtp，等价于同一封邮件被真实发送两次。
+
+七、S5 框架层吞吐（GET /health，3203/3204，限流关）
+请求 300 次 / 并发 50 / 两实例交替
+   wall=118 ms，QPS=2547.0
+   p50=31 ms，p95=46 ms，p99=50 ms，max=51 ms
+   非 2xx=0
+
+八、S5b 登录吞吐（POST /auth/login，3203/3204，限流关）
+请求 150 次 / 并发 30 / 每次写会话 + 访问令牌 + 刷新令牌 + 审计
+   wall=1421 ms，QPS=105.6
+   p50=81 ms，p95=933 ms，p99=1105 ms，max=1204 ms
+   200×150（0 失败）
+
+九、S6 空库同时启动（密钥注册竞争）
+清空 KeyIdRecord 后，用 node child_process.spawn 毫秒级同时启动 3207/3208：
+   port=3207 health=200
+   port=3208 health=200
+   KeyIdRecord=[{"kid":"license-2026-11","keyType":"online","status":"active"}]
+结论：并发启动安全（只注册 1 条），PASS。
+
+十、原始报告
+docs/archive/m3/evidence/c6-bench-report-20261123.json（7 场景，5509 B）
+复跑脚本：server/.local/bench-multi-instance.mjs（gitignore）

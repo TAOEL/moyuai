@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Moyu.Cdr.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestAdapter" Version="3.2.0" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.2.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 测试专用信任/打包装配只编译进测试程序集；生产 Cloud 程序集没有从
+         任意 root 文件加载的入口，Release 也无需排除任何门禁用例。 -->
+    <Compile Include="..\..\Support\ModuleTestSupport.cs" Link="Support\ModuleTestSupport.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\AddonShell\Moyu.Cdr.AddonShell.csproj" />
+    <ProjectReference Include="..\..\..\src\Bridge\Moyu.Cdr.Bridge.csproj" />
+    <ProjectReference Include="..\..\..\src\Cloud\Moyu.Cdr.Cloud.csproj" />
+    <ProjectReference Include="..\..\..\src\Core\Moyu.Cdr.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Host\Moyu.Cdr.Host.csproj" />
+    <ProjectReference Include="..\..\..\src\Infrastructure\Moyu.Cdr.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Shared\Moyu.Cdr.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 与 Node 共用同一份固定向量；只包含公钥和签名，不包含测试私钥。 -->
+    <Content Include="..\..\..\..\..\tests\fixtures\module-signature-v1.json">
+      <Link>TestData\module-signature-v1.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\..\..\..\tests\fixtures\release-signature-v1.json">
+      <Link>TestData\release-signature-v1.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <!-- T4-08：危险扩展名黑名单与服务端共用同一份基准，端到端规则漂移会直接测红。 -->
+    <Content Include="..\..\..\..\..\tests\fixtures\release-input-validation-v1.json">
+      <Link>TestData\release-input-validation-v1.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

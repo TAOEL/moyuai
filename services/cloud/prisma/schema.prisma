@@ -1,0 +1,887 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id
+  email           String    @unique
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  status          String    @default("active")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile        UserProfile?
+  sessions       Session[]
+  accessTokens   AccessToken[]
+  emailTokens    EmailVerificationToken[]
+  passwordTokens PasswordResetToken[]
+  devices        Device[]
+  licenses       License[]
+  auditEvents    AuditEvent[]
+  adminPrincipal AdminPrincipal?
+  feedback       Feedback[]
+  subscriptions  Subscription[]
+  moduleGrants   ModuleGrant[]
+  orders         Order[]
+  syncRecords    SyncRecord[]
+  creditWallets  CreditWallet[]
+}
+
+model UserProfile {
+  userId      String   @id
+  displayName String
+  // 头像地址：当前只存可访问的 http(s) 链接，不落地文件存储，避免再引入一套上传基础设施。
+  avatarUrl   String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id                String    @id
+  userId            String
+  deviceId          String?
+  adminPrincipalId  String?
+  sessionType       String    @default("plugin")
+  familyId          String
+  mfaVerifiedAt     DateTime?
+  stepUpAt          DateTime?
+  absoluteExpiresAt DateTime?
+  csrfHash          String?
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  lastSeenAt        DateTime  @default(now())
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device         Device?         @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  adminPrincipal AdminPrincipal? @relation(fields: [adminPrincipalId], references: [id], onDelete: SetNull)
+  refreshTokens  RefreshToken[]
+  accessTokens   AccessToken[]
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([deviceId])
+  @@index([sessionType])
+  @@index([adminPrincipalId])
+}
+
+model RefreshToken {
+  id         String    @id
+  sessionId  String
+  tokenHash  String    @unique
+  generation Int       @default(1)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model AccessToken {
+  id        String    @id
+  tokenHash String    @unique
+  userId    String
+  sessionId String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id         String    @id
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id         String    @id
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Device {
+  id             String   @id
+  userId         String
+  installId      String
+  deviceName     String   @default("")
+  publicKey      String   @db.Text
+  keyFingerprint String
+  platform       String
+  host           String
+  appVersion     String
+  status         String   @default("active")
+  createdAt      DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions    Session[]
+  challenges  DeviceChallenge[]
+  activations LicenseActivation[]
+
+  @@unique([userId, installId, host])
+  @@unique([userId, keyFingerprint])
+  @@index([userId, status])
+}
+
+model DeviceChallenge {
+  id         String    @id
+  deviceId   String
+  nonce      String    @unique
+  operation  String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, operation])
+}
+
+model Product {
+  id                  String   @id
+  code                String   @unique
+  name                String
+  status              String   @default("active")
+  defaultEntitlements Json?
+  createdAt           DateTime @default(now())
+
+  licenses        License[]
+  activationCodes ActivationCode[]
+  releases        Release[]
+  clientReleases  ClientRelease[]
+  announcements   Announcement[]
+  moduleGrants    ModuleGrant[]
+}
+
+model License {
+  id              String    @id
+  userId          String
+  productId       String
+  status          String    @default("active")
+  origin          String    @default("activation")
+  validFrom       DateTime  @default(now())
+  validTo         DateTime?
+  revocationEpoch Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product         Product              @relation(fields: [productId], references: [id])
+  activations     LicenseActivation[]
+  entitlements    Entitlement[]
+  tokenRecords    LicenseTokenRecord[]
+  activationCodes ActivationCode[]
+
+  @@index([userId, productId])
+  @@index([status])
+}
+
+model LicenseActivation {
+  id              String    @id
+  licenseId       String
+  deviceId        String
+  status          String    @default("active")
+  revocationEpoch Int       @default(0)
+  activatedAt     DateTime  @default(now())
+  lastRefreshAt   DateTime?
+  revokedAt       DateTime?
+
+  license      License              @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  device       Device               @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  tokenRecords LicenseTokenRecord[]
+
+  @@unique([licenseId, deviceId])
+  @@index([deviceId, status])
+  @@index([deviceId, revocationEpoch])
+}
+
+model LicenseTokenRecord {
+  jti          String    @id
+  licenseId    String
+  activationId String
+  tokenHash    String    @unique
+  issuedAt     DateTime
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  license    License           @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  activation LicenseActivation @relation(fields: [activationId], references: [id], onDelete: Cascade)
+
+  @@index([licenseId])
+}
+
+model Entitlement {
+  id        String    @id
+  licenseId String
+  key       String
+  valueJson Json
+  validFrom DateTime  @default(now())
+  validTo   DateTime?
+  createdAt DateTime  @default(now())
+
+  license License @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+
+  @@unique([licenseId, key])
+}
+
+model ActivationCode {
+  id               String    @id
+  codeHash         String    @unique
+  productId        String
+  status           String    @default("available")
+  redeemedByUserId String?
+  redeemedAt       DateTime?
+  licenseId        String?
+  createdAt        DateTime  @default(now())
+
+  product Product  @relation(fields: [productId], references: [id])
+  license License? @relation(fields: [licenseId], references: [id])
+}
+
+model Release {
+  id               String   @id
+  productId        String
+  channel          String   @default("stable")
+  version          String
+  minHostVersion   String
+  minBridgeVersion String
+  sha256           String
+  sizeBytes        Int
+  downloadUrl      String   @db.Text
+  notes            String?  @db.Text
+  status           String   @default("published")
+  publishedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, channel, version])
+  @@index([productId, status, publishedAt])
+}
+
+// T4-07：完整插件安装包的发布记录。与旧的模块 Release 分开，避免把旧模块
+// ZIP 热更新混进正式安装包供应链。metadataJson 存签名后的原始 JSON；发布后
+// 业务层只允许撤回，不再允许替换签名、哈希或包内容。
+model ClientRelease {
+  id                           String    @id
+  productId                    String
+  channel                      String
+  version                      String
+  releaseSequence              Int
+  status                       String    @default("published")
+  packageFileName              String
+  packageSizeBytes             Int
+  packageSha256                String
+  packageStorageKey            String
+  packageDownloadPath          String    @db.Text
+  packageManifestSha256        String
+  packageManifestKeyId         String
+  metadataSha256               String
+  metadataKeyId                String
+  metadataJson                 String    @db.Text
+  minHostVersion               String
+  minBridgeVersion             String
+  minClientVersion             String
+  authenticodeStatus           String
+  authenticodeDisposition      String    @default("verified")
+  authenticodeSignerThumbprint String
+  authenticodeSubject          String
+  authenticodeTimestamped      Boolean
+  authenticodeEvidenceKeyId    String    @default("")
+  authenticodeEvidenceSha256   String    @default("")
+  publishedAt                  DateTime
+  expiresAt                    DateTime
+  withdrawnAt                  DateTime?
+  createdAt                    DateTime  @default(now())
+  updatedAt                    DateTime  @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, channel, version])
+  @@unique([productId, channel, releaseSequence])
+  @@index([productId, channel, status, releaseSequence])
+  @@index([packageSha256, status])
+}
+
+model Announcement {
+  id          String    @id
+  productId   String?
+  title       String
+  body        String    @db.Text
+  level       String    @default("info")
+  dismissible Boolean   @default(true)
+  startsAt    DateTime  @default(now())
+  endsAt      DateTime?
+  status      String    @default("active")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([status, startsAt])
+  @@index([productId, status])
+}
+
+model Feedback {
+  id           String   @id
+  userId       String?
+  category     String
+  message      String   @db.Text
+  contactEmail String?
+  appVersion   String?
+  host         String?
+  hostVersion  String?
+  status       String   @default("open")
+  createdAt    DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([category, status])
+  @@index([userId, createdAt])
+}
+
+// 商业权益层：Plan 是售卖套餐，Module 是用户可见的功能模块，
+// ModuleGrant 是当前账号在某个产品下对某个模块的有效授权记录。
+// License 继续承担设备绑定与短期通行证，不把订阅有效期塞进整张 License。
+model Plan {
+  id          String   @id
+  code        String   @unique
+  name        String
+  description String?  @db.Text
+  status      String   @default("active")
+  priceCents  Int      @default(0)
+  currency    String   @default("CNY")
+  periodDays  Int?
+  // 永久买断标记：为 true 时订阅不发到期日（endsAt=null），权益按“永久有效”计算。
+  // 不能只靠 periodDays 表达，因为 null 已被“不限周期”占用，且 0 天会被当成过期。
+  permanent   Boolean  @default(false)
+  deviceLimit Int?
+  modules     PlanModule[]
+  subscriptions Subscription[]
+  orders      Order[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Module {
+  key          String   @id
+  name         String
+  host         String   @default("cdr")
+  description  String?  @db.Text
+  free         Boolean  @default(false)
+  trialDays    Int      @default(0)
+  commandsJson Json
+  status       String   @default("active")
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  planModules PlanModule[]
+  grants      ModuleGrant[]
+  releases    ModuleRelease[]
+  marketProfile ModuleMarketProfile?
+
+  @@index([host, status, sortOrder])
+}
+
+model PlanModule {
+  planId    String
+  moduleKey String
+  plan      Plan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  module    Module @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+
+  @@id([planId, moduleKey])
+  @@index([moduleKey])
+}
+
+model Subscription {
+  id        String   @id
+  userId    String
+  planId    String
+  status    String   @default("active")
+  source    String   @default("admin")
+  sourceRef String?
+  startsAt  DateTime @default(now())
+  endsAt    DateTime?
+  planSnapshot Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status])
+  @@index([planId, status])
+  @@index([endsAt])
+}
+
+// P3-1：积分钱包与不可变流水。余额只通过 ledger 调整事务推进，不提供扣减/冻结接口。
+model CreditWallet {
+  id        String   @id
+  userId    String
+  productId String   @default("prod_moyu")
+  unit      String   @default("credit")
+  balance   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ledgers CreditLedger[]
+
+  @@unique([userId, productId, unit])
+  @@index([productId, unit])
+}
+
+model CreditLedger {
+  id             String   @id
+  walletId       String
+  userId         String
+  productId      String   @default("prod_moyu")
+  unit           String   @default("credit")
+  amount         Int
+  balanceAfter   Int
+  reason         String
+  refType        String?
+  refId          String?
+  actorUserId    String?
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  wallet CreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  // 幂等键在同一钱包内唯一；后台接口还会用 IdempotencyService 做请求体哈希冲突校验。
+  @@unique([walletId, idempotencyKey])
+  @@index([userId, productId, unit, createdAt])
+}
+
+model ModuleGrant {
+  id         String   @id
+  userId     String
+  productId  String
+  moduleKey  String
+  source     String   @default("admin")
+  sourceId   String   @default("")
+  status     String   @default("active")
+  validFrom  DateTime @default(now())
+  validTo    DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  module  Module  @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+
+  @@unique([userId, productId, moduleKey, source, sourceId])
+  @@index([userId, productId, moduleKey, status])
+  @@index([validTo])
+}
+
+model Order {
+  id              String    @id
+  userId          String
+  planId          String
+  status          String    @default("pending")
+  amountCents     Int       @default(0)
+  currency        String    @default("CNY")
+  provider        String    @default("manual")
+  providerOrderId String    @default("")
+  source          String    @default("plugin")
+  createdAt       DateTime  @default(now())
+  paidAt          DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+  paymentEvents PaymentEvent[]
+
+  @@index([userId, status])
+  @@index([provider, providerOrderId])
+}
+
+model PaymentEvent {
+  id          String    @id
+  provider    String
+  eventId     String
+  type        String
+  payloadHash String
+  status      String    @default("received")
+  orderId     String?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, eventId])
+  @@index([status, createdAt])
+}
+
+model ModuleRelease {
+  id               String   @id
+  moduleKey        String
+  host             String   @default("cdr")
+  channel          String   @default("stable")
+  version          String
+  minHostVersion   String
+  minBridgeVersion String
+  sha256           String
+  sizeBytes        Int
+  downloadUrl      String?  @db.Text
+  signature        String   @db.Text
+  signatureKeyId   String
+  manifestJson     String?  @db.Text
+  manifestHash     String?
+  signatureAlgorithm String?
+  verificationStatus String @default("legacy-unverified")
+  verifiedAt       DateTime?
+  verifiedBy       String?
+  keyringVersion   Int?
+  artifactKey      String?
+  artifactContentType String?
+  signedAt         DateTime?
+  notes            String?  @db.Text
+  status           String   @default("published")
+  publishedAt      DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  module Module @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+
+  @@unique([moduleKey, host, channel, version])
+  @@index([moduleKey, host, status, publishedAt])
+}
+
+// 页面注册与导航管理：路由、页面类型和访问策略由代码清单定义，Admin 只管元数据和导航。
+// pageKey 在第一阶段暂可空，保证旧代码回滚后仍能写入；Next.js 清单接入后再收紧为非空。
+model PageConfigPage {
+  id                 String    @id
+  pageKey            String?   @unique
+  area               String
+  route              String    @unique
+  name               String
+  description        String?   @db.Text
+  status             String    @default("draft")
+  template           String    @default("product")
+  navKey             String?
+  seoTitle           String?
+  seoDescription     String?   @db.Text
+  sortOrder          Int       @default(0)
+  pageType           String    @default("standard")
+  enabled            Boolean   @default(false)
+  accessPolicy       String    @default("authenticated")
+  registrationStatus String    @default("unverified")
+  registrySyncedAt   DateTime?
+  publishedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  blocks   PageConfigBlock[]
+  releases PageConfigRelease[]
+  navItems PageConfigNavItem[]
+
+  @@index([area, status, sortOrder])
+}
+
+// 一个页面可以放进多个导航位置；visible 只控制当前位置是否显示，不影响直接 URL 访问。
+model PageConfigNavItem {
+  id        String   @id
+  pageId    String
+  navKey    String
+  groupKey  String   @default("main")
+  label     String
+  sortOrder Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  page PageConfigPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([navKey, groupKey, pageId])
+  @@index([navKey, groupKey, sortOrder])
+  @@index([pageId])
+}
+
+model PageConfigBlock {
+  id         String   @id
+  pageId     String
+  blockKey   String
+  label      String
+  blockType  String
+  enabled    Boolean  @default(true)
+  dataBound  Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  configJson Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  page PageConfigPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, blockKey])
+  @@index([pageId, sortOrder])
+}
+
+// 发布记录只存不可变快照；回滚时切快照，不改页面当前配置。
+model PageConfigRelease {
+  id           String   @id
+  pageId       String?
+  area         String
+  version      String
+  status       String   @default("published")
+  snapshotJson Json
+  note         String?  @db.Text
+  publishedBy  String?
+  publishedAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  page PageConfigPage? @relation(fields: [pageId], references: [id], onDelete: SetNull)
+
+  @@index([area, status, publishedAt])
+  @@index([pageId, publishedAt])
+}
+
+// 只同步偏好、预设、收藏等非设计数据；设计文件默认不上云。
+model SyncRecord {
+  id        String   @id
+  userId    String
+  namespace String
+  key       String
+  valueJson Json
+  revision  Int      @default(1)
+  deviceId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, namespace, key])
+  @@index([userId, namespace, updatedAt])
+}
+
+// 通知落库队列（C3-13 本地 Provider）。
+
+// 真实邮件通道未接时，本地 Provider 把消息写进这张表 + 一份 JSONL，
+// 状态停在 queued，等换真 Provider 时按同一张表补投。
+model NotificationOutbox {
+  id            String    @id
+  channel       String    @default("email")
+  event         String
+  recipient     String
+  subject       String
+  body          String    @db.Text
+  status        String    @default("queued")
+  attempts      Int       @default(0)
+  lastAttemptAt DateTime?
+  lastError     String?
+  targetType    String?
+  targetId      String?
+  correlationId String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@index([event, createdAt])
+}
+
+model IdempotencyRecord {
+  id          String   @id
+  scope       String
+  endpoint    String
+  key         String
+  requestHash String
+  status      String   @default("processing")
+  resultJson  Json?
+  resourceId  String?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@unique([scope, endpoint, key])
+  @@index([expiresAt])
+}
+
+model AuditEvent {
+  id               String   @id
+  actorId          String?
+  action           String
+  targetType       String
+  targetId         String?
+  correlationId    String
+  metadataRedacted Json?
+  createdAt        DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId, createdAt])
+}
+
+model RateLimitBucket {
+  id          String   @id
+  keyHash     String
+  windowStart DateTime
+  count       Int      @default(0)
+  expiresAt   DateTime
+  updatedAt   DateTime @updatedAt
+
+  @@unique([keyHash, windowStart])
+  @@index([expiresAt])
+}
+
+model KeyIdRecord {
+  kid                  String    @id
+  keyType              String
+  publicKeyFingerprint String
+  status               String    @default("active")
+  firstActivatedAt     DateTime  @default(now())
+  lastActivatedAt      DateTime  @default(now())
+  retiredAt            DateTime?
+
+  @@unique([keyType, publicKeyFingerprint])
+  @@index([keyType, status])
+}
+
+model AdminPrincipal {
+  id                 String    @id
+  userId             String    @unique
+  status             String    @default("active")
+  mfaSecretEncrypted String    @db.Text
+  recoveryCodeHashes Json?
+  createdAt          DateTime  @default(now())
+  disabledAt         DateTime?
+
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grants             AdminGrant[]
+  sessions           Session[]
+  approvalsRequested AdminApproval[] @relation("AdminApprovalsRequested")
+  approvalsApproved  AdminApproval[] @relation("AdminApprovalsApproved")
+
+  @@index([status])
+}
+
+model AdminGrant {
+  id          String    @id
+  principalId String
+  permission  String
+  scopeType   String    @default("global")
+  scopeId     String    @default("*")
+  status      String    @default("active")
+  grantedBy   String
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  principal AdminPrincipal @relation(fields: [principalId], references: [id], onDelete: Cascade)
+
+  @@unique([principalId, permission, scopeType, scopeId])
+  @@index([principalId, status])
+}
+
+model AdminApproval {
+  id          String    @id
+  operation   String
+  requestId   String    @unique
+  requestedBy String
+  approvedBy  String?
+  status      String    @default("pending")
+  payload     Json
+  reason      String
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  approvedAt  DateTime?
+  executedAt  DateTime?
+
+  requester AdminPrincipal  @relation("AdminApprovalsRequested", fields: [requestedBy], references: [id], onDelete: Cascade)
+  approver  AdminPrincipal? @relation("AdminApprovalsApproved", fields: [approvedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, expiresAt])
+  @@index([requestedBy, createdAt])
+}
+
+model AdminBootstrapToken {
+  id         String    @id
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([expiresAt])
+}
+
+model ModuleCategory {
+  key         String   @id
+  name        String
+  sortOrder   Int      @default(0)
+  status      String   @default("active")
+  profiles    ModuleMarketProfile[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+model ModuleMarketProfile {
+  moduleKey       String   @id
+  module          Module   @relation(fields: [moduleKey], references: [key], onDelete: Cascade)
+  categoryKey     String?
+  category        ModuleCategory? @relation(fields: [categoryKey], references: [key], onDelete: SetNull)
+  summary         String?  @db.Text
+  tagsJson        Json
+  coverUrl        String?  @db.Text
+  screenshotsJson Json
+  detailMarkdown  String?  @db.Text
+  featured        Boolean  @default(false)
+  sortOrder       Int      @default(0)
+  status          String   @default("draft")
+  publishedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, featured, sortOrder])
+  @@index([categoryKey, status])
+}
+
+/// 后台可配置的功能开关与参数（2026-12-01 决议：功能行为参数不写死在代码/环境变量里）。
+/// 由管理员在后台「系统设置」页修改，服务端运行时读取数据库，改完立即生效、无需重启。
+model SystemSetting {
+  key       String   @id
+  value     String
+  valueType String   @default("boolean")
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

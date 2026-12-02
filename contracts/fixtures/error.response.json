@@ -1,0 +1,10 @@
+{
+  "type": "response",
+  "requestId": "req-limit-1",
+  "ok": false,
+  "hostSessionId": "session-20261120-001",
+  "error": {
+    "code": "LIMIT_EXCEEDED",
+    "message": "选中对象 321 个，超过上限 200。"
+  }
+}

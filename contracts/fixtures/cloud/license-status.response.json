@@ -1,0 +1,30 @@
+{
+  "license": {
+    "licenseId": "lic_example0001",
+    "productId": "prod_moyu",
+    "deviceId": "dev_example0001",
+    "status": "active",
+    "tokenExpiresAt": "2026-11-21T07:00:00Z",
+    "lastRefreshAt": "2026-11-20T07:00:00Z",
+    "revocationEpoch": 1,
+    "entitlements": [
+      {
+        "key": "core.host.read",
+        "value": true
+      },
+      {
+        "key": "core.host.write",
+        "value": true
+      },
+      {
+        "key": "text.batch",
+        "value": true
+      },
+      {
+        "key": "ai.tasks",
+        "value": 0
+      }
+    ]
+  },
+  "correlationId": "corr-example-license-status"
+}

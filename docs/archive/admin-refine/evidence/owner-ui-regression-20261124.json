@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2026-11-24T05:24:11Z",
+  "confirmButtonCount": 1,
+  "commerceTagCount": 1,
+  "readonlyTagCount": 0,
+  "me": {
+    "status": 200,
+    "body": {
+      "principal": {
+        "principalId": "adm_9713e5e4fbabf8aa17fe06c9",
+        "userId": "usr_c9b827704116b6c655709448",
+        "email": "local-admin@example.test",
+        "displayName": "Local Admin",
+        "status": "active"
+      },
+      "permissions": [
+        "admin.principal.manage",
+        "announcement.write",
+        "audit.read",
+        "commerce.manage",
+        "device.read",
+        "feedback.read",
+        "key.offline.rotate.approve",
+        "key.online.rotate.approve",
+        "license.read",
+        "product.read",
+        "product.write",
+        "release.write"
+      ],
+      "correlationId": "corr-69ad0979-5368-4ef3-8c0a-4c6430134c34"
+    }
+  },
+  "logoutSuccess": true
+}

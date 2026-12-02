@@ -1,0 +1,20 @@
+{
+  "config": {
+    "productId": "prod_moyu",
+    "flags": {
+      "maintenance": false,
+      "cloudAi": false,
+      "autoUpdate": false
+    },
+    "minVersions": {
+      "cdr": "0.1.0",
+      "photoshop": "0.1.0",
+      "illustrator": "0.1.0"
+    },
+    "maxActiveDevicesPerProduct": 3,
+    "licenseKeyIds": [
+      "license-2026-01"
+    ]
+  },
+  "correlationId": "corr-example-client-config"
+}

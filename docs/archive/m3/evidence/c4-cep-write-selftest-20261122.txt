@@ -1,0 +1,20 @@
+[2026-11-22 12:31:55] panel boot node=off href=file:///C:/Users/Administrator/AppData/Roaming/Adobe/CEP/extensions/com.designstudio.cep/index.html
+[2026-11-22 12:31:55] diag node=false path=SCRIPT:DS_DIAG_file
+[2026-11-22 12:31:55] bridge.hello host=Adobe Photoshop 2026 version=27.9.1
+[2026-11-22 12:31:55] capabilities=host.getSnapshot, host.createRectangle, host.modifySelection
+[2026-11-22 12:31:55] refresh: gate check start
+[2026-11-22 12:31:55] cloud.status pre device=dev_1c0c58cf0101cc0f4b1388d0 hasAccess=true hasRefresh=true accessLeftMs=421180
+[2026-11-22 12:31:55] cloud.status ok license=lic_4434b5a271c6400afb153a39 status=active epoch=0 ent=[{"key":"core.app","value":true},{"key":"host.bridge","value":true},{"key":"host.cdr","value":true},{"key":"host.photoshop","value":true},{"key":"host.illustrator","value":true},{"key":"max.objects","value":1000}]
+[2026-11-22 12:31:55] refresh: gate ok, request snapshot
+[2026-11-22 12:31:55] host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=Canvas layer=图层 1 selection=0
+[2026-11-22 12:31:55] file=C:\Users\Administrator\Desktop\DEo\doubao\刀\docs\archive\m3\evidence\c4-cdr-modify-center-20261121.png
+[2026-11-22 12:31:55] selftest start
+[2026-11-22 12:31:55] cloud.status pre device=dev_1c0c58cf0101cc0f4b1388d0 hasAccess=true hasRefresh=true accessLeftMs=420944
+[2026-11-22 12:31:55] cloud.status ok license=lic_4434b5a271c6400afb153a39 status=active epoch=0 ent=[{"key":"core.app","value":true},{"key":"host.bridge","value":true},{"key":"host.cdr","value":true},{"key":"host.photoshop","value":true},{"key":"host.illustrator","value":true},{"key":"max.objects","value":1000}]
+[2026-11-22 12:31:55] selftest: gate ok
+[2026-11-22 12:31:55] selftest create ok: x=300 y=200 w=200 h=120 type=selection
+[2026-11-22 12:31:55] selftest modify ok: x=300 y=200 w=320 h=120 type=selection
+[2026-11-22 12:31:55] selftest translate ok: x=350 y=170 w=320 h=120 type=selection
+[2026-11-22 12:31:55] host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=Canvas layer=图层 1 selection=1
+[2026-11-22 12:31:55] file=C:\Users\Administrator\Desktop\DEo\doubao\刀\docs\archive\m3\evidence\c4-cdr-modify-center-20261121.png
+[2026-11-22 12:31:55] selftest done

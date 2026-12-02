@@ -1,0 +1,19 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <!--
+        Fluent 面板的共享资源配方：WPF-UI 的主题与控件样式 + 墨鱼自有配色令牌。
+        Frame 承载的 Page 拿不到面板级的资源字典，所以面板与每个 Page 都要各自合并这一份。
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ui:ThemesDictionary Theme="Dark" />
+        <ui:ControlsDictionary />
+        <ResourceDictionary Source="/Moyu.Cdr.Host;component/NativePanels/Themes/NativeDarkTheme.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- 把 WPF-UI 的强调色桥接到墨鱼令牌，导航选中条等库内部件才会用品牌绿。 -->
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{StaticResource MoyuAccentPrimaryColor}" />
+    <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="{StaticResource MoyuAccentPrimaryColor}" />
+</ResourceDictionary>

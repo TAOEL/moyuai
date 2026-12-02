@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Moyu.Cdr.Cloud</RootNamespace>
+    <AssemblyName>Moyu.Cdr.Cloud</AssemblyName>
+    <!-- 供体代码未适配可空注解；如开启会引入大量迁移无关警告，故在本项目内关闭。 -->
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Moyu.Cdr.Tests" />
+    <InternalsVisibleTo Include="Moyu.Cdr.HostHarness" />
+    <InternalsVisibleTo Include="Moyu.Cdr.Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- T4-06：生产模块信任根必须编译进程序集，D-04 审批前保持空并由
+         ModuleRootTrust 明确拒绝；不能从模块目录或 env 读取。 -->
+    <EmbeddedResource Include="Trust\root-keys.json">
+      <LogicalName>Moyu.Cdr.Cloud.Trust.root-keys.json</LogicalName>
+    </EmbeddedResource>
+    <!-- T4-08：更新根与模块根分开。更新根为空时客户端必须拒绝更新，
+         不允许回退到模块根或网络下载的根。 -->
+    <EmbeddedResource Include="Trust\release-root-keys.json">
+      <LogicalName>Moyu.Cdr.Cloud.Trust.release-root-keys.json</LogicalName>
+    </EmbeddedResource>
+    <!-- 只读信任公钥必须随程序集部署到同一目录，LicenseTokenVerifier 只从这里加载。 -->
+    <Content Include="keys\license-keys.json">
+      <Link>license-keys.json</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

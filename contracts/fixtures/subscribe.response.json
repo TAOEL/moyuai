@@ -1,0 +1,7 @@
+{
+  "type": "response",
+  "requestId": "req-subscribe-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": { "subscriptionId": "sub-20261120-001" }
+}

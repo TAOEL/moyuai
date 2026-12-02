@@ -1,0 +1,37 @@
+# C1 second batch database migration evidence (2026-11-20)
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": PostgreSQL database "designstudio", schema "public" at "127.0.0.1:5432"
+
+4 migrations found in prisma/migrations
+
+Database schema is up to date!
+    table_name     
+-------------------
+ AuditEvent
+ KeyIdRecord
+ LicenseActivation
+ Product
+ RateLimitBucket
+(5 rows)
+
+        column_name         | data_type | column_default 
+----------------------------+-----------+----------------
+ revocationEpoch            | integer   | 0
+ offlineAllowedEntitlements | jsonb     | 
+ offlineGraceSeconds        | integer   | 
+(3 rows)
+
+
+# Test database migration ledger (designstudio_test)
+               migration_name               | applied 
+--------------------------------------------+---------
+ 20261120084505_init                        | t
+ 20261120130000_session_device_binding      | t
+ 20261120150000_c1_security_foundation      | t
+ 20261120153000_activation_revocation_epoch | t
+(4 rows)
+

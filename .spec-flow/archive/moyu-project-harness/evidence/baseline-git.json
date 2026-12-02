@@ -1,0 +1,24 @@
+﻿{
+    "capturedAt":  "2026-12-01T22:16:13.7454428+08:00",
+    "powerShell":  "5.1.26100.10068",
+    "branch":  "feat/web-v2-delivery",
+    "head":  "efc0bb91d35b3d88389c509ed5d492584f02e1b9",
+    "topLevel":  "C:\\Users\\Administrator\\Desktop\\DEo\\doubao\\刀-t4-08",
+    "gitPointer":  "gitdir: C:/Users/Administrator/Desktop/DEo/doubao/刀/.git/worktrees/刀-t4-08",
+    "commonDir":  "../..",
+    "status":  [
+                   " M docs/README.md",
+                   "?? .spec-flow/active/moyu-project-harness/design.md",
+                   "?? .spec-flow/active/moyu-project-harness/evidence/baseline-git.json",
+                   "?? .spec-flow/active/moyu-project-harness/proposal.md",
+                   "?? .spec-flow/active/moyu-project-harness/requirements.md",
+                   "?? .spec-flow/active/moyu-project-harness/tasks.md",
+                   "?? docs/archive/phase4/T4-08-billing-module-audit.md",
+                   "?? docs/archive/phase4/T4-08-billing-product-definition-v1.1.md",
+                   "?? server/checkadmin.tmp.js",
+                   "?? server/checkkey.tmp.js",
+                   "?? server/peekbootstrap.tmp.js",
+                   "?? server/sync-license-key.tmp.js",
+                   "?? user-web/tsconfig.tsbuildinfo"
+               ]
+}

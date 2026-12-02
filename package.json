@@ -1,0 +1,27 @@
+{
+  "name": "moyu-design-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "墨鱼 AI 主仓库统一入口（apps / services / packages / clients）",
+  "scripts": {
+    "test:contracts": "node contracts/validate-cloud.mjs && node contracts/validate-cdr-cloud.mjs && node contracts/validate-entitlement-policy.mjs && node contracts/validate-platform-matrix.mjs && node contracts/generate-entitlement-policy-cs.mjs --check && node contracts/validate-web-api.mjs && node contracts/validate-admin-api.mjs && node contracts/validate-admin-policy.mjs && node contracts/validate.mjs && node contracts/test-ui-capabilities.mjs && node contracts/test-ui-behavior.mjs && node contracts/test-adobe-cep.mjs && npm run test:design-tokens",
+    "test:design-tokens": "node scripts/design/validate-design-tokens.mjs && node scripts/design/validate-web-tokens.mjs && node scripts/design/generate-design-tokens.mjs --check && node --test scripts/design/validate-design-tokens.test.mjs",
+    "test:web-tokens": "node scripts/design/validate-web-tokens.mjs && node scripts/design/generate-design-tokens.mjs --check",
+    "test:server": "npm --prefix services/cloud test",
+    "test:server:e2e": "npm --prefix services/cloud run test:e2e",
+    "test:user-web": "npm --prefix apps/user-web test",
+    "build:user-web": "npm --prefix apps/user-web run build",
+    "test:admin-web": "npm --prefix apps/admin-web test",
+    "build:admin-web": "npm --prefix apps/admin-web run build",
+    "test:health": "pwsh -NoProfile -File scripts/dev/Test-MoyuStack.ps1",
+    "test:process-ownership": "pwsh -NoProfile -File scripts/test/Test-MoyuProcessOwnership.ps1",
+    "test:process-lifecycle": "pwsh -NoProfile -File scripts/test/Test-MoyuStackLifecycle.ps1",
+    "test:guard-main": "npm --prefix services/cloud run test:guard-main",
+    "test:phase4": "pwsh -NoProfile -File scripts/test/Run-MoyuPhase4Regression.ps1",
+    "check:project": "node scripts/governance/check-project.mjs",
+    "check:secrets": "node scripts/governance/check-memory-secrets.mjs",
+    "check:docs": "node scripts/governance/check-doc-links.mjs",
+    "test:project-base": "pwsh -NoProfile -File scripts/maintenance/Test-ProjectBaseTemplate.ps1",
+    "test:governance": "node --test scripts/governance/check-project.test.mjs scripts/governance/check-memory-secrets.test.mjs"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "tokens": {
+    "accessToken": "aat_example_only_not_a_real_token",
+    "expiresIn": 900,
+    "refreshToken": "art_example_only_not_a_real_token",
+    "refreshExpiresIn": 28800,
+    "tokenType": "Bearer",
+    "csrfToken": "acsrf_example_only_not_a_real_token"
+  },
+  "principal": {
+    "principalId": "adm_example",
+    "userId": "usr_example",
+    "email": "owner@example.com",
+    "displayName": "Owner",
+    "permissions": [
+      "admin.principal.manage",
+      "audit.read",
+      "device.read",
+      "key.online.rotate.approve",
+      "license.read",
+      "product.read",
+      "product.write"
+    ]
+  },
+  "correlationId": "corr-example"
+}

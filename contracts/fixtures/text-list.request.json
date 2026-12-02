@@ -1,0 +1,12 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-text-list-1",
+  "command": "text.list",
+  "payload": {
+    "scope": "selection",
+    "includeGeometry": true,
+    "includeTextPreview": true,
+    "maxItems": 200
+  }
+}

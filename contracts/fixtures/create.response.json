@@ -1,0 +1,15 @@
+{
+  "type": "response",
+  "requestId": "req-create-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": {
+    "StaticId": 4,
+    "Name": "矩形",
+    "Type": "cdrRectangleShape",
+    "PositionX": 50.8,
+    "PositionY": 50.8,
+    "Width": 50.8,
+    "Height": 25.4
+  }
+}

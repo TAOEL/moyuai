@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:System="clr-namespace:System;assembly=mscorlib">
+  <SolidColorBrush x:Key="MoyuBgBase" Color="#111111" />
+  <SolidColorBrush x:Key="MoyuBgSurface" Color="#1E1E1E" />
+  <SolidColorBrush x:Key="MoyuBgElevated" Color="#191919" />
+  <SolidColorBrush x:Key="MoyuBgInset" Color="#202020" />
+  <SolidColorBrush x:Key="MoyuBgHover" Color="#2C2C2C" />
+  <SolidColorBrush x:Key="MoyuBgActive" Color="#1A06AE56" />
+  <SolidColorBrush x:Key="MoyuTransparentBrush" Color="Transparent" />
+  <SolidColorBrush x:Key="MoyuControlBg" Color="#202020" />
+  <SolidColorBrush x:Key="MoyuControlBorder" Color="#1AFFFFFF" />
+  <SolidColorBrush x:Key="MoyuControlBorderStrong" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="MoyuInputCaret" Color="#CCFFFFFF" />
+  <SolidColorBrush x:Key="MoyuInputBorderFocus" Color="#26FFFFFF" />
+
+  <SolidColorBrush x:Key="MoyuAccentPrimary" Color="#07C160" />
+  <!-- WPF-UI 的强调色画刷按 Color 取值，这里提供同源的 Color 令牌供桥接，避免复制色值。 -->
+  <Color x:Key="MoyuAccentPrimaryColor">#07C160</Color>
+  <SolidColorBrush x:Key="MoyuAccentPrimarySoft" Color="#1A07C160" />
+  <SolidColorBrush x:Key="MoyuAccentPrimaryBorderSoft" Color="#4D07C160" />
+  <SolidColorBrush x:Key="MoyuAccentPrimaryHover" Color="#38CD7F" />
+  <SolidColorBrush x:Key="MoyuAccentPrimaryActive" Color="#059A4C" />
+  <SolidColorBrush x:Key="MoyuAccentDanger" Color="#FA5151" />
+  <SolidColorBrush x:Key="MoyuCloseHover" Color="#E81123" />
+  <SolidColorBrush x:Key="MoyuClosePressed" Color="#991924" />
+  <SolidColorBrush x:Key="MoyuAccentSuccess" Color="#07C160" />
+  <SolidColorBrush x:Key="MoyuAccentInfo" Color="#7D90A9" />
+
+  <SolidColorBrush x:Key="MoyuStatusNeutralBg" Color="#1E1E1E" />
+  <SolidColorBrush x:Key="MoyuStatusNeutralBorder" Color="#1AFFFFFF" />
+  <SolidColorBrush x:Key="MoyuStatusNeutralText" Color="#80FFFFFF" />
+  <SolidColorBrush x:Key="MoyuStatusBusyBg" Color="#1AFFC300" />
+  <SolidColorBrush x:Key="MoyuStatusBusyBorder" Color="#4DFFC300" />
+  <SolidColorBrush x:Key="MoyuStatusBusyText" Color="#FFC300" />
+  <SolidColorBrush x:Key="MoyuStatusSuccessBg" Color="#1A06AE56" />
+  <SolidColorBrush x:Key="MoyuStatusSuccessBorder" Color="#4D06AE56" />
+  <SolidColorBrush x:Key="MoyuStatusSuccessText" Color="#07C160" />
+  <SolidColorBrush x:Key="MoyuStatusErrorBg" Color="#1AFA5151" />
+  <SolidColorBrush x:Key="MoyuStatusErrorBorder" Color="#4DFA5151" />
+  <SolidColorBrush x:Key="MoyuStatusErrorText" Color="#FA5151" />
+
+  <SolidColorBrush x:Key="MoyuTextPrimary" Color="#CCFFFFFF" />
+  <SolidColorBrush x:Key="MoyuTextSecondary" Color="#80FFFFFF" />
+  <SolidColorBrush x:Key="MoyuTextTertiary" Color="#4DFFFFFF" />
+  <SolidColorBrush x:Key="MoyuTextOnAccent" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="MoyuBorderDefault" Color="#0DFFFFFF" />
+  <SolidColorBrush x:Key="MoyuBorderStrong" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="MoyuBorderHover" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="MoyuBorderFocus" Color="#07C160" />
+  <SolidColorBrush x:Key="MoyuMenuSeparator" Color="#0AFFFFFF" />
+  <SolidColorBrush x:Key="MoyuShadowSoft" Color="#88000000" />
+  <SolidColorBrush x:Key="MoyuScrollbarThumb" Color="#4DFFFFFF" />
+  <SolidColorBrush x:Key="MoyuScrollbarThumbHover" Color="#80FFFFFF" />
+
+  <System:Double x:Key="MoyuFontXs">13</System:Double>
+  <System:Double x:Key="MoyuFontSm">13</System:Double>
+  <System:Double x:Key="MoyuFontBase">13</System:Double>
+  <System:Double x:Key="MoyuFontMd">13</System:Double>
+  <System:Double x:Key="MoyuFontLg">13</System:Double>
+
+  <System:Double x:Key="MoyuSpace1">4</System:Double>
+  <System:Double x:Key="MoyuSpace2">8</System:Double>
+  <System:Double x:Key="MoyuSpace3">12</System:Double>
+  <System:Double x:Key="MoyuSpace4">16</System:Double>
+  <System:Double x:Key="MoyuSpace5">24</System:Double>
+
+  <CornerRadius x:Key="MoyuRadiusSm">4</CornerRadius>
+  <CornerRadius x:Key="MoyuRadiusMd">4</CornerRadius>
+  <CornerRadius x:Key="MoyuRadiusLg">8</CornerRadius>
+</ResourceDictionary>

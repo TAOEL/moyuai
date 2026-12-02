@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-11-25T21:18:00+08:00",
+  "browser": "egolite",
+  "login": "acct-check-bff@example.com",
+  "accountOrders": {
+    "title": "订单",
+    "plans": ["免费版", "专业版", "AI 增强包", "团队版"],
+    "submitNotice": true,
+    "before": { "pendingTextMatches": 5 },
+    "after": { "pendingTextMatches": 7 },
+    "capture": "t-web-09-account-orders.png"
+  },
+  "accountSubscriptions": {
+    "title": "订阅与权益",
+    "activeSubscription": true,
+    "moduleEntitlements": true,
+    "availableModules": 6,
+    "capture": "t-web-09-account-subscriptions.png"
+  }
+}

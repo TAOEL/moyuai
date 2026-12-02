@@ -1,0 +1,7 @@
+# C1-8 contract validation (2026-11-20)
+$ node contracts/validate-cloud.mjs
+PASS 20 operations, 19 paths, 34 schemas, 28 error codes, 19 fixtures
+EXITCODE 0
+$ node contracts/validate-offline-grant.mjs
+PASS OfflineGrant v1: 19 claims, 3 offline entitlements
+EXITCODE 0

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>DesignStudio.BridgeTestStub</RootNamespace>
+    <AssemblyName>DesignStudio.BridgeTestStub</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DesignStudio.Cdr2024\DesignStudio.Cdr2024.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+{
+  "protocolVersion": "1",
+  "hostSessionId": "session-20261120-001",
+  "requestId": "req-fill-1",
+  "command": "text.setFillColor",
+  "payload": {
+    "scope": "selection",
+    "color": "#1E88E5",
+    "includeArtistic": true,
+    "includeParagraph": true,
+    "expandGroups": true,
+    "maxItems": 200
+  }
+}

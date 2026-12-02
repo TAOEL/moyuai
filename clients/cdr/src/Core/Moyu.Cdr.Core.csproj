@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Moyu.Cdr.Core</RootNamespace>
+    <AssemblyName>Moyu.Cdr.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bridge\Moyu.Cdr.Bridge.csproj" />
+    <ProjectReference Include="..\Cloud\Moyu.Cdr.Cloud.csproj" />
+    <ProjectReference Include="..\Infrastructure\Moyu.Cdr.Infrastructure.csproj" />
+    <ProjectReference Include="..\Shared\Moyu.Cdr.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+</Project>

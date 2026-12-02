@@ -1,0 +1,88 @@
+DESIGN STUDIO · C3-B dual gate + LicenseToken verify evidence
+Date: 2026-11-21
+Scope: contracts + C# client + Bridge + UI + local server + real CorelDRAW 2024 host (pip virtual desktop)
+
+[managed load harness]
+command: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\Test-Cdr2024ManagedLoad.ps1
+result: 21 PASS / ALL MANAGED LOAD AND BRIDGE TESTS PASSED
+note: re-run once after host acceptance (post-package), still all PASS.
+note: harness must run under Windows PowerShell 5.1 (pwsh 7 fails on JavaScriptSerializer type load); script is UTF-8 BOM.
+key checks: cloud=null -> ONLINE_REQUIRED; cloud.status -> CLOUD_NOT_CONFIGURED; stub full -> HOST_UNAVAILABLE;
+missing host.cdr / core.app=false -> ENTITLEMENT_REQUIRED; FailCode=CLOUD_UNAVAILABLE -> ONLINE_REQUIRED;
+missing max.objects -> text.list ENTITLEMENT_REQUIRED; clamp default 200->50, explicit 200->50, fitSize keeps 100,
+host.modifySelection payload untouched, hard cap 200; DESIGNSTUDIO_DISABLED_CAPABILITIES=text.list -> UNSUPPORTED_CAPABILITY and hidden from hello.
+
+[licensing probe]
+command: tools\DesignStudio.LicensingProbe\bin\Release\net48\DesignStudio.LicensingProbe.exe --cloud server\.local\c3-probe-config.json
+result: 30 PASS (run earlier this round, before packaging; no client code changed since)
+new checks this round: real issued LicenseToken verifies with exported public key; tampered payload rejected;
+epoch+1 rejected; wrong deviceId rejected; policy mirror synthetic entitlements 8 checks; trust-missing service denial + state clear.
+config carries licenseKeyId=license-2026-11 + licensePublicKeyPem exported from server/.env.
+
+[server]
+npm run build: PASS
+npm test: 4 suites / 16 tests PASS
+npm run test:e2e: 3 suites / 37 tests PASS
+
+[contracts + drift]
+validate-cloud-api / validate-admin-api / validate-admin-policy / validate-entitlement-policy: PASS
+node contracts/generate-entitlement-policy-cs.mjs --check: PASS (no drift between contract and EntitlementPolicy.g.cs)
+entitlement-policy.v1.json: text.list / text.replaceFont / text.fitSize / text.setFillColor carry objectLimitEntitlement=max.objects
+
+[portable package]
+DesignStudio-0.1.2-c3b-portable.zip
+SHA-256 4c5cad211624c26fd16c6711ba4f7a77dd527dbc847751c400d96cb7942cc396 (rebuilt evening 2026-11-21)
+Payload files: 13 (includes license-keys.json public-key trust set, public keys only)
+installed to: C:\Program Files\Corel\CorelDRAW Graphics Suite\25\Programs64\Addons\DesignStudioPoc (install-manifest present)
+REPACKAGE NOTE: first build (SHA-256 47d1ea6028ac9e004d71ce7fe505a0058e564bfbef5fc126fcb33f90738928e3, now superseded)
+shipped an embedded Install.ps1 whose copy list omitted license-keys.json. User install at 15:28 therefore lacked
+the trust set; activation succeeded server-side (code ACT-HOST-20261121D redeemed, license issued) but the client
+dropped it at token verification (trust missing) and the pill stayed pending. Fix: scripts/portable/Install.ps1
+template copy list now includes license-keys.json; package rebuilt; embedded installer verified to contain it.
+Trust file manually copied into the installed Addons dir (sha256 fb3c74ba66bac5c586f00d2f5a70c1c36796f21704b53b5c34fb72f49284b59f,
+matches payload-manifest); fresh activation code ACT-HOST-20261121E seeded (available) for user re-activation.
+USER CONFIRMATION (evening 2026-11-21): after panel reopen + re-activation with ACT-HOST-20261121E, the user's own
+CorelDRAW 2024 host reached 在线已授权 and business commands work ("很好，通了"). C3-B closed on user host as well.
+
+[host acceptance - online]
+host: CorelDRAW 2024 25.0.0.230, pip virtual desktop, new document 未命名-1 (600x400mm)
+login local-admin@example.test -> pill 待激活
+activate ACT-HOST-20261121 -> pill 在线已授权, license lic_e1c0af7698efb03647563fae
+refresh snapshot: 25.0.0.230 / 未命名-1 / 页1 图层1 / 0 objects / cdrInch
+create+select rectangle: 50.8 x 25.4 mm, SelectionCount 1, log tag DESIGN_STUDIO_134148 (13:41:48)
+screenshots: host-c3b-online-authorized-20261121.png, host-c3b-online-create-20261121.png
+
+[host acceptance - offline]
+killed local server (old PID 39020), then clicked create rectangle
+log: ERROR 请求失败 ONLINE_REQUIRED: 在线授权校验失败（CLOUD_UNAVAILABLE）；离线使用已禁用。
+pill converged to 待激活 + 最近错误 NETWORK_ERROR; business buttons dimmed; no object created
+server restarted (node dist/main.js; logs server/local-server.log, local-server-err.log)
+screenshots: host-c3b-offline-pill-20261121.png, host-c3b-offline-log-20261121.png
+
+[host acceptance - revocation]
+sequencing: lic_e1c0af7698efb03647563fae temporarily restored active/epoch0 to capture "revoked while authorized";
+panel re-login resets local binding (pill 待激活, License line gone) -> new one-time code ACT-HOST-20261121B seeded;
+13:48:46 cloud.activate -> pill 在线已授权, license lic_9c0f45203e0aaf5c26e29e3e, entitlements 6
+SQL: UPDATE "License" SET status='revoked', "revocationEpoch"="revocationEpoch"+1 WHERE id=(newest) -> UPDATE 1 (revoked/epoch1)
+panel still showed 在线已授权 with enabled business buttons (pre-denial state)
+13:50:10 clicked 创建并选中矩形 -> ERROR 请求失败 ONLINE_REQUIRED: 在线授权校验失败（LICENSE_INACTIVE）；离线使用已禁用。
+no new object created; pill auto-converged to 待激活; business buttons disabled
+pixel proof of disabled state: button fill sampled (29,107,108) = disabled composite (0.45*#2dd4bf over #121c2e ~= (30,111,111));
+enabled primary would be (45,212,191). Disabled primary visually resembles enabled secondary #0f766e - do not judge by eye.
+hint keeps License: lic_9c0f... after revocation BY DESIGN: SyncStatus writes back server-returned LicenseId,
+clears entitlements and sets LastError=null on HTTP success; LicenseActive=false because entitlements empty.
+screenshots: host-c3b-revoked-pill-20261121.png, host-c3b-revoked-log-20261121.png, host-c3b-revoked-buttons-20261121.png
+
+[db terminal state]
+lic_6f40feaa7347ef273f16758a | active  | epoch 0  (probe license, kept for probe reuse)
+lic_e1c0af7698efb03647563fae | revoked | epoch 1  (first host license; temporary restore undone)
+lic_9c0f45203e0aaf5c26e29e3e | revoked | epoch 1  (second host license, revoked during acceptance)
+
+[cleanup]
+13:56 pip CorelDRAW 2024 closed; unsaved test document discarded (否).
+User's own CorelDRAW 2026 (PID 36444, main desktop, 标示牌.cdr) untouched throughout.
+Local server left running for future rounds.
+
+[known cosmetic]
+docker vertical tab label still reads DESIGN STUDIO 0.1.0 (Deploy XSLT version not bumped); panel header also 0.1.0.
+No functional impact on gates; package/install manifest carry 0.1.2-c3b.

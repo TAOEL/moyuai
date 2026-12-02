@@ -1,0 +1,13 @@
+{
+  "type": "response",
+  "requestId": "req-hello-adobe-1",
+  "ok": true,
+  "hostSessionId": "adobe-session-20261120-001",
+  "data": {
+    "host": "Adobe Photoshop 2026",
+    "hostVersion": "27.9.1.1",
+    "hostSessionId": "adobe-session-20261120-001",
+    "protocolVersion": "1",
+    "capabilities": ["host.getSnapshot"]
+  }
+}

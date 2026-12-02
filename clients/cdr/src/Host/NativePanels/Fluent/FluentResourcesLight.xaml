@@ -1,0 +1,19 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+
+    <!--
+        FluentResources.xaml 的浅色版：结构与深色版本完全一致，只切换 WPF-UI 的主题与墨鱼令牌文件。
+        两个文件必须保持同步修改，否则深浅色会出现控件外观不一致。
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ui:ThemesDictionary Theme="Light" />
+        <ui:ControlsDictionary />
+        <ResourceDictionary Source="/Moyu.Cdr.Host;component/NativePanels/Themes/NativeLightTheme.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- 把 WPF-UI 的强调色桥接到墨鱼令牌，导航选中条等库内部件才会用品牌绿。 -->
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{StaticResource MoyuAccentPrimaryColor}" />
+    <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="{StaticResource MoyuAccentPrimaryColor}" />
+</ResourceDictionary>

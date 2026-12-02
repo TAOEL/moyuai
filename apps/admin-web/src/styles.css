@@ -1,0 +1,745 @@
+/*
+ * Admin 皮肤 v2（2026-12-01）。口径：简洁、克制、纯粹、中性。
+ * 只换布局与皮肤，保留 Refine + AntD 交互；色值全部走 variables，页面里不再写十六进制。
+ * 深色是默认，html[data-theme="light"] 切浅色（App.tsx 负责同步 AntD 算法）。
+ */
+:root {
+  color-scheme: dark;
+  --abg: #0a0a0a;
+  --asurface: #111111;
+  --aelevated: #161616;
+  --aline: #262626;
+  --astrong-line: #333333;
+  --atext: #ededed;
+  --amuted: #8a8a8a;
+  --abrand: #07c160;
+  --abrand-ink: #04240f;
+
+  /* v1 令牌兼容别名：旧 Admin 类名与 T4-05 品牌层校验仍读取这组变量。 */
+  --brand-green: #07c160;
+  --brand-green-hover: #38CD7F;
+  --brand-green-active: #059A4C;
+  --teal-700: var(--brand-green);
+  --teal-600: var(--brand-green-hover);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --abg: #fafafa;
+  --asurface: #ffffff;
+  --aelevated: #f4f4f5;
+  --aline: #e5e5e5;
+  --astrong-line: #d4d4d4;
+  --atext: #171717;
+  --amuted: #737373;
+  --abrand: #07c160;
+  --abrand-ink: #04240f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  color: var(--atext);
+  background: var(--abg);
+  font-family:
+    "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+/* ---------- 启动与登录 ---------- */
+
+.boot-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--abg);
+}
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+  align-items: center;
+  gap: clamp(40px, 8vw, 96px);
+  padding: clamp(24px, 6vw, 88px);
+  background: var(--abg);
+}
+
+.login-noise {
+  display: none;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 520px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  color: var(--abrand-ink);
+  background: var(--abrand);
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.brand-mark.large {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  font-size: 32px;
+}
+
+.login-brand-title {
+  color: var(--atext) !important;
+  margin: 0 !important;
+  font-size: clamp(30px, 4vw, 46px) !important;
+  letter-spacing: -0.03em;
+}
+
+.login-brand-sub {
+  color: var(--amuted) !important;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+
+.login-card {
+  width: 100%;
+  border-radius: 12px;
+}
+
+.login-card .ant-card-body {
+  padding: 32px;
+}
+
+.login-heading {
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.login-title {
+  margin: 0 !important;
+  letter-spacing: -0.02em;
+}
+
+.login-alert {
+  margin-bottom: 18px;
+}
+
+.login-form {
+  margin-top: 4px;
+}
+
+.login-form .ant-form-item-label > label {
+  font-weight: 600;
+}
+
+.login-submit {
+  height: 44px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.totp-input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+
+.login-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 20px;
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+.login-version {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--amuted) !important;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+/* ---------- 后台壳 ---------- */
+
+.admin-layout {
+  min-height: 100vh;
+}
+
+.admin-sider {
+  position: relative;
+  overflow: hidden;
+  border-right: 1px solid var(--aline);
+  background: var(--asurface) !important;
+}
+
+.brand-block {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--aline);
+}
+
+.brand-name {
+  color: var(--atext);
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.brand-sub {
+  color: var(--amuted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.sider-foot {
+  position: absolute;
+  bottom: 16px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--amuted);
+  font-size: 11px;
+}
+
+.admin-header {
+  height: 64px;
+  padding: 0 24px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--aline);
+  background: var(--asurface) !important;
+  box-shadow: none;
+}
+
+.header-title {
+  margin: 0 !important;
+  font-size: 17px !important;
+  letter-spacing: -0.01em;
+}
+
+.poc-tag {
+  margin-inline-end: 0;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.permission-tag {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+}
+
+.user-avatar {
+  background: var(--abrand);
+  color: var(--abrand-ink);
+  font-weight: 700;
+}
+
+.user-block {
+  line-height: 1.2;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.user-email {
+  color: var(--amuted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.mobile-menu {
+  display: none;
+}
+
+.logout-button {
+  color: var(--amuted);
+}
+
+.admin-content {
+  padding: 24px;
+  background: var(--abg);
+}
+
+.page-container {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.page-icon {
+  color: var(--abrand);
+  font-size: 22px;
+}
+
+.page-title {
+  margin: 0 !important;
+  font-size: 26px !important;
+  letter-spacing: -0.03em;
+}
+
+.page-subtitle {
+  margin: 6px 0 0 !important;
+  color: var(--amuted);
+}
+
+.page-alert {
+  margin-bottom: 16px;
+}
+
+.orders-card {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.subscriptions-filter-card,
+.audit-filter-card,
+.page-config-filter-card {
+  margin-bottom: 16px;
+}
+
+.page-config-route,
+.page-config-mono,
+.audit-mono,
+.audit-action-tag,
+.order-id,
+.date-cell,
+.module-tag,
+.source-tag,
+.table-muted {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.page-config-route {
+  margin-top: 3px;
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+.page-config-mono,
+.audit-mono,
+.audit-action-tag {
+  font-size: 11px;
+}
+
+.page-config-drawer-title {
+  margin: 0 0 10px !important;
+}
+
+.page-config-drawer-loading {
+  padding: 48px 0;
+  text-align: center;
+}
+
+.audit-action-input {
+  width: 320px;
+}
+
+/* 长 ID 必须在单元格内省略，否则会把相邻列挤出可视区。 */
+.audit-mono {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.audit-action-tag {
+  margin-inline-end: 0;
+}
+
+/* 审计附加字段可能嵌套多层：限高滚动，避免撑破抽屉。 */
+.audit-metadata {
+  max-height: 360px;
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--aline);
+  border-radius: 8px;
+  background: var(--aelevated);
+  color: var(--atext);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.date-cell {
+  display: inline-block;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.orders-toolbar {
+  margin-bottom: 16px;
+}
+
+.status-filter {
+  min-width: 150px;
+}
+
+.orders-meta {
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+.orders-table .ant-table-thead > tr > th {
+  color: var(--amuted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.order-id {
+  font-size: 12px;
+  color: var(--atext);
+}
+
+.table-strong {
+  font-weight: 600;
+}
+
+.table-email {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-muted {
+  color: var(--amuted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.status-tag {
+  min-width: 64px;
+  text-align: center;
+  margin-inline-end: 0;
+}
+
+.module-tag,
+.source-tag {
+  margin-inline-end: 0;
+  font-size: 11px;
+}
+
+.subscriptions-note {
+  margin-top: 16px;
+  border-radius: 8px;
+}
+
+/* ---------- 确认抽屉与 step-up ---------- */
+
+.drawer-body {
+  width: 100%;
+}
+
+.drawer-body .ant-descriptions-item-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.drawer-body .ant-descriptions-item-label {
+  white-space: nowrap;
+}
+
+.field-hint {
+  margin: 2px 0 10px !important;
+  font-size: 12px;
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.drawer-security {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: var(--amuted);
+  background: var(--aelevated);
+  border: 1px solid var(--aline);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.stepup-body {
+  padding-top: 6px;
+}
+
+.stepup-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  color: var(--abrand);
+  background: var(--aelevated);
+  border: 1px solid var(--aline);
+  border-radius: 8px;
+  font-size: 20px;
+}
+
+.stepup-copy {
+  color: var(--amuted);
+  line-height: 1.7;
+}
+
+.stepup-alert {
+  margin-bottom: 16px;
+}
+
+/* ---------- 用户与市场 ---------- */
+
+.page-loading {
+  padding: 32px 0;
+}
+
+.user-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-cell-sub {
+  font-size: 12px;
+}
+
+.admin-muted {
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+.admin-hero-card .ant-card-body {
+  padding: 20px 22px;
+}
+
+/* ---------- 数据概览 ---------- */
+
+.overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.overview-metrics-secondary {
+  margin-bottom: 18px;
+}
+
+.metric-card {
+  min-height: 128px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.metric-card .ant-card-body {
+  padding: 18px 20px;
+}
+
+.metric-icon {
+  color: var(--abrand);
+  font-size: 18px;
+}
+
+.metric-label {
+  margin-top: 10px;
+  color: var(--amuted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.metric-value {
+  margin-top: 2px;
+  color: var(--atext);
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-hint {
+  margin-top: 4px;
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+.overview-columns {
+  margin-top: 2px;
+}
+
+.overview-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--aline);
+}
+
+.overview-activity:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.overview-activity-target {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+@media (max-width: 1200px) {
+  .overview-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .overview-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.user-search {
+  width: 220px;
+}
+
+.market-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.market-preview-cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--aelevated);
+  border: 1px solid var(--aline);
+}
+
+.market-preview-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--amuted);
+  font-size: 12px;
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 991px) {
+  .mobile-menu {
+    display: inline-flex;
+  }
+
+  .permission-tag,
+  .user-block {
+    display: none;
+  }
+
+  .admin-content {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+
+  .login-brand {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .login-card .ant-card-body {
+    padding: 24px;
+  }
+
+  .admin-header {
+    padding: 0 14px !important;
+  }
+
+  .header-title {
+    font-size: 15px !important;
+  }
+
+  .page-heading {
+    flex-direction: column;
+  }
+
+  .page-title {
+    font-size: 22px !important;
+  }
+
+  .orders-toolbar {
+    align-items: stretch;
+  }
+
+  .status-filter {
+    width: 100%;
+  }
+
+  .logout-button span {
+    display: none;
+  }
+}

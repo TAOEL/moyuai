@@ -1,0 +1,416 @@
+{
+  "policyId": "moyu-admin-v1",
+  "version": "5",
+  "status": "approved-for-c4",
+  "effectiveDate": "2026-11-25",
+  "defaultEffect": "deny",
+  "authentication": {
+    "identity": "opaque-access-token",
+    "adminSessionType": "admin",
+    "mfa": "totp-required",
+    "passwordPolicy": "15-128-argon2id",
+    "accessTokenTtlSeconds": 900,
+    "idleTimeoutSeconds": 1800,
+    "absoluteTimeoutSeconds": 28800,
+    "stepUpWindowSeconds": 300,
+    "tokenStorage": "httponly-cookie-via-bff",
+    "pluginSessionMayAccessAdmin": false,
+    "adminSessionMayAccessPlugin": false,
+    "loginRateLimit": "5/15min/account+ip",
+    "mfaRateLimit": "5/5min/principal"
+  },
+  "permissions": [
+    {
+      "key": "admin.principal.manage",
+      "category": "admin",
+      "risk": "critical",
+      "description": "Create, disable or change another admin principal"
+    },
+    {
+      "key": "audit.read",
+      "category": "audit",
+      "risk": "medium",
+      "description": "Read redacted audit events"
+    },
+    {
+      "key": "audit.export",
+      "category": "audit",
+      "risk": "high",
+      "description": "Export audit evidence"
+    },
+    {
+      "key": "license.read",
+      "category": "license",
+      "risk": "low",
+      "description": "Read licenses and activation state"
+    },
+    {
+      "key": "license.revoke",
+      "category": "license",
+      "risk": "high",
+      "description": "Revoke a license and advance revocation epoch"
+    },
+    {
+      "key": "license.extend",
+      "category": "license",
+      "risk": "high",
+      "description": "Extend a license validity window"
+    },
+    {
+      "key": "commerce.manage",
+      "category": "commerce",
+      "risk": "high",
+      "description": "Confirm pending orders and activate paid subscriptions"
+    },
+    {
+      "key": "credit.adjust",
+      "category": "credit",
+      "risk": "high",
+      "description": "Adjust a user credit wallet with an immutable ledger (owner/ops, step-up + reason)"
+    },
+    {
+      "key": "device.read",
+      "category": "device",
+      "risk": "low",
+      "description": "Read device bindings"
+    },
+    {
+      "key": "device.unbind",
+      "category": "device",
+      "risk": "high",
+      "description": "Force-unbind a device"
+    },
+    {
+      "key": "product.read",
+      "category": "product",
+      "risk": "low",
+      "description": "Read product entitlement policy"
+    },
+    {
+      "key": "product.write",
+      "category": "product",
+      "risk": "medium",
+      "description": "Change product entitlement policy"
+    },
+    {
+      "key": "market.write",
+      "category": "market",
+      "risk": "medium",
+      "description": "Edit public module market categories/profiles and publish or unpublish them (owner/ops, step-up + reason)"
+    },
+    {
+      "key": "release.write",
+      "category": "release",
+      "risk": "medium",
+      "description": "Publish or withdraw a plugin release record"
+    },
+    {
+      "key": "announcement.write",
+      "category": "announcement",
+      "risk": "medium",
+      "description": "Publish or retire a panel announcement"
+    },
+    {
+      "key": "feedback.read",
+      "category": "feedback",
+      "risk": "low",
+      "description": "Read and close user feedback tickets"
+    },
+    {
+      "key": "user.read",
+      "category": "user",
+      "risk": "medium",
+      "description": "Read end-user directory, status and session summary (owner/ops/auditor, D8)"
+    },
+    {
+      "key": "user.manage",
+      "category": "user",
+      "risk": "high",
+      "description": "Disable or enable an end-user account; revokes all plugin/web sessions (owner/ops, D8)"
+    },
+    {
+      "key": "system.read",
+      "category": "system",
+      "risk": "medium",
+      "description": "Read runtime settings and their effective values"
+    },
+    {
+      "key": "system.write",
+      "category": "system",
+      "risk": "critical",
+      "description": "Change or reset runtime settings (owner only, step-up + reason)"
+    },
+    {
+      "key": "key.online.rotate.request",
+      "category": "key",
+      "risk": "critical",
+      "description": "Request an online LicenseToken signing-key rotation"
+    },
+    {
+      "key": "key.online.rotate.approve",
+      "category": "key",
+      "risk": "critical",
+      "description": "Approve an online LicenseToken signing-key rotation"
+    }
+  ],
+  "roles": [
+    {
+      "key": "owner",
+      "description": "Administrative owner; approves key rotation, owns product policy, cannot initiate rotation alone",
+      "permissions": [
+        "admin.principal.manage",
+        "audit.read",
+        "license.read",
+        "commerce.manage",
+        "credit.adjust",
+        "device.read",
+        "product.read",
+        "product.write",
+        "market.write",
+        "release.write",
+        "announcement.write",
+        "feedback.read",
+        "user.read",
+        "user.manage",
+        "system.read",
+        "system.write",
+        "key.online.rotate.approve"
+      ]
+    },
+    {
+      "key": "ops",
+      "description": "Support operator for license and device operations",
+      "permissions": [
+        "license.read",
+        "license.revoke",
+        "license.extend",
+        "commerce.manage",
+        "credit.adjust",
+        "device.read",
+        "device.unbind",
+        "product.read",
+        "market.write",
+        "feedback.read",
+        "user.read",
+        "user.manage",
+        "audit.read"
+      ]
+    },
+    {
+      "key": "secops",
+      "description": "Security operator; initiates key rotation and exports audit evidence",
+      "permissions": [
+        "key.online.rotate.request",
+        "audit.read",
+        "audit.export",
+        "product.read"
+      ]
+    },
+    {
+      "key": "auditor",
+      "description": "Read-only auditor with export capability",
+      "permissions": [
+        "audit.read",
+        "audit.export",
+        "license.read",
+        "device.read",
+        "product.read",
+        "feedback.read",
+        "user.read"
+      ]
+    }
+  ],
+  "sensitiveOperations": [
+    {
+      "operation": "admin.principal.manage",
+      "permission": "admin.principal.manage",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "license.revoke",
+      "permission": "license.revoke",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "license.extend",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "order.confirm",
+      "permission": "commerce.manage",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "device.unbind",
+      "permission": "device.unbind",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "product.write",
+      "permission": "product.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "release.publish",
+      "permission": "product.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "release.withdraw",
+      "permission": "product.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "announcement.publish",
+      "permission": "announcement.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "feedback.close",
+      "permission": "feedback.read",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "audit.export",
+      "permission": "audit.export",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "user.disable",
+      "permission": "user.manage",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true,
+      "sessionRule": "revoke-all-plugin-and-web-sessions-on-disable"
+    },
+    {
+      "operation": "user.enable",
+      "permission": "user.manage",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true,
+      "sessionRule": "revoked-sessions-stay-revoked-user-must-login-again"
+    },
+    {
+      "operation": "key.online.rotate",
+      "requestPermission": "key.online.rotate.request",
+      "approvePermission": "key.online.rotate.approve",
+      "stepUp": "required",
+      "dualControl": true,
+      "separatePrincipal": true,
+      "reasonRequired": true
+    },
+    {
+      "operation": "market.write",
+      "permission": "market.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "credit.adjust",
+      "permission": "credit.adjust",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "subscription.grant",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "module.grant",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "subscription.renew",
+      "permission": "license.extend",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "system.setting.update",
+      "permission": "system.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    },
+    {
+      "operation": "system.setting.reset",
+      "permission": "system.write",
+      "stepUp": "required",
+      "dualControl": false,
+      "reasonRequired": true
+    }
+  ],
+  "audit": {
+    "sensitiveAction": "admin.sensitive_operation",
+    "authActions": [
+      "admin.auth.login",
+      "admin.auth.login_failed",
+      "admin.auth.step_up",
+      "admin.auth.logout",
+      "admin.permission_denied"
+    ],
+    "mutationAuditInSameTransaction": true,
+    "deniedAttemptsAudited": true,
+    "actorRequired": true,
+    "correlationRequired": true,
+    "reasonMaxLength": 256,
+    "forbiddenMetadata": [
+      "password",
+      "mfaSecret",
+      "accessToken",
+      "refreshToken",
+      "privateKey",
+      "publicKey",
+      "signature",
+      "authorization",
+      "cookie"
+    ]
+  },
+  "bootstrap": {
+    "mode": "one-time-cli-token",
+    "publicEndpoint": false,
+    "defaultPasswordAllowed": false,
+    "defaultAdminAccountAllowed": false
+  },
+  "boundaries": [
+    "No role may grant itself additional permissions",
+    "No wildcard permission or super-admin role is allowed",
+    "Plugin sessions never authorize admin operations",
+    "Admin sessions never authorize plugin or Cloud client operations",
+    "Key rotation is never automatic on deploy",
+    "A policy change requires a version bump, tests and audit evidence"
+  ]
+}

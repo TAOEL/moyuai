@@ -1,0 +1,6 @@
+P1 登录插件会话：200，sessionType=plugin
+P2 设备注册：201，deviceId=dev_d3522f2007b258f53e5a14fe
+P3 ensure：200，licenseId=lic_adf42f1c79a3108e1d7ae86d，权益 2 项，可执行模块 1 个
+P4 refresh：200，新 token 到期 2026-11-26T10:56:58.000Z，licenseId 一致=true
+P5 授权状态：200，state=active
+PROBE_OK licenseId=lic_adf42f1c79a3108e1d7ae86d sha256(email)=50deced76ff2

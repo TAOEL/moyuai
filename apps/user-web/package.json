@@ -1,0 +1,27 @@
+{
+  "name": "moyu-user-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "墨鱼 AI 网页版（用户端）：官网前台 + 账户中心，单一 Next.js 工程",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build --webpack",
+    "start": "next start -p 3001",
+    "test": "vitest run",
+    "export:registry": "node scripts/export-page-registry.mjs"
+  },
+  "dependencies": {
+    "next": "16.4.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}

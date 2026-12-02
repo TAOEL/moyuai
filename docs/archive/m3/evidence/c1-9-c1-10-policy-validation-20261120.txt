@@ -1,0 +1,22 @@
+DESIGN STUDIO M3-C C1-9 / C1-10 policy validation
+Date: 2026-11-20
+Scope: machine-readable policy and validator only; no Admin/C2 runtime code
+
+Command:
+  Set-Location C:\Users\Administrator\Desktop\DEo\doubao\刀
+  node contracts/validate-admin-policy.mjs
+  node contracts/validate-entitlement-policy.mjs
+
+Output:
+  PASS AdminPolicy v1: 14 permissions, 4 roles, 8 sensitive operations
+  PASS EntitlementPolicy v1: 12 entitlements, 16 host capabilities, 4 offline entitlements
+
+Policy hashes (SHA-256):
+  279BA0BC35E4D7AB737806693E73D54206F92BEBE08046F590E1D110B706C1C8  contracts/admin-policy.v1.json
+  5D622F643A7B1EB27F9416A83B51C8EEEBBAFA1377C9083AD418932B18D9975E  contracts/entitlement-policy.v1.json
+
+Validator hashes (SHA-256):
+  0517F642595A4241A659F6AADCBAC48BB437E075423837AB29B9A5FB4BB5D657  contracts/validate-admin-policy.mjs
+  A20C2D33579D5777B37008BB6A007A3A3C82E28A8BCCEF93D064AF40B2290762  contracts/validate-entitlement-policy.mjs
+
+Result: PASS. These validators check policy structure and cross-file consistency with server/prisma/seed.ts and server/src/licenses/licenses.service.ts. They do not prove Admin authentication, authorization guards, UI, C2 product-policy editing, or C3/C4 runtime enforcement.

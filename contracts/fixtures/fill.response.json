@@ -1,0 +1,20 @@
+{
+  "type": "response",
+  "requestId": "req-fill-1",
+  "ok": true,
+  "hostSessionId": "session-20261120-001",
+  "data": {
+    "operationId": "op-fill-1",
+    "total": 2,
+    "changed": 2,
+    "skipped": 0,
+    "failed": 0,
+    "colorShift": true,
+    "items": [
+      {
+        "staticId": 10,
+        "status": "changed"
+      }
+    ]
+  }
+}

@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "source": "apps/user-web/src/page-registry.ts",
+  "pages": [
+    {
+      "pageKey": "home",
+      "route": "/",
+      "name": "首页",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "login",
+      "route": "/login",
+      "name": "登录",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "register",
+      "route": "/register",
+      "name": "注册",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "verify-email",
+      "route": "/verify-email",
+      "name": "邮箱验证",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "reset-password",
+      "route": "/reset-password",
+      "name": "重置密码",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "market",
+      "route": "/market",
+      "name": "功能市场",
+      "area": "public",
+      "pageType": "data",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "market-detail",
+      "route": "/market/[key]",
+      "name": "功能详情",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": false
+    },
+    {
+      "pageKey": "account-overview",
+      "route": "/account",
+      "name": "账户概览",
+      "area": "account",
+      "pageType": "standard",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-orders",
+      "route": "/account/orders",
+      "name": "我的订单",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-subscriptions",
+      "route": "/account/subscriptions",
+      "name": "订阅与续费",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-credits",
+      "route": "/account/credits",
+      "name": "积分账户",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-devices",
+      "route": "/account/devices",
+      "name": "设备管理",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-profile",
+      "route": "/account/profile",
+      "name": "个人资料",
+      "area": "account",
+      "pageType": "standard",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-security",
+      "route": "/account/security",
+      "name": "账号安全",
+      "area": "account",
+      "pageType": "standard",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-sessions",
+      "route": "/account/sessions",
+      "name": "登录会话",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-support",
+      "route": "/account/support",
+      "name": "帮助与反馈",
+      "area": "account",
+      "pageType": "standard",
+      "accessPolicy": "authenticated",
+      "inNav": true,
+      "navKey": "account_sidebar",
+      "noindex": true
+    },
+    {
+      "pageKey": "account-order-detail",
+      "route": "/account/orders/[id]",
+      "name": "订单详情",
+      "area": "account",
+      "pageType": "data",
+      "accessPolicy": "authenticated",
+      "inNav": false,
+      "navKey": null,
+      "noindex": true
+    },
+    {
+      "pageKey": "products",
+      "route": "/products",
+      "name": "产品总览",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "product-detail",
+      "route": "/products/[host]",
+      "name": "产品详情",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": false
+    },
+    {
+      "pageKey": "pricing",
+      "route": "/pricing",
+      "name": "定价",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "download",
+      "route": "/download",
+      "name": "下载",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "help-center",
+      "route": "/help",
+      "name": "帮助中心",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "announcements",
+      "route": "/announcements",
+      "name": "公告",
+      "area": "public",
+      "pageType": "data",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": false
+    },
+    {
+      "pageKey": "changelog",
+      "route": "/changelog",
+      "name": "更新日志",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": false
+    },
+    {
+      "pageKey": "about",
+      "route": "/about",
+      "name": "关于我们",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": true,
+      "navKey": "public_header",
+      "noindex": false
+    },
+    {
+      "pageKey": "legal-terms",
+      "route": "/legal/terms",
+      "name": "用户协议",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": false
+    },
+    {
+      "pageKey": "legal-privacy",
+      "route": "/legal/privacy",
+      "name": "隐私政策",
+      "area": "public",
+      "pageType": "standard",
+      "accessPolicy": "public",
+      "inNav": false,
+      "navKey": null,
+      "noindex": false
+    }
+  ]
+}

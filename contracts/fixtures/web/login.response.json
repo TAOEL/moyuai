@@ -1,0 +1,11 @@
+{
+  "user": {
+    "userId": "usr_example000000000000",
+    "email": "user@example.com",
+    "displayName": "示例用户",
+    "status": "active",
+    "emailVerified": false
+  },
+  "csrfToken": "wcsrf_example0000000000000000000000000000000000000",
+  "correlationId": "corr-example"
+}
