@@ -1,12 +1,12 @@
 # 墨鱼 AI 项目底座与目录重构 - 执行清单
 
-> **状态**：第二阶段全部完成（B0～B6，17/17）；第三阶段 Testing 待启动  
+> **状态**：第三阶段 Testing 完成（6/6）；第四阶段 Documentation 待启动  
 > **设计文档**：[design.md](./design.md)  
 > **需求文档**：[requirements.md](./requirements.md)  
 > **开始日期**：2026-12-01  
 > **目标完成日期**：待定  
 > **总任务数**：39  
-> **当前执行任务**：无（第二阶段收口）；下一步 T-201 全量回归，等你发令
+> **当前执行任务**：无（第三阶段收口）；下一步 T-301 更新入口文档，等你发令
 
 ## 执行模式（AI Agent 必读）
 
@@ -26,9 +26,9 @@
 |---|---:|---:|---:|
 | Setup：基线、备份与恢复 | 11 | 11 | 100% |
 | Implementation：治理与实体迁移 | 17 | 17 | 100% |
-| Testing：全量回归与安全核验 | 6 | 0 | 0% |
+| Testing：全量回归与安全核验 | 6 | 6 | 100% |
 | Documentation：交接与复用 | 5 | 0 | 0% |
-| **合计** | **39** | **28** | **72%** |
+| **合计** | **39** | **34** | **87%** |
 
 ## 第一阶段：Setup（基线、备份与恢复）
 
@@ -230,41 +230,47 @@
 
 ## 第三阶段：Testing（全量回归与安全核验）
 
-- [ ] **T-201**：复跑契约、设计令牌和文档路径检查
+- [x] **T-201**：复跑契约、设计令牌和文档路径检查
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/final-contracts-design-docs.md`
   - **依赖**：T-117
   - **验收**：对应命令退出码和结果完整记录；无未登记旧路径、失效相对链接或状态冲突。
+  - **证据**：契约 52/52、令牌 52/52、`check:project` 0 警告、秘密扫描干净；新增 `npm run check:docs`（292 个 Markdown / 151 个相对链接 / 断链 0）。明细见 `final-contracts-design-docs.md`。
 
-- [ ] **T-202**：复跑 Cloud 全部适用静态检查、单测和构建
+- [x] **T-202**：复跑 Cloud 全部适用静态检查、单测和构建
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/final-server.md`
   - **依赖**：T-201
   - **验收**：与迁移前基线相比无新增失败；数据库 e2e 单独标注。
+  - **证据**：24 个套件 / 142 个用例通过，`nest build` 与 `tsc --noEmit` 均 0 错误；真实数据库 e2e 与整套启动标“未验证”。明细见 `final-server.md`。
 
-- [ ] **T-203**：复跑用户端与管理端全部适用测试和构建
+- [x] **T-203**：复跑用户端与管理端全部适用测试和构建
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/final-web.md`
   - **依赖**：T-201
   - **验收**：与基线相比无新增失败，启动文档中的路径真实存在。
+  - **证据**：用户端 40/40 + 构建成功；管理端 41/41 + 构建成功；启动文档提到的 6 个脚本全部存在。
 
-- [ ] **T-204**：复跑 SDK、CDR、CEP 和发布脚本可用检查
+- [x] **T-204**：复跑 SDK、CDR、CEP 和发布脚本可用检查
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/final-clients-release.md`
   - **依赖**：T-201
   - **验收**：无悬空项目引用；宿主/签名不可用项明确标未验证，不宣称宿主内通过。
+  - **证据**：SDK 7/7（net8.0）、CDR 464/464（net48）、CEP 静态 PASS（13 文件）、91 个 `.ps1` 零解析错误；宿主内运行、真实签名、真实发布标“未验证”。
 
-- [ ] **T-205**：复跑隔离进程归属与生命周期测试
+- [x] **T-205**：复跑隔离进程归属与生命周期测试
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/final-process.md`
   - **依赖**：T-202、T-203
   - **验收**：仅使用合成 fixture 或获批隔离环境；常驻服务状态不被擅自改变；不运行真实发布。
+  - **证据**：进程所有权 33 项、生命周期 90 项全部通过；四端受保护服务 PID 未变化、日常 pids 未改写。
 
-- [ ] **T-206**：执行秘密负向测试、Git 范围和最终差异审计
+- [x] **T-206**：执行秘密负向测试、Git 范围和最终差异审计
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/final-safety-diff.md`
   - **依赖**：T-201～T-205
   - **验收**：假秘密被拦截且不回显；只存在获批改动；无未授权删除、提交、推送、业务重写或系统设置变化。
+  - **证据**：假口令与假私钥均被拦截且不回显（退出码 1），真实仓库扫描干净；20 个本地提交、净删除 0、未 push、无系统设置变更。
 
 ## 第四阶段：Documentation（交接与复用）
 
@@ -304,7 +310,7 @@
 |---|---|---|---|
 | Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](/docs/evidence/project-harness/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
 | Implementation | 完成 | 无（17/17，2026-12-02） | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md)、[B3 验证证据](/docs/evidence/project-harness/b3-verification.md)、[B4 验证证据](/docs/evidence/project-harness/b4-verification.md)、[文档映射](/docs/DOC-MIGRATION-MAP.md)、[B6 迁移证据](/docs/evidence/project-harness/b6-doc-migration.md) |
-| Testing | ⏳ 待办 | 无 | 待生成 |
+| Testing | 完成 | 无（6/6，2026-12-02） | [契约/令牌/文档](/docs/evidence/project-harness/final-contracts-design-docs.md)、[Cloud](/docs/evidence/project-harness/final-server.md)、[两端](/docs/evidence/project-harness/final-web.md)、[客户端与发布脚本](/docs/evidence/project-harness/final-clients-release.md)、[进程](/docs/evidence/project-harness/final-process.md)、[安全与差异](/docs/evidence/project-harness/final-safety-diff.md) |
 | Documentation | ⏳ 待办 | 无 | 待生成 |
 
 状态只使用：`待办 / 进行中 / 受阻 / 完成`。每次开始或结束任务必须同步本表和对应证据；T-101 创建 HANDOFF 后再同步 HANDOFF。

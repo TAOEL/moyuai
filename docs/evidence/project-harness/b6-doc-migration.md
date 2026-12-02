@@ -22,7 +22,7 @@
 | 结构检查 | `node scripts/governance/check-project.mjs` | 通过，0 警告 |
 | 秘密扫描 | `node scripts/governance/check-memory-secrets.mjs` | 通过 |
 | 治理用例 | `npm run test:governance` | 14/14 |
-| Markdown 断链扫描 | 自写脚本遍历全部受跟踪 `.md`，逐个解析 `](相对路径)` | 2 处，均为既有问题：`clients/cdr/docs/.../README.md` 指向仓库外的 `file:///C:/...`（早就失效）；`tasks.md` 的 `./evidence/backup-restore.md` |
+| Markdown 断链扫描 | 自写脚本遍历全部受跟踪 `.md`，逐个解析 Markdown 链接目标 | 2 处，均为既有问题：`clients/cdr/docs/.../README.md` 指向仓库外的 `file:///C:/...`（早就失效）；`tasks.md` 的 `./evidence/backup-restore.md` |
 | 契约校验 | `npm run test:contracts` | 见 `npm run` 输出，`validate-platform-matrix.mjs` 已改指 `docs/architecture/19_PLATFORM_API_MATRIX.md` |
 | 旧路径残留 | `git grep` 正则扫 `docs/(m0..m3|stage3|stage4|admin-refine|user-web|phase4|编号文档)` | 26 处，全部是历史文档里提到的**从未入库或已归档文件**的描述，和 `docs/AI执行契约.md`（待裁决项） |
 
