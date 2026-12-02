@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "updated": "2026-12-02",
+  "description": "方案 C 目录迁移清单。status: pending=未迁移, done=已迁移, keep=明确保持原位, manual=需人工确认后处理。",
+  "items": [
+    {
+      "id": "M-001",
+      "from": "server",
+      "to": "services/cloud",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B4",
+      "note": "整体移动；NestJS/Prisma 内部结构不变。scripts/release 的 serverRoot 必须与本次同批切换"
+    },
+    {
+      "id": "M-002",
+      "from": "user-web",
+      "to": "apps/user-web",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B3",
+      "note": "整体移动；保留 Next.js 工程内部结构"
+    },
+    {
+      "id": "M-003",
+      "from": "admin-web",
+      "to": "apps/admin-web",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B3",
+      "note": "整体移动；保留 Vite 工程内部结构"
+    },
+    {
+      "id": "M-004",
+      "from": "src/Moyu.Platform.Sdk",
+      "to": "packages/platform-sdk",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B2",
+      "note": "整体移动；解决方案与项目内部相对引用不应变化"
+    },
+    {
+      "id": "M-005",
+      "from": "src/Moyu.AdobeCep",
+      "to": "clients/adobe-cep",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B2",
+      "note": "整体移动；与 CDR 同属宿主客户端"
+    },
+    {
+      "id": "M-006",
+      "from": "clients/cdr",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "不搬；解决方案内部引用完整，搬动无收益"
+    },
+    {
+      "id": "M-007",
+      "from": "contracts",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "跨端事实源，不是可发布 npm 包"
+    },
+    {
+      "id": "M-008",
+      "from": "tests",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "跨工程公共 fixture"
+    },
+    {
+      "id": "M-009",
+      "from": "tools/release",
+      "to": "scripts/release",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B2",
+      "note": "消除 tools 与 scripts 双入口"
+    },
+    {
+      "id": "M-010",
+      "from": "demo",
+      "to": "docs/prototypes/admin",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B5",
+      "note": "HTML/PNG 原型，非现役应用"
+    },
+    {
+      "id": "M-011",
+      "from": "刀-t4-08-verify",
+      "to": "docs/evidence/t4-08",
+      "mode": "move",
+      "status": "pending",
+      "batch": "B5",
+      "note": "原始证据只移动不改写；内容含敏感信息，禁止外传"
+    },
+    {
+      "id": "M-012",
+      "from": "legacy",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "历史契约与旧解决方案依赖其内部结构"
+    },
+    {
+      "id": "M-013",
+      "from": "docs",
+      "mode": "manual",
+      "status": "manual",
+      "batch": "B6",
+      "note": "不按文件名批量乱分；先生成逐文件映射，人工确认后才移动"
+    },
+    {
+      "id": "M-014",
+      "from": "clients/cdr/docs",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "模块文档留在模块旁，由根文档索引登记"
+    },
+    {
+      "id": "M-015",
+      "from": "clients/cdr/memory",
+      "mode": "keep",
+      "status": "keep",
+      "batch": "例外",
+      "note": "已在 clients/cdr/AGENTS.md 标注为历史参考，不再新增"
+    },
+    {
+      "id": "M-016",
+      "from": "src",
+      "mode": "retire",
+      "status": "pending",
+      "batch": "B2",
+      "note": "两个子工程迁走后应为空；有残留则停止并登记，不擅自删除"
+    },
+    {
+      "id": "M-017",
+      "from": "tools",
+      "mode": "retire",
+      "status": "pending",
+      "batch": "B2",
+      "note": "release 迁走后应为空；有残留则停止并登记"
+    }
+  ]
+}

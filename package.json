@@ -17,6 +17,9 @@
     "test:process-ownership": "pwsh -NoProfile -File scripts/test/Test-MoyuProcessOwnership.ps1",
     "test:process-lifecycle": "pwsh -NoProfile -File scripts/test/Test-MoyuStackLifecycle.ps1",
     "test:guard-main": "npm --prefix server run test:guard-main",
-    "test:phase4": "pwsh -NoProfile -File scripts/test/Run-MoyuPhase4Regression.ps1"
+    "test:phase4": "pwsh -NoProfile -File scripts/test/Run-MoyuPhase4Regression.ps1",
+    "check:project": "node scripts/governance/check-project.mjs",
+    "check:secrets": "node scripts/governance/check-memory-secrets.mjs",
+    "test:governance": "node --test scripts/governance/check-project.test.mjs scripts/governance/check-memory-secrets.test.mjs"
   }
 }
