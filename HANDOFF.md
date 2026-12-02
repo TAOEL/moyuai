@@ -1,7 +1,7 @@
 # 交接断点（HANDOFF）
 
 > 给「新接手的 AI 或人」看的。**看完这页就能接着干**，不用翻历史聊天。
-> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）｜**四阶段已执行完，最终报告待你确认**
+> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）｜**四阶段已执行完，报告已入库；只剩冷启动验收待第三方执行**
 
 ## 一、项目在做什么
 
@@ -18,10 +18,12 @@
 | :--- | :--- | :--- |
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
 | 第二阶段 Implementation（T-101～T-117） | ✅ **完成 17/17** | **B0～B6 全部完成**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`、文档 → `docs/{product,architecture,decisions,work,acceptance,runbooks,archive}`。文档迁移：151 份 .md + 243 份附件、517 处引用改写；结构检查 0 警告、治理 14/14、契约 52/52 |
-| 第三阶段 Testing（T-201～T-206） | ✅ **完成 6/6** | 契约 52/52、令牌 52/52、云端 142 项 + 构建 + `tsc --noEmit`、用户端 40/40、管理端 41/41、SDK 7/7、CDR 464/464、进程 33+90、假秘密被拦截；新增 `npm run check:docs`，全仓 292 个 Markdown 断链 0。真实数据库 e2e、宿主内运行、真实签名与发布**未验证**（都不在本次范围） |
-| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；六份 ADR；底座模板 + 合成套版测试 15/15；冷启动验收**未执行（标未验证）**；最终报告 22 条 AC：通过 18、部分或无法判定 2、未验证 2 |
+| 第三阶段 Testing（T-201～T-206） | ✅ **完成 6/6** | 契约 52/52、令牌 52/52、云端 142 项 + 构建 + `tsc --noEmit`、用户端 40/40、管理端 41/41、SDK 7/7、CDR 464/464、进程 33+90、假秘密被拦截；新增 `npm run check:docs`，全仓 319 个 Markdown 断链 0。真实数据库 e2e、宿主内运行、真实签名与发布**未验证**（都不在本次范围） |
+| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；六份 ADR；底座模板 + 合成套版测试 15/15；最终报告已入库；22 条 AC：**通过 20、部分 1（AC-052）、未验证 1（AC-030）**，这两条都等无上下文第三方做冷启动 |
 
-**当前分支**：`feat/web-v2-delivery`｜**HEAD**：见 `git log -1`（本轮 18 个提交，按 refactor/docs/chore 分类；**均未 push**）
+**收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
+
+**当前分支**：`feat/web-v2-delivery`｜**HEAD**：见 `git log -1`（本轮全部为本地提交，按 refactor/docs/chore/fix 分类；**均未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -36,10 +38,11 @@
 
 ## 三、下一步做什么（按顺序，不要跳）
 
-**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02。
+**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练也已于 2026-12-02 完成。
 
-1. **审最终报告**：`docs/acceptance/project-harness-final.md`（22 条 AC 逐条结论 + 7 项未验证的复验步骤）。按 T-305 要求这份报告**没提交**，你点头我再入库。
-2. **待你拍板**：`docs/AI执行契约.md` 要不要搬 / 搬去哪；两份未提交的计费稿是否入库；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；真实数据库 e2e 与整套启动要不要在隔离窗口跑一次；**3000/8088 现在都没有监听，是不是你停的？**
+1. **冷启动验收（当前唯一剩余动作）**：找一位**没有本项目上下文**的人或 AI，只读 `README.md`、`PROJECT_MAP.md`、`HANDOFF.md` 三份入口文档，按 `docs/acceptance/project-harness-cold-start.md` 的六题作答；结果同时写入 AC-030 与 AC-052。测试包已备：`artifacts/cold-start/<时间戳>/`。
+2. **归档**：冷启动通过、并经技术负责人明确同意后，把 `.spec-flow/active/moyu-project-harness/` 移到 `.spec-flow/archive/`。
+3. **待拍板**：`docs/AI执行契约.md` 要不要搬；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；测试账号 `smoke-20261202120334@example.test` 与临时数据是否清理；是否 push 分支。
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
 
@@ -67,6 +70,6 @@
 
 ## 六、当前未决 / 待用户决定
 
-- `docs/` 的逐文件映射（T-116）必须由用户逐条批准，未批准前不动任何文档位置。
-- Commit 口径：B0 与 T-105 的改动已获用户同意后按类型分批提交（中文信息、不 push）；后续每批迁移同样**先问再提交**。
-- 迁移时的删除口径：只删「已获批的目录」和「可再生的编译产物（bin/obj）」，两者都要在汇报里写明数量。
+- 冷启动（AC-030/AC-052）必须由无上下文第三方执行，执行者和时间待定。
+- 归档 `.spec-flow/active/moyu-project-harness/` 需技术负责人明确同意后执行。
+- `docs/AI执行契约.md` 归属、9 个空目录与 `src/`、`tools/` 空壳留删、测试账号清理、是否 push，均待决策。
