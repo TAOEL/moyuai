@@ -19,7 +19,7 @@
 ```powershell
 npm install                      # 根目录装公共依赖（首次）
 npm --prefix server install      # 云端依赖
-npm --prefix user-web install    # 用户端依赖
+npm --prefix apps/user-web install    # 用户端依赖
 npm --prefix admin-web install   # 管理端依赖
 ```
 

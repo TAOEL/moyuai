@@ -67,7 +67,7 @@
 - 品牌层：CDR 微信黑白灰 + `#07C160` + 4px 网格；品牌 Hover `#38CD7F`、Active `#059A4C`。Web/Admin 继承品牌主色，但不继承 CDR 的 4px 组件密度。
 - 机器源：`contracts/design-tokens.v1.json` 的 `brand` 与 `consumers`。
 - CDR：`clients/cdr/src/Host/NativePanels/Themes/NativeLightTheme.xaml`、`NativeDarkTheme.xaml` 直接消费；T4-05 不改既有视觉。
-- user-web：`src/app/globals.css` 消费品牌主色；Admin：`src/generated/design-tokens.ts`、`src/styles.css`、`src/App.tsx` 消费。
+- apps/user-web：`src/app/globals.css` 消费品牌主色；Admin：`src/generated/design-tokens.ts`、`src/styles.css`、`src/App.tsx` 消费。
 - 漂移校验：`scripts/design/generate-design-tokens.mjs --check` + `scripts/design/validate-design-tokens.mjs`，通过 `npm run test:design-tokens` 执行。
 
 ## 3. 图标规范
@@ -134,7 +134,7 @@
 | 文件 | 作用 |
 | --- | --- |
 | `contracts/web-tokens.v2.json` | Web/Admin 色值的唯一机器可读源；`brand.*` 与 v1 同值 |
-| `user-web/src/app/globals.css` | 语义 token → CSS 变量 → 组件类；双主题落地 |
+| `apps/user-web/src/app/globals.css` | 语义 token → CSS 变量 → 组件类；双主题落地 |
 | `admin-web/src/generated/design-tokens.ts` | 由脚本生成，含 `webTokens.themes`，供 AntD 主题算法使用 |
 | `scripts/design/validate-web-tokens.mjs` | 双主题键集合、CSS/生成文件逐项比对、业务源码禁止十六进制色值 |
 

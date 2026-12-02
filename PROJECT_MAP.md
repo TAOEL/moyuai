@@ -11,7 +11,7 @@
 | 目录 / 文件 | 干什么用 | 属于哪一层 |
 | :--- | :--- | :--- |
 | `server/` | 云端 API（NestJS + Prisma 模块化单体） | 服务端 |
-| `user-web/` | 用户端网站（Next.js） | 应用 |
+| `apps/user-web/` | 用户端网站（Next.js） | 应用 |
 | `admin-web/` | 管理后台（Vite + React） | 应用 |
 | `clients/cdr/` | CorelDRAW 插件（C# / .NET Framework + WPF + WebView2） | 宿主客户端 |
 | `packages/platform-sdk/` | 共享 SDK（C#）；仓库内暂无其它工程以 ProjectReference 引用，CDR 走自己的 Cloud 层 | 共享包 |
@@ -49,7 +49,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | 编号 | 现状路径 | 目标路径 | 处理方式 | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
 | M-001 | `server/` | `services/cloud/` | 整体移动，内部结构不变 | **未迁移** |
-| M-002 | `user-web/` | `apps/user-web/` | 整体移动 | **未迁移** |
+| M-002 | `user-web/` | `apps/user-web/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-003 | `admin-web/` | `apps/admin-web/` | 整体移动 | **未迁移** |
 | M-004 | `src/Moyu.Platform.Sdk/` | `packages/platform-sdk/` | 整体移动，内部相对引用不变 | ✅ 已迁移（2026-12-02） |
 | M-005 | `src/Moyu.AdobeCep/` | `clients/adobe-cep/` | 整体移动 | ✅ 已迁移（2026-12-02） |
