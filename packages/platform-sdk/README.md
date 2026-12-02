@@ -5,7 +5,7 @@
 ## 目录
 
 ```text
-src/Moyu.Platform.Sdk/
+packages/platform-sdk/
 ├── Moyu.Platform.Sdk.sln
 ├── Moyu.Platform.Sdk/          # 类库，net8.0
 ├── Moyu.Platform.Sdk.Tests/    # xUnit 单测
@@ -72,7 +72,7 @@ var plans = await client.Commerce.GetPlansAsync();
 先启动本地 3000 服务，然后：
 
 ```powershell
-cd src/Moyu.Platform.Sdk
+cd packages/platform-sdk
 $env:MOYU_BASE_URL="http://127.0.0.1:3000"
 $env:MOYU_EMAIL="acct-check-bff@example.com"
 $env:MOYU_PASSWORD="<本地测试密码>"
@@ -86,8 +86,8 @@ dotnet run --project Moyu.Platform.Sdk.Sample
 ## 验证
 
 ```powershell
-dotnet build src/Moyu.Platform.Sdk/Moyu.Platform.Sdk.sln
-dotnet test src/Moyu.Platform.Sdk/Moyu.Platform.Sdk.sln
+dotnet build packages/platform-sdk/Moyu.Platform.Sdk.sln
+dotnet test packages/platform-sdk/Moyu.Platform.Sdk.sln
 node contracts/validate-platform-matrix.mjs
 node contracts/validate-cloud.mjs
 ```
