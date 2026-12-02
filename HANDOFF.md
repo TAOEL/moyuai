@@ -38,7 +38,7 @@
 
 ## 三、下一步做什么（按顺序，不要跳）
 
-**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练也已于 2026-12-02 完成。
+**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
 1. **冷启动验收（当前唯一剩余动作）**：找一位**没有本项目上下文**的人或 AI，只读 `README.md`、`PROJECT_MAP.md`、`HANDOFF.md` 三份入口文档，按 `docs/acceptance/project-harness-cold-start.md` 的六题作答；结果同时写入 AC-030 与 AC-052。测试包已备：`artifacts/cold-start/<时间戳>/`。
 2. **归档**：冷启动通过、并经技术负责人明确同意后，把 `.spec-flow/active/moyu-project-harness/` 移到 `.spec-flow/archive/`。
