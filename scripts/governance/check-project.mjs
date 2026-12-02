@@ -73,7 +73,16 @@ export function runChecks({ root, mapPath, entryDocs = ENTRY_DOCS } = {}) {
       if (exists(from)) {
         errors.push(`${id}：已迁移但源路径仍在，属残留，需人工确认 -> ${from}`);
       }
-    } else if (mode === "keep" || mode === "retire" || mode === "manual") {
+    } else if (mode === "retire") {
+      // 退役和“保留”相反：done 表示已经删掉，路径不该再存在；pending 才要求原路径还在。
+      if (status === "done") {
+        if (exists(from)) {
+          errors.push(`${id}：清单写着已退役，但路径仍存在 -> ${from}`);
+        }
+      } else if (!exists(from)) {
+        warnings.push(`${id}：登记为退役待处理，但当前不存在 -> ${from}`);
+      }
+    } else if (mode === "keep" || mode === "manual") {
       if (!exists(from)) {
         warnings.push(`${id}：登记为保留路径，但当前不存在 -> ${from}`);
       }

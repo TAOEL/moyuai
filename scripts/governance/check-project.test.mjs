@@ -38,6 +38,13 @@ function makeFixture(mutate) {
   return root;
 }
 
+function addMigrationItem(root, item) {
+  const mapPath = path.join(root, "migration-map.json");
+  const map = JSON.parse(fs.readFileSync(mapPath, "utf8"));
+  map.items.push(item);
+  fs.writeFileSync(mapPath, JSON.stringify(map, null, 2), "utf8");
+}
+
 test("正常样本：源在位、目标未建、前缀有效、链接可解析", () => {
   const root = makeFixture();
   const result = runChecks({ root, entryDocs: ["README.md"] });
@@ -86,4 +93,30 @@ test("坏样本：README 里的相对链接断链", () => {
   );
   const result = runChecks({ root, entryDocs: ["README.md"] });
   assert.ok(result.errors.some((line) => line.includes("链接指向不存在的目标")), result.errors.join("\n"));
+});
+
+test("正常样本：retire done 且路径已删除 -> 不报警", () => {
+  const root = makeFixture((dir) =>
+    addMigrationItem(dir, { id: "M-016", from: "src", mode: "retire", status: "done" })
+  );
+  const result = runChecks({ root, entryDocs: ["README.md"] });
+  assert.equal(result.errors.length, 0, result.errors.join("\n"));
+  assert.equal(result.warnings.length, 0, result.warnings.join("\n"));
+});
+
+test("坏样本：retire done 但路径还在 -> 报已退役残留", () => {
+  const root = makeFixture((dir) => {
+    fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+    addMigrationItem(dir, { id: "M-016", from: "src", mode: "retire", status: "done" });
+  });
+  const result = runChecks({ root, entryDocs: ["README.md"] });
+  assert.ok(result.errors.some((line) => line.includes("已退役")), result.errors.join("\n"));
+});
+
+test("坏样本：retire pending 但路径已消失 -> 提示待处理路径不存在", () => {
+  const root = makeFixture((dir) =>
+    addMigrationItem(dir, { id: "M-016", from: "src", mode: "retire", status: "pending" })
+  );
+  const result = runChecks({ root, entryDocs: ["README.md"] });
+  assert.ok(result.warnings.some((line) => line.includes("退役待处理")), result.warnings.join("\n"));
 });
