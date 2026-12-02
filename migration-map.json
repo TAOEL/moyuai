@@ -8,9 +8,9 @@
       "from": "server",
       "to": "services/cloud",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B4",
-      "note": "整体移动；NestJS/Prisma 内部结构不变。scripts/release 的 serverRoot 必须与本次同批切换"
+      "note": "整体移动；NestJS/Prisma 内部结构不变。2026-12-02 完成，275 个跟踪文件识别为重命名；scripts/release 三个脚本的 serverRoot 与本批同批切到 services/cloud；package.json、启停栈、回归脚本、三份契约校验脚本、platform-sdk 的 39 条源码路径、legacy 打包脚本、server 内部 6 处固定层数已同步"
     },
     {
       "id": "M-002",

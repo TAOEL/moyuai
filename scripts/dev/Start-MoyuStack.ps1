@@ -54,7 +54,7 @@ if ($Harness) {
   }
 }
 
-# 管理端 dev 地址是 localhost:<AdminPort>，而 server/.env 的 ADMIN_BFF_ORIGIN 是 127.0.0.1:3000。
+# 管理端 dev 地址是 localhost:<AdminPort>，而 services/cloud/.env 的 ADMIN_BFF_ORIGIN 是 127.0.0.1:3000。
 # 两者不一致会让管理端 step-up 被 Origin 校验拒绝（Admin request origin is missing or not allowed）。
 # 仅在启动管理端时注入前端实际 Origin；不启动管理端时不改 server 的同源部署口径。
 if ($WithAdmin) {
@@ -298,12 +298,12 @@ if ($serverOwner.Pid -gt 0) {
 } else {
   if (-not $SkipBuild) {
     Write-Host "[build] server"
-    Push-Location (Join-Path $root "server")
+    Push-Location (Join-Path $root "services\cloud")
     try { npm run build 2>&1 | Out-Host; if ($LASTEXITCODE -ne 0) { throw "server build failed" } } finally { Pop-Location }
   }
   $env:PORT = "$ServerPort"
   $env:WEB_BFF_ORIGIN = "http://127.0.0.1:$WebPort"
-  $record = Start-MoyuRecordedProcess -Key "server" -Port $ServerPort -WorkingDirectory (Join-Path $root "server") `
+  $record = Start-MoyuRecordedProcess -Key "server" -Port $ServerPort -WorkingDirectory (Join-Path $root "services\cloud") `
     -CommandLine "node dist/main.js" -WaitSeconds $HealthWaitSeconds
   $processes["server"] = $record
   Save-MoyuStateFile -Processes $processes
@@ -337,7 +337,7 @@ if ($WithVerify) {
     $env:WEB_BFF_ORIGIN = "http://127.0.0.1:$WebPort"
     $env:ADMIN_BFF_ORIGIN = "http://localhost:$AdminPort"
     $env:PORT = "$VerifyPort"
-    $record = Start-MoyuRecordedProcess -Key "verify" -Port $VerifyPort -WorkingDirectory (Join-Path $root "server") `
+    $record = Start-MoyuRecordedProcess -Key "verify" -Port $VerifyPort -WorkingDirectory (Join-Path $root "services\cloud") `
       -CommandLine "node scripts/start-web-verify-instance.mjs $VerifyPort http://127.0.0.1:$WebPort http://localhost:$AdminPort" `
       -WaitSeconds $HealthWaitSeconds
     $processes["verify"] = $record

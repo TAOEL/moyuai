@@ -29,7 +29,7 @@ interface ApiResult {
 }
 
 const adminContract = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../../contracts/admin-api.v1.json"), "utf8"),
+  fs.readFileSync(path.resolve(__dirname, "../../../contracts/admin-api.v1.json"), "utf8"),
 );
 
 // T4-06：发布成功响应必须和 Admin 契约一致。页面实际读取 artifactKey/

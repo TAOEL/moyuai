@@ -4,7 +4,7 @@ import path from "node:path";
 
 // T4-07 契约 JSON 与跨端固定向量的一致性检查。不依赖额外 JSON Schema 引擎，
 // 只校验结构、必填字段和关键格式；签名语义由 server 单测和 C# MSTest 共用同一份 fixture 验证。
-const repoRoot = path.resolve(__dirname, "../..");
+const repoRoot = path.resolve(__dirname, "../../..");
 const metadataSchema = JSON.parse(fs.readFileSync(path.join(repoRoot, "contracts/release-metadata.v1.json"), "utf8"));
 const manifestSchema = JSON.parse(fs.readFileSync(path.join(repoRoot, "contracts/release-package-manifest.v1.json"), "utf8"));
 const fixture = JSON.parse(fs.readFileSync(path.join(repoRoot, "tests/fixtures/release-signature-v1.json"), "utf8"));

@@ -4,7 +4,7 @@
   "generatedFrom": "contracts/cloud.v1.json",
   "errorContract": {
     "shape": "{ error: { code, category, message, retryable, correlationId, details? } }",
-    "source": "server/src/common/errors.ts"
+    "source": "services/cloud/src/common/errors.ts"
   },
   "sdkScope": {
     "includedAreas": [
@@ -32,7 +32,7 @@
       "path": "/auth/register",
       "operationId": "authRegister",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -47,7 +47,7 @@
       "path": "/auth/login",
       "operationId": "authLogin",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "auth.login",
@@ -62,7 +62,7 @@
       "path": "/auth/refresh",
       "operationId": "authRefresh",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "auth.refresh",
@@ -77,7 +77,7 @@
       "path": "/auth/logout",
       "operationId": "authLogout",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "auth.logout",
@@ -92,7 +92,7 @@
       "path": "/auth/verify-email",
       "operationId": "authVerifyEmail",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -107,7 +107,7 @@
       "path": "/auth/resend-verification",
       "operationId": "authResendVerification",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -122,7 +122,7 @@
       "path": "/auth/password-reset/request",
       "operationId": "authPasswordResetRequest",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -137,7 +137,7 @@
       "path": "/auth/password-reset/confirm",
       "operationId": "authPasswordResetConfirm",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -152,7 +152,7 @@
       "path": "/me",
       "operationId": "getMe",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "me.get",
@@ -167,7 +167,7 @@
       "path": "/me",
       "operationId": "patchMe",
       "code": [
-        "server/src/auth/auth.controller.ts"
+        "services/cloud/src/auth/auth.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -182,7 +182,7 @@
       "path": "/devices/register",
       "operationId": "devicesRegister",
       "code": [
-        "server/src/devices/devices.controller.ts"
+        "services/cloud/src/devices/devices.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "devices.register",
@@ -197,7 +197,7 @@
       "path": "/devices",
       "operationId": "devicesList",
       "code": [
-        "server/src/devices/devices.controller.ts"
+        "services/cloud/src/devices/devices.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "devices.list",
@@ -212,7 +212,7 @@
       "path": "/devices/{deviceId}",
       "operationId": "devicesUnbind",
       "code": [
-        "server/src/devices/devices.controller.ts"
+        "services/cloud/src/devices/devices.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "devices.unbind",
@@ -227,7 +227,7 @@
       "path": "/devices/{deviceId}/challenge",
       "operationId": "devicesChallenge",
       "code": [
-        "server/src/devices/devices.controller.ts"
+        "services/cloud/src/devices/devices.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "devices.challenge",
@@ -242,7 +242,7 @@
       "path": "/licenses/activate",
       "operationId": "licensesActivate",
       "code": [
-        "server/src/licenses/licenses.controller.ts"
+        "services/cloud/src/licenses/licenses.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "licenses.activate",
@@ -257,7 +257,7 @@
       "path": "/licenses/refresh",
       "operationId": "licensesRefresh",
       "code": [
-        "server/src/licenses/licenses.controller.ts"
+        "services/cloud/src/licenses/licenses.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "licenses.refresh",
@@ -272,7 +272,7 @@
       "path": "/licenses/status",
       "operationId": "licensesStatus",
       "code": [
-        "server/src/licenses/licenses.controller.ts"
+        "services/cloud/src/licenses/licenses.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "licenses.status",
@@ -287,7 +287,7 @@
       "path": "/licenses/offline-grant",
       "operationId": "licensesOfflineGrant",
       "code": [
-        "server/src/licenses/licenses.controller.ts"
+        "services/cloud/src/licenses/licenses.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "licenses.offlineGrant",
@@ -302,7 +302,7 @@
       "path": "/licenses/ensure",
       "operationId": "licensesEnsure",
       "code": [
-        "server/src/licenses/licenses.controller.ts"
+        "services/cloud/src/licenses/licenses.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "licenses.ensure",
@@ -317,7 +317,7 @@
       "path": "/entitlements",
       "operationId": "entitlementsList",
       "code": [
-        "server/src/licenses/licenses.controller.ts"
+        "services/cloud/src/licenses/licenses.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "entitlements.list",
@@ -332,7 +332,7 @@
       "path": "/client-config",
       "operationId": "clientConfigGet",
       "code": [
-        "server/src/licenses/licenses.controller.ts"
+        "services/cloud/src/licenses/licenses.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -347,7 +347,7 @@
       "path": "/releases",
       "operationId": "releasesList",
       "code": [
-        "server/src/ops/ops.controller.ts"
+        "services/cloud/src/ops/ops.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -362,7 +362,7 @@
       "path": "/announcements",
       "operationId": "announcementsList",
       "code": [
-        "server/src/ops/ops.controller.ts"
+        "services/cloud/src/ops/ops.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -377,7 +377,7 @@
       "path": "/feedback",
       "operationId": "feedbackCreate",
       "code": [
-        "server/src/ops/ops.controller.ts"
+        "services/cloud/src/ops/ops.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -392,7 +392,7 @@
       "path": "/modules/catalog",
       "operationId": "modulesCatalog",
       "code": [
-        "server/src/catalog/module-catalog.controller.ts"
+        "services/cloud/src/catalog/module-catalog.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "modules.catalog",
@@ -407,7 +407,7 @@
       "path": "/modules/release",
       "operationId": "modulesRelease",
       "code": [
-        "server/src/catalog/module-catalog.controller.ts"
+        "services/cloud/src/catalog/module-catalog.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -422,7 +422,7 @@
       "path": "/modules/keyring",
       "operationId": "modulesKeyring",
       "code": [
-        "server/src/catalog/module-catalog.controller.ts"
+        "services/cloud/src/catalog/module-catalog.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -437,7 +437,7 @@
       "path": "/modules/download/{ticket}",
       "operationId": "modulesDownload",
       "code": [
-        "server/src/catalog/module-catalog.controller.ts"
+        "services/cloud/src/catalog/module-catalog.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -452,7 +452,7 @@
       "path": "/commerce/plans",
       "operationId": "commercePlans",
       "code": [
-        "server/src/commerce/commerce.controller.ts"
+        "services/cloud/src/commerce/commerce.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "commerce.plans",
@@ -467,7 +467,7 @@
       "path": "/commerce/orders",
       "operationId": "commerceOrdersList",
       "code": [
-        "server/src/commerce/commerce.controller.ts"
+        "services/cloud/src/commerce/commerce.controller.ts"
       ],
       "sdkIncluded": true,
       "sdkOperation": "commerce.orders.list",
@@ -482,7 +482,7 @@
       "path": "/commerce/orders",
       "operationId": "commerceOrdersCreate",
       "code": [
-        "server/src/commerce/commerce.controller.ts"
+        "services/cloud/src/commerce/commerce.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -497,7 +497,7 @@
       "path": "/sync",
       "operationId": "syncPull",
       "code": [
-        "server/src/sync/sync.controller.ts"
+        "services/cloud/src/sync/sync.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -512,7 +512,7 @@
       "path": "/sync",
       "operationId": "syncPush",
       "code": [
-        "server/src/sync/sync.controller.ts"
+        "services/cloud/src/sync/sync.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -527,7 +527,7 @@
       "path": "/public/modules",
       "operationId": "publicModulesList",
       "code": [
-        "server/src/market/market.controller.ts"
+        "services/cloud/src/market/market.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -542,7 +542,7 @@
       "path": "/public/modules/{moduleKey}",
       "operationId": "publicModulesDetail",
       "code": [
-        "server/src/market/market.controller.ts"
+        "services/cloud/src/market/market.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -557,7 +557,7 @@
       "path": "/public/module-categories",
       "operationId": "publicModuleCategories",
       "code": [
-        "server/src/market/market.controller.ts"
+        "services/cloud/src/market/market.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -572,7 +572,7 @@
       "path": "/web/credits/balance",
       "operationId": "webCreditBalance",
       "code": [
-        "server/src/web/web-account.controller.ts"
+        "services/cloud/src/web/web-account.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,
@@ -587,7 +587,7 @@
       "path": "/web/credits/ledger",
       "operationId": "webCreditLedger",
       "code": [
-        "server/src/web/web-account.controller.ts"
+        "services/cloud/src/web/web-account.controller.ts"
       ],
       "sdkIncluded": false,
       "sdkOperation": null,

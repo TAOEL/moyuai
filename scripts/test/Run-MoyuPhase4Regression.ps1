@@ -67,8 +67,8 @@ Invoke-Step "contract:legacy-ui-behavior" "." "node" @("contracts\test-ui-behavi
 Invoke-Step "contract:adobe-cep" "." "node" @("contracts\test-adobe-cep.mjs")
 
 # 服务端
-Invoke-Step "server:unit" "server" "npm.cmd" @("test")
-Invoke-Step "server:e2e" "server" "npm.cmd" @("run", "test:e2e")
+Invoke-Step "server:unit" "services/cloud" "npm.cmd" @("test")
+Invoke-Step "server:e2e" "services/cloud" "npm.cmd" @("run", "test:e2e")
 
 # 用户端 Web
 Invoke-Step "user-web:test" "apps/user-web" "npm.cmd" @("test")

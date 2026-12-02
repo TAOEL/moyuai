@@ -13,7 +13,7 @@ import {
   verifyKeyringRootSignature,
 } from "../../src/catalog/module-keyring";
 
-const fixturePath = path.join(__dirname, "../../../tests/fixtures/module-signature-v1.json");
+const fixturePath = path.join(__dirname, "../../../../tests/fixtures/module-signature-v1.json");
 
 function readFixture(): any {
   return JSON.parse(fs.readFileSync(fixturePath, "utf8"));

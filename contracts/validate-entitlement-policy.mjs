@@ -3,8 +3,8 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const policyPath = path.join(root, "contracts", "entitlement-policy.v1.json");
-const seedPath = path.join(root, "server", "prisma", "seed.ts");
-const licenseServicePath = path.join(root, "server", "src", "licenses", "licenses.service.ts");
+const seedPath = path.join(root, "services", "cloud", "prisma", "seed.ts");
+const licenseServicePath = path.join(root, "services", "cloud", "src", "licenses", "licenses.service.ts");
 
 function fail(message) {
   console.error("FAIL " + message);

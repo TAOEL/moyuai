@@ -31,7 +31,7 @@ import {
 const PRODUCT_ID = "prod_moyu";
 const CHANNEL = "trial";
 const PASSWORD = "Example-Password-123";
-const REPO_ROOT = path.resolve(__dirname, "..", "..");
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const PROBE_PROJECT = path.join(
   REPO_ROOT,
   "clients",

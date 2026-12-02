@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 # 受控测试证书需要交互式确认“安全警告”，不能在主桌面无人值守执行；
 # 该场景另行在隔离测试环境执行，不能在这里用模拟 status=valid 代替。
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
-$serverRoot = Join-Path $repoRoot "server"
+$serverRoot = Join-Path $repoRoot "services\cloud"
 $npx = (Get-Command npx.cmd).Source
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $systemSignedPath = "C:\Windows\System32\notepad.exe"
@@ -177,7 +177,7 @@ public class T407Probe {
     Assert-True ($metadataKey.ExitCode -ne 0) "metadata key was accepted as an evidence key"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $WorkRoot "metadata-key.json"))) "metadata key evidence file exists"
 
-    $insideRepoOut = Join-Path $repoRoot "server\test\.t4-07-should-not-exist"
+    $insideRepoOut = Join-Path $repoRoot "services\cloud\test\.t4-07-should-not-exist"
     Push-Location $serverRoot
     try {
         & $npx "ts-node" "--project" "tsconfig.json" "--transpile-only" "scripts/release-keygen.ts" "--out" $insideRepoOut 2>&1 | Out-Null

@@ -9,7 +9,7 @@ const policy = JSON.parse(
   fs.readFileSync(path.join(root, "contracts", "admin-policy.v1.json"), "utf8"),
 );
 const errorsSource = fs.readFileSync(
-  path.join(root, "server", "src", "common", "errors.ts"),
+  path.join(root, "services", "cloud", "src", "common", "errors.ts"),
   "utf8",
 );
 

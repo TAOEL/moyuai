@@ -28,7 +28,7 @@ interface RegistryFile {
 
 async function main(): Promise<void> {
   const registryPath =
-    process.argv[2] ?? path.resolve(__dirname, "../../contracts/page-registry.v1.json");
+    process.argv[2] ?? path.resolve(__dirname, "../../../contracts/page-registry.v1.json");
   const registry = JSON.parse(fs.readFileSync(registryPath, "utf8")) as RegistryFile;
   if (registry.version !== 1 || !Array.isArray(registry.pages)) {
     throw new Error(`unsupported registry file: ${registryPath}`);

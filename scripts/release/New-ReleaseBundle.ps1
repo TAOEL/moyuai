@@ -23,7 +23,7 @@ $ErrorActionPreference = "Stop"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
-$serverRoot = Join-Path $repoRoot "server"
+$serverRoot = Join-Path $repoRoot "services\cloud"
 if ([string]::IsNullOrWhiteSpace($Version)) {
     $Version = (Get-Content -LiteralPath (Join-Path $repoRoot "clients\cdr\VERSION") -Raw -Encoding UTF8).Trim()
 }

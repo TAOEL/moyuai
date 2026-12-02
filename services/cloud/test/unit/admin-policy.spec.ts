@@ -7,7 +7,7 @@ import {
   permissionsForRole,
 } from "../../src/admin/admin-policy";
 
-const contractPath = path.join(__dirname, "..", "..", "..", "contracts", "admin-policy.v1.json");
+const contractPath = path.join(__dirname, "..", "..", "..", "..", "contracts", "admin-policy.v1.json");
 const contract = JSON.parse(fs.readFileSync(contractPath, "utf8")) as {
   permissions: Array<{ key: string }>;
   roles: Array<{ key: string; permissions: string[] }>;

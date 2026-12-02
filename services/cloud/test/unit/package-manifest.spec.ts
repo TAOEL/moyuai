@@ -168,7 +168,7 @@ describe("T4-08 manifest input validation parity", () => {
   const parityManifest = makePackageManifest(createReleaseTrustFixture());
   const validationFixture = JSON.parse(
     fs.readFileSync(
-      path.join(__dirname, "..", "..", "..", "tests", "fixtures", "release-input-validation-v1.json"),
+      path.join(__dirname, "..", "..", "..", "..", "tests", "fixtures", "release-input-validation-v1.json"),
       "utf8",
     ),
   ) as { schema: string; dangerousExtensions: string[] };

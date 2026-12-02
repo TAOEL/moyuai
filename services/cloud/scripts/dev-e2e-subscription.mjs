@@ -242,7 +242,20 @@ async function main() {
   logStep("权益（模块状态）", entitlements.data);
 
   // 7) 落一份证据文件，方便后续人工核对
-  const evidenceDir = path.resolve(process.cwd(), "..", "刀-t4-08-verify", "subscription");
+  /*
+   * 迁移到 services/cloud 后，工作目录到仓库根不再是固定 1 层；
+   * 向上找仓库标记文件，避免以后目录再调整就写错证据落点。
+   */
+  const repoRoot = (() => {
+    let dir = process.cwd();
+    for (;;) {
+      if (fs.existsSync(path.join(dir, "migration-map.json"))) return dir;
+      const parent = path.dirname(dir);
+      if (parent === dir) return process.cwd();
+      dir = parent;
+    }
+  })();
+  const evidenceDir = path.join(repoRoot, "刀-t4-08-verify", "subscription");
   fs.mkdirSync(evidenceDir, { recursive: true });
   const evidencePath = path.join(evidenceDir, `e2e-${stamp}.json`);
   fs.writeFileSync(

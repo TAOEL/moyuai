@@ -24,14 +24,14 @@ if (-not (Test-Path -LiteralPath $templateRoot -PathType Container)) {
 # before packaging. The trust file is a required payload; a package without it
 # would fail closed on every business command.
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$exportScript = Join-Path $repoRoot 'server\scripts\export-license-keys.mjs'
-$serverEnv = Join-Path $repoRoot 'server\.env'
+$exportScript = Join-Path $repoRoot 'services\cloud\scripts\export-license-keys.mjs'
+$serverEnv = Join-Path $repoRoot 'services\cloud\.env'
 if ((Test-Path -LiteralPath $exportScript -PathType Leaf) -and (Test-Path -LiteralPath $serverEnv -PathType Leaf)) {
     & node $exportScript --out (Join-Path $source 'license-keys.json')
     if ($LASTEXITCODE -ne 0) { throw "导出 LicenseToken 公钥信任集失败。" }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $source 'license-keys.json') -PathType Leaf)) {
-    throw "缺少 license-keys.json；请先运行 server/scripts/export-license-keys.mjs。"
+    throw "缺少 license-keys.json；请先运行 services/cloud/scripts/export-license-keys.mjs。"
 }
 if (Test-Path -LiteralPath $staging) {
     Remove-Item -LiteralPath $staging -Recurse -Force

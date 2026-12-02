@@ -1,5 +1,5 @@
 // 用途：把 user-web/src/page-registry.ts（代码唯一事实源）导出为 contracts/page-registry.v1.json，
-// 供 server/scripts/sync-page-registry.ts 读取。构建/提交前跑：npm run export:registry。
+// 供 services/cloud/scripts/sync-page-registry.ts 读取。构建/提交前跑：npm run export:registry。
 // 为什么用 .ts 直接 import：Node 22.18+ 默认支持类型剥离，清单保持纯数据无运行时依赖。
 import { writeFileSync } from "node:fs";
 import path from "node:path";

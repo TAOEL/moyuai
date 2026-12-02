@@ -73,7 +73,7 @@ function main(): void {
   const tamperedMetadata = { ...metadata, version: "0.3.0" };
   const tamperedManifest = { ...manifest, files: manifest.files.map((file, index) => index === 0 ? { ...file, size: file.size + 1 } : file) };
   const wrong = makeKeyMaterial();
-  const output = path.resolve(__dirname, "../../tests/fixtures/release-signature-v1.json");
+  const output = path.resolve(__dirname, "../../../tests/fixtures/release-signature-v1.json");
   fs.mkdirSync(path.dirname(output), { recursive: true });
   const document = {
     schema: "moyu.release.fixture.v1",

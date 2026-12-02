@@ -27,7 +27,7 @@ const controllerClasses = [
 ];
 
 const contract = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, "../../../contracts/admin-api.v1.json"), "utf8"),
+  fs.readFileSync(path.resolve(__dirname, "../../../../contracts/admin-api.v1.json"), "utf8"),
 );
 
 function normalizePath(...parts: Array<string | undefined>): string {

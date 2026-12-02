@@ -47,7 +47,7 @@ function walk(root: string, relativeDirectory: string, skip: Set<string>): { pat
 }
 
 function defaultVersion(): string {
-  const versionFile = path.resolve(__dirname, "../../clients/cdr/VERSION");
+  const versionFile = path.resolve(__dirname, "../../../clients/cdr/VERSION");
   if (fs.existsSync(versionFile)) return fs.readFileSync(versionFile, "utf8").trim();
   throw new Error("missing --version and clients/cdr/VERSION");
 }
