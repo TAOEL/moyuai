@@ -23,7 +23,7 @@
 
 **收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
 
-**当前分支**：`feat/web-v2-delivery`｜**HEAD**：见 `git log -1`（本轮全部为本地提交，按 refactor/docs/chore/fix 分类；**均未 push，已确认保持本地**）
+**当前分支**：`feat/web-v2-delivery`｜**HEAD**：见 `git log -1`（本轮全部为本地提交，按 refactor/docs/chore/fix 分类；**已 push 到 `origin/feat/web-v2-delivery`**）
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -41,7 +41,7 @@
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
 1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；`docs/AI执行契约.md` 保留并纳入文档索引；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
-2. **push 不做（2026-12-02 技术负责人确认保持本地）**：仓库没有配置远端，分支只保留在本机，不推。
+2. **push 已完成（2026-12-02）**：`feat/web-v2-delivery` 已推送到 `https://github.com/TAOEL/moyuai`，远端分支同名；`main` 未动。
 
 冷启动（AC-030 / AC-052）已全部通过，**不要再重复测**。
 
@@ -72,4 +72,4 @@
 ## 六、当前状态（无待决）
 
 - 收尾项已全部执行：归档、AI 契约归属、空目录清理、测试账号清理均于 2026-12-02 完成。
-- push 已确认不做：技术负责人确认保持本地；仓库没有远端，分支只在本机。
+- push 已完成：`feat/web-v2-delivery` 已推送到 `origin`（`https://github.com/TAOEL/moyuai`），`main` 未动。
