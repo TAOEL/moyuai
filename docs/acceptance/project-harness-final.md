@@ -9,9 +9,9 @@
 
 | 分类 | 条数 |
 | :-- | --: |
-| 通过 | 20 |
+| 通过 | 21 |
 | 部分通过 / 无法判定 | 1 |
-| 未验证 | 1 |
+| 未验证 | 0 |
 | **合计** | **22** |
 
 任务账：39/39 全部勾选（T-305 的产出即本报告，已随报告入库），第三阶段 6/6、第四阶段 5/5。
@@ -44,7 +44,7 @@
 
 | AC | 结论 | 证据 |
 | :-- | :-- | :-- |
-| AC-030 无历史的新 Agent 只读三入口即可正确回答并打开文件 | ❌ 未验证 | `docs/acceptance/project-harness-cold-start.md`：已备好 6 题与判定标准，**尚未由无上下文第三方执行**；当前 Agent 不能自证 |
+| AC-030 无历史的新 Agent 只读三入口即可正确回答并打开文件 | ✅ 通过（2026-12-02 三轮） | 两轮无上下文测试各 6/6 答对（网页版 ChatGPT、本地新会话 AI）；第三轮同一本地 AI 实际读仓库，5 项文件核验全对（树哈希、统计 20/1/1/22、M-015 状态、memory README 首行、git HEAD 与工作区）。详见 `docs/acceptance/project-harness-cold-start.md` |
 | AC-031 从总索引抽查各类文档，链接有效、状态明确、无冲突 | ✅ 通过 | `docs/README.md` 分类导航表 + `check:docs` 断链 0；四类各抽查至少一份；限制：未做逐份人工通读 |
 | AC-032 旧文档与索引都指向当前版本，旧文档不被误当依据 | ✅ 通过 | 新增 `docs/archive/README.md` 明确“历史记录，非当前依据”并给出替代对照；`docs/decisions/README.md` 说明与 08/09 的关系 |
 | AC-033 任务总账与 `HANDOFF.md` 状态一致 | ✅ 通过 | `tasks.md` 39 项计数与 `HANDOFF.md` 三阶段状态同步；`check:project` 校验入口文档链接 |
@@ -75,7 +75,7 @@
 | 宿主内实跑（CDR/PS/AI） | 未启动设计软件，避免抢占你的桌面 | 打开 CorelDRAW 2024 加载插件，走登录→授权→发布/公告/反馈；PS/AI 打开 CEP 面板看公告与版本 |
 | 真实签名与发布 | 需要证书，且发布不可逆 | 按 `docs/runbooks/18_RUNTIME_AND_DEPLOY_BASELINE.md` 走签名与打包；先在测试目录打包不发布 |
 | 页面人工体验 | 已在 2026-12-02 用内置浏览器走查匿名可达部分（见第五节） | 登录态页面需账号，仍建议你亲自点一遍 |
-| 冷启动交接（AC-030） | 需无上下文的第三方 | 按 `project-harness-cold-start.md` 六题测，记录结果 |
+| 冷启动交接（AC-030） | 已于 2026-12-02 完成三轮（见第五节） | 两轮只读文档包各 6/6；第三轮实际读仓库 5 项文件核验全对，记录在 `docs/acceptance/project-harness-cold-start.md` |
 | 单批回退演练（AC-004） | 已于 2026-12-02 执行（见第五节） | 在临时 worktree 上 cherry-pick 一个批次再 `git revert`，比对 `HEAD^{tree}` 是否回到批次前；做完删掉 worktree，不动主分支 |
 
 ## 五、2026-12-02 补充实跑（真实栈 + 真实浏览器）
@@ -130,6 +130,18 @@ AppError: ADMIN_MFA_ENCRYPTION_KEY or ADMIN_MFA_ENCRYPTION_KEYS is not configure
 | `e5d87d6` B6 文档搬迁 | 410 文件 | `d500e02…` → `d500e02…`（一致） | `git status` 为空 |
 
 演练目录与 worktree 已删除，`git worktree list` 只剩原有 `刀` 与 `刀-t4-08`，主仓库干净。完整记录见 `docs/evidence/project-harness/ac-004-revert-drill.md`。
+
+**冷启动验收（AC-030，2026-12-02）**
+
+找了三轮无上下文测试，全部通过：
+
+| 轮次 | 测试者 | 材料 | 结果 |
+| :-- | :-- | :-- | :-- |
+| 1 | 网页版 ChatGPT | 三份入口文档拼接包 | 6/6 答对，主动标注文件无法访问 |
+| 2 | 本地新会话 AI | 同一拼接包 | 6/6 答对，并指出 M-015 与 HANDOFF 口径不一致 |
+| 3 | 同一本地 AI，实际读仓库 | 仓库路径 + 5 项核验题 | 5/5 全对（哈希、统计、M-015、README 首行、git 状态） |
+
+第二轮发现的问题已修：`clients/cdr/memory/README.md` 补齐历史标注，M-015 状态改为“已标注”，提交 `02f7004`。完整记录见 `docs/acceptance/project-harness-cold-start.md`。
 
 ## 六、交付物清单
 
