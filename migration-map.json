@@ -35,9 +35,9 @@
       "from": "src/Moyu.Platform.Sdk",
       "to": "packages/platform-sdk",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B2",
-      "note": "整体移动；解决方案与项目内部相对引用不应变化"
+      "note": "整体移动；解决方案与项目内部相对引用不应变化。2026-12-02 完成，迁移时按用户批准的 A 方案清除了三个工程的 bin/obj 编译产物"
     },
     {
       "id": "M-005",
