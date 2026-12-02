@@ -282,19 +282,30 @@ if ($RegisterCorelDrawAddIn -and -not [string]::IsNullOrWhiteSpace($CorelDrawReg
 
 New-Item -ItemType Directory -Force -Path $installRootFull, $addonsDirectory, $moduleDirectory, $trustDirectory, $configDirectory, $logDirectory | Out-Null
 
-if (Test-Path -LiteralPath $appDirectory) {
-    if (-not $Force) {
-        throw "App directory already exists. Use -Force to replace it: $appDirectory"
+# 试用包安装器把 app.7z 直接解压到 InstallRoot，此时 SourcePath 与 AppDirectory 是同一个目录。
+# 如果仍按“先删 App 再复制”执行，会把唯一的一份程序文件删空；因此同路径时只校验、不搬移。
+$sourceIsAppDirectory = [System.IO.Path]::GetFullPath($sourceFull).TrimEnd('\') -eq [System.IO.Path]::GetFullPath($appDirectory).TrimEnd('\')
+
+if ($sourceIsAppDirectory) {
+    if (-not (Test-Path -LiteralPath (Join-Path $appDirectory "Moyu.Cdr.Host.dll"))) {
+        throw "App archive was not extracted correctly; Moyu.Cdr.Host.dll is missing: $appDirectory"
+    }
+}
+else {
+    if (Test-Path -LiteralPath $appDirectory) {
+        if (-not $Force) {
+            throw "App directory already exists. Use -Force to replace it: $appDirectory"
+        }
+
+        Assert-ChildPath $installRootFull $appDirectory
+        Remove-Item -LiteralPath $appDirectory -Recurse -Force
     }
 
-    Assert-ChildPath $installRootFull $appDirectory
-    Remove-Item -LiteralPath $appDirectory -Recurse -Force
-}
-
-New-Item -ItemType Directory -Force -Path $appDirectory | Out-Null
-Get-ChildItem -LiteralPath $sourceFull -Force | ForEach-Object {
-    # Addons/Trust 在 App 外，-Force 只替换 App，不会删掉已安装版本或 keyring 缓存。
-    Copy-Item -LiteralPath $_.FullName -Destination $appDirectory -Recurse -Force
+    New-Item -ItemType Directory -Force -Path $appDirectory | Out-Null
+    Get-ChildItem -LiteralPath $sourceFull -Force | ForEach-Object {
+        # Addons/Trust 在 App 外，-Force 只替换 App，不会删掉已安装版本或 keyring 缓存。
+        Copy-Item -LiteralPath $_.FullName -Destination $appDirectory -Recurse -Force
+    }
 }
 
 # 随包清单只在缓存缺失时落盘；升级不得覆盖用户已有的 fetchedAt/keyring 缓存。

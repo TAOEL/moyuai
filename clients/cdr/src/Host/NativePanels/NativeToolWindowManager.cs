@@ -61,11 +61,19 @@ namespace Moyu.Cdr.Host.NativePanels
             OpenTool(key, title, anchorWindow, true);
         }
 
+        public static bool IsRetiredTool(string key)
+        {
+            // “AI 智能文字识别”已从菜单/设置/命令入口移除；旧配置或旧命令
+            // 仍可能带 smartTranslate，这里直接拒绝，避免打开一个空壳面板。
+            return string.Equals(key, SmartTranslate, StringComparison.Ordinal);
+        }
+
         public static void OpenTool(string key, string title, Window? anchorWindow, bool closeDifferentTools)
         {
-            if (string.Equals(key, SmartTranslate, StringComparison.Ordinal))
+            if (IsRetiredTool(key))
             {
-                title = "AI 智能文字识别";
+                s_logger.Warn("Native tool window request rejected for retired tool: key=" + key);
+                return;
             }
 
             var stopwatch = Stopwatch.StartNew();
@@ -307,8 +315,6 @@ namespace Moyu.Cdr.Host.NativePanels
                     return new FontManagerPanel();
                 case BatchReplaceFont:
                     return new BatchReplaceFontPanel();
-                case SmartTranslate:
-                    return new SmartTranslatePanel();
                 case Account:
                     return new AccountPanel();
                 default:

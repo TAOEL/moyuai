@@ -132,7 +132,13 @@ export class PackageReleaseService {
   async download(sha256: string, fileName: string): Promise<{ bytes: Buffer; size: number; fileName: string }> {
     const storageKey = contentAddressedStorageKey(sha256, fileName);
     const row = await this.prisma.clientRelease.findFirst({
-      where: { packageSha256: sha256, packageStorageKey: storageKey, status: "published" },
+      where: {
+        packageSha256: sha256,
+        packageStorageKey: storageKey,
+        status: "published",
+        // 到期后旧下载地址必须和版本详情一样不可用，不能只靠 status 判断。
+        expiresAt: { gt: new Date() },
+      },
       orderBy: { publishedAt: "desc" },
     });
     if (!row) throw new AppError("RELEASE_NOT_FOUND", "Release artifact is not published");

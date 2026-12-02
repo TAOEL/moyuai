@@ -18,11 +18,30 @@ if (-not (Test-Path -LiteralPath $csc)) { throw "csc is missing: $csc" }
 if (-not (Test-Path -LiteralPath $systemSignedPath)) { throw "system signed file is missing: $systemSignedPath" }
 
 if ([string]::IsNullOrWhiteSpace($WorkRoot)) {
-    $WorkRoot = Join-Path $env:TEMP ("t4-07-authenticode-nogui-" + (Get-Date -Format "yyyyMMddHHmmss"))
+    $WorkRoot = Join-Path $env:LOCALAPPDATA ("t4-07-authenticode-nogui-" + (Get-Date -Format "yyyyMMddHHmmss"))
 }
 $WorkRoot = [System.IO.Path]::GetFullPath($WorkRoot)
-New-Item -ItemType Directory -Force -Path $WorkRoot | Out-Null
-$keyDir = Join-Path $WorkRoot "keys"
+# 只允许对本次新建的工作目录设置 ACL；传入已存在目录时直接停止，
+# 避免误改用户已有目录的权限。
+if (Test-Path -LiteralPath $WorkRoot) {
+    throw "WorkRoot must be a new directory created by this test run: $WorkRoot"
+}
+New-Item -ItemType Directory -Path $WorkRoot | Out-Null
+# 私钥父目录不能放在共享 Temp 根目录；先把测试工作根和专用父目录
+# 收紧成当前执行身份独占，再让 release-keygen 在其中创建 keys 子目录。
+Push-Location $serverRoot
+try {
+    & $npx "ts-node" "--project" "tsconfig.json" "--transpile-only" "scripts/windows-key-acl.ts" "--path" $WorkRoot | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "work root ACL hardening failed" }
+    $keyParent = Join-Path $WorkRoot "key-parent"
+    New-Item -ItemType Directory -Force -Path $keyParent | Out-Null
+    & $npx "ts-node" "--project" "tsconfig.json" "--transpile-only" "scripts/windows-key-acl.ts" "--path" $keyParent | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "key parent ACL hardening failed" }
+}
+finally {
+    Pop-Location
+}
+$keyDir = Join-Path $keyParent "keys"
 $unsignedPath = Join-Path $WorkRoot "unsigned-probe.exe"
 $validPath = Join-Path $WorkRoot "signed-valid.exe"
 $corruptPath = Join-Path $WorkRoot "corrupt.exe"
@@ -190,6 +209,91 @@ public class T407Probe {
     Assert-True ($insideRepoExit -ne 0) "release-keygen accepted a key output inside the repository"
     Assert-True (-not (Test-Path -LiteralPath $insideRepoOut)) "release-keygen created a key directory inside the repository"
 
+    $existingKeyDir = Join-Path $WorkRoot "existing-keys"
+    New-Item -ItemType Directory -Force -Path $existingKeyDir | Out-Null
+    Push-Location $serverRoot
+    try {
+        & $npx "ts-node" "--project" "tsconfig.json" "--transpile-only" "scripts/release-keygen.ts" "--out" $existingKeyDir 2>&1 | Out-Null
+        $existingKeyDirExit = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+    $results.existingKeyDirectory = [ordered]@{ exitCode = $existingKeyDirExit; privateKeyCreated = (Test-Path -LiteralPath (Join-Path $existingKeyDir "root-private.pem")) }
+    Assert-True ($existingKeyDirExit -ne 0) "release-keygen reused an existing key directory"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $existingKeyDir "root-private.pem"))) "existing directory received a private key"
+
+    # 真实 release-keygen 负例 1：专用父目录自身权限不合格。
+    # 只使用本次新建的 self-bad-parent，且不修改任何现有目录的 ACL。
+    $selfBadParent = Join-Path $WorkRoot "self-bad-parent"
+    New-Item -ItemType Directory -Path $selfBadParent | Out-Null
+    $selfBadKeyDir = Join-Path $selfBadParent "keys"
+    Push-Location $serverRoot
+    try {
+        $selfBad = Invoke-Process $npx @(
+            "ts-node", "--project", "tsconfig.json", "--transpile-only",
+            "scripts/release-keygen.ts", "--out", $selfBadKeyDir
+        )
+    }
+    finally {
+        Pop-Location
+    }
+    $selfBadPrivateKeys = @(Get-ChildItem -LiteralPath $selfBadParent -Recurse -File -Filter "*-private.pem" -ErrorAction SilentlyContinue)
+    $selfBadReason = [regex]::Match($selfBad.Output, "private directory [^\r\n]*").Value
+    $selfBadReasonMatched = $selfBad.Output -match "inheritance is still enabled|access rules|owner SID|does not grant"
+    $results.selfBadParent = [ordered]@{
+        exitCode = $selfBad.ExitCode
+        reason = $selfBadReason
+        reasonMatched = $selfBadReasonMatched
+        directoryCreated = (Test-Path -LiteralPath $selfBadKeyDir)
+        privateKeyCount = $selfBadPrivateKeys.Count
+    }
+    Assert-True ($selfBad.ExitCode -ne 0) "release-keygen accepted a self-bad parent directory"
+    Assert-True ($selfBadReasonMatched) "self-bad parent rejection did not match a permission reason: $($selfBad.Output)"
+    Assert-True (-not (Test-Path -LiteralPath $selfBadKeyDir)) "release-keygen created a key directory under a self-bad parent"
+    Assert-True ($selfBadPrivateKeys.Count -eq 0) "release-keygen wrote a private key under a self-bad parent"
+
+    # 真实 release-keygen 负例 2：专用父目录合格，但它的上级目录不合格。
+    # 只在本次新建的 bad-ancestor 上增加 Everyone，good-parent 保持受控。
+    $badAncestor = Join-Path $WorkRoot "bad-ancestor"
+    New-Item -ItemType Directory -Path $badAncestor | Out-Null
+    & icacls $badAncestor /grant "*S-1-1-0:(OI)(CI)F" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "failed to make bad ancestor" }
+    try {
+        $goodParentUnderBadAncestor = Join-Path $badAncestor "good-parent"
+        New-Item -ItemType Directory -Path $goodParentUnderBadAncestor | Out-Null
+        Push-Location $serverRoot
+        try {
+            & $npx "ts-node" "--project" "tsconfig.json" "--transpile-only" "scripts/windows-key-acl.ts" "--path" $goodParentUnderBadAncestor | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "good parent ACL hardening failed" }
+            $ancestorBadKeyDir = Join-Path $goodParentUnderBadAncestor "keys"
+            $ancestorBad = Invoke-Process $npx @(
+                "ts-node", "--project", "tsconfig.json", "--transpile-only",
+                "scripts/release-keygen.ts", "--out", $ancestorBadKeyDir
+            )
+        }
+        finally {
+            Pop-Location
+        }
+        $ancestorBadPrivateKeys = @(Get-ChildItem -LiteralPath $goodParentUnderBadAncestor -Recurse -File -Filter "*-private.pem" -ErrorAction SilentlyContinue)
+        $ancestorBadReason = [regex]::Match($ancestorBad.Output, "private directory [^\r\n]*").Value
+        $ancestorBadReasonMatched = $ancestorBad.Output -match "ancestor grants replacement rights"
+        $results.badAncestor = [ordered]@{
+            exitCode = $ancestorBad.ExitCode
+            reason = $ancestorBadReason
+            reasonMatched = $ancestorBadReasonMatched
+            directoryCreated = (Test-Path -LiteralPath $ancestorBadKeyDir)
+            privateKeyCount = $ancestorBadPrivateKeys.Count
+        }
+        Assert-True ($ancestorBad.ExitCode -ne 0) "release-keygen accepted a bad ancestor directory"
+        Assert-True ($ancestorBadReasonMatched) "bad ancestor rejection did not match ancestor replacement reason: $($ancestorBad.Output)"
+        Assert-True (-not (Test-Path -LiteralPath $ancestorBadKeyDir)) "release-keygen created a key directory under a bad ancestor"
+        Assert-True ($ancestorBadPrivateKeys.Count -eq 0) "release-keygen wrote a private key under a bad ancestor"
+    }
+    finally {
+        & icacls $badAncestor /remove "*S-1-1-0" | Out-Null
+    }
+
     $valid = Invoke-EvidenceSigner $validPath $evidencePath $systemThumbprint
     $results.valid = [ordered]@{ exitCode = $valid.ExitCode; outputCreated = (Test-Path -LiteralPath $evidencePath) }
     Assert-True ($valid.ExitCode -eq 0) "valid signed file failed to produce evidence: $($valid.Output)"
@@ -222,6 +326,24 @@ public class T407Probe {
     $results.replacedFile = [ordered]@{ bindingExitCode = $bindingExit }
     Assert-True ($bindingExit -ne 0) "replaced package unexpectedly passed evidence binding"
 
+    $privateKeyNames = @("root-private.pem", "metadata-private.pem", "manifest-private.pem", "authenticode-private.pem")
+    $privateKeyAcls = foreach ($name in $privateKeyNames) {
+        $acl = Get-Acl -LiteralPath (Join-Path $keyDir $name)
+        [ordered]@{
+            name = $name
+            owner = $acl.Owner
+            protected = $acl.AreAccessRulesProtected
+            ruleCount = @($acl.Access).Count
+            identity = @($acl.Access)[0].IdentityReference.Value
+            rights = @($acl.Access)[0].FileSystemRights.ToString()
+        }
+    }
+    foreach ($entry in $privateKeyAcls) {
+        Assert-True ($entry.protected) "private key $($entry.name) ACL inheritance is not disabled"
+        Assert-True ($entry.ruleCount -eq 1) "private key $($entry.name) has $($entry.ruleCount) ACL rules"
+        Assert-True ($entry.identity -eq "YP01\Administrator") "private key $($entry.name) ACL identity is $($entry.identity)"
+        Assert-True ($entry.rights -eq "FullControl") "private key $($entry.name) rights are $($entry.rights)"
+    }
     $results.keyDirectory = [ordered]@{
         path = $keyDir
         directoryProtected = (Get-Acl -LiteralPath $keyDir).AreAccessRulesProtected
@@ -229,6 +351,7 @@ public class T407Probe {
         privateKeyProtected = (Get-Acl -LiteralPath (Join-Path $keyDir "authenticode-private.pem")).AreAccessRulesProtected
         privateKeyRuleCount = @((Get-Acl -LiteralPath (Join-Path $keyDir "authenticode-private.pem")).Access).Count
         privateKeyIdentity = @((Get-Acl -LiteralPath (Join-Path $keyDir "authenticode-private.pem")).Access)[0].IdentityReference.Value
+        privateKeys = $privateKeyAcls
     }
     $results.systemSigner = [ordered]@{
         file = $systemSignedPath

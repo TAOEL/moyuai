@@ -4391,7 +4391,6 @@ namespace Moyu.Cdr.Host.Addons
                 new LauncherTool(NativeToolWindowManager.BannerBatchMaker, "横幅批量制作器", NativeToolWindowManager.BannerBatchMaker, BrandMenuIconKind.Layout),
                 new LauncherTool(NativeToolWindowManager.FontManagement, "字体助手", NativeToolWindowManager.FontManagement, BrandMenuIconKind.Font),
                 new LauncherTool(NativeToolWindowManager.BatchReplaceFont, "批量替换字体", NativeToolWindowManager.BatchReplaceFont, BrandMenuIconKind.Font),
-                new LauncherTool(NativeToolWindowManager.SmartTranslate, "AI 智能文字识别", NativeToolWindowManager.SmartTranslate, BrandMenuIconKind.Wand),
                 new LauncherTool(NativeToolWindowManager.Account, "我的账号", NativeToolWindowManager.Account, BrandMenuIconKind.User)
             };
         }

@@ -176,7 +176,7 @@ function Draw-Background {
     $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(245,255,255,255))
     $muted = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(170,255,255,255))
     $g.DrawString("CorelDRAW Workbench", $fontTitle, $white, 78, 124)
-    $g.DrawString("AI OCR, model pool and tools in one install", $fontSub, $muted, 82, 164)
+    $g.DrawString("Model pool and tools in one install", $fontSub, $muted, 82, 164)
 
     $dotBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(80, 255, 255, 255))
     for ($y = 30; $y -lt 314; $y += 30) {
@@ -222,7 +222,7 @@ function New-MoyuNsisSkin {
     param([string]$StageRoot)
     Remove-Item -LiteralPath $StageRoot -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $StageRoot | Out-Null
-    Copy-Item -LiteralPath (Join-Path $skinSource '*') -Destination $StageRoot -Recurse -Force
+    Copy-Item -Path (Join-Path $skinSource '*') -Destination $StageRoot -Recurse -Force
 
     Draw-Background (Join-Path $StageRoot 'bk.png')
     Draw-Background (Join-Path $StageRoot 'background.png')

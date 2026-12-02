@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Moyu.Cdr.Bridge.Commands;
 using Moyu.Cdr.Bridge.Events;
 using Moyu.Cdr.Cloud;
@@ -16,7 +15,6 @@ using Moyu.Cdr.Core.Tools.Fonts;
 using Moyu.Cdr.Core.Tools.Layout;
 using Moyu.Cdr.Core.Tools.Normalize;
 using Moyu.Cdr.Core.Tools.Runtime;
-using Moyu.Cdr.Core.Tools.SmartTranslate;
 using Moyu.Cdr.Core.Validators;
 using Moyu.Cdr.Infrastructure.Config;
 using Moyu.Cdr.Infrastructure.Logging;
@@ -65,18 +63,9 @@ namespace Moyu.Cdr.Core.Composition
             var batchLayoutSelectionService = new BatchLayoutSelectionService(DocumentAdapter, selectionSnapshotService, Logger);
             var bannerBatchMakeService = new BannerBatchMakeService(DocumentAdapter, EventBus, Logger);
             var fontManagerService = new FontManagerService(DocumentAdapter, selectionSnapshotService, EventBus, Logger);
-            var rapidOcrRoot = ResolveRapidOcrRoot(
-                typeof(CoreServiceFactory).Assembly.Location,
-                AppDomain.CurrentDomain.BaseDirectory);
-            var smartTranslateService = new SmartTranslateService(
-                DocumentAdapter,
-                selectionSnapshotService,
-                new OpenAICompatibleTranslationClient(),
-                EventBus,
-                Config,
-                Logger,
-                new RapidOcrProcessClient(rapidOcrRoot, Logger));
 
+            // AI 智能文字识别已延后迭代：不再构造 SmartTranslateService 与 RapidOCR 客户端，
+            // 避免插件启动时探测/加载 OCR 运行时；AI 模型列表与连接测试保留在面板侧。
             return new IBridgeCommand[]
             {
                 new EchoCommand(),
@@ -99,11 +88,6 @@ namespace Moyu.Cdr.Core.Composition
                 new FontManagerReadSelectionTextCommand(fontManagerService),
                 new FontManagerApplyFontCommand(fontManagerService),
                 new BatchReplaceFontCreateDocumentListCommand(fontManagerService),
-                new SmartTranslateReadSelectionTextCommand(smartTranslateService),
-                new SmartTranslateCaptureSelectionImageCommand(smartTranslateService),
-                new SmartTranslateRunCommand(smartTranslateService),
-                new SmartTranslateApplyTextCommand(smartTranslateService),
-                new SmartTranslateInsertTextCommand(smartTranslateService),
                 new CloudLoginCommand(cloudGate, Logger),
                 new CloudRegisterCommand(cloudGate, Logger),
                 new CloudPasswordResetRequestCommand(cloudGate, Logger),
@@ -118,30 +102,6 @@ namespace Moyu.Cdr.Core.Composition
                 new CloudSyncPullCommand(cloudGate, Logger),
                 new CloudSyncPushCommand(cloudGate, Logger)
             };
-        }
-
-        private static string ResolveRapidOcrRoot(string coreAssemblyLocation, string appBaseDirectory)
-        {
-            var assemblyDirectory = Path.GetDirectoryName(coreAssemblyLocation);
-            var assemblyCandidate = string.IsNullOrWhiteSpace(assemblyDirectory)
-                ? string.Empty
-                : Path.Combine(assemblyDirectory, "Assets", "RapidOCR");
-            if (HasRapidOcrRuntime(assemblyCandidate))
-            {
-                return assemblyCandidate;
-            }
-
-            var hostCandidate = Path.Combine(appBaseDirectory ?? string.Empty, "Assets", "RapidOCR");
-            return HasRapidOcrRuntime(hostCandidate) || string.IsNullOrWhiteSpace(assemblyCandidate)
-                ? hostCandidate
-                : assemblyCandidate;
-        }
-
-        private static bool HasRapidOcrRuntime(string runtimeRoot)
-        {
-            return !string.IsNullOrWhiteSpace(runtimeRoot)
-                && File.Exists(Path.Combine(runtimeRoot, "python.exe"))
-                && File.Exists(Path.Combine(runtimeRoot, "rapidocr_worker.py"));
         }
     }
 }

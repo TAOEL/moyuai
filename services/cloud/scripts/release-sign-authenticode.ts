@@ -6,6 +6,7 @@ import {
   AUTHENTICODE_EVIDENCE_CONTRACT_VERSION,
   AUTHENTICODE_EVIDENCE_SCHEMA,
   signAuthenticodeEvidence,
+  type AuthenticodeEvidence,
 } from "../src/releases/release-authenticode";
 import { RELEASE_SIGNATURE_ALGORITHM, sha256Hex } from "../src/releases/release-contract";
 import {
@@ -15,6 +16,7 @@ import {
   verifyReleaseKeyringRootSignature,
 } from "../src/releases/release-keyring";
 import { assertReleaseTrustMode } from "../src/releases/release-trust-config";
+import { createAuthenticodePackageSnapshot } from "./authenticode-package-snapshot";
 
 /*
  * 可信发布工具的最后一步：脚本必须自己让 Windows 验证真实安装包，
@@ -69,14 +71,16 @@ function configuredThumbprints(value: string | undefined): string[] {
     .filter((item) => item.length > 0);
 }
 
-interface WindowsAuthenticodeResult {
+export interface WindowsAuthenticodeResult {
   status: string;
   thumbprint: string | null;
   subject: string | null;
   timestamped: boolean;
 }
 
-function verifyWithWindows(packagePath: string): WindowsAuthenticodeResult {
+export type AuthenticodeVerifier = (packagePath: string) => WindowsAuthenticodeResult;
+
+export function verifyWithWindows(packagePath: string): WindowsAuthenticodeResult {
   if (process.platform !== "win32") {
     throw new Error("Windows Authenticode verification requires Windows");
   }
@@ -161,14 +165,85 @@ if ($null -ne $cert) {
   };
 }
 
+export interface AuthenticodeEvidenceSigningOptions {
+  packagePath: string;
+  privateKeyPem: string;
+  keyId: string;
+  trustedThumbprints: string[];
+  outputPath?: string;
+  // 只有测试可以注入模拟验签器；正式 CLI 永远使用 verifyWithWindows。
+  verifier?: AuthenticodeVerifier;
+}
+
+/*
+ * 签署入口本体。先把安装包复制成受控快照，Windows 验签和 evidence
+ * 哈希都只读写 snapshot.path；快照在验签前后必须长度和 SHA-256 完全
+ * 一致，否则拒绝签署。凭证只在全部检查通过后才写盘，失败时不会留下
+ * 半成品。
+ */
+export function signAuthenticodeEvidencePackage(
+  options: AuthenticodeEvidenceSigningOptions,
+): AuthenticodeEvidence {
+  const verifier = options.verifier ?? verifyWithWindows;
+  const snapshot = createAuthenticodePackageSnapshot(options.packagePath);
+  try {
+    const bytesBefore = snapshot.read();
+    const hashBefore = sha256Hex(bytesBefore);
+    const verified = verifier(snapshot.path);
+    if (verified.status !== "Valid") {
+      throw new Error(`Authenticode status is not Valid: ${verified.status}`);
+    }
+    if (verified.thumbprint === null || verified.subject === null) {
+      throw new Error("Authenticode signer identity is missing");
+    }
+    const actualThumbprint = normalizeThumbprint(verified.thumbprint);
+    if (!/^[0-9A-F]{40}$/.test(actualThumbprint)) {
+      throw new Error("Authenticode signer thumbprint is invalid");
+    }
+    if (!options.trustedThumbprints.includes(actualThumbprint)) {
+      throw new Error("Authenticode signer thumbprint is not trusted");
+    }
+    if (!verified.subject.trim() || /[\r\n\t]/.test(verified.subject)) {
+      throw new Error("Authenticode signer subject is invalid");
+    }
+
+    // Windows 验签看的是 snapshot.path；这里再读同一路径并比对前后哈希。
+    // 只比长度不够：等长但内容不同的替换也必须失败。
+    const bytesAfter = snapshot.read();
+    const hashAfter = sha256Hex(bytesAfter);
+    if (bytesBefore.length !== bytesAfter.length || hashBefore !== hashAfter) {
+      throw new Error("authenticode snapshot changed during Windows verification");
+    }
+
+    const evidence = signAuthenticodeEvidence(
+      {
+        schema: AUTHENTICODE_EVIDENCE_SCHEMA,
+        contractVersion: AUTHENTICODE_EVIDENCE_CONTRACT_VERSION,
+        packageSha256: hashAfter,
+        packageSize: bytesAfter.length,
+        status: "valid",
+        signerThumbprint: actualThumbprint,
+        signerSubject: verified.subject,
+        timestamped: verified.timestamped,
+        checkedAt: utcSecond(new Date()),
+        algorithm: RELEASE_SIGNATURE_ALGORITHM,
+        keyId: options.keyId,
+      },
+      options.privateKeyPem,
+    );
+    if (options.outputPath) {
+      fs.writeFileSync(options.outputPath, JSON.stringify(evidence, null, 2) + "\n", "utf8");
+    }
+    return evidence;
+  } finally {
+    snapshot.dispose();
+  }
+}
+
 function main(): void {
   assertNoForbiddenArgs();
   const packagePath = path.resolve(arg("package"));
   if (!fs.statSync(packagePath).isFile()) throw new Error("package path is not a file");
-  const packageBytes = fs.readFileSync(packagePath);
-  if (fs.statSync(packagePath).size !== packageBytes.length) {
-    throw new Error("package changed while reading");
-  }
   const privateKeyPem = fs.readFileSync(path.resolve(arg("private-key")), "utf8");
   const publicKeyPem = fs.readFileSync(path.resolve(arg("public-key")), "utf8");
   const derivedPublic = crypto.createPublicKey(privateKeyPem).export({ type: "spki", format: "der" }).toString("base64url");
@@ -204,51 +279,25 @@ function main(): void {
     throw new Error(`${mode} Authenticode publisher thumbprint is not configured`);
   }
 
-  const verified = verifyWithWindows(packagePath);
-  if (verified.status !== "Valid") {
-    throw new Error(`Authenticode status is not Valid: ${verified.status}`);
-  }
-  if (verified.thumbprint === null || verified.subject === null) {
-    throw new Error("Authenticode signer identity is missing");
-  }
-  const actualThumbprint = normalizeThumbprint(verified.thumbprint);
-  if (!/^[0-9A-F]{40}$/.test(actualThumbprint)) {
-    throw new Error("Authenticode signer thumbprint is invalid");
-  }
-  if (!trustedThumbprints.includes(actualThumbprint)) {
-    throw new Error("Authenticode signer thumbprint is not trusted");
-  }
-  if (!verified.subject.trim() || /[\r\n\t]/.test(verified.subject)) {
-    throw new Error("Authenticode signer subject is invalid");
-  }
-
-  const evidence = signAuthenticodeEvidence(
-    {
-      schema: AUTHENTICODE_EVIDENCE_SCHEMA,
-      contractVersion: AUTHENTICODE_EVIDENCE_CONTRACT_VERSION,
-      packageSha256: sha256Hex(packageBytes),
-      packageSize: packageBytes.length,
-      status: "valid",
-      signerThumbprint: actualThumbprint,
-      signerSubject: verified.subject,
-      timestamped: verified.timestamped,
-      checkedAt: utcSecond(new Date()),
-      algorithm: RELEASE_SIGNATURE_ALGORITHM,
-      keyId: arg("key-id"),
-    },
-    privateKeyPem,
-  );
   const output = path.resolve(arg("output"));
-  fs.writeFileSync(output, JSON.stringify(evidence, null, 2) + "\n", "utf8");
+  const evidence = signAuthenticodeEvidencePackage({
+    packagePath,
+    privateKeyPem,
+    keyId: arg("key-id"),
+    trustedThumbprints,
+    outputPath: output,
+  });
   process.stdout.write(
     `authenticode evidence signed packageSha256=${evidence.packageSha256.slice(0, 12)} ` +
-      `size=${evidence.packageSize} keyId=${evidence.keyId} thumbprint=${actualThumbprint} output=${output}\n`,
+      `size=${evidence.packageSize} keyId=${evidence.keyId} thumbprint=${evidence.signerThumbprint} output=${output}\n`,
   );
 }
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-  process.exit(1);
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
 }

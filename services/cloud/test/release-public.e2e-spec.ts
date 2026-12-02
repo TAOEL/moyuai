@@ -216,6 +216,56 @@ describe("T4-07 public release service and admin publish", () => {
     expect(download.headers.get("x-moyu-artifact-sha256")).toBe(metadata.packageSha256);
   });
 
+  it("serves an artifact until expiresAt, then returns 404 with no-store", async () => {
+    const expiredBytes = Buffer.from("expiry-window-artifact-bytes", "utf8");
+    const expiredManifest = makePackageManifest(trust, { version: "0.5.0" });
+    const expiryMetadata = makeReleaseMetadata(trust, expiredBytes, expiredManifest, {
+      version: "0.5.0",
+      sequence: 5,
+      publishedAt: "2026-11-28T00:20:00Z",
+      expiresAt: "2027-05-28T00:20:00Z",
+      signedAt: "2026-11-28T00:19:00Z",
+    });
+    await storage.putImmutable({
+      fileName: expiryMetadata.packageFileName,
+      bytes: expiredBytes,
+      expectedSha256: expiryMetadata.packageSha256,
+      expectedSize: expiryMetadata.packageSize,
+    });
+
+    const publish = await api("/admin/package-releases", {
+      method: "POST",
+      token: adminToken,
+      body: publishBody(JSON.stringify(expiryMetadata), JSON.stringify(expiredManifest), expiredBytes),
+    });
+    expect(publish.status).toBe(201);
+
+    const downloadable = await fetch(`${baseUrl}${expiryMetadata.packageDownloadPath}`);
+    expect(downloadable.status).toBe(200);
+    expect(downloadable.headers.get("cache-control")).toBe("no-store");
+    expect(Buffer.from(await downloadable.arrayBuffer()).equals(expiredBytes)).toBe(true);
+    expect(downloadable.headers.get("x-moyu-artifact-sha256")).toBe(expiryMetadata.packageSha256);
+
+    const row = await prisma.clientRelease.findFirst({
+      where: { productId: PRODUCT_ID, channel: "stable", version: "0.5.0" },
+    });
+    expect(row).not.toBeNull();
+    try {
+      await prisma.clientRelease.update({
+        where: { id: row!.id },
+        data: { expiresAt: new Date(Date.now() - 60_000) },
+      });
+      const expired = await fetch(`${baseUrl}${expiryMetadata.packageDownloadPath}`);
+      expect(expired.status).toBe(404);
+      const body = await expired.json();
+      expect(body.error.code).toBe("RELEASE_NOT_FOUND");
+    } finally {
+      await prisma.clientRelease.deleteMany({
+        where: { productId: PRODUCT_ID, channel: "stable", version: "0.5.0" },
+      });
+    }
+  });
+
   it("revalidates signed metadata read from the database", async () => {
     const row = await prisma.clientRelease.findFirst({
       where: { productId: PRODUCT_ID, channel: "stable", version: "0.1.0" },

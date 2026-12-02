@@ -14,6 +14,7 @@ import {
   assertReleaseKeyDirectoryOutsideRepository,
   findRepositoryRoot,
 } from "./release-key-path";
+import { prepareProtectedReleaseKeyDirectory } from "./release-key-directory";
 
 // 密钥生成器。默认只生成本地测试密钥；生产（prod）密钥必须显式带
 // --acknowledge-offline-prod，且输出目录必须在仓库之外。
@@ -39,8 +40,9 @@ function writePrivate(filePath: string, privateKeyPem: string): void {
   try {
     fs.chmodSync(filePath, 0o600);
   } catch {
-    // Windows 上 chmod 只影响只读属性，不能替代 ACL；真正的隔离由
-    // hardenWindowsReleaseKeyDirectory 在全部文件写完后统一设置。
+    // Windows 上 chmod 只影响只读属性，不能替代 ACL；目录在写私钥前
+    // 已经由 prepareProtectedReleaseKeyDirectory 建立并验证显式 ACL，
+    // 全部文件写完后还会做一次逐文件 ACL 加固。
   }
 }
 
@@ -87,7 +89,8 @@ function main(): void {
     "evidence-key-id",
     environment === "prod" ? "release-prod-2026-13" : "release-test-2026-13",
   );
-  fs.mkdirSync(out, { recursive: true });
+  const repoRoot = findRepositoryRoot(__dirname);
+  prepareProtectedReleaseKeyDirectory(out, repoRoot);
 
   const root = makePair();
   const metadata = makePair();

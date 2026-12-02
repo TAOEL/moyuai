@@ -217,11 +217,6 @@ namespace Moyu.Cdr.Host.NativePanels
                 return 360;
             }
 
-            if (string.Equals(toolKey, NativeToolWindowManager.SmartTranslate, StringComparison.Ordinal))
-            {
-                return 496;
-            }
-
             if (string.Equals(toolKey, NativeToolWindowManager.Account, StringComparison.Ordinal))
             {
                 return 380;
@@ -243,17 +238,11 @@ namespace Moyu.Cdr.Host.NativePanels
                 || string.Equals(toolKey, NativeToolWindowManager.BannerBatchMaker, StringComparison.Ordinal)
                 || string.Equals(toolKey, NativeToolWindowManager.FontManagement, StringComparison.Ordinal)
                 || string.Equals(toolKey, NativeToolWindowManager.BatchReplaceFont, StringComparison.Ordinal)
-                || string.Equals(toolKey, NativeToolWindowManager.SmartTranslate, StringComparison.Ordinal)
                 || string.Equals(toolKey, NativeToolWindowManager.Account, StringComparison.Ordinal);
         }
 
         private static Thickness GetBodyPadding(string toolKey)
         {
-            if (string.Equals(toolKey, NativeToolWindowManager.SmartTranslate, StringComparison.Ordinal))
-            {
-                return new Thickness(16);
-            }
-
             return IsWideToolPanel(toolKey)
                 ? new Thickness(12)
                 : new Thickness(16);
@@ -476,8 +465,6 @@ namespace Moyu.Cdr.Host.NativePanels
                     return "LayoutFour";
                 case NativeToolWindowManager.BatchReplaceFont:
                     return "Text";
-                case NativeToolWindowManager.SmartTranslate:
-                    return "Magic";
                 default:
                     return "AllApplication";
             }

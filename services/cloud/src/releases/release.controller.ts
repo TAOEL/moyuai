@@ -68,7 +68,7 @@ export class ReleasePublicController {
     response.setHeader("Content-Length", String(artifact.size));
     response.setHeader("ETag", `"sha256-${params.sha256}"`);
     response.setHeader("X-Moyu-Artifact-Sha256", params.sha256);
-    response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    response.setHeader("Cache-Control", "no-store");
     return new StreamableFile(artifact.bytes);
   }
 
