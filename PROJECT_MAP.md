@@ -15,7 +15,7 @@
 | `admin-web/` | 管理后台（Vite + React） | 应用 |
 | `clients/cdr/` | CorelDRAW 插件（C# / .NET Framework + WPF + WebView2） | 宿主客户端 |
 | `packages/platform-sdk/` | 共享 SDK（C#）；仓库内暂无其它工程以 ProjectReference 引用，CDR 走自己的 Cloud 层 | 共享包 |
-| `src/Moyu.AdobeCep/` | Adobe CEP 面板（ExtendScript/JSX） | 宿主客户端 |
+| `clients/adobe-cep/` | Adobe CEP 面板（ExtendScript/JSX）；由 `clients/cdr` 之外的独立目录承载 | 宿主客户端 |
 | `contracts/` | 跨端契约 JSON + 校验脚本（跨端事实源） | 共享契约 |
 | `tests/` | 跨工程公共 fixture | 测试 |
 | `tools/release/` | 发布相关工具脚本 | 工具 |
@@ -52,7 +52,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | M-002 | `user-web/` | `apps/user-web/` | 整体移动 | **未迁移** |
 | M-003 | `admin-web/` | `apps/admin-web/` | 整体移动 | **未迁移** |
 | M-004 | `src/Moyu.Platform.Sdk/` | `packages/platform-sdk/` | 整体移动，内部相对引用不变 | ✅ 已迁移（2026-12-02） |
-| M-005 | `src/Moyu.AdobeCep/` | `clients/adobe-cep/` | 整体移动 | **未迁移** |
+| M-005 | `src/Moyu.AdobeCep/` | `clients/adobe-cep/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-006 | `clients/cdr/` | 原位置 | 不搬（解决方案内部引用完整） | 保持原位 |
 | M-007 | `contracts/` | 原位置 | 不搬（跨端事实源，非 npm 包） | 保持原位 |
 | M-008 | `tests/` | 原位置 | 不搬（公共 fixture） | 保持原位 |
@@ -63,7 +63,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | M-013 | `docs/` | 分类治理 | 先生成逐文件映射，**人工确认后**才移动 | 待人工确认 |
 | M-014 | `clients/cdr/docs/` | 原位置 | 模块文档留在模块旁 | 保持原位 |
 | M-015 | `clients/cdr/memory/` | 原位置，标历史 | 不再作为冷启动入口 | 待标注 |
-| M-016 | `src/` | 不再保留业务内容 | 两个子工程迁走后应为空；**不擅自删残留** | 进行中（SDK 已迁出，剩 `Moyu.AdobeCep`） |
+| M-016 | `src/` | 不再保留业务内容 | 两个子工程迁走后应为空；**不擅自删残留** | 两个子工程均已迁出，`src/` 只剩空目录（未删） |
 | M-017 | `tools/` | 不再保留业务内容 | `release` 迁走后应为空；有残留即停止登记 | 未开始 |
 
 **为什么留三个例外（contracts / tests / legacy）**：它们是「跨端共用的事实来源」，不是可独立发布的包，搬走只会让引用变多、收益为零。
