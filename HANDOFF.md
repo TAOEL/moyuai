@@ -17,9 +17,9 @@
 | 阶段 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
-| 第二阶段 Implementation（T-101～T-117） | ✅ **B2 收口，待进 B3** | B0 治理骨架完成；**B1+B2 全部完成（T-105～T-108）**：SDK → `packages/platform-sdk`、Adobe CEP → `clients/adobe-cep`、发布工具 → `scripts/release`，并完成 B2 总验证（SDK 7 通过、CEP 契约 PASS、86 个 `.ps1` 0 解析错误、结构检查 0 警告），证据见 `docs/evidence/project-harness/b2-verification.md`。`src/` 与 `tools/` 都只剩空目录（未删）。`user-web` / `admin-web` / `server` 仍全部在原位 |
+| 第二阶段 Implementation（T-101～T-117） | 🔄 **B3 收口，待进 B4** | **B0～B3 完成（T-101～T-111）**：SDK → `packages/platform-sdk`、Adobe CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/user-web` 与 `apps/admin-web`。B3 验证：user-web 40 项、admin-web 41 项、设计令牌 52 项、契约 52 项、server 142 项全通过，两端构建成功，86 个 `.ps1` 零解析错误，证据见 `docs/evidence/project-harness/b3-verification.md`。只剩 `server/` 未搬（B4），`src/` 与 `tools/` 空目录未删 |
 
-**当前分支**：`feat/web-v2-delivery`｜**HEAD**：`48bcee7` 之前的迁移提交见 `git log`（B0 五个提交 + 文档索引一个提交；**均未 push**）
+**当前分支**：`feat/web-v2-delivery`｜**HEAD**：`f09878e` 之前的迁移提交见 `git log`（B0 五个提交 + 文档索引一个提交；**均未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -34,12 +34,11 @@
 
 ## 三、下一步做什么（按顺序，不要跳）
 
-**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证，证据 `docs/evidence/project-harness/b2-verification.md`），均 2026-12-02。
+**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/` 并验证，证据 `docs/evidence/project-harness/b3-verification.md`），均 2026-12-02。
 
-1. **B3（T-109～T-111）**：`user-web`、`admin-web` → `apps/`，先 `git mv`，再改所有写死路径与 `ProjectReference`/`package.json --prefix`/脚本，最后跑两端测试与构建。一次只搬一个，搬完即验证。
-2. **B4（T-112～T-114）**：Cloud 迁 `services/cloud`，**同时**把 `scripts/release/*.ps1` 里的 `serverRoot` 从 `server` 改成 `services/cloud`（必须同批，不能提前）。
-3. **B5 / B6**：证据与原型归位 → 文档逐文件映射（**必须人工批准**）→ 文档搬迁。
-4. **待你拍板**：`src/`、`tools/` 两个空目录现在留还是删；`docs/` 逐文件映射要不要先看一版清单。
+1. **B4（T-112～T-114）**：`server` → `services/cloud`，**同时**把 `scripts/release/*.ps1` 里的 `serverRoot` 从 `server` 改成 `services/cloud`（必须同批，不能提前）；再改 `package.json --prefix`、启停栈、回归脚本、`server/scripts/dev-e2e-subscription.mjs` 的仓库根推导，最后跑 server 单测/构建/进程守卫。
+2. **B5 / B6（T-115～T-117）**：证据与原型归位 → 文档逐文件映射 → 文档搬迁。
+3. **待你拍板**：`src/`、`tools/` 两个空目录现在留还是删。
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
 

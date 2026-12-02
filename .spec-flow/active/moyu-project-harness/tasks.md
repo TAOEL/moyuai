@@ -1,12 +1,12 @@
 # 墨鱼 AI 项目底座与目录重构 - 执行清单
 
-> **状态**：进行中（第二阶段 B2 已完成并验证，下一步 B3 迁移两端）  
+> **状态**：进行中（第二阶段 B3 已完成并验证，下一步 B4 迁移 Cloud）  
 > **设计文档**：[design.md](./design.md)  
 > **需求文档**：[requirements.md](./requirements.md)  
 > **开始日期**：2026-12-01  
 > **目标完成日期**：待定  
 > **总任务数**：39  
-> **当前执行任务**：T-109（B3 起点：`user-web` → `apps/user-web`，改路径后跑测试与构建）
+> **当前执行任务**：T-112（B4 起点：`server` → `services/cloud`，同批切换 `scripts/release` 的 `serverRoot`）
 
 ## 执行模式（AI Agent 必读）
 
@@ -25,10 +25,10 @@
 | 阶段 | 任务数 | 已完成 | 进度 |
 |---|---:|---:|---:|
 | Setup：基线、备份与恢复 | 11 | 11 | 100% |
-| Implementation：治理与实体迁移 | 17 | 8 | 47% |
+| Implementation：治理与实体迁移 | 17 | 11 | 65% |
 | Testing：全量回归与安全核验 | 6 | 0 | 0% |
 | Documentation：交接与复用 | 5 | 0 | 0% |
-| **合计** | **39** | **19** | **49%** |
+| **合计** | **39** | **22** | **56%** |
 
 ## 第一阶段：Setup（基线、备份与恢复）
 
@@ -165,23 +165,26 @@
   - **证据**：2026-12-02 六项全绿——SDK `dotnet test` 7 通过 0 失败；`contracts/test-adobe-cep.mjs` PASS（13 文件、PHSP/PHXS/ILST）；全仓 86 个 `.ps1` 解析错误 0；`check:project` 0 错误 0 警告；秘密扫描 7 文件无命中；治理用例 14/14。另确认 `services/cloud`、`apps/` 均不存在（未提前切换），`serverRoot` 仍指 `server/`。明细见 `docs/evidence/project-harness/b2-verification.md`。
   - **验收**：运行 SDK 可用测试/构建、CEP 静态检查、PowerShell 解析和项目路径检查；无新增失败才进入 B3。
 
-- [ ] **T-109**：迁移用户端与管理端到 `apps`
+- [x] **T-109**：迁移用户端与管理端到 `apps`
   - **复杂度**：中
   - **文件**：`user-web/`、`admin-web/`、`apps/user-web/`、`apps/admin-web/`
   - **依赖**：T-108
   - **验收**：目标不存在才移动；本地配置随工程保留；发现锁定或用户新改动则停止并增补备份。
+  - **证据**：2026-12-02 两个目录各自由 `git mv` 整体搬入 `apps/`，user-web 84 个、admin-web 51 个跟踪文件全部识别为重命名，内部结构未变。
 
-- [ ] **T-110**：修复应用迁移后的根命令、启动、页面注册表和设计令牌路径
+- [x] **T-110**：修复应用迁移后的根命令、启动、页面注册表和设计令牌路径
   - **复杂度**：高，限定为路径修改，不拆业务代码
   - **文件**：`package.json`、`scripts/dev/Start-MoyuStack.ps1`、`scripts/design/`、`apps/user-web/scripts/export-page-registry.mjs`
   - **依赖**：T-109
   - **验收**：所有已确认引用指向新路径；设计令牌测试 fixture 与期望文本同步；无无关逻辑变化。
+  - **证据**：`package.json`、`scripts/design` 四个脚本、`scripts/dev/Start-MoyuStack.ps1`、`scripts/test/Run-MoyuPhase4Regression.ps1`、两份契约 JSON、`server/src/main.ts` 共 60 余处路径已同步；只改路径与解析方式，未改业务逻辑。
 
-- [ ] **T-111**：验证 B3 两端测试、构建和启动脚本
+- [x] **T-111**：验证 B3 两端测试、构建和启动脚本
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/b3-verification.md`
   - **依赖**：T-110
   - **验收**：两端测试/构建、设计令牌、页面注册表和 PowerShell 解析均无新增失败；不占用主窗口。
+  - **证据**：user-web 40 项、admin-web 41 项、设计令牌 52 项、跨端契约 52 项、server 142 项全部通过；两端构建成功；86 个 `.ps1` 零解析错误。明细见 `docs/evidence/project-harness/b3-verification.md`。
 
 - [ ] **T-112**：迁移 Cloud 到 `services/cloud`
   - **复杂度**：中
@@ -294,7 +297,7 @@
 | 阶段 | 状态 | 当前任务 | 证据 |
 |---|---|---|---|
 | Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](./evidence/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
-| Implementation | 进行中 | T-109 | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md) |
+| Implementation | 进行中 | T-112 | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md)、[B3 验证证据](/docs/evidence/project-harness/b3-verification.md) |
 | Testing | ⏳ 待办 | 无 | 待生成 |
 | Documentation | ⏳ 待办 | 无 | 待生成 |
 

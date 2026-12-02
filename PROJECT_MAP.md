@@ -12,7 +12,7 @@
 | :--- | :--- | :--- |
 | `server/` | 云端 API（NestJS + Prisma 模块化单体） | 服务端 |
 | `apps/user-web/` | 用户端网站（Next.js） | 应用 |
-| `admin-web/` | 管理后台（Vite + React） | 应用 |
+| `apps/admin-web/` | 管理后台（Vite + React） | 应用 |
 | `clients/cdr/` | CorelDRAW 插件（C# / .NET Framework + WPF + WebView2） | 宿主客户端 |
 | `packages/platform-sdk/` | 共享 SDK（C#）；仓库内暂无其它工程以 ProjectReference 引用，CDR 走自己的 Cloud 层 | 共享包 |
 | `clients/adobe-cep/` | Adobe CEP 面板（ExtendScript/JSX）；由 `clients/cdr` 之外的独立目录承载 | 宿主客户端 |
