@@ -1,5 +1,6 @@
 param(
-    [string]$SourcePath = (Join-Path $PSScriptRoot '..\src\Moyu.AdobeCep'),
+    # 2026-12-02 目录迁移后指向新路径（M-005：src/Moyu.AdobeCep → clients/adobe-cep）
+    [string]$SourcePath = (Join-Path $PSScriptRoot '..\clients\adobe-cep'),
     [string]$OutputRoot = (Join-Path ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))) 'artifacts\releases'),
     [string]$BundleVersion = '0.1.0',
     # 面板要连的服务端地址。默认本机回环；出正式部署包时传 https 地址即可，不再改源码。

@@ -18,7 +18,7 @@ pwsh -File scripts\Install-AdobeCepPoc.ps1
 
 The script:
 
-1. copies `src\Moyu.AdobeCep` to `%APPDATA%\Adobe\CEP\extensions\com.moyu.cep`;
+1. copies `clients\adobe-cep` to `%APPDATA%\Adobe\CEP\extensions\com.moyu.cep`;
 2. refuses to overwrite a directory it does not own;
 3. sets `HKCU:\Software\Adobe\CSXS.12\PlayerDebugMode=1` unless `-SkipDebugMode` is used;
 4. writes `.moyu-cep-owned` and prints file hashes.

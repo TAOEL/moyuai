@@ -1,5 +1,6 @@
 param(
-    [string]$SourcePath = (Join-Path $PSScriptRoot '..\src\Moyu.AdobeCep'),
+    # 2026-12-02 目录迁移后指向新路径（M-005：src/Moyu.AdobeCep → clients/adobe-cep）
+    [string]$SourcePath = (Join-Path $PSScriptRoot '..\clients\adobe-cep'),
     [string]$TargetRoot = (Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.moyu.cep'),
     [string]$CsxsVersion = '12',
     [switch]$SkipDebugMode,

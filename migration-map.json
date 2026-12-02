@@ -44,9 +44,9 @@
       "from": "src/Moyu.AdobeCep",
       "to": "clients/adobe-cep",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B2",
-      "note": "整体移动；与 CDR 同属宿主客户端"
+      "note": "整体移动；与 CDR 同属宿主客户端。2026-12-02 完成，同步修正 contracts/test-adobe-cep.mjs 与两个 .ps1 的写死路径；源目录无残留（无 bin/obj）"
     },
     {
       "id": "M-006",

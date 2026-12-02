@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-const root = resolve("src/Moyu.AdobeCep");
+// 2026-12-02 目录迁移后指向新路径（M-005：src/Moyu.AdobeCep → clients/adobe-cep）
+const root = resolve("clients/adobe-cep");
 const read = (path) => readFileSync(join(root, path), "utf8");
 const assert = (condition, message) => {
   if (!condition) throw new Error(message);

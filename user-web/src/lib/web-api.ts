@@ -40,7 +40,7 @@ export class WebApiError extends Error {
   }
 }
 
-/** 与 src/Moyu.AdobeCep/js/app.js 的 REJECT_REASON_LABELS 同语义，另补昵称专属类别。 */
+/** 与 clients/adobe-cep/js/app.js 的 REJECT_REASON_LABELS 同语义，另补昵称专属类别。 */
 const REASON_LABELS: Record<string, string> = {
   "prohibited:fraud": "疑似欺诈/刷单类内容",
   "prohibited:gambling": "疑似博彩类内容",
