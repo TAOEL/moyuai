@@ -21,6 +21,7 @@
     "check:project": "node scripts/governance/check-project.mjs",
     "check:secrets": "node scripts/governance/check-memory-secrets.mjs",
     "check:docs": "node scripts/governance/check-doc-links.mjs",
+    "test:project-base": "pwsh -NoProfile -File scripts/maintenance/Test-ProjectBaseTemplate.ps1",
     "test:governance": "node --test scripts/governance/check-project.test.mjs scripts/governance/check-memory-secrets.test.mjs"
   }
 }
