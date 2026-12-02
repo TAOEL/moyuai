@@ -50,7 +50,7 @@ npm run check:docs                # 全仓 Markdown 相对链接（断链则退�
 | Windows + PowerShell 7 | 7.7.0 实测 | **必须 `pwsh`**。`test:health`、`test:process-*`、`test:phase4` 都写死用 `pwsh`；仓库里的 `.ps1` 是 UTF-8 无 BOM，用 5.1 跑会报「字符串缺少终止符」，那是编码假象，不是脚本坏了 |
 | Node / npm | v25.9.0 / 11.12.1 | 前端与云端共用 |
 | .NET SDK | 9.0.313 | SDK 与 CDR 插件测试 |
-| Git | 2.53.0 | 本仓库根 `.git` 是 **worktree 指针文件**，真身在同级 `刀/.git/worktrees/刀-t4-08` |
+| Git | 2.53.0 | 本仓库根 `.git` 是完整 Git 目录（2026-12-02 从旧工作区 `刀` 迁入），不再依赖外部 worktree |
 | Robocopy | 系统自带 | 备份脚本使用 |
 
 ## 两条不能踩的线
@@ -68,5 +68,7 @@ npm run check:docs                # 全仓 Markdown 相对链接（断链则退�
 4. **Documentation**：入口文档定稿、六份 ADR、底座模板 15/15、最终验收报告（22 条 AC：通过 22、部分 0、未验证 0）。
 
 2026-12-02 收尾实跑：三端口（3000/3001/5173）起栈健康检查 5/5；修复 `.env` 加载顺序导致的启动崩溃；两端登录页用真实账号走通；AC-004 单批回退演练通过（回退后工作树哈希与批次前一致）；管理端入口包 890 KB → 480 KB。
+
+2026-12-02 晚：仓库主目录已迁到 `moyuai`，旧工作区 `刀` 已退役（送入回收站）；迁移前 `.git` 与全引用 bundle 备份在 `..\moyuai-git-backup-20261202-194145`。
 
 **还没验证的事**（别当成已经跑过）：真实数据库 e2e、宿主内（CDR/PS/AI）实跑、真实签名与发布、登录后页面的人工细看。逐项状态见 [`HANDOFF.md`](./HANDOFF.md) 与 `docs/acceptance/`。
