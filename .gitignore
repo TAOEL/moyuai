@@ -40,3 +40,7 @@ Thumbs.db
 *.tmp.js
 # 测试用的本地密钥材料（可重建，不入库）
 **/test/.keys/
+
+# 本地资产统一收纳（备份、证据、保留构建）；默认不入库，只保留说明文件
+local/*
+!local/README.md
