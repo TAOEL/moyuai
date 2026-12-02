@@ -18,6 +18,7 @@ import { ModuleCatalogService } from "../src/catalog/module-catalog.service";
 import { PasswordService } from "../src/common/password.service";
 import { TokenService } from "../src/common/token.service";
 import { PrismaService } from "../src/prisma/prisma.service";
+import { SettingsService } from "../src/settings/settings.service";
 
 const PRODUCT_ID = "prod_moyu";
 const PRODUCT_CODE = "moyu";
@@ -63,6 +64,9 @@ let audit: AuditService;
 let tokens: TokenService;
 let adminKeyRotation: AdminKeyRotationService;
 let moduleTrust: ModuleTrustFixture;
+let requireTotpConfigured = false;
+let requireTotpExisted = false;
+let requireTotpPrevious: string | null = null;
 let sequence = 0;
 
 function next(prefix: string): string {
@@ -208,6 +212,18 @@ beforeAll(async () => {
   audit = app.get(AuditService);
   tokens = app.get(TokenService);
   adminKeyRotation = app.get(AdminKeyRotationService);
+
+  // 这条 spec 要验证“错误 TOTP 必须 401”，但设置注册表默认关闭 TOTP；
+  // 不显式开启时登录只校验密码，测试会误判为放行。这里先保存现场再开启，
+  // afterAll 原样恢复，避免污染其它 e2e 或本地测试库。
+  const settings = app.get(SettingsService);
+  const existingRequireTotp = await prisma.systemSetting.findUnique({
+    where: { key: "admin.requireTotp" },
+  });
+  requireTotpConfigured = true;
+  requireTotpExisted = existingRequireTotp !== null;
+  requireTotpPrevious = existingRequireTotp?.value ?? null;
+  await settings.setValue("admin.requireTotp", true, "e2e-admin");
 });
 
 beforeEach(async () => {
@@ -230,6 +246,17 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  // 先还原 TOTP 开关，再关闭应用；否则失败时会把测试库留在“强制 TOTP”状态。
+  if (prisma && requireTotpConfigured) {
+    if (requireTotpExisted && requireTotpPrevious !== null) {
+      await prisma.systemSetting.update({
+        where: { key: "admin.requireTotp" },
+        data: { value: requireTotpPrevious, updatedBy: "e2e-admin" },
+      });
+    } else {
+      await prisma.systemSetting.deleteMany({ where: { key: "admin.requireTotp" } });
+    }
+  }
   if (app) await app.close();
   delete process.env.MODULE_KEYRING_PATH;
   delete process.env.MODULE_ROOT_KEYS_PATH;
