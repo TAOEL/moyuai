@@ -135,17 +135,17 @@
       "id": "M-016",
       "from": "src",
       "mode": "retire",
-      "status": "pending",
+      "status": "done",
       "batch": "B2",
-      "note": "两个子工程迁走后应为空；有残留则停止并登记，不擅自删除"
+      "note": "2026-12-02 复核为 0 文件，已删除空目录"
     },
     {
       "id": "M-017",
       "from": "tools",
       "mode": "retire",
-      "status": "pending",
+      "status": "done",
       "batch": "B2",
-      "note": "release 迁走后应为空；有残留则停止并登记"
+      "note": "2026-12-02 复核为 0 文件，已删除空目录"
     }
   ]
 }
