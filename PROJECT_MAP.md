@@ -50,7 +50,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | :--- | :--- | :--- | :--- | :--- |
 | M-001 | `server/` | `services/cloud/` | 整体移动，内部结构不变 | **未迁移** |
 | M-002 | `user-web/` | `apps/user-web/` | 整体移动 | ✅ 已迁移（2026-12-02） |
-| M-003 | `admin-web/` | `apps/admin-web/` | 整体移动 | **未迁移** |
+| M-003 | `admin-web/` | `apps/admin-web/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-004 | `src/Moyu.Platform.Sdk/` | `packages/platform-sdk/` | 整体移动，内部相对引用不变 | ✅ 已迁移（2026-12-02） |
 | M-005 | `src/Moyu.AdobeCep/` | `clients/adobe-cep/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-006 | `clients/cdr/` | 原位置 | 不搬（解决方案内部引用完整） | 保持原位 |
