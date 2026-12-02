@@ -17,9 +17,9 @@
 | 阶段 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
-| 第二阶段 Implementation（T-101～T-117） | 🔄 **B3 收口，待进 B4** | **B0～B3 完成（T-101～T-111）**：SDK → `packages/platform-sdk`、Adobe CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/user-web` 与 `apps/admin-web`。B3 验证：user-web 40 项、admin-web 41 项、设计令牌 52 项、契约 52 项、server 142 项全通过，两端构建成功，86 个 `.ps1` 零解析错误，证据见 `docs/evidence/project-harness/b3-verification.md`。只剩 `server/` 未搬（B4），`src/` 与 `tools/` 空目录未删 |
+| 第二阶段 Implementation（T-101～T-117） | 🔄 **16/17：只剩 T-117 待批准** | **B0～B5 完成（T-101～T-116）**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`。B3 验证 40+41 项、B4 验证契约 52 + 云端 142 + 进程 33/90 全通过。T-116 已产出 155 条文档映射（`docs/DOC-MIGRATION-MAP.md`），**按任务约定停在这里等你批准**；`src/`、`tools/` 两个空目录仍未删 |
 
-**当前分支**：`feat/web-v2-delivery`｜**HEAD**：`f09878e` 之前的迁移提交见 `git log`（B0 五个提交 + 文档索引一个提交；**均未 push**）
+**当前分支**：`feat/web-v2-delivery`｜**HEAD**：`5a72a99` 之后的 B5 提交 之前的迁移提交见 `git log`（B0 五个提交 + 文档索引一个提交；**均未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -34,10 +34,10 @@
 
 ## 三、下一步做什么（按顺序，不要跳）
 
-**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/` 并验证，证据 `docs/evidence/project-harness/b3-verification.md`），均 2026-12-02。
+**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射已生成），均 2026-12-02。
 
-1. **B4（T-112～T-114）**：`server` → `services/cloud`，**同时**把 `scripts/release/*.ps1` 里的 `serverRoot` 从 `server` 改成 `services/cloud`（必须同批，不能提前）；再改 `package.json --prefix`、启停栈、回归脚本、`server/scripts/dev-e2e-subscription.mjs` 的仓库根推导，最后跑 server 单测/构建/进程守卫。
-2. **B5 / B6（T-115～T-117）**：证据与原型归位 → 文档逐文件映射 → 文档搬迁。
+1. **T-117（唯一未完成项）**：看 `docs/DOC-MIGRATION-MAP.md`（155 条）与 `.spec-flow/.../document-map-review.md`，回一句“搬”就执行；不同意某条直接说编号。
+2. **第三阶段 Testing（T-201 起）**：全量回归与安全核验，等 T-117 收口后再开。
 3. **待你拍板**：`src/`、`tools/` 两个空目录现在留还是删。
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。

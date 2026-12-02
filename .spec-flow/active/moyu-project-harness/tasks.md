@@ -1,12 +1,12 @@
 # 墨鱼 AI 项目底座与目录重构 - 执行清单
 
-> **状态**：进行中（第二阶段 B3 已完成并验证，下一步 B4 迁移 Cloud）  
+> **状态**：进行中（第二阶段 B0～B5 全部完成，只剩 T-117 文档搬迁待批准）  
 > **设计文档**：[design.md](./design.md)  
 > **需求文档**：[requirements.md](./requirements.md)  
 > **开始日期**：2026-12-01  
 > **目标完成日期**：待定  
 > **总任务数**：39  
-> **当前执行任务**：T-112（B4 起点：`server` → `services/cloud`，同批切换 `scripts/release` 的 `serverRoot`）
+> **当前执行任务**：T-117（按已批准映射搬文档；**需用户先确认** `document-map.json` 153 条）
 
 ## 执行模式（AI Agent 必读）
 
@@ -25,10 +25,10 @@
 | 阶段 | 任务数 | 已完成 | 进度 |
 |---|---:|---:|---:|
 | Setup：基线、备份与恢复 | 11 | 11 | 100% |
-| Implementation：治理与实体迁移 | 17 | 11 | 65% |
+| Implementation：治理与实体迁移 | 17 | 16 | 94% |
 | Testing：全量回归与安全核验 | 6 | 0 | 0% |
 | Documentation：交接与复用 | 5 | 0 | 0% |
-| **合计** | **39** | **22** | **56%** |
+| **合计** | **39** | **27** | **69%** |
 
 ## 第一阶段：Setup（基线、备份与恢复）
 
@@ -186,34 +186,39 @@
   - **验收**：两端测试/构建、设计令牌、页面注册表和 PowerShell 解析均无新增失败；不占用主窗口。
   - **证据**：user-web 40 项、admin-web 41 项、设计令牌 52 项、跨端契约 52 项、server 142 项全部通过；两端构建成功；86 个 `.ps1` 零解析错误。明细见 `docs/evidence/project-harness/b3-verification.md`。
 
-- [ ] **T-112**：迁移 Cloud 到 `services/cloud`
+- [x] **T-112**：迁移 Cloud 到 `services/cloud`
   - **复杂度**：中
   - **文件**：`server/`、`services/cloud/`、`migration-map.json`
   - **依赖**：T-111
+  - **证据**：2026-12-02 `git mv server services/cloud`，275 个跟踪文件全部识别为重命名；NestJS 模块、Prisma schema 与迁移、test、public 原样保留；常驻 3000 端口服务未停止。
   - **验收**：先检查常驻服务和目录锁定；未经批准不停止服务；目标不存在才移动；Prisma、本地配置和未跟踪工作文件完整随迁移保留。
 
-- [ ] **T-113**：修复 Cloud 迁移后的根命令、启动、发布和测试路径
+- [x] **T-113**：修复 Cloud 迁移后的根命令、启动、发布和测试路径
   - **复杂度**：高，限定为路径修改
   - **文件**：`package.json`、`scripts/dev/`、`scripts/test/`、`scripts/release/`、已确认的引用文件
   - **依赖**：T-112
+  - **证据**：`scripts/release` 三个脚本的 `serverRoot` 与本批同批切到 `services/cloud`；`package.json` 3 条 `--prefix`、启停栈 3 处工作目录、阶段 4 回归 2 步、三份契约校验脚本、platform-sdk 的 39 条源码路径、legacy 打包脚本 3 处、README 与 user-web 说明均已同步；未改业务规则与数据库内容。
   - **验收**：同一批完成路径切换；发布脚本此时才改用 `services/cloud`；不修改业务规则或数据库内容。
 
-- [ ] **T-114**：验证 B4 Cloud 测试、构建和进程守卫
+- [x] **T-114**：验证 B4 Cloud 测试、构建和进程守卫
   - **复杂度**：中
   - **文件**：`docs/evidence/project-harness/b4-verification.md`
   - **依赖**：T-113
   - **验收**：单测、构建、端口守卫和隔离进程测试无新增失败；涉及业务数据的 e2e 标未验证，除非另行获批。
+  - **证据**：契约 52 项、云端单测 142 项、进程所有权 33 项、进程生命周期 90 项全部通过；`nest build` 成功；结构检查 0 警告；98 个 `.ps1` 零解析错误。真实数据库 e2e 未运行，按要求标“未验证”。明细见 `docs/evidence/project-harness/b4-verification.md`。
 
-- [ ] **T-115**：分离历史证据、新运行输出并迁移原型
+- [x] **T-115**：分离历史证据、新运行输出并迁移原型
   - **复杂度**：中
   - **文件**：`刀-t4-08-verify/`、`docs/evidence/t4-08/`、`demo/`、`docs/prototypes/admin/`、`services/cloud/scripts/dev-e2e-subscription.mjs`
   - **依赖**：T-114
   - **验收**：原证据内容不变；未来输出指向 `artifacts/verification/subscription/`；用静态测试验证路径，不默认运行真实订阅流程。
+  - **证据**：`demo` 10 个文件进 `docs/prototypes/admin`，`刀-t4-08-verify` 17 个文件进 `docs/evidence/t4-08`，原始证据内容零改写（批量替换误改的一处已还原）。`dev-e2e-subscription.mjs` 改为从脚本位置推仓库根，新输出落 `artifacts/verification/subscription/`，`node --check` 通过、路径复算等于真实仓库根；秘密扫描排除路径同步覆盖新目录。
 
-- [ ] **T-116**：生成全部文档的逐文件迁移与状态映射，并等待人工批准
+- [x] **T-116**：生成全部文档的逐文件迁移与状态映射，并等待人工批准
   - **复杂度**：高
   - **文件**：`.spec-flow/active/moyu-project-harness/document-map.json`、`document-map-review.md`
   - **依赖**：T-115
+  - **证据**：生成 `.spec-flow/active/moyu-project-harness/document-map.json`（155 条：153 条建议移动、1 条保留、1 条待裁决）与 `document-map-review.md`，另出人读版 `docs/DOC-MIGRATION-MAP.md`。按任务要求**停在这里**，等用户批准映射后再执行 T-117。
   - **验收**：每份待移动文档有原路径、新路径、状态、替代关系和链接影响；不确定项单列。**本任务完成清单生成后即停止，用户批准映射才可执行 T-117。**
 
 - [ ] **T-117**：按批准映射迁移文档并更新索引与相对链接
@@ -297,7 +302,7 @@
 | 阶段 | 状态 | 当前任务 | 证据 |
 |---|---|---|---|
 | Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](./evidence/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
-| Implementation | 进行中 | T-112 | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md)、[B3 验证证据](/docs/evidence/project-harness/b3-verification.md) |
+| Implementation | 进行中 | T-117（待批准） | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md)、[B3 验证证据](/docs/evidence/project-harness/b3-verification.md)、[B4 验证证据](/docs/evidence/project-harness/b4-verification.md)、[文档映射](/docs/DOC-MIGRATION-MAP.md) |
 | Testing | ⏳ 待办 | 无 | 待生成 |
 | Documentation | ⏳ 待办 | 无 | 待生成 |
 

@@ -11,6 +11,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
 
@@ -243,19 +244,19 @@ async function main() {
 
   // 7) 落一份证据文件，方便后续人工核对
   /*
-   * 迁移到 services/cloud 后，工作目录到仓库根不再是固定 1 层；
-   * 向上找仓库标记文件，避免以后目录再调整就写错证据落点。
+   * 新输出不再写进历史证据目录（docs/evidence/t4-08 只读），统一落在 artifacts/verification/。
+   * 仓库根从脚本自身位置往上找，不依赖调用者当前目录，换个终端跑也不会丢错地方。
    */
   const repoRoot = (() => {
-    let dir = process.cwd();
+    let dir = path.dirname(fileURLToPath(import.meta.url));
     for (;;) {
       if (fs.existsSync(path.join(dir, "migration-map.json"))) return dir;
       const parent = path.dirname(dir);
-      if (parent === dir) return process.cwd();
+      if (parent === dir) return dir;
       dir = parent;
     }
   })();
-  const evidenceDir = path.join(repoRoot, "docs", "evidence", "t4-08", "subscription");
+  const evidenceDir = path.join(repoRoot, "artifacts", "verification", "subscription");
   fs.mkdirSync(evidenceDir, { recursive: true });
   const evidencePath = path.join(evidenceDir, `e2e-${stamp}.json`);
   fs.writeFileSync(
