@@ -21,6 +21,12 @@ export function loadEnv(): void {
   }
 }
 
+// 关键顺序：必须在 config 对象求值之前读 .env。
+// 原因：config 是模块顶层常量，import 的那一刻就会读 process.env；
+// 如果等到 main.ts 里再调 loadEnv()，那时 config 已经定型，.env 里的
+// ADMIN_MFA_ENCRYPTION_KEY 等配置全是空值，服务会直接启动失败。
+loadEnv();
+
 export const config = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: Number(process.env.PORT ?? 3000),
