@@ -1,12 +1,12 @@
 # 墨鱼 AI 项目底座与目录重构 - 执行清单
 
-> **状态**：进行中（第二阶段 B1 进行中：SDK 与 Adobe CEP 都已迁移）  
+> **状态**：进行中（第二阶段 B1 已完成，待 T-108 的 B2 验证）  
 > **设计文档**：[design.md](./design.md)  
 > **需求文档**：[requirements.md](./requirements.md)  
 > **开始日期**：2026-12-01  
 > **目标完成日期**：待定  
 > **总任务数**：39  
-> **当前执行任务**：T-107（B1：发布工具 `tools/release` → `scripts/release`，`serverRoot` 暂不切换）
+> **当前执行任务**：T-108（B2 总验证：SDK 测试、CEP 静态检查、`.ps1` 全量解析、结构检查，产出 b2-verification.md）
 
 ## 执行模式（AI Agent 必读）
 
@@ -25,10 +25,10 @@
 | 阶段 | 任务数 | 已完成 | 进度 |
 |---|---:|---:|---:|
 | Setup：基线、备份与恢复 | 11 | 11 | 100% |
-| Implementation：治理与实体迁移 | 17 | 6 | 35% |
+| Implementation：治理与实体迁移 | 17 | 7 | 41% |
 | Testing：全量回归与安全核验 | 6 | 0 | 0% |
 | Documentation：交接与复用 | 5 | 0 | 0% |
-| **合计** | **39** | **17** | **44%** |
+| **合计** | **39** | **18** | **46%** |
 
 ## 第一阶段：Setup（基线、备份与恢复）
 
@@ -151,11 +151,12 @@
   - **验收**：静态检查读取新目录；PowerShell 语法有效；不执行真实安装或签名。
   - **证据**：2026-12-02 `git mv` 迁移 13 个文件（全部识别为重命名），源目录无 bin/obj 残留，`src/` 已空。修正 4 处写死路径：`contracts/test-adobe-cep.mjs` 的 `resolve("clients/adobe-cep")`、两个 `.ps1` 的 `$SourcePath`、`clients/adobe-cep/README.md` 说明；另同步 `DESIGN.md` 运行时矩阵与 `user-web/src/lib/web-api.ts` 的注释引用。验证：`node contracts/test-adobe-cep.mjs` 通过（13 文件、manifest 主机 PHSP/PHXS/ILST）；`npm run test:contracts` 52 项通过、退出码 0；两个 `.ps1` 用 Parser 解析 0 错误且默认 `$SourcePath` 指向真实目录；`npm run check:project` 0 错误 0 警告；`npm run test:governance` 14 项通过。**未执行真实安装、未签名**。
 
-- [ ] **T-107**：迁移发布工具到 `scripts/release`
+- [x] **T-107**：迁移发布工具到 `scripts/release`
   - **复杂度**：中
   - **文件**：`tools/release/`、`scripts/release/`、`migration-map.json`
   - **依赖**：T-106
   - **验收**：脚本仓库根推导正确；本批仍保持当前 Cloud 路径，不提前切换；不执行发布；`tools` 有残留则停止。
+  - **证据**：2026-12-02 `git mv tools/release scripts/release`，4 个 `.ps1` 全部识别为重命名，`tools/` 已无残留（只剩空目录，未删）。三个脚本用 `Join-Path $PSScriptRoot "..\.."` 推仓库根，`tools\release` 与 `scripts\release` 层级相同，故**无需改内容**；复算结果等于仓库根（`is_repo_root=True`），`serverRoot` 指向的 `server/` 存在，`services/cloud` 不存在（确认未提前切换）。`Publish-Release.ps1` 全部路径由参数传入，与仓库结构无关。4 个脚本 Parser 解析 0 错误。**未执行任何发布命令**。
 
 - [ ] **T-108**：验证 B2 的 SDK、CEP 与发布脚本
   - **复杂度**：中
@@ -292,7 +293,7 @@
 | 阶段 | 状态 | 当前任务 | 证据 |
 |---|---|---|---|
 | Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](./evidence/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
-| Implementation | 进行中 | T-107 | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs) |
+| Implementation | 进行中 | T-108 | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs) |
 | Testing | ⏳ 待办 | 无 | 待生成 |
 | Documentation | ⏳ 待办 | 无 | 待生成 |
 

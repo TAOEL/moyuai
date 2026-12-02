@@ -18,8 +18,8 @@
 | `clients/adobe-cep/` | Adobe CEP 面板（ExtendScript/JSX）；由 `clients/cdr` 之外的独立目录承载 | 宿主客户端 |
 | `contracts/` | 跨端契约 JSON + 校验脚本（跨端事实源） | 共享契约 |
 | `tests/` | 跨工程公共 fixture | 测试 |
-| `tools/release/` | 发布相关工具脚本 | 工具 |
-| `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复） | 工具 |
+| `scripts/release/` | 发布相关工具脚本（原 `tools/release/`） | 工具 |
+| `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复）、`release`（发布）、`governance`（结构/秘密检查）、`probes` | 工具 |
 | `docs/` | 设计包、阶段报告、证据归档、模块文档 | 文档 |
 | `demo/` | 管理后台 HTML/PNG 原型（非现役应用） | 原型 |
 | `刀-t4-08-verify/` | T4-08 验证原始证据（含敏感内容，只登记不外传） | 证据 |
@@ -56,7 +56,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | M-006 | `clients/cdr/` | 原位置 | 不搬（解决方案内部引用完整） | 保持原位 |
 | M-007 | `contracts/` | 原位置 | 不搬（跨端事实源，非 npm 包） | 保持原位 |
 | M-008 | `tests/` | 原位置 | 不搬（公共 fixture） | 保持原位 |
-| M-009 | `tools/release/` | `scripts/release/` | 整体移动 | **未迁移** |
+| M-009 | `tools/release/` | `scripts/release/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-010 | `demo/` | `docs/prototypes/admin/` | 整体移动 | **未迁移** |
 | M-011 | `刀-t4-08-verify/` | `docs/evidence/t4-08/` | 只移动，不改写原始证据 | **未迁移** |
 | M-012 | `legacy/` | 原位置 | 明确例外 | 保持原位 |
@@ -64,7 +64,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | M-014 | `clients/cdr/docs/` | 原位置 | 模块文档留在模块旁 | 保持原位 |
 | M-015 | `clients/cdr/memory/` | 原位置，标历史 | 不再作为冷启动入口 | 待标注 |
 | M-016 | `src/` | 不再保留业务内容 | 两个子工程迁走后应为空；**不擅自删残留** | 两个子工程均已迁出，`src/` 只剩空目录（未删） |
-| M-017 | `tools/` | 不再保留业务内容 | `release` 迁走后应为空；有残留即停止登记 | 未开始 |
+| M-017 | `tools/` | 不再保留业务内容 | `release` 迁走后应为空；有残留即停止登记 | `release` 已迁出，`tools/` 只剩空目录（未删） |
 
 **为什么留三个例外（contracts / tests / legacy）**：它们是「跨端共用的事实来源」，不是可独立发布的包，搬走只会让引用变多、收益为零。
 

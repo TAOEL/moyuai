@@ -17,7 +17,7 @@
 | 阶段 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
-| 第二阶段 Implementation（T-101～T-117） | 🔄 **进行中** | B0 治理骨架（T-101～T-104）完成；**B1 已开工，T-105、T-106 完成**：SDK → `packages/platform-sdk`、Adobe CEP → `clients/adobe-cep`，旧的 `src/` 已清空（只剩空目录，未删）。`user-web` / `admin-web` / `server` / `tools` 仍全部在原位 |
+| 第二阶段 Implementation（T-101～T-117） | 🔄 **进行中** | B0 治理骨架完成；**B1 全部完成（T-105～T-107）**：SDK → `packages/platform-sdk`、Adobe CEP → `clients/adobe-cep`、发布工具 → `scripts/release`，`src/` 与 `tools/` 都只剩空目录（未删）。下一步 T-108 做 B2 总验证。`user-web` / `admin-web` / `server` 仍全部在原位 |
 
 **当前分支**：`feat/web-v2-delivery`｜**HEAD**：`48bcee7` 之前的迁移提交见 `git log`（B0 五个提交 + 文档索引一个提交；**均未 push**）
 
@@ -34,13 +34,12 @@
 
 ## 三、下一步做什么（按顺序，不要跳）
 
-1. **T-107**：发布工具 `tools/release` → `scripts/release`；只修脚本自身的仓库根推导，`serverRoot` 仍指当前 `server/`，**不能提前切到 `services/cloud`**；不执行发布。
-2. **T-108**：B2 验证（SDK 测试、CEP 静态检查、`.ps1` 解析、`npm run check:project`），全绿才进 B3。
-3. **B3（T-109～T-111）**：两端迁 `apps/`，修路径，跑两端测试与构建。
-4. **B4（T-112～T-114）**：Cloud 迁 `services/cloud`，修路径，跑单测/构建/进程守卫。
-5. **B5 / B6**：证据与原型归位 → 文档逐文件映射（**必须人工批准**）→ 文档搬迁。
+1. **T-108**：B2 总验证 —— SDK 测试、CEP 静态检查、`scripts/release` 与全仓 `.ps1` 解析、`npm run check:project`，产出 `docs/evidence/project-harness/b2-verification.md`。全绿才进 B3。
+2. **B3（T-109～T-111）**：两端迁 `apps/`，修路径，跑两端测试与构建。
+3. **B4（T-112～T-114）**：Cloud 迁 `services/cloud`，**同时**把 `scripts/release/*.ps1` 里的 `serverRoot` 从 `server` 改成 `services/cloud`（必须同批，不能提前）。
+4. **B5 / B6**：证据与原型归位 → 文档逐文件映射（**必须人工批准**）→ 文档搬迁。
 
-**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`），均 2026-12-02。
+**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`），均 2026-12-02。
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
 
