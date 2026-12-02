@@ -1,7 +1,7 @@
 # 交接断点（HANDOFF）
 
 > 给「新接手的 AI 或人」看的。**看完这页就能接着干**，不用翻历史聊天。
-> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）
+> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）｜**四阶段已执行完，最终报告待你确认**
 
 ## 一、项目在做什么
 
@@ -19,6 +19,7 @@
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
 | 第二阶段 Implementation（T-101～T-117） | ✅ **完成 17/17** | **B0～B6 全部完成**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`、文档 → `docs/{product,architecture,decisions,work,acceptance,runbooks,archive}`。文档迁移：151 份 .md + 243 份附件、517 处引用改写；结构检查 0 警告、治理 14/14、契约 52/52 |
 | 第三阶段 Testing（T-201～T-206） | ✅ **完成 6/6** | 契约 52/52、令牌 52/52、云端 142 项 + 构建 + `tsc --noEmit`、用户端 40/40、管理端 41/41、SDK 7/7、CDR 464/464、进程 33+90、假秘密被拦截；新增 `npm run check:docs`，全仓 292 个 Markdown 断链 0。真实数据库 e2e、宿主内运行、真实签名与发布**未验证**（都不在本次范围） |
+| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；六份 ADR；底座模板 + 合成套版测试 15/15；冷启动验收**未执行（标未验证）**；最终报告 22 条 AC：通过 18、部分或无法判定 2、未验证 2 |
 
 **当前分支**：`feat/web-v2-delivery`｜**HEAD**：见 `git log -1`（本轮 18 个提交，按 refactor/docs/chore 分类；**均未 push**）
 
@@ -37,8 +38,8 @@
 
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02。
 
-1. **第三阶段 Testing（T-201 起）**：全量回归与安全核验（契约、设计令牌、云端单测、两端构建、进程守卫、SDK 测试），等你发令。
-2. **待你拍板**：`docs/AI执行契约.md` 要不要搬 / 搬去哪；两份未提交的计费稿是否入库；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；真实数据库 e2e 与整套启动要不要在隔离窗口跑一次。
+1. **审最终报告**：`docs/acceptance/project-harness-final.md`（22 条 AC 逐条结论 + 7 项未验证的复验步骤）。按 T-305 要求这份报告**没提交**，你点头我再入库。
+2. **待你拍板**：`docs/AI执行契约.md` 要不要搬 / 搬去哪；两份未提交的计费稿是否入库；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；真实数据库 e2e 与整套启动要不要在隔离窗口跑一次；**3000/8088 现在都没有监听，是不是你停的？**
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
 

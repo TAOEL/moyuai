@@ -38,6 +38,9 @@ dotnet test packages/platform-sdk/Moyu.Platform.Sdk.sln
 dotnet test clients/cdr/Moyu.Cdr.sln
 npm run test:process-ownership    # 隔离进程所有权（假进程表，不碰真实进程）
 npm run test:process-lifecycle    # 隔离启停链路（独立端口/独立 pids）
+npm run check:project             # 目录结构、迁移状态、入口文档链接
+npm run check:secrets             # 文档类文件秘密扫描（只报位置，不回显原文）
+npm run check:docs                # 全仓 Markdown 相对链接（断链则退出码 1）
 ```
 
 ## 环境要求（缺一样就会报奇怪的错）
@@ -57,6 +60,12 @@ npm run test:process-lifecycle    # 隔离启停链路（独立端口/独立 pid
 
 ## 当前阶段
 
-正在进行「项目底座整理（方案 C）」：把目录统一成 `apps / services / packages / clients`。
-已完成第一阶段（基线、备份、隔离恢复演练、迁移前测试基线）；
-**当前仍在原目录，尚未搬迁任何业务目录**——具体进度见 [`HANDOFF.md`](./HANDOFF.md)。
+「项目底座整理（方案 C）」已完成三阶段：
+
+1. **Setup**：真实备份（`..\刀-t4-08-backup\方案C-迁移前-r2`）+ 隔离恢复演练（1639 文件哈希一致）+ 迁移前测试基线。
+2. **Implementation**：目录已收成 `apps / services / packages / clients` + `scripts / docs / contracts / tests / legacy`；文档按用途分类进 `docs/`，历史阶段记录整体进 `docs/archive/`。
+3. **Testing**：契约 52、令牌 52、云端 142、用户端 40、管理端 41、SDK 7、CDR 464、进程 33+90 全部通过；全仓文档断链 0。
+
+正在进行第四阶段（交接与复用）：入口文档定稿、架构决策记录、底座模板、冷启动验收、最终报告。
+
+**还没验证的事**（别当成已经跑过）：真实数据库 e2e、整套服务真实启动、宿主内（CDR/PS/AI）实跑、真实签名与发布、页面人工点验。逐项状态见 [`HANDOFF.md`](./HANDOFF.md) 与 `docs/acceptance/`。

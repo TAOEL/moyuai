@@ -19,10 +19,11 @@
 | `contracts/` | 跨端契约 JSON + 校验脚本（跨端事实源） | 共享契约 |
 | `tests/` | 跨工程公共 fixture | 测试 |
 | `scripts/release/` | 发布相关工具脚本（原 `tools/release/`） | 工具 |
-| `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复）、`release`（发布）、`governance`（结构/秘密检查）、`probes` | 工具 |
+| `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复/底座生成）、`release`（发布）、`governance`（结构/秘密检查）、`probes` | 工具 |
 | `docs/` | 文档总目录，按用途分类（见下行） | 文档 |
 | `docs/README.md` | 历史设计包索引（1.8 基线，路径已按新分类改写） | 文档 |
 | `docs/product/`、`docs/architecture/`、`docs/decisions/`、`docs/work/`、`docs/acceptance/`、`docs/runbooks/` | 编号文档按用途分类：产品、架构、决策、工作计划、验收、运行手册 | 文档 |
+| `docs/templates/project-base/` | 新项目底座模板（无业务代码、无秘密），配套 `New-ProjectBase.ps1` 与 15 项套版断言 | 模板 |
 | `docs/archive/` | 已完成阶段的全部历史记录（m0/m1/m2/m3、stage3/stage4、phase4、admin-refine、user-web）与旧编号文档（10/13/15/17），共 379 份，含历史截图与日志 | 归档 |
 | `docs/prototypes/admin/` | 管理后台 HTML/PNG 原型（非现役应用，原 `demo/`） | 原型 |
 | `docs/evidence/t4-08/` | T4-08 验证原始证据（含敏感内容，只登记不外传；原 `刀-t4-08-verify/`） | 证据 |

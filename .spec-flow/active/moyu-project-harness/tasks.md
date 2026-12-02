@@ -1,12 +1,12 @@
 # 墨鱼 AI 项目底座与目录重构 - 执行清单
 
-> **状态**：第三阶段 Testing 完成（6/6）；第四阶段 Documentation 待启动  
+> **状态**：四阶段全部执行完毕；最终验收报告待你确认（按 T-305 要求未提交）  
 > **设计文档**：[design.md](./design.md)  
 > **需求文档**：[requirements.md](./requirements.md)  
 > **开始日期**：2026-12-01  
 > **目标完成日期**：待定  
 > **总任务数**：39  
-> **当前执行任务**：无（第三阶段收口）；下一步 T-301 更新入口文档，等你发令
+> **当前执行任务**：无（全部收口）；下一步：你审 `docs/acceptance/project-harness-final.md`，再决定是否入库
 
 ## 执行模式（AI Agent 必读）
 
@@ -27,8 +27,8 @@
 | Setup：基线、备份与恢复 | 11 | 11 | 100% |
 | Implementation：治理与实体迁移 | 17 | 17 | 100% |
 | Testing：全量回归与安全核验 | 6 | 6 | 100% |
-| Documentation：交接与复用 | 5 | 0 | 0% |
-| **合计** | **39** | **34** | **87%** |
+| Documentation：交接与复用 | 5 | 5 | 100% |
+| **合计** | **39** | **39** | **100%** |
 
 ## 第一阶段：Setup（基线、备份与恢复）
 
@@ -274,35 +274,40 @@
 
 ## 第四阶段：Documentation（交接与复用）
 
-- [ ] **T-301**：把根入口、项目地图和 HANDOFF 更新为最终真实状态
+- [x] **T-301**：把根入口、项目地图和 HANDOFF 更新为最终真实状态
   - **复杂度**：中
   - **文件**：`README.md`、`PROJECT_MAP.md`、`HANDOFF.md`、`docs/README.md`
   - **依赖**：T-206
   - **验收**：地图与实物一致；备份位置、最后验证、未测项和唯一下一步真实；不残留“计划”冒充“完成”。
+  - **证据**：`README.md` 增加 `check:project/check:secrets/check:docs` 三条命令与“当前阶段/未验证”两段；`PROJECT_MAP.md` 补 `docs` 分类、`docs/archive` 与 M-013 完成状态；`HANDOFF.md` 增第三阶段行；`docs/README.md` 增目录导航表。`check:project` 0 警告、`check:docs` 断链 0。
 
-- [ ] **T-302**：沉淀六项关键架构决策记录
+- [x] **T-302**：沉淀六项关键架构决策记录
   - **复杂度**：中
   - **文件**：`docs/decisions/ADR-001`～`ADR-006` 对应文档
   - **依赖**：T-301
   - **验收**：每项包含背景、选项、决定、理由、影响、验证和回退限制；内容与设计及实际结果一致。
+  - **证据**：`docs/decisions/ADR-001`～`ADR-006` 六份 + `README.md` 索引；每份七段齐全，内容取自 `design.md` 第 322～331 行与实际执行结果（含两次真实故障）。
 
-- [ ] **T-303**：制作通用项目底座模板并做合成项目套版测试
+- [x] **T-303**：制作通用项目底座模板并做合成项目套版测试
   - **复杂度**：中
   - **文件**：`docs/templates/project-base/`、`artifacts/project-base-smoke/`（本地生成物）
   - **依赖**：T-301
   - **验收**：模板不含墨鱼业务代码和秘密；合成示例能生成入口、地图、交接、任务和收件箱；检查结果保存。
+  - **证据**：`npm run test:project-base` 生成合成项目并跑 15 项断言，15/15 通过：7 个入口齐全、无占位符残留、无业务标签、秘密扫描 exit=0；结果写在 `artifacts/project-base-smoke/<时间戳>/verification.json`。
 
-- [ ] **T-304**：执行无历史上下文的冷启动交接验收
+- [x] **T-304**：执行无历史上下文的冷启动交接验收
   - **复杂度**：中
   - **文件**：`docs/acceptance/project-harness-cold-start.md`
   - **依赖**：T-301
   - **验收**：由无历史聊天的新 Agent 或用户按三入口独立回答并打开真实文件；若未实际进行，必须标“未验证”，不得由当前 Agent 自称无记忆。
+  - **证据**：`docs/acceptance/project-harness-cold-start.md` 已备好 6 题、判定标准与记录模板；**实际未执行，状态标“未验证”**，未由当前 Agent 自证。
 
-- [ ] **T-305**：形成最终验收报告并交付，不自动提交
+- [x] **T-305**：形成最终验收报告并交付，不自动提交
   - **复杂度**：中
   - **文件**：`docs/acceptance/project-harness-final.md`、`HANDOFF.md`
   - **依赖**：T-302、T-303、T-304
   - **验收**：逐项映射 AC-001～AC-053；列出通过、失败、未验证和不适用；只有获批且实际完成的项目才标完成；不 commit、不 push。
+  - **证据**：`docs/acceptance/project-harness-final.md` 逐条映射 22 条 AC（通过 18、部分或无法判定 2、未验证 2），含未验证项的复验步骤；按任务要求**未提交**。
 
 ## 进度追踪
 
@@ -311,7 +316,7 @@
 | Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](/docs/evidence/project-harness/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
 | Implementation | 完成 | 无（17/17，2026-12-02） | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md)、[B3 验证证据](/docs/evidence/project-harness/b3-verification.md)、[B4 验证证据](/docs/evidence/project-harness/b4-verification.md)、[文档映射](/docs/DOC-MIGRATION-MAP.md)、[B6 迁移证据](/docs/evidence/project-harness/b6-doc-migration.md) |
 | Testing | 完成 | 无（6/6，2026-12-02） | [契约/令牌/文档](/docs/evidence/project-harness/final-contracts-design-docs.md)、[Cloud](/docs/evidence/project-harness/final-server.md)、[两端](/docs/evidence/project-harness/final-web.md)、[客户端与发布脚本](/docs/evidence/project-harness/final-clients-release.md)、[进程](/docs/evidence/project-harness/final-process.md)、[安全与差异](/docs/evidence/project-harness/final-safety-diff.md) |
-| Documentation | ⏳ 待办 | 无 | 待生成 |
+| Documentation | 完成 | 无（5/5，2026-12-02） | [冷启动验收](/docs/acceptance/project-harness-cold-start.md)、[最终验收报告](/docs/acceptance/project-harness-final.md)、[ADR 索引](/docs/decisions/README.md)、[底座模板](/docs/templates/README.md) |
 
 状态只使用：`待办 / 进行中 / 受阻 / 完成`。每次开始或结束任务必须同步本表和对应证据；T-101 创建 HANDOFF 后再同步 HANDOFF。
 
