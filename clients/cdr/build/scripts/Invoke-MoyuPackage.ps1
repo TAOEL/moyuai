@@ -2,6 +2,8 @@
     [string]$Version,
     [string]$Configuration = "Release",
     [string]$SourcePath,
+    [string]$BootstrapPayloadDirectory,
+    [string]$TrustDirectory,
     [string]$OutputDirectory,
     [string]$Timestamp,
     [switch]$SkipPrerequisites,
@@ -99,6 +101,8 @@ $appStage = Join-Path $stageRoot "App"
 $installerStage = Join-Path $stageRoot "installer"
 $toolsStage = Join-Path $stageRoot "tools"
 $docsStage = Join-Path $stageRoot "docs"
+$payloadStage = Join-Path $stageRoot "Payload\module"
+$trustStage = Join-Path $stageRoot "Trust"
 $manifestPath = Join-Path $stageRoot "package-manifest.json"
 $checksumPath = Join-Path $stageRoot "SHA256SUMS.txt"
 $zipPath = Join-Path $outputFull "$packageId.zip"
@@ -127,6 +131,26 @@ if (-not (Test-Path -LiteralPath $shellDll)) {
     throw "Moyu.Cdr.AddonShell.dll is missing: $shellDll"
 }
 
+if ([string]::IsNullOrWhiteSpace($BootstrapPayloadDirectory)) {
+    throw "BootstrapPayloadDirectory is required: first click needs a signed bootstrap module."
+}
+$bootstrapPayloadFull = [System.IO.Path]::GetFullPath($BootstrapPayloadDirectory)
+foreach ($required in @("module.manifest.json", "package.zip")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $bootstrapPayloadFull $required))) {
+        throw "Bootstrap payload is missing $required`: $bootstrapPayloadFull"
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($TrustDirectory)) {
+    throw "TrustDirectory is required: first click needs keyring, cache and root public keys."
+}
+$trustFull = [System.IO.Path]::GetFullPath($TrustDirectory)
+foreach ($required in @("keyring.json", "keyring-cache.json", "root-keys.json")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $trustFull $required))) {
+        throw "Trust directory is missing $required`: $trustFull"
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $outputFull | Out-Null
 if (Test-Path -LiteralPath $stageRoot) {
     Assert-ChildPath $outputFull $stageRoot
@@ -135,6 +159,13 @@ if (Test-Path -LiteralPath $stageRoot) {
 
 New-Item -ItemType Directory -Force -Path $stageRoot, $docsStage | Out-Null
 Copy-DirectoryContents $sourceFull $appStage
+# 首装模块与 keyring 必须随包分发，且留在 App 外，避免 -Force 替换 App 时丢失。
+Copy-DirectoryContents $bootstrapPayloadFull $payloadStage
+# Trust 只分发公钥清单、keyring 与本地缓存；私钥（*.pem）绝不能进入客户包。
+New-Item -ItemType Directory -Force -Path $trustStage | Out-Null
+foreach ($trustFile in @("keyring.json", "keyring-cache.json", "root-keys.json")) {
+    Copy-Item -LiteralPath (Join-Path $trustFull $trustFile) -Destination (Join-Path $trustStage $trustFile) -Force
+}
 # CorelDRAW 的注册入口改为 AddonShell；Host 仍由 Shell 在门禁通过后动态加载。
 Copy-DirectoryContents $shellSource $appStage
 Copy-DirectoryContents (Join-Path $repoRoot "installer") $installerStage
@@ -175,6 +206,11 @@ $manifest = [ordered]@{
     WebUiIndex = "App\WebUI\index.html"
     Installer = "installer\Install-Moyu.Cdr.ps1"
     Uninstaller = "installer\Uninstall-Moyu.Cdr.ps1"
+    BootstrapManifest = "Payload\module\module.manifest.json"
+    BootstrapPackage = "Payload\module\package.zip"
+    TrustKeyring = "Trust\keyring.json"
+    TrustKeyringCache = "Trust\keyring-cache.json"
+    TrustRootKeys = "Trust\root-keys.json"
     ValidationRecordGenerator = "tools\validation\New-MoyuRealHostValidationRecord.ps1"
     RuntimeSafety = [ordered]@{
         DefaultDockHostMode = "Debug"

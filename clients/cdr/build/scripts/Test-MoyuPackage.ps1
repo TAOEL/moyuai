@@ -782,14 +782,11 @@ $requiredFiles = @(
     "App\Moyu.Cdr.Host.dll",
     "App\Moyu.Cdr.AddonShell.dll",
     "App\WebUI\index.html",
-    "App\Assets\RapidOCR\python.exe",
-    "App\Assets\RapidOCR\rapidocr_worker.py",
-    "App\Assets\RapidOCR\Lib\site-packages\onnxruntime\capi\onnxruntime.dll",
-    "App\Assets\RapidOCR\Lib\site-packages\rapidocr\__init__.py",
-    "App\Assets\RapidOCR\Lib\site-packages\rapidocr\models\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
-    "App\Assets\RapidOCR\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx",
-    "App\Assets\RapidOCR\Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx",
-    "App\Assets\RapidOCR\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+    "Payload\module\module.manifest.json",
+    "Payload\module\package.zip",
+    "Trust\keyring.json",
+    "Trust\keyring-cache.json",
+    "Trust\root-keys.json",
     "installer\Install-Moyu.Cdr.ps1",
     "installer\Uninstall-Moyu.Cdr.ps1",
     "installer\Test-MoyuInstallPrerequisites.ps1",
@@ -865,6 +862,52 @@ try {
     $files = Get-ChildItem -LiteralPath $root -Recurse -File | Sort-Object FullName
     $actualFileCount = @($files).Count
 
+    # “AI 智能文字识别”已延后迭代：RapidOCR 的 Python 运行时和 ONNX 模型
+    # 不允许再进入试用包，出现任意一个都算交付范围错误。
+    $rapidOcrFiles = @($files | Where-Object {
+        $relative = $_.FullName.Substring($root.Length).TrimStart('\')
+        $relative.StartsWith("App\Assets\RapidOCR\", [System.StringComparison]::OrdinalIgnoreCase)
+    })
+    if ($rapidOcrFiles.Count -gt 0) {
+        Add-Failure $failures ("Package still contains removed RapidOCR assets: " + (($rapidOcrFiles | ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\') }) -join ", "))
+    }
+
+    # 试用包只允许携带公钥清单、keyring 和本地缓存；私钥进入客户包等同泄露签名能力。
+    $allowedTrustFiles = @("keyring.json", "keyring-cache.json", "root-keys.json")
+    $unexpectedTrustFiles = @($files | Where-Object {
+        $relative = $_.FullName.Substring($root.Length).TrimStart('\')
+        if (-not $relative.StartsWith("Trust\", [System.StringComparison]::OrdinalIgnoreCase)) {
+            return $false
+        }
+        $leaf = Split-Path -Leaf $relative
+        return -not ($allowedTrustFiles -contains $leaf)
+    })
+    if ($unexpectedTrustFiles.Count -gt 0) {
+        Add-Failure $failures ("Package contains unexpected Trust files: " + (($unexpectedTrustFiles | ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\') }) -join ", "))
+    }
+
+    $bootstrapManifestPath = Join-Path $root "Payload\module\module.manifest.json"
+    $bootstrapPackagePath = Join-Path $root "Payload\module\package.zip"
+    if ((Test-Path -LiteralPath $bootstrapManifestPath) -and (Test-Path -LiteralPath $bootstrapPackagePath)) {
+        try {
+            $bootstrapManifest = Get-Content -LiteralPath $bootstrapManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $bootstrapHash = (Get-FileHash -LiteralPath $bootstrapPackagePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            $bootstrapSize = (Get-Item -LiteralPath $bootstrapPackagePath).Length
+            if ($bootstrapHash -ne [string]$bootstrapManifest.packageHash) {
+                Add-Failure $failures "Bootstrap packageHash does not match package.zip."
+            }
+            if ([long]$bootstrapManifest.packageSize -ne $bootstrapSize) {
+                Add-Failure $failures "Bootstrap packageSize does not match package.zip."
+            }
+            if ([string]$bootstrapManifest.moduleId -ne "moyu.cdr.host") {
+                Add-Failure $failures "Bootstrap moduleId must be moyu.cdr.host."
+            }
+        }
+        catch {
+            Add-Failure $failures "Bootstrap manifest is invalid: $($_.Exception.Message)"
+        }
+    }
+
     if ($manifest -ne $null) {
         if ($manifest.Product -ne "Moyu.Cdr") {
             Add-Failure $failures "Manifest Product is not Moyu.Cdr."
@@ -898,7 +941,7 @@ try {
             Add-Failure $failures "Manifest FileCount does not match package file count."
         }
 
-        foreach ($field in @("HostAssembly", "WebUiIndex", "Installer", "Uninstaller", "ValidationRecordGenerator")) {
+        foreach ($field in @("HostAssembly", "WebUiIndex", "Installer", "Uninstaller", "BootstrapManifest", "BootstrapPackage", "TrustKeyring", "TrustKeyringCache", "TrustRootKeys", "ValidationRecordGenerator")) {
             if ([string]::IsNullOrWhiteSpace([string]$manifest.$field)) {
                 Add-Failure $failures "Manifest field is missing: $field"
             }

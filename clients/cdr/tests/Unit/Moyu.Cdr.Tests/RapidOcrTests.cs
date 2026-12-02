@@ -128,37 +128,15 @@ namespace Moyu.Cdr.Tests
         }
 
         [TestMethod]
-        public void RapidOcrRuntimeResolverPrefersPluginAssemblyDirectoryOverHostBaseDirectory()
+        public void CoreServiceFactoryDoesNotExposeRapidOcrRuntimeResolver()
         {
-            var root = Path.Combine(Path.GetTempPath(), "Moyu.Cdr.Tests", Guid.NewGuid().ToString("N"));
-            var pluginDirectory = Path.Combine(root, "Addons", "Moyu.Cdr");
-            var runtimeDirectory = Path.Combine(pluginDirectory, "Assets", "RapidOCR");
-            Directory.CreateDirectory(runtimeDirectory);
-            File.WriteAllText(Path.Combine(runtimeDirectory, "python.exe"), string.Empty);
-            File.WriteAllText(Path.Combine(runtimeDirectory, "rapidocr_worker.py"), string.Empty);
+            // AI 智能文字识别已延后迭代，CoreServiceFactory 不应再保留 OCR 运行时解析入口；
+            // 否则插件启动时会重新探测 Assets/RapidOCR 并形成隐性依赖。
+            var method = typeof(CoreServiceFactory).GetMethod(
+                "ResolveRapidOcrRoot",
+                BindingFlags.NonPublic | BindingFlags.Static);
 
-            try
-            {
-                var method = typeof(CoreServiceFactory).GetMethod(
-                    "ResolveRapidOcrRoot",
-                    BindingFlags.NonPublic | BindingFlags.Static);
-                Assert.IsNotNull(method);
-
-                var resolved = (string)method!.Invoke(null, new object[]
-                {
-                    Path.Combine(pluginDirectory, "Moyu.Cdr.Core.dll"),
-                    Path.Combine(root, "Programs64")
-                })!;
-
-                Assert.AreEqual(Path.GetFullPath(runtimeDirectory), Path.GetFullPath(resolved));
-            }
-            finally
-            {
-                if (Directory.Exists(root))
-                {
-                    Directory.Delete(root, true);
-                }
-            }
+            Assert.IsNull(method);
         }
     }
 }
