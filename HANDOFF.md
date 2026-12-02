@@ -23,7 +23,7 @@
 
 **收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
 
-**当前分支**：`main`｜**HEAD**：以 `git log -1` 为准（本地 `main` 领先 `origin/main` 7 个提交：归档提交 + 收尾文档 + 迁移说明 + 本次本地资产三次提交 + 本次计数修正；**尚未 push**）
+**当前分支**：`main`｜**HEAD**：以 `git log -1` 为准（本地 `main` 领先 `origin/main` 若干提交，准确数量以 `git rev-list --count origin/main..HEAD` 为准；**尚未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
