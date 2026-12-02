@@ -9,8 +9,8 @@
 
 | 分类 | 条数 |
 | :-- | --: |
-| 通过 | 19 |
-| 部分通过 / 无法判定 | 2 |
+| 通过 | 20 |
+| 部分通过 / 无法判定 | 1 |
 | 未验证 | 1 |
 | **合计** | **22** |
 
@@ -25,7 +25,7 @@
 | AC-001 备份包含源码/文档/脚本/未提交工作/Git 恢复信息，且不泄露秘密 | ✅ 通过 | `方案C-迁移前-r2`：1640 文件 / 980,083,767 字节 / `filesManifestSha256=853f0854…` / `gitPointerKind=file`；`manifest/summary.json` |
 | AC-002 隔离恢复后清单与哈希核验通过、可读、原项目未改 | ✅ 通过 | 恢复副本 1639 文件哈希一致、337 提交、删除 0；`backup-restore.md` |
 | AC-003 缺文件/哈希不一致/恢复失败时阻止迁移 | ✅ 通过 | 合成负向测试 r7（缺文件、坏哈希、目标已存在三类均 fail closed）；`docs/evidence/project-harness/` 与 `.spec-flow/.../evidence/synthetic-test-output-r7.txt` |
-| AC-004 任一批次失败可恢复到该批次前 | ⚠️ 未验证 | 手段齐备（`git revert` 单批 + 备份整体覆盖），但**没有实际演练过 revert 后再回退**；只在 B6 用 `git rm --cached` 处理过误带入，未走完整回退流程 |
+| AC-004 任一批次失败可恢复到该批次前 | ✅ 通过（2026-12-02 演练） | 临时 worktree 里对两个样本走「应用 → `git revert` 整批撤销」：`500d944`（代码，1 文件）与 `e5d87d6`（文档，410 文件）回退后工作树哈希都与批次前完全一致、`git status` 为空；回退态管理端 41/41 单测 + `tsc --noEmit` 通过。详见 `docs/evidence/project-harness/ac-004-revert-drill.md` |
 
 ### 迁移与引用
 
@@ -76,7 +76,7 @@
 | 真实签名与发布 | 需要证书，且发布不可逆 | 按 `docs/runbooks/18_RUNTIME_AND_DEPLOY_BASELINE.md` 走签名与打包；先在测试目录打包不发布 |
 | 页面人工体验 | 已在 2026-12-02 用内置浏览器走查匿名可达部分（见第五节） | 登录态页面需账号，仍建议你亲自点一遍 |
 | 冷启动交接（AC-030） | 需无上下文的第三方 | 按 `project-harness-cold-start.md` 六题测，记录结果 |
-| 单批回退演练（AC-004） | 未实际执行 | 在临时 worktree 上 `git revert` 一个 `refactor` 提交，确认路径与测试恢复 |
+| 单批回退演练（AC-004） | 已于 2026-12-02 执行（见第五节） | 在临时 worktree 上 cherry-pick 一个批次再 `git revert`，比对 `HEAD^{tree}` 是否回到批次前；做完删掉 worktree，不动主分支 |
 
 ## 五、2026-12-02 补充实跑（真实栈 + 真实浏览器）
 
@@ -119,6 +119,17 @@ AppError: ADMIN_MFA_ENCRYPTION_KEY or ADMIN_MFA_ENCRYPTION_KEYS is not configure
 | 3001 | 已登录时访问 `/login` | 自动跳 `/account`，不会重复登录 |
 
 **5173 dev 服务器额外结论**：`base=/admin-next/`、`/admin` 代理、Cookie path、BFF 同源均正常；`npm run dev` 起的 Vite 能完整跑通登录与数据加载，不是"只能编译"。
+
+**单批回退演练（AC-004，2026-12-02）**
+
+在临时 worktree（不动主分支）里，把「批次合入 → 出问题 → 整批撤销」走完整一遍，判断标准是回退后工作树哈希与批次前逐字节一致：
+
+| 样本 | 规模 | 批次前 → 回退后树哈希 | 回退态验证 |
+| :-- | :-- | :-- | :-- |
+| `500d944` 管理端拆包 | 1 文件 / +27 行 | `714b37d…` → `714b37d…`（一致） | 41/41 单测、`tsc --noEmit` 均通过 |
+| `e5d87d6` B6 文档搬迁 | 410 文件 | `d500e02…` → `d500e02…`（一致） | `git status` 为空 |
+
+演练目录与 worktree 已删除，`git worktree list` 只剩原有 `刀` 与 `刀-t4-08`，主仓库干净。完整记录见 `docs/evidence/project-harness/ac-004-revert-drill.md`。
 
 ## 六、交付物清单
 
