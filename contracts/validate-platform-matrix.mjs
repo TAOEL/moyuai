@@ -10,8 +10,8 @@ const manifest = JSON.parse(
 );
 const cloud = JSON.parse(fs.readFileSync(path.join(root, "contracts/cloud.v1.json"), "utf8"));
 const web = JSON.parse(fs.readFileSync(path.join(root, "contracts/web-api.v1.json"), "utf8"));
-const docPath = path.join(root, "docs/19_PLATFORM_API_MATRIX.md");
-assert(fs.existsSync(docPath), "missing docs/19_PLATFORM_API_MATRIX.md");
+const docPath = path.join(root, "docs/architecture/19_PLATFORM_API_MATRIX.md");
+assert(fs.existsSync(docPath), "missing docs/architecture/19_PLATFORM_API_MATRIX.md");
 const doc = fs.readFileSync(docPath, "utf8");
 
 assert.equal(manifest.schemaVersion, "platform-sdk-matrix/v1");

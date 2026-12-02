@@ -1,8 +1,0 @@
-[2026-11-22 11:59:49] panel boot node=off href=file:///C:/Users/Administrator/AppData/Roaming/Adobe/CEP/extensions/com.designstudio.cep/index.html
-[2026-11-22 11:59:49] diag node=false path=SCRIPT:DS_DIAG_file
-[2026-11-22 11:59:49] bridge.hello host=Adobe Photoshop 2026 version=27.9.1
-[2026-11-22 11:59:49] capabilities=host.getSnapshot
-[2026-11-22 11:59:49] refresh: gate check start
-[2026-11-22 11:59:49] refresh: gate ok, request snapshot
-[2026-11-22 11:59:49] host.getSnapshot doc=c4-cdr-modify-center-20261121.png page=Canvas layer=图层 1 selection=0
-[2026-11-22 11:59:50] file=C:\Users\Administrator\Desktop\DEo\doubao\刀\docs\m3\evidence\c4-cdr-modify-center-20261121.png

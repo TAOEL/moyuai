@@ -1,0 +1,42 @@
+{
+  "card": "T-WEB-10",
+  "date": "2026-11-25",
+  "browser": "egolite / Chromium (内置浏览器)",
+  "account": {
+    "email": "acct-check-bff@example.com",
+    "profileUrl": "http://127.0.0.1:3012/account/profile",
+    "emailVerified": false,
+    "nicknameBefore": "账户验收五",
+    "nicknameAfter": "账户验收六",
+    "nicknameNotice": true
+  },
+  "profile": {
+    "title": "个人资料",
+    "emailVisible": true,
+    "resendVerificationEntry": true,
+    "resetPasswordEntry": true,
+    "screenshot": "docs/archive/user-web/evidence/t-web-10-account-profile.png"
+  },
+  "devices": {
+    "title": "设备管理",
+    "hasDevice": true,
+    "hasReadonlyNote": true,
+    "leaksPublicKey": false,
+    "screenshot": "docs/archive/user-web/evidence/t-web-10-account-devices.png"
+  },
+  "emailVerification": {
+    "resendEntry": true,
+    "resendNotice": true,
+    "verified": true,
+    "screenshot": "docs/archive/user-web/evidence/t-web-10-verify-email.png"
+  },
+  "passwordReset": {
+    "email": "reset-ui@example.com",
+    "requested": true,
+    "done": true,
+    "newPasswordLoginStatus": 200,
+    "oldPasswordLoginStatus": 401,
+    "path": "3012 => Next /web/* rewrite => 3010 WebPublicAuthController => AuthService",
+    "screenshot": "docs/archive/user-web/evidence/t-web-10-reset-password.png"
+  }
+}

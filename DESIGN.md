@@ -10,7 +10,7 @@
 | :--- | :--- | :--- | :--- |
 | CDR 面板 | WPF 原生工具窗（net48） | `clients/cdr/src/Host/NativePanels/`（WPF XAML + 原生控件） | 21 个 CDR 专属业务工具 |
 | PS / AI 面板 | Adobe CEP（CEF） | `clients/adobe-cep/`（独立 HTML/CSS/JS） | 按 Adobe 能力差异化规划 |
-| Admin 后台 | 浏览器（复用框架，见 `docs/09_DIRECTION_RESET.md`） | Refine/AntD 等现成框架 UI | 运营 CRUD |
+| Admin 后台 | 浏览器（复用框架，见 `docs/decisions/09_DIRECTION_RESET.md`） | Refine/AntD 等现成框架 UI | 运营 CRUD |
 | 用户中心 / 营销前台 | 浏览器（复用现成项目） | 所选项目自带 UI | 账户 / 官网 |
 
 **复用边界**：面板两端不共享任何 HTML/JS 组件代码；Admin/用户中心/官网只继承品牌 tokens（色彩/字体），不继承面板组件规格。

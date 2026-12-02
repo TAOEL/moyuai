@@ -20,7 +20,10 @@
 | `tests/` | 跨工程公共 fixture | 测试 |
 | `scripts/release/` | 发布相关工具脚本（原 `tools/release/`） | 工具 |
 | `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复）、`release`（发布）、`governance`（结构/秘密检查）、`probes` | 工具 |
-| `docs/` | 设计包、阶段报告、证据归档、模块文档 | 文档 |
+| `docs/` | 文档总目录，按用途分类（见下行） | 文档 |
+| `docs/README.md` | 历史设计包索引（1.8 基线，路径已按新分类改写） | 文档 |
+| `docs/product/`、`docs/architecture/`、`docs/decisions/`、`docs/work/`、`docs/acceptance/`、`docs/runbooks/` | 编号文档按用途分类：产品、架构、决策、工作计划、验收、运行手册 | 文档 |
+| `docs/archive/` | 已完成阶段的全部历史记录（m0/m1/m2/m3、stage3/stage4、phase4、admin-refine、user-web）与旧编号文档（10/13/15/17），共 379 份，含历史截图与日志 | 归档 |
 | `docs/prototypes/admin/` | 管理后台 HTML/PNG 原型（非现役应用，原 `demo/`） | 原型 |
 | `docs/evidence/t4-08/` | T4-08 验证原始证据（含敏感内容，只登记不外传；原 `刀-t4-08-verify/`） | 证据 |
 | `legacy/` | 历史契约与旧解决方案 | 历史 |
@@ -41,7 +44,7 @@ contracts/   （原位，例外）
 tests/       （原位，例外）
 legacy/      （原位，例外）
 scripts/     dev / design / test / maintenance / release
-docs/        design-package / phases / evidence / modules / memory / prototypes
+docs/        README（索引）/ product / architecture / decisions / work / acceptance / runbooks / archive / memory / evidence / prototypes
 ```
 
 ## 三、迁移映射与状态（M-001 ～ M-017）
@@ -60,7 +63,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | M-010 | `demo/` | `docs/prototypes/admin/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-011 | `刀-t4-08-verify/` | `docs/evidence/t4-08/` | 只移动，不改写原始证据 | ✅ 已迁移（2026-12-02） |
 | M-012 | `legacy/` | 原位置 | 明确例外 | 保持原位 |
-| M-013 | `docs/` | 分类治理 | 先生成逐文件映射，**人工确认后**才移动 | 待人工确认 |
+| M-013 | `docs/` | 分类治理 | 逐文件映射（155 条）经人工批准后执行：151 份 .md + 243 份附件搬迁，引用改写 517 处 | ✅ 已迁移（2026-12-02） |
 | M-014 | `clients/cdr/docs/` | 原位置 | 模块文档留在模块旁 | 保持原位 |
 | M-015 | `clients/cdr/memory/` | 原位置，标历史 | 不再作为冷启动入口 | 待标注 |
 | M-016 | `src/` | 不再保留业务内容 | 两个子工程迁走后应为空；**不擅自删残留** | 两个子工程均已迁出，`src/` 只剩空目录（未删） |

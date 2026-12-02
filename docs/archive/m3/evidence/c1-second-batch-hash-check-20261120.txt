@@ -1,0 +1,18 @@
+DESIGN STUDIO M3-C C1 second batch freeze hash check
+Date: 2026-11-20
+Manifest: docs/archive/m3/evidence/c1-second-batch-freeze-20261120.txt
+
+Method:
+  Parse each "SHA-256  bytes  path" line in the manifest.
+  Recompute SHA-256 for every listed file under the project root.
+  Compare case-insensitively; count mismatches and missing files.
+
+Result:
+  HASH-CHECK ok=34 bad=0 (final, including this evidence file)
+  Initial check before adding this file: ok=33 bad=0
+
+Notes:
+  - 0 mismatches, 0 missing at check time.
+  - The manifest is not self-hashed.
+  - This proves the frozen files were byte-identical to the recorded snapshot at check time; it does not prove runtime behavior or production readiness.
+  - R-01 production key custody, R-02 CDR full chain, and R-03 production load remain OPEN.

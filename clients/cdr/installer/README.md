@@ -326,4 +326,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Moyu.Cdr\
 
 - 未签名导致的 SmartScreen / “未知发布者” / UAC 提示属于当前版本预期行为，不构成安装失败。
 - SHA-256 只用于校验文件完整性（`SHA256SUMS.txt`、`package-manifest.json`），不代表发布者身份。
-- **扁平分发（T4-09/B）**：客户端不再走"模块化首装 + 验签解包"，改为直接从插件目录加载 `Moyu.Cdr.Host.dll`。模块热更新已停用；"检查更新"改走**发布通道**（`ReleaseUpdateChecker` + 内嵌 `root-prod-0001` 根公钥，只提示新版本并打开下载页，不替换运行中的程序）。服务端还需发布 release 记录才会真正返回"有新版本"，见 `docs/phase4/T4-09-delivery-verification.md` 第八节。
+- **扁平分发（T4-09/B）**：客户端不再走"模块化首装 + 验签解包"，改为直接从插件目录加载 `Moyu.Cdr.Host.dll`。模块热更新已停用；"检查更新"改走**发布通道**（`ReleaseUpdateChecker` + 内嵌 `root-prod-0001` 根公钥，只提示新版本并打开下载页，不替换运行中的程序）。服务端还需发布 release 记录才会真正返回"有新版本"，见 `docs/archive/phase4/T4-09-delivery-verification.md` 第八节。

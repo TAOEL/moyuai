@@ -59,11 +59,11 @@ node scripts/dev-totp.mjs <bootstrap.json>               # 取当前 6 位 TOTP 
 
 ## 文档
 
-- 实现说明：`../../docs/m3/M3_B_SERVER_IMPLEMENTATION.md`
-- 迁移说明：`../../docs/m3/M3_B_MIGRATION.md`
-- 契约基线：`../../docs/m3/M3_A_PLATFORM_CONTRACT.md`
-- 阶段 2 方案与逐卡验收：`../../docs/15_PHASE2_USER_WEB_AUDIT_PLAN.md`、`../../docs/user-web/`
-- 证据：`../../docs/m3/evidence/`、`../../docs/user-web/evidence/`
+- 实现说明：`../../docs/archive/m3/M3_B_SERVER_IMPLEMENTATION.md`
+- 迁移说明：`../../docs/archive/m3/M3_B_MIGRATION.md`
+- 契约基线：`../../docs/archive/m3/M3_A_PLATFORM_CONTRACT.md`
+- 阶段 2 方案与逐卡验收：`../../docs/archive/15_PHASE2_USER_WEB_AUDIT_PLAN.md`、`../../docs/archive/user-web/`
+- 证据：`../../docs/archive/m3/evidence/`、`../../docs/archive/user-web/evidence/`
 
 ## 环境变量
 

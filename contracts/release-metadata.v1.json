@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://moyu.local/contracts/release-metadata.v1.json",
   "title": "Moyu Release Metadata v1",
-  "description": "T4-07 完整插件安装包的签名更新元数据。签名覆盖除 signature 外的全部字段，规范化规则见 docs/phase4/T4-07-implementation-report.md。",
+  "description": "T4-07 完整插件安装包的签名更新元数据。签名覆盖除 signature 外的全部字段，规范化规则见 docs/archive/phase4/T4-07-implementation-report.md。",
   "type": "object",
   "additionalProperties": false,
   "required": [

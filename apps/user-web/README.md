@@ -1,6 +1,6 @@
 # user-web — 墨鱼 AI 网页版（用户端）
 
-单一 Next.js 工程，承载官网前台与账户中心（阶段 2 方案：`docs/15_PHASE2_USER_WEB_AUDIT_PLAN.md`）。
+单一 Next.js 工程，承载官网前台与账户中心（阶段 2 方案：`docs/archive/15_PHASE2_USER_WEB_AUDIT_PLAN.md`）。
 当前进度：T-WEB-03 登录/注册/账户概览 + 会话恢复已完成；页面注册清单在 T-WEB-04。
 
 ## 路由

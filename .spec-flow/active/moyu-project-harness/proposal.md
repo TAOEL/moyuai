@@ -199,7 +199,7 @@
 
 ## 参考资料
 
-- 当前仓库 `AGENTS.md`、`docs/AI执行契约.md`、`docs/02_ARCHITECTURE.md`、`docs/README.md`。
+- 当前仓库 `AGENTS.md`、`docs/AI执行契约.md`、`docs/architecture/02_ARCHITECTURE.md`、`docs/README.md`。
 - 当前 CDR 子工程 `clients/cdr/AGENTS.md`、`clients/cdr/docs/` 与 `clients/cdr/memory/`。
 - 用户上传 `设计宿主插件工程骨架.zip`：吸收统一入口、架构地图、HANDOFF、ADR、写入边界和确定性验证思想，不照搬技术栈或占位脚本。
 - 用户提供的旗哥 AI 超级个体视频及 ASR：吸收本地文本、项目台账、经验收件箱与人工审核后蒸馏的思路。
