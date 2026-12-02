@@ -23,21 +23,21 @@
 
 **收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
 
-**当前分支**：`main`｜**HEAD**：以 `git log -1` 为准（本地 `main` 领先 `origin/main` 3 个提交：归档提交 + 收尾文档 + 本次迁移说明；**尚未 push**）
+**当前分支**：`main`｜**HEAD**：以 `git log -1` 为准（本地 `main` 领先 `origin/main` 4 个提交：归档提交 + 收尾文档 + 迁移说明 + 本次本地资产收纳；**尚未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
 | 产物 | 位置 | 用途 |
 | :--- | :--- | :--- |
-| 有效备份 | `..\刀-t4-08-backup\方案C-迁移前-r2` | 1640 文件 / 980,083,767 字节；含工作区快照 + `git/history.bundle` |
-| 本次迁移备份 | `..\moyuai-git-backup-20261202-194145` | `刀/.git` 完整副本、全引用 `all-refs.bundle`、迁移前现场记录；用于主目录迁移回退 |
+| 有效备份 | `local\backups\pre-migration-r2`（原 `..\刀-t4-08-backup\方案C-迁移前-r2`） | 1640 文件 / 980,083,767 字节；含工作区快照 + `git/history.bundle` |
+| 本次迁移备份 | `local\backups\git-20261202-194145`（原 `..\moyuai-git-backup-20261202-194145`） | `刀/.git` 完整副本、全引用 `all-refs.bundle`、迁移前现场记录；用于主目录迁移回退 |
 | 恢复演练副本 | `..\刀-t4-08-restore-check\方案C-迁移前-r2\repository`（已随旧工作区退役，当前在回收站） | 1639 文件哈希一致、HEAD 一致、337 提交；仅作验证，**不要当工作区用** |
 | 备份/恢复脚本 | `scripts/maintenance/Backup-MoyuProject.ps1`、`Test-MoyuProjectBackup.ps1` | 以退出码判定；目标已存在即失败；不删不改既有备份 |
 | 证据 | `docs/evidence/project-harness/*.md` + `.spec-flow/.../evidence/*` | 备份恢复、契约令牌、Cloud、两端、宿主工具 |
 
 **回退方法（一句话）**：把 r2 的 `worktree/` 覆盖回仓库（保留原 `.git`），Git 历史用 `history.bundle`；已验证逐文件哈希一致。
 
-**主目录迁移回退**：本次迁移前已把 `刀/.git` 完整备份到 `..\moyuai-git-backup-20261202-194145\knife-git`，并生成 `all-refs.bundle`；如需撤销迁移，先停掉所有 Git 进程，用该备份替换 `moyuai/.git`，再从回收站恢复 `刀`。
+**主目录迁移回退**：本次迁移前已把 `刀/.git` 完整备份到 `local\backups\git-20261202-194145\knife-git`，并生成 `all-refs.bundle`；如需撤销迁移，先停掉所有 Git 进程，用该备份替换 `moyuai/.git`，再从回收站恢复 `刀`。
 
 ## 三、下一步做什么（按顺序，不要跳）
 

@@ -6,7 +6,7 @@
 
 | 项目 | 值 |
 | :--- | :--- |
-| 备份目录 | `C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-backup\方案C-迁移前-r2` |
+| 备份目录 | `C:\Users\Administrator\Desktop\DEo\doubao\moyuai\local\backups\pre-migration-r2`（原 `..\刀-t4-08-backup\方案C-迁移前-r2`） |
 | 文件数 | 1640 |
 | 总字节 | 980,083,767 |
 | 清单哈希（files.json） | `853f08543443393d95f0d823b05178c6e343f5cefb973255ef376e3ff008f691` |

@@ -26,7 +26,8 @@
 | `docs/templates/project-base/` | 新项目底座模板（无业务代码、无秘密），配套 `New-ProjectBase.ps1` 与 15 项套版断言 | 模板 |
 | `docs/archive/` | 已完成阶段的全部历史记录（m0/m1/m2/m3、stage3/stage4、phase4、admin-refine、user-web）与旧编号文档（10/13/15/17），共 379 份，含历史截图与日志 | 归档 |
 | `docs/prototypes/admin/` | 管理后台 HTML/PNG 原型（非现役应用，原 `demo/`） | 原型 |
-| `docs/evidence/t4-08/` | T4-08 验证原始证据（含敏感内容，只登记不外传；原 `刀-t4-08-verify/`） | 证据 |
+| `docs/evidence/t4-08/` | T4-08 验证原始证据（含敏感内容，只登记不外传；原 `刀-t4-08-verify/`；旧原件现收在 `local\evidence\t4-08-legacy/`） | 证据 |
+| `local/` | 本地资产总入口：`backups/`、`evidence/`、`releases/`；除 `README.md` 外全部 Git 忽略，不入库 | 本地资产 |
 | `legacy/` | 历史契约与旧解决方案 | 历史 |
 | `artifacts/` | 运行期产物：`run/`（pids）、`test-runs/`（隔离测试输出） | 运行产物（不入库） |
 | `.spec-flow/archive/moyu-project-harness/` | 本次整理的提案、需求、设计、任务清单与证据 | 过程记录 |
@@ -62,7 +63,7 @@ docs/        README（索引）/ product / architecture / decisions / work / acc
 | M-008 | `tests/` | 原位置 | 不搬（公共 fixture） | 保持原位 |
 | M-009 | `tools/release/` | `scripts/release/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-010 | `demo/` | `docs/prototypes/admin/` | 整体移动 | ✅ 已迁移（2026-12-02） |
-| M-011 | `刀-t4-08-verify/` | `docs/evidence/t4-08/` | 只移动，不改写原始证据 | ✅ 已迁移（2026-12-02） |
+| M-011 | `刀-t4-08-verify/` | `docs/evidence/t4-08/` | 只移动，不改写原始证据；旧目录原件另收在 `local\evidence\t4-08-legacy/` | ✅ 已迁移（2026-12-02） |
 | M-012 | `legacy/` | 原位置 | 明确例外 | 保持原位 |
 | M-013 | `docs/` | 分类治理 | 逐文件映射（155 条）经人工批准后执行：151 份 .md + 243 份附件搬迁，引用改写 517 处 | ✅ 已迁移（2026-12-02） |
 | M-014 | `clients/cdr/docs/` | 原位置 | 模块文档留在模块旁 | 保持原位 |

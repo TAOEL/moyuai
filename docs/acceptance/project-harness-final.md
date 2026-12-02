@@ -169,6 +169,6 @@ AppError: ADMIN_MFA_ENCRYPTION_KEY or ADMIN_MFA_ENCRYPTION_KEYS is not configure
 | 底座模板 | `docs/templates/project-base/` + `scripts/maintenance/New-ProjectBase.ps1` + `Test-ProjectBaseTemplate.ps1` |
 | 门禁命令 | `check:project`、`check:secrets`、`check:docs`、`test:governance`、`test:project-base` |
 | 证据 | `docs/evidence/project-harness/`（B2/B3/B4/B6 + final-*） |
-| 备份 | `..\刀-t4-08-backup\方案C-迁移前-r2` |
+| 备份 | `local\backups\pre-migration-r2`（原 `..\刀-t4-08-backup\方案C-迁移前-r2`） |
 
 > 本报告原按 T-305 要求未提交；2026-12-02 经用户确认后入库（含本轮补充实跑）。
