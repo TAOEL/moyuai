@@ -255,7 +255,7 @@ async function main() {
       dir = parent;
     }
   })();
-  const evidenceDir = path.join(repoRoot, "刀-t4-08-verify", "subscription");
+  const evidenceDir = path.join(repoRoot, "docs", "evidence", "t4-08", "subscription");
   fs.mkdirSync(evidenceDir, { recursive: true });
   const evidencePath = path.join(evidenceDir, `e2e-${stamp}.json`);
   fs.writeFileSync(

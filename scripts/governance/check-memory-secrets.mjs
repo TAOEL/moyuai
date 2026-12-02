@@ -49,7 +49,7 @@ function shouldSkip(filePath) {
   const normalized = filePath.replace(/\\/g, "/");
   // node_modules 与历史敏感证据目录不扫
   if (normalized.includes("/node_modules/")) return true;
-  if (normalized.includes("刀-t4-08-verify")) return true;
+  if (normalized.includes("docs/evidence/t4-08") || normalized.includes("刀-t4-08-verify")) return true;
   return false;
 }
 

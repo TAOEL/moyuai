@@ -2,8 +2,8 @@
 
 - 结账日期：2026-11-30
 - 仓库 / 分支 / HEAD：`C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08`，`feat/t4-08-client-updater`，结账前 HEAD `04ac059`
-- 仓库外证据目录：`C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-verify\`（01–12 号分项报告 + 本报告 + `logs-20261130\`）
-- 复现脚本：`刀-t4-08-verify\run-T4-08-06-regression.ps1`（一条命令跑完 build / validate / 单测 / E2E / 包校验 / 安装矩阵，逐项落日志）
+- 仓库外证据目录：`C:\Users\Administrator\Desktop\DEo\doubao\docs/evidence/t4-08\`（01–12 号分项报告 + 本报告 + `logs-20261130\`）
+- 复现脚本：`docs/evidence/t4-08\run-T4-08-06-regression.ps1`（一条命令跑完 build / validate / 单测 / E2E / 包校验 / 安装矩阵，逐项落日志）
 
 ---
 

@@ -61,7 +61,7 @@
 
 1. **`git bundle verify` 的 stderr**：成功提示写在 stderr，PowerShell 5.1 会当致命错误 → 必须 stdout/stderr 分文件重定向，且用退出码判定。
 2. **恢复副本 `git status` 变多**：Robocopy 刷新时间戳导致索引缓存失效，会误报大量 `M`；跑一次 `git diff` 刷新索引即恢复真实结果（真差异只有 `docs/README.md`）。真回退要用「快照覆盖原仓库」，不要在新仓库 checkout。
-3. **目录名含中文**（如 `刀-t4-08-verify`）：路径一律用 `-LiteralPath`，脚本内避免依赖 `-Path` 的通配解析。
+3. **目录名含中文**（如 `docs/evidence/t4-08`）：路径一律用 `-LiteralPath`，脚本内避免依赖 `-Path` 的通配解析。
 4. **常驻服务**：本机有 uvicorn 服务占着 cmd 窗口，**不要在它里面敲命令**；另开 PowerShell 窗口操作。
 
 ## 六、当前未决 / 待用户决定

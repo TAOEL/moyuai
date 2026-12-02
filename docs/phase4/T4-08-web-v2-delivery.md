@@ -41,7 +41,7 @@
 | 页面 HTTP 探活 | 17 条路由全部 200（含 `/products/cdr`、`/market/module.layout.basic`） |
 | `npm run test:contracts` | **失败（既有漂移）**：`validate-cdr-cloud.mjs` 期望 17 条 CDR 调用，实际 21 条（多出 `/modules/keyring`、`/auth/register`、`/auth/password-reset/*`） |
 
-截图证据（591×733 内置浏览器）：`刀-t4-08-verify/web-v2/batch1-*.png` 共 15 张，含深色 13 页 + 浅色首页 + 登录页。
+截图证据（591×733 内置浏览器）：`docs/evidence/t4-08/web-v2/batch1-*.png` 共 15 张，含深色 13 页 + 浅色首页 + 登录页。
 
 ## 四、批 2：用户中心 10 页 + 账户接口
 
@@ -91,7 +91,7 @@
 | 浏览器回归 | 1440 深色 10 页 + 浅色概览 + 591 窄屏概览/安全页；无 console error、无 4xx/5xx、窄屏无横向溢出 |
 | `npm run test:web-tokens` | 54/54 PASS |
 
-截图证据：`刀-t4-08-verify/web-v2/batch2-account-*.png` 共 13 张。
+截图证据：`docs/evidence/t4-08/web-v2/batch2-account-*.png` 共 13 张。
 
 ## 五、批 3：后台 18 页收口 + 概览接口
 
@@ -133,7 +133,7 @@
 | `GET /admin/overview` | Bearer 实测返回真实计数与最近订单/审计 |
 | 浏览器回归 | 1440 深色 7 页 + 浅色概览；SPA 菜单逐页切换，无登录跳转、无 console error、无 4xx/5xx |
 
-截图证据：`刀-t4-08-verify/web-v2/batch3-admin-*.png` 共 8 张。
+截图证据：`docs/evidence/t4-08/web-v2/batch3-admin-*.png` 共 8 张。
 
 ## 六、批 4：契约、令牌与全量收口
 
@@ -172,7 +172,7 @@
 | 后台 SPA | 18 页菜单逐页巡检正常路径、无登录跳转、无 console error；旧页无 `.page-title` 的标题由顶部页头承载，不是加载失败 |
 | 公开接口 | `GET /admin/auth/policy` 返回 `{"requireTotp":false}`；`GET /admin/overview` 返回真实聚合计数 |
 
-截图证据：批 4 新增 `刀-t4-08-verify/web-v2/batch4-account-orders-dark-1440.png`、`batch4-account-subscriptions-dark-1440.png`；批 1-3 截图保留在原目录。
+截图证据：批 4 新增 `docs/evidence/t4-08/web-v2/batch4-account-orders-dark-1440.png`、`batch4-account-subscriptions-dark-1440.png`；批 1-3 截图保留在原目录。
 
 ### 6.5 交付判定
 

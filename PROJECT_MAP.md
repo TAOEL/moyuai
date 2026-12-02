@@ -21,8 +21,8 @@
 | `scripts/release/` | 发布相关工具脚本（原 `tools/release/`） | 工具 |
 | `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复）、`release`（发布）、`governance`（结构/秘密检查）、`probes` | 工具 |
 | `docs/` | 设计包、阶段报告、证据归档、模块文档 | 文档 |
-| `demo/` | 管理后台 HTML/PNG 原型（非现役应用） | 原型 |
-| `刀-t4-08-verify/` | T4-08 验证原始证据（含敏感内容，只登记不外传） | 证据 |
+| `docs/prototypes/admin/` | 管理后台 HTML/PNG 原型（非现役应用，原 `demo/`） | 原型 |
+| `docs/evidence/t4-08/` | T4-08 验证原始证据（含敏感内容，只登记不外传；原 `刀-t4-08-verify/`） | 证据 |
 | `legacy/` | 历史契约与旧解决方案 | 历史 |
 | `artifacts/` | 运行期产物：`run/`（pids）、`test-runs/`（隔离测试输出） | 运行产物（不入库） |
 | `.spec-flow/active/moyu-project-harness/` | 本次整理的提案、需求、设计、任务清单与证据 | 过程记录 |
@@ -57,8 +57,8 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 | M-007 | `contracts/` | 原位置 | 不搬（跨端事实源，非 npm 包） | 保持原位 |
 | M-008 | `tests/` | 原位置 | 不搬（公共 fixture） | 保持原位 |
 | M-009 | `tools/release/` | `scripts/release/` | 整体移动 | ✅ 已迁移（2026-12-02） |
-| M-010 | `demo/` | `docs/prototypes/admin/` | 整体移动 | **未迁移** |
-| M-011 | `刀-t4-08-verify/` | `docs/evidence/t4-08/` | 只移动，不改写原始证据 | **未迁移** |
+| M-010 | `demo/` | `docs/prototypes/admin/` | 整体移动 | ✅ 已迁移（2026-12-02） |
+| M-011 | `刀-t4-08-verify/` | `docs/evidence/t4-08/` | 只移动，不改写原始证据 | ✅ 已迁移（2026-12-02） |
 | M-012 | `legacy/` | 原位置 | 明确例外 | 保持原位 |
 | M-013 | `docs/` | 分类治理 | 先生成逐文件映射，**人工确认后**才移动 | 待人工确认 |
 | M-014 | `clients/cdr/docs/` | 原位置 | 模块文档留在模块旁 | 保持原位 |

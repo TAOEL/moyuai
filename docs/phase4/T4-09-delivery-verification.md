@@ -56,7 +56,7 @@ EXIT=0
 
 界面：浮动 Dock 正常出现，弹出账户卡片显示 `Administrator / Wei Pro · 已登录 / 云同步`；点击"打开主面板"，面板真实渲染出"已安装插件应用 (10)"（批量转曲、一键居中、冗余清理、尺寸规整、批量导出、批量排版、横幅批量制作器、字体助手、批量替换字体、AI 智能文字识别）与精选/排行榜区块。
 
-截图证据（`刀-t4-08-verify\t4-09-evidence\`）：
+截图证据（`docs/evidence/t4-08\t4-09-evidence\`）：
 - `cdr26-toolbar.png`：工具栏上的墨鱼入口
 - `cdr26-panel-ready.png`：面板 Ready 状态
 - `cdr26-main-panel.png`：主面板真实加载应用列表
@@ -227,7 +227,7 @@ RELEASE_ROOT_TRUST_PATH=<发布机>\release-keys\prod\root-trust.json
 
 ### 9.4 客户端真实链路验证（真实 DLL + 真实 HTTP）
 
-脚本 `刀-t4-08-verify\verify-release-update-check.ps1`（PowerShell 5.1，UTF-8 BOM）直接加载 Release 构建的 `Moyu.Cdr.Cloud.dll`，请求 `http://127.0.0.1:3000`：
+脚本 `docs/evidence/t4-08\verify-release-update-check.ps1`（PowerShell 5.1，UTF-8 BOM）直接加载 Release 构建的 `Moyu.Cdr.Cloud.dll`，请求 `http://127.0.0.1:3000`：
 
 | 场景 | 输入 | 结果 |
 | :--- | :--- | :--- |
@@ -284,7 +284,7 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 ### 10.4 验证
 
 - 客户端 `dotnet test clients\cdr\Moyu.Cdr.sln -c Release`：**446 通过 / 0 失败**（新增 8 例）。
-- 真实 HTTP 四场景（`刀-t4-08-verify\verify-release-update-check.ps1`，PS 5.1 + BOM）：
+- 真实 HTTP 四场景（`docs/evidence/t4-08\verify-release-update-check.ps1`，PS 5.1 + BOM）：
   - 当前 `0.1.0` → `Available latest=0.1.2`
   - 当前 `0.1.2` → `UpToDate`
   - 当前 `0.0.9` → `Available sequence=3`，下载路径 `/releases/artifacts/sha256/3606629a…/Moyu.Cdr-0.1.2.zip`，`packageFormat=zip`，SHA256 与包一致
@@ -452,7 +452,7 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 - `dotnet build clients/cdr/src/Host/Moyu.Cdr.Host.csproj -c Release`：0 错误（14 个既有可空引用警告，与本次无关）。
 - `dotnet test .../Moyu.Cdr.Tests.csproj -c Release`：**460 通过 / 0 失败**（新增 1 例面板加载冒烟）。
 - 离屏渲染（不占主桌面，窗口在屏幕外且不抢焦点）：`Moyu.Cdr.HostHarness.exe --fluent-snapshot <png> --fluent-snapshot-toast <png> --fluent-snapshot-height 780`，输出
-  `刀-t4-08-verify/t4-09-evidence/fluent-workspace-panel.png`、`fluent-workspace-toast.png`。
+  `docs/evidence/t4-08/t4-09-evidence/fluent-workspace-panel.png`、`fluent-workspace-toast.png`。
 - 截图确认：顶栏 5 个导航项 + 品牌绿选中条、品牌区、4 张数据卡、三列 15 个工具卡（图标 / 标题 / 描述 / 箭头）、固定底部状态栏、Snackbar 弹出。
 
 ### 14.4.1 令牌配方（不吃库默认主题）
@@ -473,7 +473,7 @@ pwsh -NoProfile -File 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\clien
 
 ### 15.1 结论
 
-工作台面板**已能在 CorelDRAW 27 内由 Dock 图标一键打开**，且**深浅两套主题都跟随插件主题令牌**（不吃 WPF-UI 默认配色）。真机验证：深、浅各一张全屏截图 + 局部放大图，见 `刀-t4-08-verify/t4-09-evidence/cdr-27-workspace-open6.png`（深色）、`cdr-27-workspace-light1.png`（浅色）。
+工作台面板**已能在 CorelDRAW 27 内由 Dock 图标一键打开**，且**深浅两套主题都跟随插件主题令牌**（不吃 WPF-UI 默认配色）。真机验证：深、浅各一张全屏截图 + 局部放大图，见 `docs/evidence/t4-08/t4-09-evidence/cdr-27-workspace-open6.png`（深色）、`cdr-27-workspace-light1.png`（浅色）。
 
 ### 15.2 浅色接入：MarkupExtension 按当前主题换字典
 

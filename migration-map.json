@@ -86,7 +86,7 @@
       "from": "demo",
       "to": "docs/prototypes/admin",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B5",
       "note": "HTML/PNG 原型，非现役应用"
     },
@@ -95,7 +95,7 @@
       "from": "刀-t4-08-verify",
       "to": "docs/evidence/t4-08",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B5",
       "note": "原始证据只移动不改写；内容含敏感信息，禁止外传"
     },
