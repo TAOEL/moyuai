@@ -1,12 +1,12 @@
 # 墨鱼 AI 项目底座与目录重构 - 执行清单
 
-> **状态**：进行中（第二阶段 B0～B5 全部完成，只剩 T-117 文档搬迁待批准）  
+> **状态**：第二阶段全部完成（B0～B6，17/17）；第三阶段 Testing 待启动  
 > **设计文档**：[design.md](./design.md)  
 > **需求文档**：[requirements.md](./requirements.md)  
 > **开始日期**：2026-12-01  
 > **目标完成日期**：待定  
 > **总任务数**：39  
-> **当前执行任务**：T-117（按已批准映射搬文档；**需用户先确认** `document-map.json` 153 条）
+> **当前执行任务**：无（第二阶段收口）；下一步 T-201 全量回归，等你发令
 
 ## 执行模式（AI Agent 必读）
 
@@ -25,10 +25,10 @@
 | 阶段 | 任务数 | 已完成 | 进度 |
 |---|---:|---:|---:|
 | Setup：基线、备份与恢复 | 11 | 11 | 100% |
-| Implementation：治理与实体迁移 | 17 | 16 | 94% |
+| Implementation：治理与实体迁移 | 17 | 17 | 100% |
 | Testing：全量回归与安全核验 | 6 | 0 | 0% |
 | Documentation：交接与复用 | 5 | 0 | 0% |
-| **合计** | **39** | **27** | **69%** |
+| **合计** | **39** | **28** | **72%** |
 
 ## 第一阶段：Setup（基线、备份与恢复）
 
@@ -142,7 +142,7 @@
   - **文件**：`src/Moyu.Platform.Sdk/`、`packages/platform-sdk/`、`migration-map.json`
   - **依赖**：T-103、T-104
   - **验收**：目标不存在才移动；移动后相对解决方案引用完整；源目录无未经登记的残留；更新清单。
-  - **证据**：2026-12-02 `git mv` 整体迁移 15 个跟踪文件（Git 识别为 14 个纯重命名 + README 重命名带修改）；移动前确认 `packages/` 不存在。全仓库 26 处 `ProjectReference` 无一指向 SDK，`package.json` 与 `scripts/` 也无旧路径，故无跨工程引用需改。按用户批准的 A 方案删除 3 个工程的 `bin/obj`（136 个被忽略的编译产物），旧路径整体消失。`dotnet test packages/platform-sdk/Moyu.Platform.Sdk.sln` 7 项通过、退出码 0；`npm run check:project` 退出码 0（17 条一致、0 警告）；`npm run test:governance` 14 项通过。残留旧路径仅存在于历史文档（`docs/stage3/`、`docs/17_PHASE3_PLAN.md`、`docs/README.md` 阶段 3 段落）与清单 `from` 字段，按设计不改写历史证据。
+  - **证据**：2026-12-02 `git mv` 整体迁移 15 个跟踪文件（Git 识别为 14 个纯重命名 + README 重命名带修改）；移动前确认 `packages/` 不存在。全仓库 26 处 `ProjectReference` 无一指向 SDK，`package.json` 与 `scripts/` 也无旧路径，故无跨工程引用需改。按用户批准的 A 方案删除 3 个工程的 `bin/obj`（136 个被忽略的编译产物），旧路径整体消失。`dotnet test packages/platform-sdk/Moyu.Platform.Sdk.sln` 7 项通过、退出码 0；`npm run check:project` 退出码 0（17 条一致、0 警告）；`npm run test:governance` 14 项通过。残留旧路径仅存在于历史文档（`docs/archive/stage3/`、`docs/archive/17_PHASE3_PLAN.md`、`docs/README.md` 阶段 3 段落）与清单 `from` 字段，按设计不改写历史证据。
 
 - [x] **T-106**：迁移 Adobe CEP 并修复其静态检查与安装/构建路径
   - **复杂度**：中
@@ -221,11 +221,12 @@
   - **证据**：生成 `.spec-flow/active/moyu-project-harness/document-map.json`（155 条：153 条建议移动、1 条保留、1 条待裁决）与 `document-map-review.md`，另出人读版 `docs/DOC-MIGRATION-MAP.md`。按任务要求**停在这里**，等用户批准映射后再执行 T-117。
   - **验收**：每份待移动文档有原路径、新路径、状态、替代关系和链接影响；不确定项单列。**本任务完成清单生成后即停止，用户批准映射才可执行 T-117。**
 
-- [ ] **T-117**：按批准映射迁移文档并更新索引与相对链接
+- [x] **T-117**：按批准映射迁移文档并更新索引与相对链接
   - **复杂度**：高，按已批准清单分组执行
   - **文件**：`docs/`、已批准 `document-map.json` 中列出的引用文件
   - **依赖**：T-116 + 用户明确批准文档映射
   - **验收**：只移动清单内文档；不删除原文；所有相对链接和替代关系通过检查；未决文档留原处并登记。
+  - **证据**：2026-12-02 按批准映射执行——151 份 `.md` + 243 份历史附件搬迁（附件按同相对路径进 `docs/archive/`，保证图片链接不断），517 处引用改写（144 个文件），`docs/README.md` 裸路径另修 81 处。结构检查 0 警告、治理 14/14、契约 52/52；Markdown 断链仅剩 1 处仓库外旧链接（用户既有文档指向桌面外路径）。2 份未提交计费稿与 `docs/AI执行契约.md` 按约定留原处并登记。明细见 `docs/evidence/project-harness/b6-doc-migration.md`。
 
 ## 第三阶段：Testing（全量回归与安全核验）
 
@@ -301,8 +302,8 @@
 
 | 阶段 | 状态 | 当前任务 | 证据 |
 |---|---|---|---|
-| Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](./evidence/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
-| Implementation | 进行中 | T-117（待批准） | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md)、[B3 验证证据](/docs/evidence/project-harness/b3-verification.md)、[B4 验证证据](/docs/evidence/project-harness/b4-verification.md)、[文档映射](/docs/DOC-MIGRATION-MAP.md) |
+| Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](/docs/evidence/project-harness/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
+| Implementation | 完成 | 无（17/17，2026-12-02） | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs)、[B2 验证证据](/docs/evidence/project-harness/b2-verification.md)、[B3 验证证据](/docs/evidence/project-harness/b3-verification.md)、[B4 验证证据](/docs/evidence/project-harness/b4-verification.md)、[文档映射](/docs/DOC-MIGRATION-MAP.md)、[B6 迁移证据](/docs/evidence/project-harness/b6-doc-migration.md) |
 | Testing | ⏳ 待办 | 无 | 待生成 |
 | Documentation | ⏳ 待办 | 无 | 待生成 |
 

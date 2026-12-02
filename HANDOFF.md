@@ -17,9 +17,9 @@
 | 阶段 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
-| 第二阶段 Implementation（T-101～T-117） | 🔄 **16/17：只剩 T-117 待批准** | **B0～B5 完成（T-101～T-116）**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`。B3 验证 40+41 项、B4 验证契约 52 + 云端 142 + 进程 33/90 全通过。T-116 已产出 155 条文档映射（`docs/DOC-MIGRATION-MAP.md`），**按任务约定停在这里等你批准**；`src/`、`tools/` 两个空目录仍未删 |
+| 第二阶段 Implementation（T-101～T-117） | ✅ **完成 17/17** | **B0～B6 全部完成**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`、文档 → `docs/{product,architecture,decisions,work,acceptance,runbooks,archive}`。文档迁移：151 份 .md + 243 份附件、517 处引用改写；结构检查 0 警告、治理 14/14、契约 52/52 |
 
-**当前分支**：`feat/web-v2-delivery`｜**HEAD**：`5a72a99` 之后的 B5 提交 之前的迁移提交见 `git log`（B0 五个提交 + 文档索引一个提交；**均未 push**）
+**当前分支**：`feat/web-v2-delivery`｜**HEAD**：见 `git log -1`（本轮 18 个提交，按 refactor/docs/chore 分类；**均未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -34,11 +34,10 @@
 
 ## 三、下一步做什么（按顺序，不要跳）
 
-**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射已生成），均 2026-12-02。
+**已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02。
 
-1. **T-117（唯一未完成项）**：看 `docs/DOC-MIGRATION-MAP.md`（155 条）与 `.spec-flow/.../document-map-review.md`，回一句“搬”就执行；不同意某条直接说编号。
-2. **第三阶段 Testing（T-201 起）**：全量回归与安全核验，等 T-117 收口后再开。
-3. **待你拍板**：`src/`、`tools/` 两个空目录现在留还是删。
+1. **第三阶段 Testing（T-201 起）**：全量回归与安全核验（契约、设计令牌、云端单测、两端构建、进程守卫、SDK 测试），等你发令。
+2. **待你拍板**：`docs/AI执行契约.md` 要不要搬 / 搬去哪；两份未提交的计费稿是否入库；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删。
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
 

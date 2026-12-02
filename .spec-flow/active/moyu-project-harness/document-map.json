@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-02",
-  "status": "pending-approval",
+  "status": "executed",
   "note": "M-013/T-116 产物。所有条目在执行 T-117 前保持原位；用户批准后才移动。",
   "keepDirs": [
     "docs/evidence/",
@@ -13,140 +13,140 @@
       "id": "D-001",
       "from": "docs/01_PRODUCT.md",
       "to": "docs/product/01_PRODUCT.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-002",
       "from": "docs/02_ARCHITECTURE.md",
       "to": "docs/architecture/02_ARCHITECTURE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-003",
       "from": "docs/03_TECH_STACK_COMPATIBILITY.md",
       "to": "docs/architecture/03_TECH_STACK_COMPATIBILITY.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-004",
       "from": "docs/04_SDK_BRIDGE.md",
       "to": "docs/architecture/04_SDK_BRIDGE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-005",
       "from": "docs/05_PLATFORM_LICENSE_DATA.md",
       "to": "docs/architecture/05_PLATFORM_LICENSE_DATA.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-006",
       "from": "docs/06_SECURITY_DISTRIBUTION.md",
       "to": "docs/architecture/06_SECURITY_DISTRIBUTION.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-007",
       "from": "docs/07_TEST_RELEASE_PLAN.md",
       "to": "docs/work/07_TEST_RELEASE_PLAN.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-008",
       "from": "docs/08_AI_AGENT_RULES_DECISIONS.md",
       "to": "docs/decisions/08_AI_AGENT_RULES_DECISIONS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-009",
       "from": "docs/09_DIRECTION_RESET.md",
       "to": "docs/decisions/09_DIRECTION_RESET.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-010",
       "from": "docs/10_RENAME_MAP.md",
       "to": "docs/archive/10_RENAME_MAP.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-011",
       "from": "docs/11_M4_ACCOUNT_SUBSCRIPTION_MODULES.md",
       "to": "docs/product/11_M4_ACCOUNT_SUBSCRIPTION_MODULES.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-012",
       "from": "docs/13_ADMIN_REFINE_BASELINE.md",
       "to": "docs/archive/13_ADMIN_REFINE_BASELINE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-013",
       "from": "docs/14_ADMIN_REFINE_ACCEPTANCE.md",
       "to": "docs/acceptance/14_ADMIN_REFINE_ACCEPTANCE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-014",
       "from": "docs/15_PHASE2_USER_WEB_AUDIT_PLAN.md",
       "to": "docs/archive/15_PHASE2_USER_WEB_AUDIT_PLAN.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-015",
       "from": "docs/16_PHASE2_FINAL_REPORT.md",
       "to": "docs/acceptance/16_PHASE2_FINAL_REPORT.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-016",
       "from": "docs/17_PHASE3_PLAN.md",
       "to": "docs/archive/17_PHASE3_PLAN.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-017",
       "from": "docs/18_RUNTIME_AND_DEPLOY_BASELINE.md",
       "to": "docs/runbooks/18_RUNTIME_AND_DEPLOY_BASELINE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-018",
       "from": "docs/19_PLATFORM_API_MATRIX.md",
       "to": "docs/architecture/19_PLATFORM_API_MATRIX.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-019",
       "from": "docs/20_PHASE3_FINAL_REPORT.md",
       "to": "docs/acceptance/20_PHASE3_FINAL_REPORT.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "需同步 docs/README.md 索引行"
     },
     {
       "id": "D-020",
       "from": "docs/AI执行契约.md",
       "to": null,
-      "status": "manual",
+      "status": "pending-decision",
       "replacement": ""
     },
     {
@@ -160,938 +160,938 @@
       "id": "D-022",
       "from": "docs/m0/evidence/host-poc-validation-20261119.md",
       "to": "docs/archive/m0/evidence/host-poc-validation-20261119.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m0/ → docs/archive/m0/；裸引用 m0/ 需逐条判断"
     },
     {
       "id": "D-023",
       "from": "docs/m0/evidence/host-startup-observations.md",
       "to": "docs/archive/m0/evidence/host-startup-observations.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m0/ → docs/archive/m0/；裸引用 m0/ 需逐条判断"
     },
     {
       "id": "D-024",
       "from": "docs/m0/STATUS.md",
       "to": "docs/archive/m0/STATUS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m0/ → docs/archive/m0/；裸引用 m0/ 需逐条判断"
     },
     {
       "id": "D-025",
       "from": "docs/m1/bridge-contract-draft.md",
       "to": "docs/archive/m1/bridge-contract-draft.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-026",
       "from": "docs/m1/CDR_VERSION_SMOKE_CHECKLIST.md",
       "to": "docs/archive/m1/CDR_VERSION_SMOKE_CHECKLIST.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-027",
       "from": "docs/m1/evidence/host-poc-validation-20261119.md",
       "to": "docs/archive/m1/evidence/host-poc-validation-20261119.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-028",
       "from": "docs/m1/evidence/portable-release-20261120.md",
       "to": "docs/archive/m1/evidence/portable-release-20261120.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-029",
       "from": "docs/m1/evidence/RELEASE_EVIDENCE_INDEX.md",
       "to": "docs/archive/m1/evidence/RELEASE_EVIDENCE_INDEX.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-030",
       "from": "docs/m1/evidence/version-smoke/cdr2024/RESULT-20261122.md",
       "to": "docs/archive/m1/evidence/version-smoke/cdr2024/RESULT-20261122.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-031",
       "from": "docs/m1/evidence/version-smoke/cdr2025/RESULT-20261122.md",
       "to": "docs/archive/m1/evidence/version-smoke/cdr2025/RESULT-20261122.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-032",
       "from": "docs/m1/KNOWN_ISSUES_0.1.0.md",
       "to": "docs/archive/m1/KNOWN_ISSUES_0.1.0.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-033",
       "from": "docs/m1/M1_EXIT_REVIEW.md",
       "to": "docs/archive/m1/M1_EXIT_REVIEW.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-034",
       "from": "docs/m1/MANUAL_MOUSE_ACCEPTANCE_0.1.0.md",
       "to": "docs/archive/m1/MANUAL_MOUSE_ACCEPTANCE_0.1.0.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-035",
       "from": "docs/m1/RELEASE_HARDENING_CHECKLIST.md",
       "to": "docs/archive/m1/RELEASE_HARDENING_CHECKLIST.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-036",
       "from": "docs/m1/RISK_ACCEPTANCE_0.1.0.md",
       "to": "docs/archive/m1/RISK_ACCEPTANCE_0.1.0.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-037",
       "from": "docs/m1/STATUS.md",
       "to": "docs/archive/m1/STATUS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m1/ → docs/archive/m1/；裸引用 m1/ 需逐条判断"
     },
     {
       "id": "D-038",
       "from": "docs/m2/BRIDGE_CONTRACT_GAP.md",
       "to": "docs/archive/m2/BRIDGE_CONTRACT_GAP.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m2/ → docs/archive/m2/；裸引用 m2/ 需逐条判断"
     },
     {
       "id": "D-039",
       "from": "docs/m2/BRIDGE_CONTRACT_V1.md",
       "to": "docs/archive/m2/BRIDGE_CONTRACT_V1.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m2/ → docs/archive/m2/；裸引用 m2/ 需逐条判断"
     },
     {
       "id": "D-040",
       "from": "docs/m2/M2_EXIT_GATE.md",
       "to": "docs/archive/m2/M2_EXIT_GATE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m2/ → docs/archive/m2/；裸引用 m2/ 需逐条判断"
     },
     {
       "id": "D-041",
       "from": "docs/m2/M2_PLAN.md",
       "to": "docs/archive/m2/M2_PLAN.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m2/ → docs/archive/m2/；裸引用 m2/ 需逐条判断"
     },
     {
       "id": "D-042",
       "from": "docs/m3/evidence/c3-13-real-machine-20261123.md",
       "to": "docs/archive/m3/evidence/c3-13-real-machine-20261123.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-043",
       "from": "docs/m3/evidence/c3a2-admin-ops-20261123.md",
       "to": "docs/archive/m3/evidence/c3a2-admin-ops-20261123.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-044",
       "from": "docs/m3/evidence/c3a2-adobe-panel-20261122.md",
       "to": "docs/archive/m3/evidence/c3a2-adobe-panel-20261122.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-045",
       "from": "docs/m3/evidence/c3a2-cep-refresh-fix-20261123.md",
       "to": "docs/archive/m3/evidence/c3a2-cep-refresh-fix-20261123.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-046",
       "from": "docs/m3/evidence/c3a2-panel-20261122.md",
       "to": "docs/archive/m3/evidence/c3a2-panel-20261122.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-047",
       "from": "docs/m3/evidence/retire-designstudio-poc-20261124.md",
       "to": "docs/archive/m3/evidence/retire-designstudio-poc-20261124.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-048",
       "from": "docs/m3/M3_A_PLATFORM_CONTRACT.md",
       "to": "docs/archive/m3/M3_A_PLATFORM_CONTRACT.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-049",
       "from": "docs/m3/M3_B_MIGRATION.md",
       "to": "docs/archive/m3/M3_B_MIGRATION.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-050",
       "from": "docs/m3/M3_B_SERVER_IMPLEMENTATION.md",
       "to": "docs/archive/m3/M3_B_SERVER_IMPLEMENTATION.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-051",
       "from": "docs/m3/M3_C_A_ADMIN_CONSOLE.md",
       "to": "docs/archive/m3/M3_C_A_ADMIN_CONSOLE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-052",
       "from": "docs/m3/M3_C_BASELINE_AUDIT.md",
       "to": "docs/archive/m3/M3_C_BASELINE_AUDIT.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-053",
       "from": "docs/m3/M3_C_C1_10_HOST_ENTITLEMENT.md",
       "to": "docs/archive/m3/M3_C_C1_10_HOST_ENTITLEMENT.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-054",
       "from": "docs/m3/M3_C_C1_11_SESSION_DEVICE_BINDING.md",
       "to": "docs/archive/m3/M3_C_C1_11_SESSION_DEVICE_BINDING.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-055",
       "from": "docs/m3/M3_C_C1_9_ADMIN_AUTH_MODEL.md",
       "to": "docs/archive/m3/M3_C_C1_9_ADMIN_AUTH_MODEL.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-056",
       "from": "docs/m3/M3_C_C1_SECOND_BATCH_ACCEPTANCE.md",
       "to": "docs/archive/m3/M3_C_C1_SECOND_BATCH_ACCEPTANCE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-057",
       "from": "docs/m3/M3_C_C2_ADMIN_IMPLEMENTATION.md",
       "to": "docs/archive/m3/M3_C_C2_ADMIN_IMPLEMENTATION.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-058",
       "from": "docs/m3/M3_C_C3_13_PROVIDERS.md",
       "to": "docs/archive/m3/M3_C_C3_13_PROVIDERS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-059",
       "from": "docs/m3/M3_C_C3_14_SMTP_MAIL.md",
       "to": "docs/archive/m3/M3_C_C3_14_SMTP_MAIL.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-060",
       "from": "docs/m3/M3_C_C3_15_VERIFY_PAGE.md",
       "to": "docs/archive/m3/M3_C_C3_15_VERIFY_PAGE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-061",
       "from": "docs/m3/M3_C_C3_16_RESET_PAGE.md",
       "to": "docs/archive/m3/M3_C_C3_16_RESET_PAGE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-062",
       "from": "docs/m3/M3_C_C3_17_NICKNAME_POLICY.md",
       "to": "docs/archive/m3/M3_C_C3_17_NICKNAME_POLICY.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-063",
       "from": "docs/m3/M3_C_C3_18_REJECT_REASONS.md",
       "to": "docs/archive/m3/M3_C_C3_18_REJECT_REASONS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-064",
       "from": "docs/m3/M3_C_C3_A2_OPS_MODULES.md",
       "to": "docs/archive/m3/M3_C_C3_A2_OPS_MODULES.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-065",
       "from": "docs/m3/M3_C_C3_A_CLOUD_CLIENT.md",
       "to": "docs/archive/m3/M3_C_C3_A_CLOUD_CLIENT.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-066",
       "from": "docs/m3/M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md",
       "to": "docs/archive/m3/M3_C_C3_B_GATE_AND_TOKEN_VERIFY.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-067",
       "from": "docs/m3/M3_C_C4_14_ADOBE_SEMANTICS.md",
       "to": "docs/archive/m3/M3_C_C4_14_ADOBE_SEMANTICS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-068",
       "from": "docs/m3/M3_C_C6_MULTI_INSTANCE_BENCH.md",
       "to": "docs/archive/m3/M3_C_C6_MULTI_INSTANCE_BENCH.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-069",
       "from": "docs/m3/M3_C_DEPLOY_SECRETS_BASELINE.md",
       "to": "docs/archive/m3/M3_C_DEPLOY_SECRETS_BASELINE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-070",
       "from": "docs/m3/M3_C_EXECUTION.md",
       "to": "docs/archive/m3/M3_C_EXECUTION.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-071",
       "from": "docs/m3/M3_C_LOCAL_DEPLOY.md",
       "to": "docs/archive/m3/M3_C_LOCAL_DEPLOY.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-072",
       "from": "docs/m3/M3_C_OFFLINE_TOKEN_TTL_DECISION.md",
       "to": "docs/archive/m3/M3_C_OFFLINE_TOKEN_TTL_DECISION.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-073",
       "from": "docs/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md",
       "to": "docs/archive/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-074",
       "from": "docs/m3/M3_C_OPEN_ITEMS.md",
       "to": "docs/archive/m3/M3_C_OPEN_ITEMS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-075",
       "from": "docs/m3/M3_C_TASK_STATUS.md",
       "to": "docs/archive/m3/M3_C_TASK_STATUS.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/m3/ → docs/archive/m3/；裸引用 m3/ 需逐条判断"
     },
     {
       "id": "D-076",
       "from": "docs/stage3/00_BASELINE.md",
       "to": "docs/archive/stage3/00_BASELINE.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-077",
       "from": "docs/stage3/evidence/README.md",
       "to": "docs/archive/stage3/evidence/README.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-078",
       "from": "docs/stage3/T-ADMIN-09-market-management.md",
       "to": "docs/archive/stage3/T-ADMIN-09-market-management.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-079",
       "from": "docs/stage3/T-ADMIN-10-admin-contract-policy.md",
       "to": "docs/archive/stage3/T-ADMIN-10-admin-contract-policy.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-080",
       "from": "docs/stage3/T-ADMIN-11-plans-and-grants.md",
       "to": "docs/archive/stage3/T-ADMIN-11-plans-and-grants.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-081",
       "from": "docs/stage3/T-ADMIN-12-module-releases.md",
       "to": "docs/archive/stage3/T-ADMIN-12-module-releases.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-082",
       "from": "docs/stage3/T-COMM-01-payment-adapter.md",
       "to": "docs/archive/stage3/T-COMM-01-payment-adapter.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-083",
       "from": "docs/stage3/T-COMM-02-renewal-lifecycle.md",
       "to": "docs/archive/stage3/T-COMM-02-renewal-lifecycle.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-084",
       "from": "docs/stage3/T-CREDIT-01-credit-wallet.md",
       "to": "docs/archive/stage3/T-CREDIT-01-credit-wallet.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-085",
       "from": "docs/stage3/T-MKT-01-market-schema.md",
       "to": "docs/archive/stage3/T-MKT-01-market-schema.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-086",
       "from": "docs/stage3/T-MKT-02-public-market-api.md",
       "to": "docs/archive/stage3/T-MKT-02-public-market-api.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-087",
       "from": "docs/stage3/T-MKT-03-market-pages.md",
       "to": "docs/archive/stage3/T-MKT-03-market-pages.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-088",
       "from": "docs/stage3/T-OPS-01-runtime-baseline.md",
       "to": "docs/archive/stage3/T-OPS-01-runtime-baseline.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-089",
       "from": "docs/stage3/T-QA-01-stage3-acceptance.md",
       "to": "docs/archive/stage3/T-QA-01-stage3-acceptance.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-090",
       "from": "docs/stage3/T-SDK-02-csharp-sdk.md",
       "to": "docs/archive/stage3/T-SDK-02-csharp-sdk.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-091",
       "from": "docs/stage3/T-WEB-07-page-registry.md",
       "to": "docs/archive/stage3/T-WEB-07-page-registry.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-092",
       "from": "docs/stage3/T-WEB-08-account-bff.md",
       "to": "docs/archive/stage3/T-WEB-08-account-bff.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-093",
       "from": "docs/stage3/T-WEB-09-orders-subscriptions.md",
       "to": "docs/archive/stage3/T-WEB-09-orders-subscriptions.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-094",
       "from": "docs/stage3/T-WEB-10-account-settings.md",
       "to": "docs/archive/stage3/T-WEB-10-account-settings.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-095",
       "from": "docs/stage3/T-WEB-12-account-credits.md",
       "to": "docs/archive/stage3/T-WEB-12-account-credits.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage3/ → docs/archive/stage3/；裸引用 stage3/ 需逐条判断"
     },
     {
       "id": "D-096",
       "from": "docs/stage4/T4-01-cdr-baseline-audit.md",
       "to": "docs/archive/stage4/T4-01-cdr-baseline-audit.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/stage4/ → docs/archive/stage4/；裸引用 stage4/ 需逐条判断"
     },
     {
       "id": "D-097",
       "from": "docs/phase4/P0-module-release-lockdown-report.md",
       "to": "docs/archive/phase4/P0-module-release-lockdown-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-098",
       "from": "docs/phase4/P0-T4-05-readonly-verification.md",
       "to": "docs/archive/phase4/P0-T4-05-readonly-verification.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-099",
       "from": "docs/phase4/T4-02-contract-governance-report.md",
       "to": "docs/archive/phase4/T4-02-contract-governance-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-100",
       "from": "docs/phase4/T4-03-remediation-report.md",
       "to": "docs/archive/phase4/T4-03-remediation-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-101",
       "from": "docs/phase4/T4-03-test-environment-report.md",
       "to": "docs/archive/phase4/T4-03-test-environment-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-102",
       "from": "docs/phase4/T4-04-acceptance.md",
       "to": "docs/archive/phase4/T4-04-acceptance.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-103",
       "from": "docs/phase4/T4-05-20-global-audit.md",
       "to": "docs/archive/phase4/T4-05-20-global-audit.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-104",
       "from": "docs/phase4/T4-05-design-token-implementation-report.md",
       "to": "docs/archive/phase4/T4-05-design-token-implementation-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-105",
       "from": "docs/phase4/T4-05-final-readonly-review.md",
       "to": "docs/archive/phase4/T4-05-final-readonly-review.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-106",
       "from": "docs/phase4/T4-05-final-remediation-report.md",
       "to": "docs/archive/phase4/T4-05-final-remediation-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-107",
       "from": "docs/phase4/T4-05-final-scope-review.md",
       "to": "docs/archive/phase4/T4-05-final-scope-review.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-108",
       "from": "docs/phase4/T4-05-third-remediation-report.md",
       "to": "docs/archive/phase4/T4-05-third-remediation-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-109",
       "from": "docs/phase4/T4-05-validator-remediation-report.md",
       "to": "docs/archive/phase4/T4-05-validator-remediation-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-110",
       "from": "docs/phase4/T4-06-architecture-review.md",
       "to": "docs/archive/phase4/T4-06-architecture-review.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-111",
       "from": "docs/phase4/T4-06-endpoint-consistency-remediation-report.md",
       "to": "docs/archive/phase4/T4-06-endpoint-consistency-remediation-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-112",
       "from": "docs/phase4/T4-06-final-acceptance-report.md",
       "to": "docs/archive/phase4/T4-06-final-acceptance-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-113",
       "from": "docs/phase4/T4-06-stage0-report.md",
       "to": "docs/archive/phase4/T4-06-stage0-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-114",
       "from": "docs/phase4/T4-06-stage1-report.md",
       "to": "docs/archive/phase4/T4-06-stage1-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-115",
       "from": "docs/phase4/T4-06-stage2-report.md",
       "to": "docs/archive/phase4/T4-06-stage2-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-116",
       "from": "docs/phase4/T4-06-stage3-report.md",
       "to": "docs/archive/phase4/T4-06-stage3-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-117",
       "from": "docs/phase4/T4-06-stage4-report.md",
       "to": "docs/archive/phase4/T4-06-stage4-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-118",
       "from": "docs/phase4/T4-06-stage5-report.md",
       "to": "docs/archive/phase4/T4-06-stage5-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-119",
       "from": "docs/phase4/T4-06-step3-supplement-readonly-review.md",
       "to": "docs/archive/phase4/T4-06-step3-supplement-readonly-review.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-120",
       "from": "docs/phase4/T4-06-update-architecture-impact-audit.md",
       "to": "docs/archive/phase4/T4-06-update-architecture-impact-audit.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-121",
       "from": "docs/phase4/T4-07-authenticode-deferral-policy.md",
       "to": "docs/archive/phase4/T4-07-authenticode-deferral-policy.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-122",
       "from": "docs/phase4/T4-07-authenticode-trust-boundary-remediation-2.md",
       "to": "docs/archive/phase4/T4-07-authenticode-trust-boundary-remediation-2.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-123",
       "from": "docs/phase4/T4-07-authenticode-trust-boundary-remediation.md",
       "to": "docs/archive/phase4/T4-07-authenticode-trust-boundary-remediation.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-124",
       "from": "docs/phase4/T4-07-closure-verification.md",
       "to": "docs/archive/phase4/T4-07-closure-verification.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-125",
       "from": "docs/phase4/T4-07-implementation-report.md",
       "to": "docs/archive/phase4/T4-07-implementation-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-126",
       "from": "docs/phase4/T4-07-preflight-git-baseline-audit.md",
       "to": "docs/archive/phase4/T4-07-preflight-git-baseline-audit.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-127",
       "from": "docs/phase4/T4-07-trial-evidence-replay-review.md",
       "to": "docs/archive/phase4/T4-07-trial-evidence-replay-review.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-128",
       "from": "docs/phase4/T4-08-billing-module-audit.md",
       "to": "docs/archive/phase4/T4-08-billing-module-audit.md",
-      "status": "pending-approval",
+      "status": "kept-user-work",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-129",
       "from": "docs/phase4/T4-08-billing-product-definition-v1.1.md",
       "to": "docs/archive/phase4/T4-08-billing-product-definition-v1.1.md",
-      "status": "pending-approval",
+      "status": "kept-user-work",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-130",
       "from": "docs/phase4/T4-08-boundary-baseline.md",
       "to": "docs/archive/phase4/T4-08-boundary-baseline.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-131",
       "from": "docs/phase4/T4-08-card-01-report.md",
       "to": "docs/archive/phase4/T4-08-card-01-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-132",
       "from": "docs/phase4/T4-08-card-02-manifest-sidecar-report.md",
       "to": "docs/archive/phase4/T4-08-card-02-manifest-sidecar-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-133",
       "from": "docs/phase4/T4-08-card-02-report.md",
       "to": "docs/archive/phase4/T4-08-card-02-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-134",
       "from": "docs/phase4/T4-08-card-06-report.md",
       "to": "docs/archive/phase4/T4-08-card-06-report.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-135",
       "from": "docs/phase4/T4-08-task-cards.md",
       "to": "docs/archive/phase4/T4-08-task-cards.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-136",
       "from": "docs/phase4/T4-08-web-v2-delivery.md",
       "to": "docs/archive/phase4/T4-08-web-v2-delivery.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-137",
       "from": "docs/phase4/T4-09-delivery-verification.md",
       "to": "docs/archive/phase4/T4-09-delivery-verification.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/phase4/ → docs/archive/phase4/；裸引用 phase4/ 需逐条判断"
     },
     {
       "id": "D-138",
       "from": "docs/admin-refine/BB-ADMIN-REFINE-2026-11-24-v2.md",
       "to": "docs/archive/admin-refine/BB-ADMIN-REFINE-2026-11-24-v2.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-139",
       "from": "docs/admin-refine/evidence/ego-browser-screenshot-fallback-20261124.md",
       "to": "docs/archive/admin-refine/evidence/ego-browser-screenshot-fallback-20261124.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-140",
       "from": "docs/admin-refine/evidence/tabbit-native-screenshot-20261124.md",
       "to": "docs/archive/admin-refine/evidence/tabbit-native-screenshot-20261124.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-141",
       "from": "docs/admin-refine/T-ADMIN-04-acceptance.md",
       "to": "docs/archive/admin-refine/T-ADMIN-04-acceptance.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-142",
       "from": "docs/admin-refine/T-ADMIN-04-subscription-ledger.md",
       "to": "docs/archive/admin-refine/T-ADMIN-04-subscription-ledger.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-143",
       "from": "docs/admin-refine/T-ADMIN-04-ui-contract.md",
       "to": "docs/archive/admin-refine/T-ADMIN-04-ui-contract.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-144",
       "from": "docs/admin-refine/T-ADMIN-05-acceptance.md",
       "to": "docs/archive/admin-refine/T-ADMIN-05-acceptance.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-145",
       "from": "docs/admin-refine/T-ADMIN-05-audit-ui.md",
       "to": "docs/archive/admin-refine/T-ADMIN-05-audit-ui.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-146",
       "from": "docs/admin-refine/T-ADMIN-06-page-config-core.md",
       "to": "docs/archive/admin-refine/T-ADMIN-06-page-config-core.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-147",
       "from": "docs/admin-refine/T-ADMIN-07-page-registry-navigation.md",
       "to": "docs/archive/admin-refine/T-ADMIN-07-page-registry-navigation.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/admin-refine/ → docs/archive/admin-refine/；裸引用 admin-refine/ 需逐条判断"
     },
     {
       "id": "D-148",
       "from": "docs/user-web/evidence/README.md",
       "to": "docs/archive/user-web/evidence/README.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     },
     {
       "id": "D-149",
       "from": "docs/user-web/T-ADMIN-08-user-management.md",
       "to": "docs/archive/user-web/T-ADMIN-08-user-management.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     },
     {
       "id": "D-150",
       "from": "docs/user-web/T-WEB-01-web-session.md",
       "to": "docs/archive/user-web/T-WEB-01-web-session.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     },
     {
       "id": "D-151",
       "from": "docs/user-web/T-WEB-02-skeleton.md",
       "to": "docs/archive/user-web/T-WEB-02-skeleton.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     },
     {
       "id": "D-152",
       "from": "docs/user-web/T-WEB-03-auth-session.md",
       "to": "docs/archive/user-web/T-WEB-03-auth-session.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     },
     {
       "id": "D-153",
       "from": "docs/user-web/T-WEB-04-page-registry.md",
       "to": "docs/archive/user-web/T-WEB-04-page-registry.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     },
     {
       "id": "D-154",
       "from": "docs/user-web/T-WEB-05-public-navigation.md",
       "to": "docs/archive/user-web/T-WEB-05-public-navigation.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     },
     {
       "id": "D-155",
       "from": "docs/user-web/T-WEB-06-total-regression.md",
       "to": "docs/archive/user-web/T-WEB-06-total-regression.md",
-      "status": "pending-approval",
+      "status": "done",
       "replacement": "全仓 docs/user-web/ → docs/archive/user-web/；裸引用 user-web/ 需逐条判断"
     }
   ]
