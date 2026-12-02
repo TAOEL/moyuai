@@ -1,0 +1,8 @@
+﻿C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Backup-MoyuProject.ps1 : 备份失败：C:/Users/Administra
+tor/Desktop/DEo/doubao/刀-t4-08-backup/方案C-迁移前/git/history.bundle is okay
+At C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Backup-MoyuProject.ps1:189 char:5
++     Write-Error ("备份失败：{0}" -f $_.Exception.Message)
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,Backup-MoyuProject.ps1
+ 

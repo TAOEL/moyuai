@@ -1,0 +1,8 @@
+﻿C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Test-MoyuProjectBackup.ps1 : 备份校验或恢复失败：Reset bran
+ch 'master'
+At C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Test-MoyuProjectBackup.ps1:501 char:5
++     Write-Error ("备份校验或恢复失败：{0}" -f $_.Exception.Message)
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,Test-MoyuProjectBackup.ps1
+ 

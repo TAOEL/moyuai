@@ -1,0 +1,9 @@
+﻿C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Test-MoyuProjectBackup.ps1 : 备份校验或恢复失败：fatal: ref
+using to fetch into branch 'refs/heads/master' checked out at 'C:/Users/Administrator/Desktop/DEo/doubao/刀-t4-08-restor
+e-check/synthetic-negative-test-r5/restored/repository'
+At C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08\scripts\maintenance\Test-MoyuProjectBackup.ps1:500 char:5
++     Write-Error ("备份校验或恢复失败：{0}" -f $_.Exception.Message)
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,Test-MoyuProjectBackup.ps1
+ 
