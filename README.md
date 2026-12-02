@@ -18,9 +18,9 @@
 
 ```powershell
 npm install                      # 根目录装公共依赖（首次）
-npm --prefix server install      # 云端依赖
+npm --prefix services/cloud install      # 云端依赖
 npm --prefix apps/user-web install    # 用户端依赖
-npm --prefix admin-web install   # 管理端依赖
+npm --prefix apps/admin-web install   # 管理端依赖
 ```
 
 常用验证命令（根目录执行，均以退出码判断成败）：
@@ -29,7 +29,7 @@ npm --prefix admin-web install   # 管理端依赖
 npm run test:contracts        # 跨端契约 + 设计令牌
 npm run test:design-tokens    # 只跑设计令牌
 npm run test:server           # 云端单测
-npm --prefix server run build # 云端构建
+npm --prefix services/cloud run build # 云端构建
 npm run test:user-web         # 用户端测试
 npm run build:user-web        # 用户端构建
 npm run test:admin-web        # 管理端测试

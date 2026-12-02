@@ -10,7 +10,7 @@
 
 | 目录 / 文件 | 干什么用 | 属于哪一层 |
 | :--- | :--- | :--- |
-| `server/` | 云端 API（NestJS + Prisma 模块化单体） | 服务端 |
+| `services/cloud/` | 云端 API（NestJS + Prisma 模块化单体） | 服务端 |
 | `apps/user-web/` | 用户端网站（Next.js） | 应用 |
 | `apps/admin-web/` | 管理后台（Vite + React） | 应用 |
 | `clients/cdr/` | CorelDRAW 插件（C# / .NET Framework + WPF + WebView2） | 宿主客户端 |
@@ -48,7 +48,7 @@ docs/        design-package / phases / evidence / modules / memory / prototypes
 
 | 编号 | 现状路径 | 目标路径 | 处理方式 | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| M-001 | `server/` | `services/cloud/` | 整体移动，内部结构不变 | **未迁移** |
+| M-001 | `server/` | `services/cloud/` | 整体移动，内部结构不变 | ✅ 已迁移（2026-12-02） |
 | M-002 | `user-web/` | `apps/user-web/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-003 | `admin-web/` | `apps/admin-web/` | 整体移动 | ✅ 已迁移（2026-12-02） |
 | M-004 | `src/Moyu.Platform.Sdk/` | `packages/platform-sdk/` | 整体移动，内部相对引用不变 | ✅ 已迁移（2026-12-02） |
