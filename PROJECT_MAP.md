@@ -1,0 +1,92 @@
+# 项目地图（PROJECT_MAP）
+
+> 这份文件回答三件事：**现在每个目录是干嘛的**、**它以后要搬到哪**、**搬了没有**。
+> 规则：只写真发生的事。标记为「未迁移」的目录，就是还在老位置，不要按新路径去找。
+
+**最后核对**：2026-12-02｜分支 `feat/web-v2-delivery`｜HEAD `efc0bb9`
+**当前状态**：第一阶段（基线/备份/恢复演练）已完成；**尚未搬迁任何业务目录**。
+
+## 一、现在的目录（真实存在）
+
+| 目录 / 文件 | 干什么用 | 属于哪一层 |
+| :--- | :--- | :--- |
+| `server/` | 云端 API（NestJS + Prisma 模块化单体） | 服务端 |
+| `user-web/` | 用户端网站（Next.js） | 应用 |
+| `admin-web/` | 管理后台（Vite + React） | 应用 |
+| `clients/cdr/` | CorelDRAW 插件（C# / .NET Framework + WPF + WebView2） | 宿主客户端 |
+| `src/Moyu.Platform.Sdk/` | 共享 SDK（C#），被 CDR 引用 | 共享包 |
+| `src/Moyu.AdobeCep/` | Adobe CEP 面板（ExtendScript/JSX） | 宿主客户端 |
+| `contracts/` | 跨端契约 JSON + 校验脚本（跨端事实源） | 共享契约 |
+| `tests/` | 跨工程公共 fixture | 测试 |
+| `tools/release/` | 发布相关工具脚本 | 工具 |
+| `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复） | 工具 |
+| `docs/` | 设计包、阶段报告、证据归档、模块文档 | 文档 |
+| `demo/` | 管理后台 HTML/PNG 原型（非现役应用） | 原型 |
+| `刀-t4-08-verify/` | T4-08 验证原始证据（含敏感内容，只登记不外传） | 证据 |
+| `legacy/` | 历史契约与旧解决方案 | 历史 |
+| `artifacts/` | 运行期产物：`run/`（pids）、`test-runs/`（隔离测试输出） | 运行产物（不入库） |
+| `.spec-flow/active/moyu-project-harness/` | 本次整理的提案、需求、设计、任务清单与证据 | 过程记录 |
+| `.git` | **worktree 指针文件**，真身在同级 `刀/.git/worktrees/刀-t4-08` | 版本控制 |
+
+> 注：`node_modules/`、`dist/`、`.next/`、`bin/`、`obj/`、`coverage/`、`.vs/` 属可重建产物，不进备份清单。
+
+## 二、目标结构（方案 C）
+
+```
+apps/        user-web、admin-web
+services/    cloud
+packages/    platform-sdk
+clients/     cdr（原位）、adobe-cep
+contracts/   （原位，例外）
+tests/       （原位，例外）
+legacy/      （原位，例外）
+scripts/     dev / design / test / maintenance / release
+docs/        design-package / phases / evidence / modules / memory / prototypes
+```
+
+## 三、迁移映射与状态（M-001 ～ M-017）
+
+| 编号 | 现状路径 | 目标路径 | 处理方式 | 状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| M-001 | `server/` | `services/cloud/` | 整体移动，内部结构不变 | **未迁移** |
+| M-002 | `user-web/` | `apps/user-web/` | 整体移动 | **未迁移** |
+| M-003 | `admin-web/` | `apps/admin-web/` | 整体移动 | **未迁移** |
+| M-004 | `src/Moyu.Platform.Sdk/` | `packages/platform-sdk/` | 整体移动，内部相对引用不变 | **未迁移** |
+| M-005 | `src/Moyu.AdobeCep/` | `clients/adobe-cep/` | 整体移动 | **未迁移** |
+| M-006 | `clients/cdr/` | 原位置 | 不搬（解决方案内部引用完整） | 保持原位 |
+| M-007 | `contracts/` | 原位置 | 不搬（跨端事实源，非 npm 包） | 保持原位 |
+| M-008 | `tests/` | 原位置 | 不搬（公共 fixture） | 保持原位 |
+| M-009 | `tools/release/` | `scripts/release/` | 整体移动 | **未迁移** |
+| M-010 | `demo/` | `docs/prototypes/admin/` | 整体移动 | **未迁移** |
+| M-011 | `刀-t4-08-verify/` | `docs/evidence/t4-08/` | 只移动，不改写原始证据 | **未迁移** |
+| M-012 | `legacy/` | 原位置 | 明确例外 | 保持原位 |
+| M-013 | `docs/` | 分类治理 | 先生成逐文件映射，**人工确认后**才移动 | 待人工确认 |
+| M-014 | `clients/cdr/docs/` | 原位置 | 模块文档留在模块旁 | 保持原位 |
+| M-015 | `clients/cdr/memory/` | 原位置，标历史 | 不再作为冷启动入口 | 待标注 |
+| M-016 | `src/` | 不再保留业务内容 | 两个子工程迁走后应为空；**不擅自删残留** | 未开始 |
+| M-017 | `tools/` | 不再保留业务内容 | `release` 迁走后应为空；有残留即停止登记 | 未开始 |
+
+**为什么留三个例外（contracts / tests / legacy）**：它们是「跨端共用的事实来源」，不是可独立发布的包，搬走只会让引用变多、收益为零。
+
+## 四、迁移批次（执行顺序固定，不跳步）
+
+| 批次 | 内容 | 对应任务 |
+| :--- | :--- | :--- |
+| B0 | 治理骨架：入口文档、规则统一、迁移清单与检查器、秘密负向检查 | T-101 ～ T-104（本阶段，不动业务目录） |
+| B1 | 共享 SDK、Adobe CEP、发布工具 | T-105 ～ T-108 |
+| B2 | 用户端、管理端 + 路径修复 + 验证 | T-109 ～ T-111 |
+| B3 | Cloud + 路径修复 + 验证 | T-112 ～ T-114 |
+| B4 | 历史证据、运行产物、原型归位 | T-115 |
+| B5 | 文档逐文件映射（需人工批准） | T-116 |
+| B6 | 文档实际搬迁（批准后才执行） | T-117 |
+
+## 五、改目录时必须同时改的东西
+
+搬一个目录，至少检查四处，缺一处就会出现「本地能跑、别人拉下来跑不起来」：
+
+1. 根 `package.json` 的 `--prefix` 路径；
+2. `scripts/dev/Start-MoyuStack.ps1`、`scripts/test/` 里的路径推导；
+3. `scripts/design/` 的设计令牌校验目标路径；
+4. `.sln` / `.csproj` 里的相对引用，以及 `contracts/*.mjs` 的读取路径。
+
+其中 `scripts/release` 里的 `serverRoot` 必须与 Cloud 同批切换，**不能提前**指向还不存在的 `services/cloud`。
