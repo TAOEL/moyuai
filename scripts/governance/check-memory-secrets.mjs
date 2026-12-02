@@ -6,7 +6,7 @@
  * 一旦进了 Git，删都删不干净。这个脚本只做一件事：在文档类文件里找密钥样式，
  * 命中时只报「哪个文件第几行、什么类型、多长」，**绝不回显原文**。
  *
- * 刻意不读的东西：.env、证书/私钥文件、刀-t4-08-verify 里的原始敏感证据。
+ * 刻意不读的东西：.env、证书/私钥文件、旧 T4-08 证据目录（现 local/evidence/t4-08-legacy）里的原始敏感证据。
  * 不读它们不是漏检，而是这些文件本来就不该出现在扫描面里。
  *
  * 用法：
@@ -49,7 +49,7 @@ function shouldSkip(filePath) {
   const normalized = filePath.replace(/\\/g, "/");
   // node_modules 与历史敏感证据目录不扫
   if (normalized.includes("/node_modules/")) return true;
-  if (normalized.includes("docs/evidence/t4-08") || normalized.includes("刀-t4-08-verify")) return true;
+  if (normalized.includes("docs/evidence/t4-08") || normalized.includes("刀-t4-08-verify") || normalized.includes("local/evidence/t4-08-legacy")) return true;
   return false;
 }
 

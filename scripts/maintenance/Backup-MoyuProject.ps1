@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [string]$SourceRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\moyuai',
-    [string]$BackupRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-backup\方案C-迁移前-r2'
+    [string]$BackupRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\moyuai\local\backups\pre-migration-r2'
 )
 
 Set-StrictMode -Version Latest

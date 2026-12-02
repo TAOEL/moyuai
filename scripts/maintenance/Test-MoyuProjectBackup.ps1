@@ -1,9 +1,9 @@
 ﻿[CmdletBinding()]
 param(
-    [string]$BackupRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-backup\方案C-迁移前-r2',
-    [string]$RestoreRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-restore-check\方案C-迁移前-r2',
+    [string]$BackupRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\moyuai\local\backups\pre-migration-r2',
+    [string]$RestoreRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\moyuai\local\backups\restore-check\方案C-迁移前-r2',
     [switch]$SyntheticOnly,
-    [string]$SyntheticTestRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08-restore-check\synthetic-negative-test-r4'
+    [string]$SyntheticTestRoot = 'C:\Users\Administrator\Desktop\DEo\doubao\moyuai\local\backups\restore-check\synthetic-negative-test-r4'
 )
 
 Set-StrictMode -Version Latest
