@@ -4,6 +4,8 @@
 
 > 2026-11-26 并入主仓：本目录是 `clients/cdr/` 子工程。通用开发、Git、安全、汇报规则以仓库根 `AGENTS.md` 为准；本文件只补充 CDR 宿主专属的 COM、WebView2、生命周期和验收红线。两者冲突时，以根规则为准。
 
+> 2026-12-02 记忆边界：`clients/cdr/memory/` 里的内容是 2026-06 ～ 2026-07 期间的历史调试记录，**仅作历史参考**，不再作为冷启动入口，也不再往其中新增条目。新经验统一走根目录 `docs/memory/inbox/README.md` 的收件箱流程，经确认后才上升为正式规则。
+
 ## 项目定位
 
 Moyu.Cdr 是 CorelDRAW 原生增强插件。项目不是 Web 插件，而是以 C# Native Runtime 为核心、WebView2 作为轻量 UI 容器的桌面生产力工具。
