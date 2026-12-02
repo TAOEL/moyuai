@@ -12,7 +12,7 @@
 | 目录与状态 | `PROJECT_MAP.md` | 每个顶层目录干嘛、迁移映射、例外、验证现状 |
 | 交接断点 | `HANDOFF.md` | 现在到哪步、下一步唯一动作、待拍板事项、回退方法 |
 | 规则 | `AGENTS.md` | 三条铁律、报错处理、Git 与安全红线 |
-| 任务与证据 | `.spec-flow/active/moyu-project-harness/tasks.md` | 39 项状态、每条的证据链接 |
+| 任务与证据 | `.spec-flow/archive/moyu-project-harness/tasks.md` | 39 项状态、每条的证据链接 |
 
 ## 二、执行记录
 

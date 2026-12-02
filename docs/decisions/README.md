@@ -1,7 +1,7 @@
 # 决策记录（ADR）索引
 
 这里的每份 ADR 只回答一件事：**这个决定为什么这样做、代价是什么、怎么验证、什么情况下不能照做**。
-背景与目标见 `.spec-flow/active/moyu-project-harness/design.md`；执行结果见 `docs/evidence/project-harness/`。
+背景与目标见 `.spec-flow/archive/moyu-project-harness/design.md`；执行结果见 `docs/evidence/project-harness/`。
 
 | 编号 | 决定 | 一句话理由 |
 | :-- | :-- | :-- |

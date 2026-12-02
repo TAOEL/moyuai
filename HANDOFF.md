@@ -1,14 +1,14 @@
 # 交接断点（HANDOFF）
 
 > 给「新接手的 AI 或人」看的。**看完这页就能接着干**，不用翻历史聊天。
-> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）｜**四阶段已执行完，报告已入库；只剩冷启动验收待第三方执行**
+> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）｜**四阶段、22 条 AC 与冷启动均已收口；归档与清理已完成**
 
 ## 一、项目在做什么
 
 「墨鱼 AI」仓库底座整理，路线为**方案 C**：把混乱的多套目录，收敛成
 `apps / services / packages / clients` 四层，并让任何新接手的 AI 能在 10 分钟内接手。
 
-- 提案 / 需求 / 设计 / 任务清单：`.spec-flow/active/moyu-project-harness/`
+- 提案 / 需求 / 设计 / 任务清单：`.spec-flow/archive/moyu-project-harness/`
 - 目录现状与目标：`PROJECT_MAP.md`
 - 项目规矩（唯一）：`AGENTS.md`
 
@@ -40,12 +40,12 @@
 
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
-1. **归档（下一步，需明确同意）**：把 `.spec-flow/active/moyu-project-harness/` 移到 `.spec-flow/archive/`，保留索引与证据链接。
-2. **待拍板**：`docs/AI执行契约.md` 要不要搬；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；测试账号 `smoke-20261202120334@example.test` 与临时数据是否清理；是否 push 分支。
+1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；`docs/AI执行契约.md` 保留并纳入文档索引；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
+2. **唯一未执行：push**：仓库没有配置远端，无法推送；需要你提供远端地址后再推。
 
 冷启动（AC-030 / AC-052）已全部通过，**不要再重复测**。
 
-每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
+历史任务的验收标准在归档的 `tasks.md` 里，只作追溯，不再作为当前任务单。
 
 ## 四、接手时必须知道的硬约束
 
@@ -71,6 +71,5 @@
 
 ## 六、当前未决 / 待用户决定
 
-- 冷启动（AC-030 / AC-052）均已于 2026-12-02 通过，不再列待执行。
-- 归档 `.spec-flow/active/moyu-project-harness/` 需技术负责人明确同意后执行。
-- `docs/AI执行契约.md` 归属、9 个空目录与 `src/`、`tools/` 空壳留删、测试账号清理、是否 push，均待决策。
+- 收尾项已全部执行：归档、AI 契约归属、空目录清理、测试账号清理均于 2026-12-02 完成。
+- 唯一未执行：push。仓库没有配置远端，无法推送；提供 remote 地址后再推。
