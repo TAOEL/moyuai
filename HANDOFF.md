@@ -23,7 +23,7 @@
 
 **收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
 
-**当前分支**：`main`｜**HEAD**：以 `git log -1` 为准（本地 `main` 领先 `origin/main` 2 个提交：归档提交 + 本次收尾文档；**尚未 push**）
+**当前分支**：`main`｜**HEAD**：以 `git log -1` 为准（本地 `main` 领先 `origin/main` 3 个提交：归档提交 + 收尾文档 + 本次迁移说明；**尚未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -31,7 +31,7 @@
 | :--- | :--- | :--- |
 | 有效备份 | `..\刀-t4-08-backup\方案C-迁移前-r2` | 1640 文件 / 980,083,767 字节；含工作区快照 + `git/history.bundle` |
 | 本次迁移备份 | `..\moyuai-git-backup-20261202-194145` | `刀/.git` 完整副本、全引用 `all-refs.bundle`、迁移前现场记录；用于主目录迁移回退 |
-| 恢复演练副本 | `..\刀-t4-08-restore-check\方案C-迁移前-r2\repository` | 1639 文件哈希一致、HEAD 一致、337 提交；仅作验证，**不要当工作区用** |
+| 恢复演练副本 | `..\刀-t4-08-restore-check\方案C-迁移前-r2\repository`（已随旧工作区退役，当前在回收站） | 1639 文件哈希一致、HEAD 一致、337 提交；仅作验证，**不要当工作区用** |
 | 备份/恢复脚本 | `scripts/maintenance/Backup-MoyuProject.ps1`、`Test-MoyuProjectBackup.ps1` | 以退出码判定；目标已存在即失败；不删不改既有备份 |
 | 证据 | `docs/evidence/project-harness/*.md` + `.spec-flow/.../evidence/*` | 备份恢复、契约令牌、Cloud、两端、宿主工具 |
 
@@ -71,9 +71,10 @@
 2. **恢复副本 `git status` 变多**：Robocopy 刷新时间戳导致索引缓存失效，会误报大量 `M`；跑一次 `git diff` 刷新索引即恢复真实结果（真差异只有 `docs/README.md`）。真回退要用「快照覆盖原仓库」，不要在新仓库 checkout。
 3. **目录名含中文**（如 `docs/evidence/t4-08`）：路径一律用 `-LiteralPath`，脚本内避免依赖 `-Path` 的通配解析。
 4. **常驻服务**：本机有 uvicorn 服务占着 cmd 窗口，**不要在它里面敲命令**；另开 PowerShell 窗口操作。
+5. **迁移后的依赖目录**：`services/cloud/node_modules`、`apps/user-web/node_modules` 原是指向旧 `刀` 的 junction；退役前已复制为真实目录。以后若再搬仓库，先把 junction 实体化，否则 `npm test` 会报 `jest` / `vitest` 找不到。
 
 ## 六、当前状态（仅剩 push 待确认）
 
 - 收尾项已全部执行：归档、AI 契约归属、空目录清理、测试账号清理均于 2026-12-02 完成。
 - 仓库主目录迁移已完成：`moyuai` 现在是独立仓库，`.git` 是自己的目录；旧工作区 `刀` 已退役（送入回收站）。
-- `main` 已包含归档提交与本次收尾文档，领先 `origin/main` 2 个提交，**尚未 push**；需要时再推。
+- `main` 已包含归档提交与本次收尾文档，领先 `origin/main` 3 个提交，**尚未 push**；需要时再推。
