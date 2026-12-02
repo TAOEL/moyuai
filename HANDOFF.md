@@ -19,7 +19,7 @@
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
 | 第二阶段 Implementation（T-101～T-117） | ✅ **完成 17/17** | **B0～B6 全部完成**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`、文档 → `docs/{product,architecture,decisions,work,acceptance,runbooks,archive}`。文档迁移：151 份 .md + 243 份附件、517 处引用改写；结构检查 0 警告、治理 14/14、契约 52/52 |
 | 第三阶段 Testing（T-201～T-206） | ✅ **完成 6/6** | 契约 52/52、令牌 52/52、云端 142 项 + 构建 + `tsc --noEmit`、用户端 40/40、管理端 41/41、SDK 7/7、CDR 464/464、进程 33+90、假秘密被拦截；新增 `npm run check:docs`，全仓 319 个 Markdown 断链 0。真实数据库 e2e、宿主内运行、真实签名与发布**未验证**（都不在本次范围） |
-| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；六份 ADR；底座模板 + 合成套版测试 15/15；最终报告已入库；22 条 AC：**通过 21、部分 1（AC-052）**；AC-030 冷启动已三轮通过（两轮文档 6/6 + 一轮真实读仓库 5/5） |
+| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；六份 ADR；底座模板 + 合成套版测试 15/15；最终报告已入库；22 条 AC：**通过 22、部分 0**；AC-030（真实项目三轮）与 AC-052（模板底座 5/5）均于 2026-12-02 通过 |
 
 **收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
 
@@ -40,9 +40,10 @@
 
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
-1. **模板冷启动演练（AC-052）**：用 `scripts/maintenance/New-ProjectBase.ps1` 生成一个空底座，让无上下文第三方只读它的入口文档，回答“项目名 / 怎么跑 / 目录 / 下一步 / 哪些是待填模板”，记录后更新 AC-052。演练包已备：`artifacts/cold-start/template-drill-20261202-132830/`（题目、评分表、7 文件拼接包）。真实项目的冷启动（AC-030）已于 2026-12-02 三轮通过，别重复做。
-2. **归档**：冷启动通过、并经技术负责人明确同意后，把 `.spec-flow/active/moyu-project-harness/` 移到 `.spec-flow/archive/`。
-3. **待拍板**：`docs/AI执行契约.md` 要不要搬；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；测试账号 `smoke-20261202120334@example.test` 与临时数据是否清理；是否 push 分支。
+1. **归档（下一步，需明确同意）**：把 `.spec-flow/active/moyu-project-harness/` 移到 `.spec-flow/archive/`，保留索引与证据链接。
+2. **待拍板**：`docs/AI执行契约.md` 要不要搬；9 个搬空的 `docs/` 旧目录与 `src/`、`tools/` 空壳留还是删；测试账号 `smoke-20261202120334@example.test` 与临时数据是否清理；是否 push 分支。
+
+冷启动（AC-030 / AC-052）已全部通过，**不要再重复测**。
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
 
@@ -70,6 +71,6 @@
 
 ## 六、当前未决 / 待用户决定
 
-- 模板冷启动（AC-052）待执行；真实项目冷启动（AC-030）已于 2026-12-02 三轮通过。
+- 冷启动（AC-030 / AC-052）均已于 2026-12-02 通过，不再列待执行。
 - 归档 `.spec-flow/active/moyu-project-harness/` 需技术负责人明确同意后执行。
 - `docs/AI执行契约.md` 归属、9 个空目录与 `src/`、`tools/` 空壳留删、测试账号清理、是否 push，均待决策。
