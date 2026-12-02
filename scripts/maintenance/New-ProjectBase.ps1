@@ -34,9 +34,10 @@ if (Test-Path -LiteralPath $TargetDir) {
 }
 
 $date = Get-Date -Format "yyyy-MM-dd"
+# 取当前分支：新仓库还没有第一个提交时，rev-parse 会返回字面量 HEAD，不能直接写进文档。
 $branch = "main"
 try {
-    $branch = (& git -C $TargetDir rev-parse --abbrev-ref HEAD 2>$null)
+    $branch = (& git -C $TargetDir symbolic-ref --short HEAD 2>$null)
     if (-not $branch) { $branch = "main" }
 } catch {
     $branch = "main"
