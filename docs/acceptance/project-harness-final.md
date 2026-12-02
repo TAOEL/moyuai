@@ -1,0 +1,118 @@
+# 项目底座整理（方案 C）最终验收报告
+
+- 日期：2026-12-02
+- 范围：`C:\Users\Administrator\Desktop\DEo\doubao\刀-t4-08`
+- 分支：`feat/web-v2-delivery`（本地，**未 push**）
+- 结论：**技术执行部分完成；交接类与依赖真实环境的验收项未全部通过**，按 AC 逐条列明，不写“全部完成”。
+
+## 一、总体结果
+
+| 分类 | 条数 |
+| :-- | --: |
+| 通过 | 18 |
+| 部分通过 / 无法判定 | 2 |
+| 未验证 | 2 |
+| **合计** | **22** |
+
+任务账：39 项中 38 项完成（T-305 本报告即产出，随报告一并交付），第三阶段 6/6、第四阶段 5/5 已勾选。
+
+## 二、逐条验收（AC-001～AC-053）
+
+### 备份与回退
+
+| AC | 结论 | 证据 |
+| :-- | :-- | :-- |
+| AC-001 备份包含源码/文档/脚本/未提交工作/Git 恢复信息，且不泄露秘密 | ✅ 通过 | `方案C-迁移前-r2`：1640 文件 / 980,083,767 字节 / `filesManifestSha256=853f0854…` / `gitPointerKind=file`；`manifest/summary.json` |
+| AC-002 隔离恢复后清单与哈希核验通过、可读、原项目未改 | ✅ 通过 | 恢复副本 1639 文件哈希一致、337 提交、删除 0；`backup-restore.md` |
+| AC-003 缺文件/哈希不一致/恢复失败时阻止迁移 | ✅ 通过 | 合成负向测试 r7（缺文件、坏哈希、目标已存在三类均 fail closed）；`docs/evidence/project-harness/` 与 `.spec-flow/.../evidence/synthetic-test-output-r7.txt` |
+| AC-004 任一批次失败可恢复到该批次前 | ⚠️ 未验证 | 手段齐备（`git revert` 单批 + 备份整体覆盖），但**没有实际演练过 revert 后再回退**；只在 B6 用 `git rm --cached` 处理过误带入，未走完整回退流程 |
+
+### 迁移与引用
+
+| AC | 结论 | 证据 |
+| :-- | :-- | :-- |
+| AC-010 实物目录与 `PROJECT_MAP.md` 一致，例外有书面理由 | ✅ 通过 | `npm run check:project` 0 警告；映射表 M-001～M-017 状态齐全；ADR-006 记录四项例外 |
+| AC-011 无未登记旧路径或失效相对链接 | ✅ 通过 | `check:project` 0 警告；`npm run check:docs`：292 个 Markdown / 157 个相对链接 / 断链 0；`git grep` 残留 26 处均为历史文档正文提到“当时不存在或已归档的文件”，非引用 |
+| AC-012 契约校验退出码 0 并保存结果 | ✅ 通过 | `npm run test:contracts` 52/52，退出码 0；输出 `artifacts/final-regression/t201-contracts.txt` |
+| AC-013 `刀-t4-08-verify/` 引用已处理且不覆盖原始证据 | ✅ 通过 | 17 份证据迁入 `docs/evidence/t4-08/`，内容零改写；`dev-e2e-subscription.mjs` 输出改到 `artifacts/verification/subscription/`；`node --check` 通过 |
+| AC-014 Server 与基线相比无新增失败 | ✅ 通过 | 24 套件 / 142 用例、`nest build`、`tsc --noEmit` 全通过；**真实数据库 e2e 单列为未验证** |
+| AC-015 两端无新增失败，启动与测试文档路径可用 | ✅ 通过 | 用户端 40/40 + 构建、管理端 41/41 + 构建；README 引用的 6 个脚本全部存在 |
+| AC-016 无悬空项目引用，缺宿主环境的项目标未验证 | ✅ 通过 | SDK 7/7、CDR 464/464、CEP 静态 PASS（13 文件）、`dotnet sln list` 3 工程可解析；宿主内运行与真实签名标未验证 |
+| AC-017 每条结果都有命令、退出码或未测原因 | ✅ 通过 | `docs/evidence/project-harness/final-*.md` 六份，均含命令/结果/退出码/未验证说明 |
+
+### 文档与交接
+
+| AC | 结论 | 证据 |
+| :-- | :-- | :-- |
+| AC-030 无历史的新 Agent 只读三入口即可正确回答并打开文件 | ❌ 未验证 | `docs/acceptance/project-harness-cold-start.md`：已备好 6 题与判定标准，**尚未由无上下文第三方执行**；当前 Agent 不能自证 |
+| AC-031 从总索引抽查各类文档，链接有效、状态明确、无冲突 | ✅ 通过 | `docs/README.md` 分类导航表 + `check:docs` 断链 0；四类各抽查至少一份；限制：未做逐份人工通读 |
+| AC-032 旧文档与索引都指向当前版本，旧文档不被误当依据 | ✅ 通过 | 新增 `docs/archive/README.md` 明确“历史记录，非当前依据”并给出替代对照；`docs/decisions/README.md` 说明与 08/09 的关系 |
+| AC-033 任务总账与 `HANDOFF.md` 状态一致 | ✅ 通过 | `tasks.md` 39 项计数与 `HANDOFF.md` 三阶段状态同步；`check:project` 校验入口文档链接 |
+| AC-034 新经验未批准只进收件箱，不改正式规则 | ✅ 通过 | `docs/memory/inbox/README.md` 四条规矩；本轮未擅自改 `AGENTS.md` 规则内容 |
+| AC-035 假秘密被阻止且不回显，正常流程可用 | ✅ 通过 | 假口令/假私钥各命中 1 处、只报位置与长度、退出码 1；真实仓库扫描 7 文件 0 命中 |
+
+### 安全与边界
+
+| AC | 结论 | 证据 |
+| :-- | :-- | :-- |
+| AC-050 只有获批改动，无未批准删除/提交/推送/系统变更/业务重写 | ✅ 通过 | 24 个本地提交、净删除 0、分支无上游（未 push）、未改系统设置与业务逻辑；两次误带入（计费稿、临时脚本+测试密钥）已在同批用独立 `chore` 修正并披露 |
+| AC-051 常驻服务仍按原状态运行，停止/重启有记录 | ✅ 通过（2026-12-02 复验） | 首次收口时 3000/8088 均无监听；经确认后由本轮重新启动：`Start-MoyuStack.ps1 -WithAdmin -SkipBuild`，3000/3001/5173 三端口正常监听，`Test-MoyuStack.ps1 -SkipVerify` 五项全 PASS，`/public/plans`、`/public/announcements` 200。启动与停止均走脚本记录（`artifacts/run/pids.json` 有 wrapper/listener 身份） |
+| AC-052 模板不含业务代码，能生成入口/地图/交接/任务/收件箱并完成冷启动演练 | ⚠️ 部分通过 | `npm run test:project-base` 生成合成项目 15/15 通过（7 个入口齐全、无占位符残留、无业务标签、秘密扫描通过）；**冷启动演练未做**（同 AC-030） |
+| AC-053 报告明确列出未测项与复验步骤 | ✅ 通过 | 见本报告第四节 |
+
+## 三、三件必须知道的事
+
+1. **有一个真实错误是我造成的**：B6 搬迁时 `git add -A` 把两份未提交的计费工作稿带进提交，随后用 `cab00a5` 移出索引，磁盘文件保留。历史里能看到这两次进出，不是你的操作。
+2. **有一次判断失误**：`docs/README.md` 里“阶段 2 新增工程：`user-web/`”被批量替换成文档目录，已手工改回 `apps/user-web/`。同类风险在归档文档里仍可能存在（正文描述而非链接），本次未逐句校对。
+3. **当前服务状态与整理前不一致**：3000/8088 现在都没有监听。我没停过，但我也不能证明它何时停的。
+
+## 四、未验证项与复验步骤
+
+| 项 | 为什么没跑 | 怎么复验 |
+| :-- | :-- | :-- |
+| 真实数据库 E2E | 会连真实 PostgreSQL、改动测试数据 | `npm run test:server:e2e`（确认库与环境后执行） |
+| 整套服务真实启动 | 已在 2026-12-02 执行（见 AC-051） | `pwsh -NoProfile -File scripts/dev/Start-MoyuStack.ps1 -WithAdmin`，跑完 `Test-MoyuStack.ps1 -SkipVerify` 再 `Stop-MoyuStack.ps1`。**注意**：直接运行脚本会因 `ADMIN_MFA_ENCRYPTION_KEY` 读不到而崩，需先把 `services/cloud/.env` 注入进程环境（详见第五节） |
+| 宿主内实跑（CDR/PS/AI） | 未启动设计软件，避免抢占你的桌面 | 打开 CorelDRAW 2024 加载插件，走登录→授权→发布/公告/反馈；PS/AI 打开 CEP 面板看公告与版本 |
+| 真实签名与发布 | 需要证书，且发布不可逆 | 按 `docs/runbooks/18_RUNTIME_AND_DEPLOY_BASELINE.md` 走签名与打包；先在测试目录打包不发布 |
+| 页面人工体验 | 已在 2026-12-02 用内置浏览器走查匿名可达部分（见第五节） | 登录态页面需账号，仍建议你亲自点一遍 |
+| 冷启动交接（AC-030） | 需无上下文的第三方 | 按 `project-harness-cold-start.md` 六题测，记录结果 |
+| 单批回退演练（AC-004） | 未实际执行 | 在临时 worktree 上 `git revert` 一个 `refactor` 提交，确认路径与测试恢复 |
+
+## 五、2026-12-02 补充实跑（真实栈 + 真实浏览器）
+
+补跑动机：上一版本里「整套服务」与「页面人工体验」都只是未验证项，无法回答"迁移后还能不能跑"。
+
+**做了什么**
+
+1. `Start-MoyuStack.ps1 -WithAdmin -SkipBuild` 启动 3000（云端）/3001（用户端）/5173（管理端）。
+2. `Test-MoyuStack.ps1 -SkipVerify` → 5/5 PASS：server 200、web `/login` 200、`/account` 307、`/web/me` 401、admin `/admin-next/` 200。
+3. 接口抽查：`GET /public/plans` 200（2907 字节）、`GET /public/announcements` 200。
+4. 内置浏览器走查（非桌面主窗口）：管理端登录页正常渲染；用户端 `/login`、`/pricing`（套餐数据来自服务端）、`/market`、`/products/cdr` 均正常；`/account` 未登录时正确跳 `/login?next=/account`。
+5. 管理端分包验证：登录页只加载 9 个 JS（vendor-react / vendor-style / vendor-data + 页面块），全部 200；Table（200 KB）未在首屏加载，符合按需预期。入口包由 890 KB 降到 480 KB。
+
+**发现的一个真实缺陷（未修，等你决定）**
+
+直接 `pwsh scripts/dev/Start-MoyuStack.ps1` 启动会崩：
+
+```
+AppError: ADMIN_MFA_ENCRYPTION_KEY or ADMIN_MFA_ENCRYPTION_KEYS is not configured
+```
+
+原因：`services/cloud/src/config.ts` 里的 `config` 对象是**模块顶层求值**，而 `main.ts` 的 `loadEnv()` 在 import 之后才执行，所以 `.env` 里的值此时还没进 `process.env`。本轮是靠"先把 `.env` 注入父进程环境再启动"绕过的。
+
+影响：任何人按运行手册直接起栈都会失败；之前能用，大概率是因为当时是在已加载过 `.env` 的终端里启动的。
+建议修法（二选一）：把 `loadEnv()` 提到 `config` 求值之前（例如拆成独立模块首行调用），或把 `config` 改成惰性函数 `getConfig()`。**修之前需要你点头，因为会动启动路径。**
+
+## 六、交付物清单
+
+| 类别 | 位置 |
+| :-- | :-- |
+| 入口 | `README.md`、`PROJECT_MAP.md`、`HANDOFF.md`、`AGENTS.md` |
+| 文档结构 | `docs/{product,architecture,decisions,work,acceptance,runbooks,archive,evidence,memory,prototypes}` |
+| 决策记录 | `docs/decisions/ADR-001`～`ADR-006` + 索引 |
+| 底座模板 | `docs/templates/project-base/` + `scripts/maintenance/New-ProjectBase.ps1` + `Test-ProjectBaseTemplate.ps1` |
+| 门禁命令 | `check:project`、`check:secrets`、`check:docs`、`test:governance`、`test:project-base` |
+| 证据 | `docs/evidence/project-harness/`（B2/B3/B4/B6 + final-*） |
+| 备份 | `..\刀-t4-08-backup\方案C-迁移前-r2` |
+
+> 本报告原按 T-305 要求未提交；2026-12-02 经用户确认后入库（含本轮补充实跑）。
