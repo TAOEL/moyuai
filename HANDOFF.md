@@ -17,9 +17,9 @@
 | 阶段 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
-| 第二阶段 Implementation（T-101～T-117） | 🔄 **进行中** | B0 治理骨架（T-101～T-104）已完成：三份入口文档、规则统一与经验收件箱、迁移清单+结构检查器、秘密扫描器；**尚未搬迁任何业务目录** |
+| 第二阶段 Implementation（T-101～T-117） | 🔄 **进行中** | B0 治理骨架（T-101～T-104）完成；**B1 已开工，T-105 完成**：共享 SDK 已从 `src/Moyu.Platform.Sdk` 迁到 `packages/platform-sdk`，旧路径已清空。`user-web` / `admin-web` / `server` / Adobe CEP 仍全部在原位 |
 
-**当前分支**：`feat/web-v2-delivery`｜**HEAD**：`efc0bb9`（未提交任何改动）
+**当前分支**：`feat/web-v2-delivery`｜**HEAD**：`48bcee7` 之前的迁移提交见 `git log`（B0 五个提交 + 文档索引一个提交；**均未 push**）
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -34,12 +34,14 @@
 
 ## 三、下一步做什么（按顺序，不要跳）
 
-1. **T-101 / T-102 收尾**：三个人口文档（`README.md`、`PROJECT_MAP.md`、本文件）+ 规则入口统一（`AGENTS.md` 唯一、CDR 旧记忆标历史、`docs/memory/inbox/README.md` 收件箱）。
-2. **T-103 / T-104**：`migration-map.json` + `scripts/governance/check-project.mjs`（路径与链接检查、负向样本）、`check-memory-secrets.mjs`（假秘密必须被拦且不回显）。
-3. **B1（T-105～T-108）**：SDK → `packages/platform-sdk`、Adobe CEP → `clients/adobe-cep`、发布工具 → `scripts/release`，然后跑 B2 验证。
-4. **B2（T-109～T-111）**：两端迁 `apps/`，修路径，跑两端测试与构建。
-5. **B3（T-112～T-114）**：Cloud 迁 `services/cloud`，修路径，跑单测/构建/进程守卫。
-6. **B4 / B5 / B6**：证据与原型归位 → 文档逐文件映射（**必须人工批准**）→ 文档搬迁。
+1. **T-106**：Adobe CEP 迁 `clients/adobe-cep`，并同步修 `contracts/test-adobe-cep.mjs`、`scripts/Build-AdobeCepRelease.ps1`、`scripts/Install-AdobeCepPoc.ps1` 里写死的 `src\Moyu.AdobeCep`。**不要执行真实安装或签名**。
+2. **T-107**：发布工具 `tools/release` → `scripts/release`；只修脚本自身的仓库根推导，`serverRoot` 仍指当前 `server/`，不能提前切到 `services/cloud`。
+3. **T-108**：B2 验证（SDK 测试、CEP 静态检查、`.ps1` 解析、`npm run check:project`），全绿才进 B3。
+4. **B3（T-109～T-111）**：两端迁 `apps/`，修路径，跑两端测试与构建。
+5. **B4（T-112～T-114）**：Cloud 迁 `services/cloud`，修路径，跑单测/构建/进程守卫。
+6. **B5 / B6**：证据与原型归位 → 文档逐文件映射（**必须人工批准**）→ 文档搬迁。
+
+**已完成，别重复做**：T-105（SDK 迁 `packages/platform-sdk`，2026-12-02）。
 
 每一步的验收标准写在 `.spec-flow/active/moyu-project-harness/tasks.md` 对应任务里，照做即可。
 
@@ -68,4 +70,5 @@
 ## 六、当前未决 / 待用户决定
 
 - `docs/` 的逐文件映射（T-116）必须由用户逐条批准，未批准前不动任何文档位置。
-- 是否把迁移后的改动分批 `git commit`（按类型拆分、中文信息、不 push）——默认**等用户指令**。
+- Commit 口径：B0 与 T-105 的改动已获用户同意后按类型分批提交（中文信息、不 push）；后续每批迁移同样**先问再提交**。
+- 迁移时的删除口径：只删「已获批的目录」和「可再生的编译产物（bin/obj）」，两者都要在汇报里写明数量。

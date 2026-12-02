@@ -34,7 +34,7 @@ npm run test:user-web         # 用户端测试
 npm run build:user-web        # 用户端构建
 npm run test:admin-web        # 管理端测试
 npm run build:admin-web       # 管理端构建
-dotnet test src/Moyu.Platform.Sdk/Moyu.Platform.Sdk.sln
+dotnet test packages/platform-sdk/Moyu.Platform.Sdk.sln
 dotnet test clients/cdr/Moyu.Cdr.sln
 npm run test:process-ownership    # 隔离进程所有权（假进程表，不碰真实进程）
 npm run test:process-lifecycle    # 隔离启停链路（独立端口/独立 pids）

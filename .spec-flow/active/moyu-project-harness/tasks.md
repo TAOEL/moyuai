@@ -1,12 +1,12 @@
 # 墨鱼 AI 项目底座与目录重构 - 执行清单
 
-> **状态**：进行中（第二阶段 B0 治理骨架完成）  
+> **状态**：进行中（第二阶段 B1 进行中：SDK 已迁至 `packages/platform-sdk`）  
 > **设计文档**：[design.md](./design.md)  
 > **需求文档**：[requirements.md](./requirements.md)  
 > **开始日期**：2026-12-01  
 > **目标完成日期**：待定  
 > **总任务数**：39  
-> **当前执行任务**：T-105（下一步 B1：SDK 迁 `packages/platform-sdk`）
+> **当前执行任务**：T-106（B1：Adobe CEP 迁 `clients/adobe-cep` 并修其静态检查/构建路径）
 
 ## 执行模式（AI Agent 必读）
 
@@ -25,10 +25,10 @@
 | 阶段 | 任务数 | 已完成 | 进度 |
 |---|---:|---:|---:|
 | Setup：基线、备份与恢复 | 11 | 11 | 100% |
-| Implementation：治理与实体迁移 | 17 | 4 | 24% |
+| Implementation：治理与实体迁移 | 17 | 5 | 29% |
 | Testing：全量回归与安全核验 | 6 | 0 | 0% |
 | Documentation：交接与复用 | 5 | 0 | 0% |
-| **合计** | **39** | **15** | **38%** |
+| **合计** | **39** | **16** | **41%** |
 
 ## 第一阶段：Setup（基线、备份与恢复）
 
@@ -137,11 +137,12 @@
   - **验收**：合成假秘密被拦截且日志不回显，正常文本通过；不读取 `.env`、密钥或原始敏感证据。
   - **证据**：5 类规则（AWS Key / 私钥块 / JWT / 键值凭据 / 中文口令）；命中只报文件、行号、规则名与长度，不输出原文；8 个用例通过；`.env`、`*.key`、`刀-t4-08-verify` 在扫描面之外；真实仓库 `npm run check:secrets` 退出码 0（7 个文件）。
 
-- [ ] **T-105**：迁移共享 SDK 到 `packages/platform-sdk`
+- [x] **T-105**：迁移共享 SDK 到 `packages/platform-sdk`
   - **复杂度**：低
   - **文件**：`src/Moyu.Platform.Sdk/`、`packages/platform-sdk/`、`migration-map.json`
   - **依赖**：T-103、T-104
   - **验收**：目标不存在才移动；移动后相对解决方案引用完整；源目录无未经登记的残留；更新清单。
+  - **证据**：2026-12-02 `git mv` 整体迁移 15 个跟踪文件（Git 识别为 14 个纯重命名 + README 重命名带修改）；移动前确认 `packages/` 不存在。全仓库 26 处 `ProjectReference` 无一指向 SDK，`package.json` 与 `scripts/` 也无旧路径，故无跨工程引用需改。按用户批准的 A 方案删除 3 个工程的 `bin/obj`（136 个被忽略的编译产物），旧路径整体消失。`dotnet test packages/platform-sdk/Moyu.Platform.Sdk.sln` 7 项通过、退出码 0；`npm run check:project` 退出码 0（17 条一致、0 警告）；`npm run test:governance` 14 项通过。残留旧路径仅存在于历史文档（`docs/stage3/`、`docs/17_PHASE3_PLAN.md`、`docs/README.md` 阶段 3 段落）与清单 `from` 字段，按设计不改写历史证据。
 
 - [ ] **T-106**：迁移 Adobe CEP 并修复其静态检查与安装/构建路径
   - **复杂度**：中
@@ -290,7 +291,7 @@
 | 阶段 | 状态 | 当前任务 | 证据 |
 |---|---|---|---|
 | Setup | 完成 | 无（待确认进入 Implementation） | [基线](./evidence/baseline-git.md)、[预检](./evidence/preflight.md)、[失败记录](./evidence/backup-failure.md)、[备份恢复](./evidence/backup-restore.md)、[契约令牌](/docs/evidence/project-harness/baseline-contracts-design.md)、[Cloud](/docs/evidence/project-harness/baseline-server.md)、[两端](/docs/evidence/project-harness/baseline-web.md)、[宿主工具](/docs/evidence/project-harness/baseline-host-tools.md) |
-| Implementation | 进行中 | T-105 | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs) |
+| Implementation | 进行中 | T-106 | [项目地图](/PROJECT_MAP.md)、[交接](/HANDOFF.md)、[迁移清单](/migration-map.json)、[检查器](/scripts/governance/check-project.mjs)、[秘密扫描](/scripts/governance/check-memory-secrets.mjs) |
 | Testing | ⏳ 待办 | 无 | 待生成 |
 | Documentation | ⏳ 待办 | 无 | 待生成 |
 
