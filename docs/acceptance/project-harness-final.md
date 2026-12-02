@@ -90,18 +90,35 @@
 4. 内置浏览器走查（非桌面主窗口）：管理端登录页正常渲染；用户端 `/login`、`/pricing`（套餐数据来自服务端）、`/market`、`/products/cdr` 均正常；`/account` 未登录时正确跳 `/login?next=/account`。
 5. 管理端分包验证：登录页只加载 9 个 JS（vendor-react / vendor-style / vendor-data + 页面块），全部 200；Table（200 KB）未在首屏加载，符合按需预期。入口包由 890 KB 降到 480 KB。
 
-**发现的一个真实缺陷（未修，等你决定）**
+**已修复的真实缺陷：直接起栈会崩**
 
-直接 `pwsh scripts/dev/Start-MoyuStack.ps1` 启动会崩：
+现象：直接 `pwsh scripts/dev/Start-MoyuStack.ps1` 会崩在
 
 ```
 AppError: ADMIN_MFA_ENCRYPTION_KEY or ADMIN_MFA_ENCRYPTION_KEYS is not configured
 ```
 
-原因：`services/cloud/src/config.ts` 里的 `config` 对象是**模块顶层求值**，而 `main.ts` 的 `loadEnv()` 在 import 之后才执行，所以 `.env` 里的值此时还没进 `process.env`。本轮是靠"先把 `.env` 注入父进程环境再启动"绕过的。
+根因：`services/cloud/src/config.ts` 的 `config` 对象是**模块顶层求值**，import 那一刻就读 `process.env`；而 `loadEnv()` 原本在 `main.ts` 里才调用，此时 `config` 已经定型，`.env` 里的值全是空。
 
-影响：任何人按运行手册直接起栈都会失败；之前能用，大概率是因为当时是在已加载过 `.env` 的终端里启动的。
-建议修法（二选一）：把 `loadEnv()` 提到 `config` 求值之前（例如拆成独立模块首行调用），或把 `config` 改成惰性函数 `getConfig()`。**修之前需要你点头，因为会动启动路径。**
+修复（`a4f3c0f`）：在 `config.ts` 里、`config` 定义之前调用 `loadEnv()`（函数声明已提升，不需要调整文件结构）。`main.ts` 里的调用保留，重复执行无副作用（只补缺失的键）。
+
+复验方式（关键：**不注入任何环境变量**，直接起）：
+1. `Stop-MoyuStack.ps1` 停栈 → 三个端口全部释放。
+2. 新开一个干净 shell 跑 `Start-MoyuStack.ps1 -WithAdmin -SkipBuild`。
+3. 结果：3000/3001/5173 全部监听，健康检查 5/5 PASS，`server-3000.err.log` 为空。
+4. `npm run test:server` → 24 套件 / 142 用例全过。
+
+**登录页实跑（2026-12-02，两端口分别验证）**
+
+用真实注册流程建了一个测试账号（`smoke-20261202120334@example.test`，密码 `Moyu-Smoke-2026!a`），邮箱用 dev 令牌验证通过，再用 `admin:bootstrap consume` 把它提为 owner，然后走真实 UI：
+
+| 端口 | 操作 | 结果 |
+| :-- | :-- | :-- |
+| 5173（dev，代理 /admin → 3000） | 退出 → 输入邮箱密码 → 提交 | 进入 `/admin-next/overview`，概览 8 个指标、最近订单、审计日志全部有真实数据；审计里能看到本次 `admin.auth.logout` / `admin.auth.login` |
+| 3001（用户端） | 未登录访问 `/login` → 先输错密码 → 再输正确密码 | 错误密码显示"邮箱或密码不对…"且停留原页；正确密码进入 `/account`，昵称/邮箱/邮箱验证=已验证/当前套餐=免费版均正确 |
+| 3001 | 已登录时访问 `/login` | 自动跳 `/account`，不会重复登录 |
+
+**5173 dev 服务器额外结论**：`base=/admin-next/`、`/admin` 代理、Cookie path、BFF 同源均正常；`npm run dev` 起的 Vite 能完整跑通登录与数据加载，不是"只能编译"。
 
 ## 六、交付物清单
 
