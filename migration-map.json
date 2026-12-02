@@ -77,9 +77,9 @@
       "from": "tools/release",
       "to": "scripts/release",
       "mode": "move",
-      "status": "pending",
+      "status": "done",
       "batch": "B2",
-      "note": "消除 tools 与 scripts 双入口"
+      "note": "消除 tools 与 scripts 双入口。2026-12-02 完成：脚本用 $PSScriptRoot\\..\\.. 推仓库根，迁移后层级不变，无需改内容；serverRoot 仍指 server/，待 B4 与 Cloud 同批切换"
     },
     {
       "id": "M-010",
