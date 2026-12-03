@@ -175,6 +175,14 @@
 
 页面只允许组合这些类，不允许写行内 `style`，也不允许写十六进制色值（校验会 FAIL）。栅格 `.grid-2/3/4` 自带 `display:grid` 与 16px 间距，页面不必再写 `.grid`；需要别的间距时叠加 `.gap-*` 覆盖即可。
 
+账户中心（2026-12-03 结构重排后）：
+
+- 页头一律 `.account-section-head`（`.account-title` + `.account-subtitle`，右侧放唯一主操作），不再各页自写 flex 标题。
+- 概览层级：`.account-hero` 主状态卡（套餐 + 唯一主按钮）→ `.account-grid` 两张指标卡（`.account-kv`，大数字用 `.account-kv-lg`，出口用 `.account-kv-link`）→ `.account-quick` 常用入口（固定 2×2，720px 以下 1 列）→ 带 `.account-card-head` 的资料卡。
+- 分区与卡片：`.account-block` / `.account-block-title` / `.account-section-title`；卡片一律 `.account-card`，紧凑用 `.account-card-sm`，表格贴边用 `.account-card-flush`；空态 `.account-card account-empty`。
+- 徽章只用 `.badge`（默认=中性，`badge-ok/warn/danger/accent`），不再用 Tailwind 拼彩色边框；按钮只用 `.btn` 系列，**不可购买的套餐用描边 disabled 按钮，不得用实心主色**（实心绿 = 可点击的暗示）。
+- 版心类的左右留白靠 `padding-block` 保护：与 `.container-page/.container-account` 同元素叠加的类（如 `.auth-shell`、`.account-shell`）禁止写 `padding` 简写，否则窄屏下内容会贴到屏幕边缘。
+
 ### 9.5 双主题实现
 
 - `layout.tsx` 首屏内联脚本读 `localStorage.moyu-theme` 并写 `html[data-theme]`，避免刷新闪白；默认 `dark`。
