@@ -73,7 +73,7 @@ export default async function HomePage() {
               你只管做设计，杂事交给墨鱼。
             </p>
             <div className="hero-actions">
-              <Button href="/register" size="lg">
+              <Button href="/register" size="lg" variant="primary">
                 免费开始
                 <Icon name="arrow-right" size={16} />
               </Button>
@@ -81,10 +81,17 @@ export default async function HomePage() {
                 逛功能市场
               </Button>
             </div>
-            <div className="hero-meta">
-              <span>3 个宿主</span>
-              <span>1 个账号</span>
-              <span>云端授权 · 随时换机</span>
+            <div className="hero-facts">
+              {[
+                { value: "3", label: "个宿主插件，共用一套授权" },
+                { value: "1", label: "个账号，管订阅与设备" },
+                { value: "随时", label: "换机自己解绑，不等客服" },
+              ].map((fact) => (
+                <div key={fact.label}>
+                  <p className="hero-fact-value">{fact.value}</p>
+                  <p className="hero-fact-label">{fact.label}</p>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -96,23 +103,34 @@ export default async function HomePage() {
             </div>
             <div className="hero-visual-body">
               <p className="meta mb-14">界面示意 · 账户概览</p>
-              <div className="row between mb-18">
+              <div className="hero-demo-plan">
                 <div>
-                  <p className="stat-label">当前订阅</p>
+                  <p className="stat-label">当前套餐</p>
                   <p className="text-18 fw-600 mt-6">专业版 · 年付</p>
                 </div>
                 <Badge tone="ok">生效中</Badge>
               </div>
-              {[
-                { label: "可用模块", value: "12 个" },
-                { label: "设备额度", value: "2 / 3 台" },
-                { label: "下次续费", value: "2027-12-01" },
-              ].map((row) => (
-                <div key={row.label} className="row between bordered-row">
-                  <span className="meta">{row.label}</span>
-                  <span className="text-13">{row.value}</span>
+              <div className="hero-demo-grid">
+                <div className="hero-demo-kv">
+                  <p className="stat-label">算力余额</p>
+                  <p className="text-15 fw-600 mt-6">680 点</p>
                 </div>
-              ))}
+                <div className="hero-demo-kv">
+                  <p className="stat-label">设备额度</p>
+                  <p className="text-15 fw-600 mt-6">2 / 3 台</p>
+                </div>
+              </div>
+              <div className="mt-12">
+                {[
+                  { label: "可用模块", value: "12 个" },
+                  { label: "下次续费", value: "2027-12-01" },
+                ].map((row) => (
+                  <div key={row.label} className="row between bordered-row">
+                    <span className="meta">{row.label}</span>
+                    <span className="text-13">{row.value}</span>
+                  </div>
+                ))}
+              </div>
               <div className="row between hero-visual-note">
                 <span className="meta">墨鱼 for CDR</span>
                 <span className="meta text-success">已是最新 0.1.7</span>
@@ -250,7 +268,7 @@ export default async function HomePage() {
                     ) : null}
                   </p>
                   <div className="mt-16">
-                    <Button href="/pricing" variant={plan.code === "free" ? "secondary" : "primary"} block>
+                    <Button href="/pricing" variant={plan.code === "pro" ? "primary" : "secondary"} block>
                       {plan.code === "free" ? "直接注册" : "查看权益"}
                     </Button>
                   </div>

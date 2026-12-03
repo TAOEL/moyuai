@@ -52,6 +52,70 @@ export default async function PricingPage() {
     const bi = priority.indexOf(b.code);
     return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
   });
+  /* 推荐位按"主推套餐"而不是"有没有定价"判定：专业版尚未定价时，页面也不能失去主推。 */
+  const featuredCode = plans.some((plan) => plan.code === "pro")
+    ? "pro"
+    : (plans.find((plan) => plan.code !== "free")?.code ?? "");
+  /* 套餐分两组：free/pro/team 是主推，其余月付、季付、买断属于单功能增值包。
+   * 全部平铺在一个三列网格里会让主推被九张卡淹没，所以分区展示。 */
+  const mainPlans = plans.filter((plan) => priority.includes(plan.code));
+  const addonPlans = plans.filter((plan) => !priority.includes(plan.code));
+
+  function renderPlanCard(plan: PublicPlan) {
+    const highlighted = plan.code === featuredCode;
+    return (
+      <Card
+        key={plan.id}
+        className={highlighted ? "price-card price-card-featured" : "price-card"}
+        padded
+      >
+        <div className="row between">
+          <p className="h3">{plan.name}</p>
+          {highlighted ? <Badge tone="accent">推荐</Badge> : null}
+        </div>
+        <p className="meta mt-8 min-h-44">{plan.description}</p>
+        {plan.code !== "free" && plan.priceCents === 0 ? (
+          <>
+            <p className="price-value price-pending mt-16">待定价</p>
+            <p className="price-note">价格即将公布，可先注册免费试用</p>
+          </>
+        ) : (
+          <p className="price-value mt-16">
+            {plan.code === "free" ? "免费" : formatMoney(plan.priceCents, plan.currency)}
+            {plan.priceCents > 0 ? <small> / {plan.permanent ? "永久" : `${plan.periodDays ?? 30} 天`}</small> : null}
+          </p>
+        )}
+        <p className="meta mt-4">{planPeriod(plan)}</p>
+
+        <div className="pricing-spec">
+          <p className="meta">设备额度</p>
+          <p className="text-13 mt-4">{plan.deviceLimit} 台</p>
+          <p className="meta mt-12">包含模块</p>
+          <div className="stack gap-6 mt-6">
+            {plan.modules.length > 0 ? (
+              plan.modules.slice(0, 6).map((module) => (
+                <span key={module.key} className="row gap-6 text-13">
+                  <Icon name="check" size={13} />
+                  {module.name}
+                </span>
+              ))
+            ) : (
+              <span className="meta">免费基础能力</span>
+            )}
+            {plan.modules.length > 6 ? (
+              <span className="meta">等 {plan.modules.length} 个模块</span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="price-card-cta">
+          <Button href="/register" variant={highlighted ? "primary" : "secondary"} block>
+            {plan.code === "free" ? "免费注册" : plan.priceCents === 0 ? "联系商务" : "注册后开通"}
+          </Button>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <div className="container-page section section-first">
@@ -62,60 +126,24 @@ export default async function PricingPage() {
       />
 
       {plans.length > 0 ? (
-        <div className="price-grid mt-40">
-          {plans.map((plan) => {
-            const highlighted = plan.priceCents > 0 && plan.code !== "enterprise";
-            return (
-              <Card
-                key={plan.id}
-                className={highlighted ? "card-hover" : ""}
-                padded
-              >
-                <div className="row between">
-                  <p className="h3">{plan.name}</p>
-                  {highlighted ? <Badge tone="accent">推荐</Badge> : null}
+        <>
+          <div className="price-grid mt-40">{mainPlans.map(renderPlanCard)}</div>
+          {addonPlans.length > 0 ? (
+            <section className="mt-40">
+              <div className="row between gap-12">
+                <div>
+                  <h2 className="h3">单功能与增值包</h2>
+                  <p className="meta mt-6">只需要某一个模块时按需开通，不必买整套。</p>
                 </div>
-                <p className="meta mt-8 min-h-44">{plan.description}</p>
-                <p className="price-value mt-16">
-                  {plan.code === "free"
-                    ? "免费"
-                    : plan.priceCents === 0
-                      ? "待定价"
-                      : formatMoney(plan.priceCents, plan.currency)}
-                  {plan.priceCents > 0 ? <small> / {plan.permanent ? "永久" : `${plan.periodDays ?? 30} 天`}</small> : null}
-                </p>
-                <p className="meta mt-4">{planPeriod(plan)}</p>
-
-                <div className="pricing-spec">
-                  <p className="meta">设备额度</p>
-                  <p className="text-13 mt-4">{plan.deviceLimit} 台</p>
-                  <p className="meta mt-12">包含模块</p>
-                  <div className="stack gap-6 mt-6">
-                    {plan.modules.length > 0 ? (
-                      plan.modules.slice(0, 6).map((module) => (
-                        <span key={module.key} className="row gap-6 text-13">
-                          <Icon name="check" size={13} />
-                          {module.name}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="meta">免费基础能力</span>
-                    )}
-                    {plan.modules.length > 6 ? (
-                      <span className="meta">等 {plan.modules.length} 个模块</span>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="mt-24">
-                  <Button href="/register" variant={highlighted ? "primary" : "secondary"} block>
-                    {plan.code === "free" ? "免费注册" : plan.priceCents === 0 ? "联系商务" : "注册后开通"}
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                <Button href="/market" variant="ghost" size="sm">
+                  去功能市场看看
+                  <Icon name="arrow-right" size={14} />
+                </Button>
+              </div>
+              <div className="price-grid mt-18">{addonPlans.map(renderPlanCard)}</div>
+            </section>
+          ) : null}
+        </>
       ) : (
         <div className="empty mt-32">
           <p className="text-body">套餐暂时没有加载出来</p>

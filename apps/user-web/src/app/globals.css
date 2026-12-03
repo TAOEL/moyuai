@@ -1386,3 +1386,76 @@ img {
 @media (max-width: 720px) {
   .log-row { grid-template-columns: 1fr; gap: 10px; }
 }
+
+/* ── 首页 / 定价页视觉样稿（2026-12-03） ──
+ * 首屏左侧用"数值 + 标签"的事实条替代三个小字，右侧示意卡与真实账户概览同构；
+ * 定价卡等高、按钮统一沉底，主推套餐用 accent 描边标记（克制，不加渐变与光效）。 */
+.hero-facts {
+  display: flex;
+  gap: 40px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.hero-fact-value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.hero-fact-label {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.hero-demo-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.hero-demo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.hero-demo-kv {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.price-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.price-card-cta {
+  margin-top: auto;
+  padding-top: 24px;
+}
+.price-card-featured {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.price-pending {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+}
+.price-note {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-3);
+}
+@media (max-width: 720px) {
+  .hero-facts { gap: 24px; }
+}
