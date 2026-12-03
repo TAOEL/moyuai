@@ -11,7 +11,7 @@
 | 员工 | 本地编程助手 | taoel | 按 Issue 执行、测试、提 PR |
 | 秘书 / 监工 | Muse | nowtao | 传话、拆任务、日常检查、首轮对抗审查 |
 
-角色映射与 G1/G2 阶段定义属于正式项目治理决定，详见 `docs/decisions/ADR-007-agent-roles-and-governance-phases.md`。
+角色映射与 G1/G2 阶段定义属于正式项目治理决定，详见 `docs/decisions/ADR-007-agent-roles-and-governance-phases.md`（ADR 就是写在 `docs/decisions/` 里的一份正式决定，记清“为什么这么定”，以后有争议以它为准）。
 
 ## 成本原则
 
@@ -48,7 +48,7 @@
 - 第一个可执行的产品盘点任务队列。
 
 ### G2：产品现状盘点
-G1 完成后进入。目标不是重复开发，而是把现有 CDR、Cloud、Admin、用户端、授权和发布能力按真实证据重新标成 `PASS / PARTIAL / BLOCKED / NOT TESTED`。
+G1 完成后进入。目标不是重复开发，而是把现有 CDR、Cloud、Admin、用户端、授权和发布能力按真实证据重新标成 `PASS / PARTIAL / BLOCKED / NOT TESTED`（PASS 是“核对过了，没问题”；PARTIAL 是“部分对、部分不对”；BLOCKED 是“卡住了，做不下去”；NOT TESTED 是“还没验证”）。
 
 第一批任务：
 1. 核对主分支和交接状态；
@@ -94,7 +94,7 @@ G1 完成后进入。目标不是重复开发，而是把现有 CDR、Cloud、Ad
 
 ## Muse nowtao 工作方式
 
-- 日常检查 GitHub 的 Issue、PR、CI 和阻塞项，不做无意义的高频轮询。
+- 日常检查 GitHub 的 Issue、PR、CI（自动检查：每次提交后自动跑测试和构建）和阻塞项，不做无意义的高频轮询。
 - taoel 提 PR 后先做首轮对抗审查。
 - 首轮通过后才送 nicelinke 终审。
 - 首轮打回只写问题、证据、涉及文件/行和建议，不擅自删改员工内容。
