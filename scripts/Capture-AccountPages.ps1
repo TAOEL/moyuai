@@ -46,6 +46,8 @@ $taskScript = Join-Path $tempDir 'capture.mjs'
 $shots = $Routes | ForEach-Object {
     $name = ($_ -split '/')[-1]
     if ($_ -eq '/account') { $name = 'overview' }
+    # 根路由最后一段是空字符串，直接当文件名会得到 "final--1.png" 这种看不懂的名字
+    if ([string]::IsNullOrWhiteSpace($name)) { $name = 'home' }
     @{ url = ($BaseUrl + $_); name = $name }
 }
 $shotsJson = ConvertTo-Json -InputObject $shots -Compress
@@ -55,7 +57,9 @@ $tempJson = $tempDir.Replace('\', '/')
 $taskScriptText = @"
 import fs from 'node:fs/promises';
 const session = JSON.parse(await fs.readFile('$sessionJson', 'utf8'));
-const shots = $shotsJson;
+// PowerShell 序列化单个路由时会输出对象而不是数组，这里统一成数组，避免单页采集报 not iterable。
+const rawShots = $shotsJson;
+const shots = Array.isArray(rawShots) ? rawShots : [rawShots];
 const task = await taskSpace('moyu account capture');
 const page = task.page('p1');
 await page.cdp('Network.enable');
