@@ -104,7 +104,7 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 规则：
 - 状态变化必须以 GitHub 上的动作为准（改标签、发评论、提 PR、合 PR），只在聊天里说“做完了”不算数。
 - Muse 日常检查就按这个状态机走：先看哪些卡在“待首审 / 待终审 / 阻塞 / 需人类决定”，再看别的。
-- 看板（GitHub Project）待人类在 GitHub 网页上建，建好后把链接贴到这里；没建之前，Issue 标签就是唯一的状态来源。
+- 看板：GitHub Project「moyuai 研发看板」已建好，直接视图 https://github.com/users/TAOEL/projects/1/views/2 ，项目主页 https://github.com/users/TAOEL/projects/1 ；也可以从仓库 https://github.com/TAOEL/moyuai/projects 里点「moyuai 研发看板」进入。项目是私有的，需要登录自己的 GitHub 账号才能打开。Issue 标签仍是状态来源，看板是总览。
 
 ## 当前工作位置
 
