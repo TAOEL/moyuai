@@ -70,8 +70,8 @@
 - apps/user-web：`src/app/globals.css` 消费品牌主色；Admin：`src/generated/design-tokens.ts`、`src/styles.css`、`src/App.tsx` 消费。
 - 漂移校验：`scripts/design/generate-design-tokens.mjs --check` + `scripts/design/validate-design-tokens.mjs`，通过 `npm run test:design-tokens` 执行。
 
-**2026-12-03 v2 品牌层（Web/Admin，CDR 不变）**：
-- 参考刺猬 VPN 定稿：珊瑚橙 `#FF6B35`（hover `#FF8A5C` / active `#E5531F`）；深色底 `#040B12`、卡片 `#121820`、抬升 `#1A1F26`、主文字 `#F2F5F8`、次级 `#ABABAB`；浅色主文字 `#121820`、次级 `#616161`。只取色值与中性层级，不引入参考站的渐变与光晕。
+**2026-12-03 品牌主色（Web/Admin，CDR 不变）**：
+- **只换主色，底色不动**：珊瑚橙 `#FF6B35`（hover `#FF8A5C` / active `#E5531F`）；深色底/卡片/边框/文字仍为原中性黑灰（`#0A0A0A` / `#111111` / `#161616` / `#262626` / `#333333` / `#EDEDED` / `#8A8A8A`），浅色文字仍 `#171717` / `#737373`。不引入参考站的蓝黑底、渐变与光晕。
 - 机器源 `contracts/web-tokens.v2.json`，同步 user-web `globals.css` 双主题与 Admin `styles.css`。
 - 主按钮文字用 `accentInk #1F0D06`（深棕黑）：橙底白字对比度约 3:1 不达标。**成功语义仍是绿色**（深色 `#07C160`、浅色 `#059A4C`），"免费 / 生效中 / 成功"不得跟随主色。
 - Admin 的 AntD `colorPrimary / colorInfo / colorTextLightSolid` 从 v2 当前主题读取，`colorPrimaryActive` 取 v2 `brand.accentActive`；Admin 生成文件里的 v1 `brand` 仅为 CDR 共享品牌层存档，不再是 Admin 界面主色来源。CDR 的 v1 品牌绿不变。

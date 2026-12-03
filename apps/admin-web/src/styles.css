@@ -5,13 +5,13 @@
  */
 :root {
   color-scheme: dark;
-  --abg: #040b12;
-  --asurface: #121820;
-  --aelevated: #1a1f26;
-  --aline: #1f2a35;
-  --astrong-line: #2e3d4b;
-  --atext: #f2f5f8;
-  --amuted: #ababab;
+  --abg: #0a0a0a;
+  --asurface: #111111;
+  --aelevated: #161616;
+  --aline: #262626;
+  --astrong-line: #333333;
+  --atext: #ededed;
+  --amuted: #8a8a8a;
   --abrand: #ff6b35;
   --abrand-ink: #1f0d06;
 
@@ -32,8 +32,8 @@
   --aelevated: #f4f4f5;
   --aline: #e5e5e5;
   --astrong-line: #d4d4d4;
-  --atext: #121820;
-  --amuted: #616161;
+  --atext: #171717;
+  --amuted: #737373;
   --abrand: #ff6b35;
   --abrand-ink: #1f0d06;
 }
