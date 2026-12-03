@@ -29,13 +29,13 @@ function StateBadge({ state }: { state: string }) {
   const view = MODULE_STATE[state] ?? { label: state, tone: "muted" as const };
   const cls =
     view.tone === "ok"
-      ? "border-accent-dark bg-accent-dark/30 text-accent"
+      ? "badge badge-ok"
       : view.tone === "warn"
-        ? "border-warning/50 bg-warning/10 text-warning"
+        ? "badge badge-warn"
         : view.tone === "bad"
-          ? "border-danger/50 bg-danger/10 text-danger"
-          : "border-line bg-bg text-muted";
-  return <span className={`rounded-badge border px-2 py-0.5 text-[11px] ${cls}`}>{view.label}</span>;
+          ? "badge badge-danger"
+          : "badge";
+  return <span className={cls}>{view.label}</span>;
 }
 
 function remainingDays(endsAt: string | null): number | null {
@@ -91,12 +91,12 @@ export function AccountSubscriptions() {
 
   return (
     <div className="w-full">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
+      <div className="account-section-head">
         <div>
           <h1 className="account-title">订阅与续费</h1>
           <p className="account-subtitle">这里展示后台确认后的真实订阅与当前生效的模块权益。</p>
         </div>
-        <Link href="/account/orders" className="text-[12px] text-accent hover:underline">
+        <Link href="/account/orders" className="text-12 text-accent">
           查看订单 →
         </Link>
       </div>
@@ -109,11 +109,11 @@ export function AccountSubscriptions() {
 
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold">我的订阅</h2>
-          <span className="text-[11px] text-muted">共 {total} 条</span>
+          <h2 className="account-section-title m-0">我的订阅</h2>
+          <span className="text-11 text-muted">共 {total} 条</span>
         </div>
         {subscriptions.length === 0 ? (
-          <p className="rounded-card border border-line bg-card px-4 py-10 text-center text-[12px] text-muted">
+          <p className="account-card account-empty">
             还没有订阅。提交订单并经后台确认后，订阅会出现在这里。
           </p>
         ) : (
@@ -122,21 +122,15 @@ export function AccountSubscriptions() {
               const label = subscriptionStatusLabel(subscription.status, subscription.endsAt);
               const days = remainingDays(subscription.endsAt);
               return (
-                <article key={subscription.id} className="rounded-card border border-line bg-card px-4 py-3">
+                <article key={subscription.id} className="account-card account-card-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-[13px] font-semibold">{subscription.planName}</span>
-                      <span
-                        className={`rounded-badge border px-2 py-0.5 text-[11px] ${
-                          label === "生效中"
-                            ? "border-accent-dark bg-accent-dark/30 text-accent"
-                            : "border-line bg-bg text-muted"
-                        }`}
-                      >
+                      <span className={label === "生效中" ? "badge badge-accent" : "badge"}>
                         {label}
                       </span>
                     </div>
-                    <span className="text-[11px] text-muted">
+                    <span className="text-11 text-muted">
                       {subscription.endsAt
                         ? days !== null && label === "生效中"
                           ? `剩余 ${days} 天`
@@ -157,17 +151,17 @@ export function AccountSubscriptions() {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold">当前生效权益</h2>
-          <span className="text-[11px] text-muted">{modules.filter((item) => item.canExecute).length} 个可用</span>
+          <h2 className="account-section-title m-0">当前生效权益</h2>
+          <span className="text-11 text-muted">{modules.filter((item) => item.canExecute).length} 个可用</span>
         </div>
         {modules.length === 0 ? (
-          <p className="rounded-card border border-line bg-card px-4 py-8 text-center text-[12px] text-muted">
+          <p className="account-card account-empty">
             暂无模块权益。
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {modules.map((module) => (
-              <article key={module.key} className="rounded-card border border-line bg-card p-3">
+              <article key={module.key} className="account-card account-card-sm">
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <h3 className="text-[13px] font-semibold">{module.name}</h3>
                   <StateBadge state={module.state} />

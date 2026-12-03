@@ -1113,6 +1113,55 @@ img {
 .account-row-meta { margin-top: 3px; font-size: 11.5px; color: var(--text-3); }
 .account-error { font-size: 12.5px; color: var(--danger); }
 .account-ok { font-size: 12.5px; color: var(--success, #3fb950); }
+
+/* 概览主状态卡：把"我是什么套餐、下一步点哪"提成页面第一层级，
+   不再让套餐/余额/账号状态三张同权重小卡平分注意力。 */
+.account-hero {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 20px; padding: 22px;
+  border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface);
+}
+.account-hero-label { font-size: 11px; color: var(--text-3); }
+.account-hero-plan { margin-top: 8px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+.account-hero-note { margin-top: 8px; max-width: 420px; font-size: 12px; line-height: 1.8; color: var(--text-3); }
+.account-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* 分区与卡头：每张卡都有名字和出口，避免一整页无名键值行 */
+.account-block { margin-top: 24px; }
+.account-block-title { margin-bottom: 12px; font-size: 12px; color: var(--text-3); }
+.account-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line);
+}
+.account-card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.account-card-link { font-size: 12px; color: var(--text-2); }
+.account-card-link:hover { color: var(--text); text-decoration: underline; }
+
+/* 常用入口：固定 2×2，避免 auto-fit 在账户主区宽度下出现 3+1 的落单卡片 */
+.account-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) {
+  .account-quick { grid-template-columns: 1fr; }
+}
+.account-quick-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text-2);
+}
+.account-quick-item:hover { background: var(--elevated); color: var(--text); }
+.account-quick-title { font-size: 13px; color: var(--text); }
+.account-quick-note { margin-top: 4px; font-size: 11px; color: var(--text-3); }
+
+/* 指标卡下面的出口链接与大数字档 */
+.account-kv-link { display: inline-block; margin-top: 10px; font-size: 11.5px; color: var(--text-2); }
+.account-kv-link:hover { color: var(--text); text-decoration: underline; }
+.account-kv-lg { font-size: 22px; }
+
+/* 子页统一件：分区标题、紧凑卡、空态。各页不再各自用 Tailwind 拼一套卡片外观 */
+.account-section-title { margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--text); }
+.account-card-sm { padding: 16px; }
+.account-card-flush { padding: 0; overflow: hidden; } /* 表格贴边的卡片：不留内边距，圆角由 overflow 切齐 */
+.account-empty { padding: 40px 20px; text-align: center; font-size: 12px; color: var(--text-3); }
+
 @media (max-width: 900px) {
   .account-shell { grid-template-columns: 1fr; gap: 20px; padding-block: 24px 56px; }
   .account-side { position: static; }
