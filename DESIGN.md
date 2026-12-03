@@ -160,7 +160,8 @@
 - 正文 14px / 行高 1.7；辅助文字 12px；H1 `clamp(32px, 5vw, 56px)`、字重 600、字距 -0.03em。
 - 圆角：控件 8px、卡片 12px、标签 999px；层级别名 `--radius-sm/md/lg` 由 control/card 派生，账户批 2 的类在用。
 - 版心：营销 1200px、账户 1120px、后台 1440px；阅读型页面在 `.container-page` 上叠加 `.is-legal`（820）、`.is-doc`（900）、`.is-brand`（980）。
-- 间距：4px 基准，页面用 `.mt-*` / `.mb-*` / `.gap-*` / `.pad-y-*` 工具类，不再写行内数字。
+- 间距：4px 基准，页面用 `.mt-*` / `.mb-*` / `.gap-*` / `.pad-y-*` 工具类，不再写行内数字。2026-12-03 已把 2px 杂值档全部归并：6→8、10→12、14→16、18→20、22/26/28→24、36→32；允许档位只有 `2(微距) / 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48`。
+- **这些工具类覆盖 Tailwind 同名类**：本层 `.mt-8` 是 8px，而 Tailwind 的 `mt-8` 是 32px。写间距一律以 `globals.css` 工具层为准，不要按 Tailwind 的 rem 语义心算；新增间距只能补进工具层，不得再引入第二套同名类。
 
 ### 9.4 组件类（Web）
 
@@ -170,7 +171,7 @@
 
 - 版心/节距：`.is-legal` `.is-doc` `.is-brand`、`.section-first`(`-sm/-xs`)、`.section-flush`、`.band` `.band-top`。
 - 文字：`.text-11/12/13/15/18/24/56`、`.lh-18/19`、`.fw-400/600`、`.text-body/muted/accent/success`、`.center` `.justify-center`、`.nowrap` `.pre-wrap` `.break-all` `.wrap`、`.mw-280~720`。
-- 间距：`.mt-2/4/6/10/12/14/18/20/22/26/28/36/40`、`.mb-4/6/10/12/14/18/36`、`.gap-4/10/14/20/22/32/36/40/48`、`.pad-y-10/16/18/20`。
+- 间距：`.mt-2/4/8/12/16/20/24/32/40`（另有早期 `.mt-48`）、`.mb-4/8/12/16/20/24/32`、`.gap-4/8/12/16/20/24/32/40/48`、`.pad-y-12/16/20`。
 - 复合：`.bordered-row` `.bordered-top`、`.chip`(+`[data-active]`/`.chip-count`)、`.tab-sm`、`.log-row`、`.cta-panel`(`-sm`)、`.thumb-lg`、`.feature-icon-sm`、`.hero-visual-body/-note`、`.pricing-spec`、`.input-compact`、`.skeleton-card`、`.h1-sm`、`.aside-sticky`、`.auth-note`、`.site-main`。
 
 页面只允许组合这些类，不允许写行内 `style`，也不允许写十六进制色值（校验会 FAIL）。栅格 `.grid-2/3/4` 自带 `display:grid` 与 16px 间距，页面不必再写 `.grid`；需要别的间距时叠加 `.gap-*` 覆盖即可。
