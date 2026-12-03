@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <AuthShell title="重置密码" subtitle="验证邮箱后设置新密码，旧登录态会失效。">
+    <AuthShell title="重置密码">
       <Suspense fallback={<p className="meta">加载中…</p>}>
         <ResetPassword />
       </Suspense>

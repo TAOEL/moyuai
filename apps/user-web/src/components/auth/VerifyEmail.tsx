@@ -19,13 +19,14 @@ export function VerifyEmail() {
     started.current = true;
     if (!token) {
       setStatus("error");
-      setMessage("链接缺少验证码，请从邮件里重新打开，或到个人资料页重发验证邮件。");
+      // 错误行只说明「缺什么」，补发入口由下方按钮承担
+      setMessage("链接缺少验证码");
       return;
     }
     verifyEmail(token)
       .then(() => {
         setStatus("success");
-        setMessage("邮箱已验证。现在可以正常登录和使用账户功能。");
+        setMessage("邮箱已验证");
       })
       .catch((error) => {
         setStatus("error");
@@ -47,9 +48,9 @@ export function VerifyEmail() {
         <p className="meta lh-19 m-0">{message}</p>
       ) : null}
       {status === "success" ? (
-        <Link href="/login" className="btn btn-primary btn-block">去登录</Link>
+        <Link href="/login" className="btn btn-primary btn-block">登录</Link>
       ) : status === "error" ? (
-        <Link href="/account/profile" className="btn btn-secondary btn-block">去个人资料重发验证邮件</Link>
+        <Link href="/account/profile" className="btn btn-secondary btn-block">重新发送验证邮件</Link>
       ) : null}
     </div>
   );

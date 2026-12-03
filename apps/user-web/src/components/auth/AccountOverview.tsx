@@ -74,7 +74,6 @@ export function AccountOverview() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">账户概览</h1>
-          <p className="account-subtitle">你在墨鱼 AI 的账号状态、套餐与算力，一处看清。</p>
         </div>
         <button
           type="button"
@@ -92,11 +91,8 @@ export function AccountOverview() {
         <div>
           <p className="account-hero-label">当前套餐</p>
           <p className="account-hero-plan">{subscription ? subscription.planName : "免费版"}</p>
-          <p className="account-hero-note">
-            {subscription
-              ? "订阅由后台确认订单后自动发放，具体生效模块与到期时间以「订阅与续费」页为准。"
-              : "免费版可使用基础模块。升级后解锁付费模块，提交订单并经后台确认即可开通。"}
-          </p>
+          {/* 套餐发放与到期口径由后台订单决定，属于实现细节：
+              旁边就有「订阅与续费」入口，界面不再复述流程。 */}
         </div>
         <div className="account-hero-actions">
           <Link href="/pricing" className="btn btn-primary btn-sm">查看套餐</Link>
@@ -125,15 +121,15 @@ export function AccountOverview() {
         <h2 className="account-block-title">常用入口</h2>
         <div className="account-quick">
           {[
-            { href: "/account/orders", title: "我的订单", note: "订单状态与后台确认记录" },
-            { href: "/account/devices", title: "设备管理", note: "授权设备与自行解绑" },
-            { href: "/account/sessions", title: "登录会话", note: "下线不再使用的设备" },
-            { href: "/account/support", title: "帮助与反馈", note: "提交问题并跟进进度" },
+            // 入口标题本身足够自解释，删掉原先每条的说明句
+            { href: "/account/orders", title: "我的订单" },
+            { href: "/account/devices", title: "设备管理" },
+            { href: "/account/sessions", title: "登录会话" },
+            { href: "/account/support", title: "帮助与反馈" },
           ].map((item) => (
             <Link key={item.href} href={item.href} className="account-quick-item">
               <span>
                 <span className="account-quick-title block">{item.title}</span>
-                <span className="account-quick-note block">{item.note}</span>
               </span>
               <span aria-hidden="true">→</span>
             </Link>
@@ -162,12 +158,7 @@ export function AccountOverview() {
                 {user.emailVerified ? (
                   <Badge tone="ok">已验证</Badge>
                 ) : (
-                  <>
-                    <Badge tone="warn">未验证</Badge>
-                    <span className="mt-4 block text-11 text-muted">
-                      去「个人资料」重新发送验证邮件。
-                    </span>
-                  </>
+                  <Badge tone="warn">未验证</Badge>
                 )}
               </span>
             </div>

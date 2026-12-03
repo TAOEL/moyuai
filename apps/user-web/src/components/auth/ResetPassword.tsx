@@ -55,8 +55,8 @@ export function ResetPassword() {
   if (done) {
     return (
       <div className="stack gap-16">
-        <StateRow tone="success">密码已重置。请用新密码重新登录。</StateRow>
-        <Link href="/login" className="btn btn-primary btn-block">去登录</Link>
+        <StateRow tone="success">密码已重置</StateRow>
+        <Link href="/login" className="btn btn-primary btn-block">登录</Link>
       </div>
     );
   }
@@ -68,7 +68,7 @@ export function ResetPassword() {
 
       {token ? (
         <form onSubmit={onConfirm} className="stack gap-16">
-          <Field label="新密码" hint="8–128 位，避免常见密码。">
+          <Field label="新密码" hint="8–128 位">
             <input
               type="password"
               value={password}
@@ -77,10 +77,9 @@ export function ResetPassword() {
               maxLength={128}
               required
               className="input"
-              placeholder="输入新密码"
             />
           </Field>
-          <Field label="再输入一次">
+          <Field label="再次输入">
             <input
               type="password"
               value={repeat}
@@ -89,7 +88,6 @@ export function ResetPassword() {
               maxLength={128}
               required
               className="input"
-              placeholder="再输入一次新密码"
             />
           </Field>
           <PrimaryButton busy={busy} busyText="提交中…">确认重置</PrimaryButton>
@@ -108,7 +106,7 @@ export function ResetPassword() {
           </Field>
           <PrimaryButton busy={busy} busyText="发送中…">发送重置邮件</PrimaryButton>
           <p className="meta">
-            想起来了？<Link href="/login" className="text-accent">返回登录</Link>
+            <Link href="/login" className="text-accent">登录</Link>
           </p>
         </form>
       )}

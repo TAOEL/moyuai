@@ -94,7 +94,6 @@ export function AccountSubscriptions() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">订阅与续费</h1>
-          <p className="account-subtitle">这里展示后台确认后的真实订阅与当前生效的模块权益。</p>
         </div>
         <Link href="/account/orders" className="text-12 text-accent">
           查看订单 →
@@ -113,9 +112,7 @@ export function AccountSubscriptions() {
           <span className="text-11 text-muted">共 {total} 条</span>
         </div>
         {subscriptions.length === 0 ? (
-          <p className="account-card account-empty">
-            还没有订阅。提交订单并经后台确认后，订阅会出现在这里。
-          </p>
+          <p className="account-card account-empty">还没有订阅</p>
         ) : (
           <div className="space-y-2">
             {subscriptions.map((subscription) => {
@@ -141,7 +138,8 @@ export function AccountSubscriptions() {
                   <p className="mt-1 text-[11px] text-muted">
                     {formatDate(subscription.startsAt)} 起 · {formatDate(subscription.endsAt)} 止
                   </p>
-                  <p className="mt-1 text-[11px] text-muted">订单确认后自动发放，不从网页直接扣款。</p>
+                  {/* 「订单确认后自动发放、网页不扣款」属于后台流程，
+                      用户只需要看到订单与状态，不需要这段解释。 */}
                 </article>
               );
             })}

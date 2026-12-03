@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Icon } from "@/components/ui/Icon";
 
-/* 认证页共用外壳：左侧说清楚"一个账号能做什么"，右侧只放当前这一步。 */
+/* 认证页共用外壳：左侧只留一句主张，右侧只放当前这一步。
+   到登录页的人已经决定登录了，不再用三段话解释「一个账号能做什么」。 */
 export function AuthShell({
   title,
   subtitle,
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   children: ReactNode;
 }) {
   return (
@@ -21,27 +21,12 @@ export function AuthShell({
           <br />
           管住所有授权。
         </h1>
-        <p className="lead mt-16 mw-460">
-          订阅、订单、积分、设备与版本更新，在同一个工作台里闭环。换电脑也不用重新买。
-        </p>
-        <div className="auth-points">
-          {[
-            "与墨鱼 for CDR / PS / AI 共用同一份授权",
-            "设备额度内自行解绑，不用等客服",
-            "订单与订阅记录随时可查",
-          ].map((point) => (
-            <span key={point} className="auth-point">
-              <Icon name="check" size={14} />
-              {point}
-            </span>
-          ))}
-        </div>
       </aside>
 
       <div>
         <div className="card card-pad">
           <h2 className="auth-card-title">{title}</h2>
-          <p className="meta mt-8">{subtitle}</p>
+          {subtitle ? <p className="meta mt-8">{subtitle}</p> : null}
           <div className="mt-24">{children}</div>
         </div>
         <p className="meta auth-note">

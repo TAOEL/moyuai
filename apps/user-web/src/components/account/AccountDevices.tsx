@@ -70,9 +70,11 @@ export function AccountDevices() {
   return (
     <div className="w-full">
       <div className="account-section-head">
-        <div>
+        <div className="row gap-8">
           <h1 className="account-title">设备管理</h1>
-          <p className="account-subtitle">网页端只读：这里能看到已登记设备，解绑仍需在插件内由当前设备发起。</p>
+          {/* 只读用徽章表达，不写句子：网页没有设备私钥，解绑必须由插件侧发起，
+              因此本页只提供查看。这个约束属于实现细节，不占界面文字。 */}
+          <span className="badge">只读</span>
         </div>
       </div>
 
@@ -81,10 +83,6 @@ export function AccountDevices() {
           <StateRow tone="error">{error}</StateRow>
         </div>
       ) : null}
-
-      <div className="alert mb-4 text-12">
-        为什么不能在网页解绑：设备解绑需要插件侧签名和当前设备会话，网页没有私钥，不能代替插件授权。
-      </div>
 
       {devices.length === 0 ? (
         <p className="account-card account-empty">

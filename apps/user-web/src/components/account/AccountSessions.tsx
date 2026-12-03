@@ -74,7 +74,8 @@ export function AccountSessions() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">登录会话</h1>
-          <p className="account-subtitle">这里只列网页登录；客户端插件设备在「设备管理」查看。</p>
+          {/* 本页只覆盖网页会话；插件设备走「设备管理」。
+              侧边栏已有该入口，界面不再写一句分流说明。 */}
         </div>
         <Link href="/account/security" className="text-[12px] text-text-2 hover:text-text hover:underline">
           修改密码 →
@@ -86,7 +87,7 @@ export function AccountSessions() {
 
       <div className="account-card">
         {items.length === 0 ? (
-          <p className="py-6 text-center text-[12px] text-muted">暂无有效网页会话。</p>
+          <p className="py-6 text-center text-[12px] text-muted">暂无会话</p>
         ) : (
           items.map((item) => (
             <div key={item.id} className="account-row">

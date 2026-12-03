@@ -71,7 +71,8 @@ export function AccountSecurity() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">账号安全</h1>
-          <p className="account-subtitle">定期更换密码；改完会保留当前登录，其他网页会话立即失效。</p>
+          {/* 改密后保留当前会话、踢掉其他网页会话——这是服务端行为，
+              用户改完自然会看到结果，不需要提前用一句话解释。 */}
         </div>
       </div>
 
@@ -88,7 +89,6 @@ export function AccountSecurity() {
               onChange={(event) => setCurrent(event.target.value)}
               autoComplete="current-password"
               className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[13px] text-text"
-              placeholder="输入现在使用的密码"
             />
           </label>
           <label className="block">
@@ -99,7 +99,7 @@ export function AccountSecurity() {
               onChange={(event) => setNext(event.target.value)}
               autoComplete="new-password"
               className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[13px] text-text"
-              placeholder="至少 8 位，建议字母加数字"
+              placeholder="至少 8 位"
             />
           </label>
           <label className="block">
@@ -110,7 +110,6 @@ export function AccountSecurity() {
               onChange={(event) => setConfirm(event.target.value)}
               autoComplete="new-password"
               className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[13px] text-text"
-              placeholder="再输入一次新密码"
             />
           </label>
         </div>

@@ -181,19 +181,18 @@ export function AccountOrders() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">我的订单</h1>
-          <p className="account-subtitle">下单后直接用账户余额开通，扣款成功立即生效；余额不足可联系管理员充值。</p>
+          {/* 下单走账户余额、扣款即生效、余额不足找管理员——都是流程说明，
+              界面上只保留可执行的部分（可购套餐 + 下单按钮）。 */}
         </div>
         <Link href="/account/subscriptions" className="text-[12px] text-accent hover:underline">
-          查看订阅与权益 →
+          订阅与权益 →
         </Link>
       </div>
 
       {moduleKey ? (
         <div className="mb-4 rounded-card border border-accent-dark/60 bg-accent-dark/10 px-4 py-3 text-[12px]">
-          你从功能市场带来模块 <span className="font-mono text-accent">{moduleKey}</span>。
-          {matchedPlans.length > 0
-            ? " 可购买包含它的套餐，提交后等后台确认。"
-            : " 当前在售套餐尚未包含该模块，请先查看订阅页或稍后再试。"}
+          模块 <span className="font-mono text-accent">{moduleKey}</span>
+          {matchedPlans.length > 0 ? " · 可购买包含它的套餐" : " · 当前套餐不含该模块"}
         </div>
       ) : null}
 
@@ -211,9 +210,7 @@ export function AccountOrders() {
       <section className="mb-8">
         <h2 className="account-section-title">可购套餐</h2>
         {matchedPlans.length === 0 ? (
-          <p className="account-card account-empty">
-            当前没有匹配的套餐。
-          </p>
+          <p className="account-card account-empty">没有匹配的套餐</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {matchedPlans.map((plan) => {
@@ -268,9 +265,7 @@ export function AccountOrders() {
           <span className="text-11 text-muted">共 {total} 笔</span>
         </div>
         {orders.length === 0 ? (
-          <p className="account-card account-empty">
-            还没有订单。选择上方套餐提交后，会出现在这里。
-          </p>
+          <p className="account-card account-empty">还没有订单</p>
         ) : (
           <div className="space-y-2">
             {orders.map((order) => (

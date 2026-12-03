@@ -80,7 +80,6 @@ export function AccountCredits() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">积分账户</h1>
-          <p className="account-subtitle">查看当前余额与不可修改的积分流水。</p>
         </div>
       </div>
 
@@ -99,11 +98,8 @@ export function AccountCredits() {
               <span className="ml-2 text-[12px] font-normal text-muted">{unitLabel}</span>
             </p>
           </div>
-          <p className="max-w-[320px] text-right text-[11px] leading-5 text-muted">
-            当前积分只支持查看，暂不提供消耗入口。
-            <br />
-            流水只追加、不修改；余额由服务端在后台调整时同步更新。
-          </p>
+          {/* 积分只读、流水只追加、余额由服务端调整——都是实现约束，
+              界面上不解释；用户能看到的差异只有「没有消耗按钮」。 */}
         </div>
         <p className="mt-4 border-t border-line pt-3 text-[11px] text-muted">
           {balance?.updatedAt ? `最近变动：${formatDateTime(balance.updatedAt)}` : "还没有积分变动记录"}
@@ -118,7 +114,7 @@ export function AccountCredits() {
 
         {entries.length === 0 ? (
           <p className="account-card account-empty">
-            {page > 1 ? "这一页没有更多流水。" : "还没有积分流水。后台调整后会出现在这里。"}
+            {page > 1 ? "没有更多流水" : "还没有积分流水"}
           </p>
         ) : (
           <div className="account-card account-card-flush">

@@ -64,13 +64,12 @@ export function LoginForm() {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="输入密码"
         />
       </Field>
       <PrimaryButton busy={busy} busyText="登录中…">登录</PrimaryButton>
       <div className="row between text-12">
         <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-accent">
-          还没有账号？注册
+          注册
         </Link>
         <Link href="/reset-password" className="text-muted">忘记密码</Link>
       </div>

@@ -147,7 +147,8 @@ export function AccountProfile() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">个人资料</h1>
-          <p className="account-subtitle">昵称会出现在网页账户与后续通知里；邮箱用于登录和找回密码。</p>
+          {/* 昵称与邮箱的用途（显示在账户、用于登录找回）属于系统行为，
+              不占界面文字。 */}
         </div>
       </div>
 
@@ -206,10 +207,10 @@ export function AccountProfile() {
 
       {user && !user.emailVerified ? (
         <form onSubmit={onVerify} className="mb-4 rounded-card border border-warning/50 bg-warning/5 p-4">
-          <p className="mb-2 text-[12px] font-semibold text-warning">邮箱还没验证，客户端会一直同步不出权益</p>
-          <p className="mb-3 text-[11px] text-muted">
-            先点上面的“重新发送验证邮件”，把收到的验证码填到下面；完成验证后回 CDR 点“刷新状态”即可。
-          </p>
+          <p className="mb-3 text-[12px] font-semibold text-warning">邮箱未验证，权益不会同步到客户端</p>
+          {/* 操作路径（发验证邮件→填码→回 CDR 刷新）由界面元素本身串起来：
+              上面的「重新发送验证邮件」、下面的输入框与「完成验证」。
+              不写「先点上面的……再回 CDR 点……」这类引导语。 */}
           {devToken ? (
             <p className="mb-2 break-all text-[11px] text-accent">本地开发验证码：{devToken}</p>
           ) : null}
@@ -251,7 +252,7 @@ export function AccountProfile() {
               onChange={(event) => setAvatarUrl(event.target.value)}
               maxLength={2048}
               className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[12px] text-text transition-colors placeholder:text-muted/60"
-              placeholder="https://.../avatar.png（留空则用昵称首字）"
+              placeholder="https://…（留空用昵称首字）"
             />
           </div>
         </div>
@@ -264,11 +265,8 @@ export function AccountProfile() {
           onChange={(event) => setDisplayName(event.target.value)}
           maxLength={40}
           className="w-full rounded-control border border-line bg-input-bg px-3 py-2 text-[13px] text-text transition-colors placeholder:text-muted/60"
-          placeholder="例如：墨鱼小工"
         />
-        <p className="mt-1 text-[11px] text-muted">
-          2–20 个可读字符；不能含手机号、身份证号等个人信息。
-        </p>
+        <p className="mt-1 text-[11px] text-muted">2–20 字符，不含手机号等个人信息</p>
         <button
           type="submit"
           disabled={

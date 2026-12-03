@@ -91,10 +91,9 @@ export function AccountSupport() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">帮助与反馈</h1>
-          <p className="account-subtitle">遇到问题先看帮助中心；需要人工跟进时，在这里留下信息。</p>
         </div>
         <a href="/help" className="text-[12px] text-text-2 hover:text-text hover:underline">
-          打开帮助中心 →
+          帮助中心 →
         </a>
       </div>
 
@@ -124,11 +123,11 @@ export function AccountSupport() {
             rows={5}
             maxLength={2000}
             className="w-full resize-y rounded-control border border-line bg-input-bg px-3 py-2 text-[13px] leading-relaxed text-text"
-            placeholder="说明你做了什么、看到什么、期望是什么；涉及订单请附订单号。"
+            placeholder="做了什么、看到什么、期望什么"
           />
         </label>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[11px] text-muted">回复会发送到你的登录邮箱；{message.length}/2000</p>
+          <p className="text-[11px] text-muted">{message.length}/2000</p>
           <button type="submit" disabled={sending || message.trim().length < 10} className="btn btn-primary btn-sm">
             {sending ? "提交中…" : "提交反馈"}
           </button>
@@ -138,7 +137,7 @@ export function AccountSupport() {
       <section className="account-card">
         <h2 className="mb-2 text-[13px] font-semibold text-text">最近提交</h2>
         {items.length === 0 ? (
-          <p className="py-4 text-[12px] text-muted">还没有提交过反馈。</p>
+          <p className="py-4 text-[12px] text-muted">暂无反馈</p>
         ) : (
           items.map((item) => (
             <div key={item.id} className="account-row">
