@@ -12,10 +12,10 @@ export default function PrivacyPage() {
   return (
     <div className="container-page section section-first is-legal">
       <p className="eyebrow">法律条款</p>
-      <h1 className="h2 mt-10">隐私政策</h1>
+      <h1 className="h2 mt-12">隐私政策</h1>
       <p className="meta mt-8">生效日期：{UPDATED}</p>
 
-      <div className="prose mt-28">
+      <div className="prose mt-24">
         <p>
           我们只收集完成账号、授权与售后所必需的信息。这份政策说明收集什么、为什么收集、
           保存多久，以及你可以怎么处理。

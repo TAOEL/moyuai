@@ -39,7 +39,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="container-page section section-first-sm">
-      <Link href="/products" className="meta row gap-6 inline-row">
+      <Link href="/products" className="meta row gap-8 inline-row">
         ← 返回产品
       </Link>
 
@@ -50,7 +50,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <Badge tone={productStatusTone(line.status)}>{line.statusLabel}</Badge>
           </div>
           <h1 className="h1-sm mt-12">{line.name}</h1>
-          <p className="lead mt-14">{line.summary}</p>
+          <p className="lead mt-16">{line.summary}</p>
           <div className="hero-actions">
             {line.status === "live" ? (
               <Button href="/download" size="lg">
@@ -71,9 +71,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
         <Card>
           <p className="eyebrow">运行要求</p>
-          <div className="mt-14">
+          <div className="mt-16">
             {line.requirements.map((item) => (
-              <div key={item} className="row gap-8 bordered-row pad-y-10 text-13">
+              <div key={item} className="row gap-8 bordered-row pad-y-12 text-13">
                 <Icon name="check" size={14} />
                 <span>{item}</span>
               </div>

@@ -40,7 +40,7 @@ export default function ProductsPage() {
                   </div>
                 </div>
                 <p className="mt-16 text-muted lh-18">{line.summary}</p>
-                <div className="row gap-12 mt-22">
+                <div className="row gap-12 mt-24">
                   <Button href={`/products/${line.host}`} size="sm">
                     查看详情
                     <Icon name="arrow-right" size={14} />
@@ -54,7 +54,7 @@ export default function ProductsPage() {
               </div>
               <div>
                 {line.features.map((feature) => (
-                  <div key={feature.title} className="row gap-8 bordered-row pad-y-10 align-start">
+                  <div key={feature.title} className="row gap-8 bordered-row pad-y-12 align-start">
                     <Icon name="check" size={15} />
                     <div>
                       <p className="text-13">{feature.title}</p>
@@ -70,10 +70,10 @@ export default function ProductsPage() {
 
       <div className="card card-pad mt-32 center">
         <p className="h3">不确定该用哪条产品线？</p>
-        <p className="meta mt-6">
+        <p className="meta mt-8">
           在功能市场按宿主和用途筛选，或者直接提交需求，我们按实际场景给建议。
         </p>
-        <div className="row gap-12 justify-center mt-18">
+        <div className="row gap-12 justify-center mt-20">
           <Button href="/market" variant="secondary" size="sm">浏览功能市场</Button>
           <Link href="/account/support" className="btn btn-ghost btn-sm">提交需求</Link>
         </div>

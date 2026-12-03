@@ -39,7 +39,7 @@ export function Stat({
     <div>
       <p className="stat-label">{label}</p>
       <p className={size === "lg" ? "stat-value" : "stat-value-sm"}>{value}</p>
-      {hint ? <p className="meta mt-6">{hint}</p> : null}
+      {hint ? <p className="meta mt-8">{hint}</p> : null}
     </div>
   );
 }
@@ -70,7 +70,7 @@ export function EmptyState({
       <div className="feature-icon mx-auto mb-16">
         <Icon name={icon} size={18} />
       </div>
-      <p className="text-body text-15 m-0 mb-6">{title}</p>
+      <p className="text-body text-15 m-0 mb-8">{title}</p>
       {description ? <p className="mx-auto mw-420">{description}</p> : null}
       {action ? <div className="mt-20">{action}</div> : null}
     </div>

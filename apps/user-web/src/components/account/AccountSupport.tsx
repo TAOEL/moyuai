@@ -103,7 +103,7 @@ export function AccountSupport() {
 
       <form onSubmit={onSubmit} className="account-card mb-4">
         <label className="block">
-          <span className="mb-1.5 block text-[11.5px] text-muted">问题类型</span>
+          <span className="mb-2 block text-[11.5px] text-muted">问题类型</span>
           <select
             value={category}
             onChange={(event) => setCategory(event.target.value)}
@@ -117,7 +117,7 @@ export function AccountSupport() {
           </select>
         </label>
         <label className="mt-4 block">
-          <span className="mb-1.5 block text-[11.5px] text-muted">问题描述</span>
+          <span className="mb-2 block text-[11.5px] text-muted">问题描述</span>
           <textarea
             value={message}
             onChange={(event) => setMessage(event.target.value)}

@@ -29,19 +29,19 @@ export default async function ChangelogPage() {
       />
 
       {releases.length > 0 ? (
-        <div className="mt-36">
+        <div className="mt-32">
           {releases.map((release) => (
             <div key={release.id} className="log-row">
               <div>
                 <p className="text-13 fw-600">{formatDate(release.publishedAt)}</p>
-                <div className="row gap-6 mt-6">
+                <div className="row gap-8 mt-8">
                   <Badge tone="muted">v{release.version}</Badge>
                   <Badge>{release.channel}</Badge>
                 </div>
               </div>
               <div>
                 <p className="fw-600">{release.productName}</p>
-                <p className="meta mt-6 lh-19 pre-wrap">
+                <p className="meta mt-8 lh-19 pre-wrap">
                   {release.notes || "本版本以稳定性与兼容性修复为主，无新增功能说明。"}
                 </p>
               </div>
@@ -51,8 +51,8 @@ export default async function ChangelogPage() {
       ) : (
         <div className="empty mt-32">
           <p className="text-body">还没有可展示的版本记录</p>
-          <p className="meta mt-6">首个正式版本发布后会出现在这里。</p>
-          <div className="mt-18">
+          <p className="meta mt-8">首个正式版本发布后会出现在这里。</p>
+          <div className="mt-20">
             <Button href="/announcements" size="sm" variant="secondary">查看公告</Button>
           </div>
         </div>

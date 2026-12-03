@@ -98,13 +98,13 @@ export default function HelpPage() {
       <div className="grid-2 mt-32 align-start gap-40">
         <div>
           {GROUPS.map((group) => (
-            <section key={group.id} id={group.id} className="mb-36">
+            <section key={group.id} id={group.id} className="mb-32">
               <h2 className="h3">{group.title}</h2>
               <div className="mt-12">
                 {group.items.map((item) => (
                   <div key={item.q} className="bordered-row pad-y-16">
                     <p className="fw-600">{item.q}</p>
-                    <p className="meta mt-6 lh-19">{item.a}</p>
+                    <p className="meta mt-8 lh-19">{item.a}</p>
                   </div>
                 ))}
               </div>
@@ -115,7 +115,7 @@ export default function HelpPage() {
         <aside className="aside-sticky">
           <Card>
             <p className="eyebrow">快速入口</p>
-            <div className="stack gap-10 mt-16">
+            <div className="stack gap-12 mt-16">
               {[
                 { href: "/download", label: "下载安装包", icon: "download" as const },
                 { href: "/pricing", label: "查看套餐", icon: "credit" as const },
@@ -131,9 +131,9 @@ export default function HelpPage() {
           </Card>
           <Card className="mt-16">
             <p className="fw-600">提交问题时请附上</p>
-            <div className="stack gap-6 mt-12">
+            <div className="stack gap-8 mt-12">
               {["系统版本与宿主版本", "插件版本号", "报错截图或日志", "订单号（如涉及支付）"].map((item) => (
-                <span key={item} className="row gap-6 meta">
+                <span key={item} className="row gap-8 meta">
                   <Icon name="check" size={13} />
                   {item}
                 </span>

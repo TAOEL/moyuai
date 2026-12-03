@@ -91,10 +91,10 @@ export default async function PricingPage() {
           <p className="meta">设备额度</p>
           <p className="text-13 mt-4">{plan.deviceLimit} 台</p>
           <p className="meta mt-12">包含模块</p>
-          <div className="stack gap-6 mt-6">
+          <div className="stack gap-8 mt-8">
             {plan.modules.length > 0 ? (
               plan.modules.slice(0, 6).map((module) => (
-                <span key={module.key} className="row gap-6 text-13">
+                <span key={module.key} className="row gap-8 text-13">
                   <Icon name="check" size={13} />
                   {module.name}
                 </span>
@@ -133,22 +133,22 @@ export default async function PricingPage() {
               <div className="row between gap-12">
                 <div>
                   <h2 className="h3">单功能与增值包</h2>
-                  <p className="meta mt-6">只需要某一个模块时按需开通，不必买整套。</p>
+                  <p className="meta mt-8">只需要某一个模块时按需开通，不必买整套。</p>
                 </div>
                 <Button href="/market" variant="ghost" size="sm">
                   去功能市场看看
                   <Icon name="arrow-right" size={14} />
                 </Button>
               </div>
-              <div className="price-grid mt-18">{addonPlans.map(renderPlanCard)}</div>
+              <div className="price-grid mt-20">{addonPlans.map(renderPlanCard)}</div>
             </section>
           ) : null}
         </>
       ) : (
         <div className="empty mt-32">
           <p className="text-body">套餐暂时没有加载出来</p>
-          <p className="meta mt-6">请稍后刷新，或直接注册账号后在账户中心查看。</p>
-          <div className="mt-18">
+          <p className="meta mt-8">请稍后刷新，或直接注册账号后在账户中心查看。</p>
+          <div className="mt-20">
             <Button href="/register" size="sm">先注册</Button>
           </div>
         </div>
@@ -162,9 +162,9 @@ export default async function PricingPage() {
         <h2 className="h2">常见问题</h2>
         <div className="grid-2 mt-24">
           {FAQ.map((item) => (
-            <div key={item.q} className="bordered-row pad-y-18">
+            <div key={item.q} className="bordered-row pad-y-20">
               <p className="fw-600">{item.q}</p>
-              <p className="meta mt-6 lh-18">{item.a}</p>
+              <p className="meta mt-8 lh-18">{item.a}</p>
             </div>
           ))}
         </div>
@@ -172,7 +172,7 @@ export default async function PricingPage() {
 
       <div className="card card-pad mt-32 center">
         <p className="h3">企业采购或批量授权？</p>
-        <p className="meta mt-6">把设备数量与使用场景发给我们，按需报价。</p>
+        <p className="meta mt-8">把设备数量与使用场景发给我们，按需报价。</p>
         <div className="mt-16">
           <Link href="/account/support" className="btn btn-secondary btn-sm">联系商务</Link>
         </div>

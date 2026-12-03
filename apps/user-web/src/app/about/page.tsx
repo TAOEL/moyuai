@@ -40,7 +40,7 @@ export default function AboutPage() {
         <div className="grid-2 gap-40">
           <div>
             <h2 className="h2 text-24">为什么叫墨鱼</h2>
-            <p className="mt-14 text-muted lh-19">
+            <p className="mt-16 text-muted lh-19">
               墨鱼看着懒，遇到事会喷墨、会变色、会躲。做设计也一样：不是每一分钟都要硬扛，
               该省力的地方省下来，才有精力处理真正重要的那几笔。
             </p>
@@ -50,7 +50,7 @@ export default function AboutPage() {
           </div>
           <div>
             <h2 className="h2 text-24">我们怎么做</h2>
-            <p className="mt-14 text-muted lh-19">
+            <p className="mt-16 text-muted lh-19">
               从真实的印前、广告制作场景出发，先解决每天都会遇到的重复动作，再考虑更复杂的自动化。
               每个版本都保留更新说明与回滚路径，不用「黑盒升级」绑架用户。
             </p>
@@ -67,7 +67,7 @@ export default function AboutPage() {
           {PRINCIPLES.map((item) => (
             <Card key={item.title}>
               <p className="fw-600">{item.title}</p>
-              <p className="meta mt-6 lh-18">{item.description}</p>
+              <p className="meta mt-8 lh-18">{item.description}</p>
             </Card>
           ))}
         </div>
@@ -78,7 +78,7 @@ export default function AboutPage() {
           <div className="row between wrap gap-16">
             <div>
               <p className="h3">想聊合作、采购或反馈？</p>
-              <p className="meta mt-6">
+              <p className="meta mt-8">
                 在账户中心提交反馈，或直接注册后联系我们。工作日通常 24 小时内回复。
               </p>
             </div>

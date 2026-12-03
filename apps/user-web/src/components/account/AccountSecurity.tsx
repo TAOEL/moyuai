@@ -81,7 +81,7 @@ export function AccountSecurity() {
       <form onSubmit={onSubmit} className="account-card">
         <div className="grid gap-4">
           <label className="block">
-            <span className="mb-1.5 block text-[11.5px] text-muted">当前密码</span>
+            <span className="mb-2 block text-[11.5px] text-muted">当前密码</span>
             <input
               type="password"
               value={current}
@@ -92,7 +92,7 @@ export function AccountSecurity() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[11.5px] text-muted">新密码</span>
+            <span className="mb-2 block text-[11.5px] text-muted">新密码</span>
             <input
               type="password"
               value={next}
@@ -103,7 +103,7 @@ export function AccountSecurity() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-[11.5px] text-muted">确认新密码</span>
+            <span className="mb-2 block text-[11.5px] text-muted">确认新密码</span>
             <input
               type="password"
               value={confirm}

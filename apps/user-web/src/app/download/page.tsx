@@ -59,7 +59,7 @@ export default async function DownloadPage() {
                 <p className="h3">{line.name}</p>
                 <Badge tone={line.status === "live" ? "ok" : "warn"}>{line.statusLabel}</Badge>
               </div>
-              <p className="meta mt-6">{line.app}</p>
+              <p className="meta mt-8">{line.app}</p>
 
               <div className="mt-16">
                 {list.length > 0 ? (
@@ -75,7 +75,7 @@ export default async function DownloadPage() {
                         {formatBytes(release.sizeBytes)} · {formatDate(release.publishedAt)}
                       </p>
                       <a
-                        className="btn btn-secondary btn-sm btn-block mt-10"
+                        className="btn btn-secondary btn-sm btn-block mt-12"
                         href={release.downloadUrl}
                         target="_blank"
                         rel="noreferrer"
@@ -112,7 +112,7 @@ export default async function DownloadPage() {
             <div key={step.title}>
               <p className="eyebrow">0{index + 1}</p>
               <p className="fw-600 mt-8">{step.title}</p>
-              <p className="meta mt-6 lh-18">{step.description}</p>
+              <p className="meta mt-8 lh-18">{step.description}</p>
             </div>
           ))}
         </div>

@@ -52,28 +52,28 @@ export default async function MarketDetailPage({ params }: { params: Promise<{ k
 
   return (
     <div className="container-page section section-first-sm">
-      <Link href="/market" className="meta row gap-6 inline-row">
+      <Link href="/market" className="meta row gap-8 inline-row">
         ← 返回功能市场
       </Link>
 
-      <section className="grid-2 mt-20 gap-36 align-start">
+      <section className="grid-2 mt-20 gap-32 align-start">
         <div className="card thumb-lg">
           <span className="text-accent">{module.name.slice(0, 1)}</span>
         </div>
         <div>
-          <div className="row gap-6 wrap">
+          <div className="row gap-8 wrap">
             {module.category ? <Badge>{module.category.name}</Badge> : null}
             {module.featured ? <Badge tone="accent">精选</Badge> : null}
             <Badge tone={module.free ? "ok" : "warn"}>{module.priceLabel}</Badge>
           </div>
           <h1 className="h2 mt-12">{module.name}</h1>
-          <p className="lead mt-10">{module.summary || module.description}</p>
-          <div className="row gap-6 wrap mt-12">
+          <p className="lead mt-12">{module.summary || module.description}</p>
+          <div className="row gap-8 wrap mt-12">
             {module.tags.map((tag) => (
               <span key={tag} className="badge">#{tag}</span>
             ))}
           </div>
-          <div className="mt-22">
+          <div className="mt-24">
             <MarketDetailCta moduleKey={module.key} free={module.free} />
           </div>
         </div>
@@ -82,17 +82,17 @@ export default async function MarketDetailPage({ params }: { params: Promise<{ k
       <section className="grid-3 mt-32">
         <Card padded>
           <p className="stat-label">适用宿主</p>
-          <p className="stat-value-sm mt-6">{hostLabel}</p>
+          <p className="stat-value-sm mt-8">{hostLabel}</p>
         </Card>
         <Card padded>
           <p className="stat-label">开通方式</p>
-          <p className="stat-value-sm mt-6">
+          <p className="stat-value-sm mt-8">
             {module.free ? "免费，登录即用" : "试用后随套餐开通"}
           </p>
         </Card>
         <Card padded>
           <p className="stat-label">近 30 天开通</p>
-          <p className="stat-value-sm mt-6">
+          <p className="stat-value-sm mt-8">
             {module.orderCount30d > 0 ? `${module.orderCount30d} 次` : "暂无数据"}
           </p>
         </Card>
@@ -101,7 +101,7 @@ export default async function MarketDetailPage({ params }: { params: Promise<{ k
       <section className="grid-2 mt-24 align-start gap-32">
         <Card>
           <h2 className="h3">这个模块能做什么</h2>
-          <div className="mt-14">{renderDetail(module.detailMarkdown)}</div>
+          <div className="mt-16">{renderDetail(module.detailMarkdown)}</div>
         </Card>
         <div>
           <Card>
@@ -124,7 +124,7 @@ export default async function MarketDetailPage({ params }: { params: Promise<{ k
             <p className="meta mt-8 lh-18">
               先看帮助中心的排查步骤；仍未解决就在账户中心提交反馈，附上模块名与报错截图。
             </p>
-            <div className="row gap-8 mt-14">
+            <div className="row gap-8 mt-16">
               <Button href="/help" size="sm" variant="secondary">帮助中心</Button>
               <Button href="/account/support" size="sm" variant="ghost">提交反馈</Button>
             </div>

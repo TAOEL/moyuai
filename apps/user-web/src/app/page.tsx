@@ -102,22 +102,22 @@ export default async function HomePage() {
               <span />
             </div>
             <div className="hero-visual-body">
-              <p className="meta mb-14">界面示意 · 账户概览</p>
+              <p className="meta mb-16">界面示意 · 账户概览</p>
               <div className="hero-demo-plan">
                 <div>
                   <p className="stat-label">当前套餐</p>
-                  <p className="text-18 fw-600 mt-6">专业版 · 年付</p>
+                  <p className="text-18 fw-600 mt-8">专业版 · 年付</p>
                 </div>
                 <Badge tone="ok">生效中</Badge>
               </div>
               <div className="hero-demo-grid">
                 <div className="hero-demo-kv">
                   <p className="stat-label">算力余额</p>
-                  <p className="text-15 fw-600 mt-6">680 点</p>
+                  <p className="text-15 fw-600 mt-8">680 点</p>
                 </div>
                 <div className="hero-demo-kv">
                   <p className="stat-label">设备额度</p>
-                  <p className="text-15 fw-600 mt-6">2 / 3 台</p>
+                  <p className="text-15 fw-600 mt-8">2 / 3 台</p>
                 </div>
               </div>
               <div className="mt-12">
@@ -167,7 +167,7 @@ export default async function HomePage() {
                 </h3>
                 <p className="meta mt-4">{line.app}</p>
                 <p className="mt-12 text-muted lh-18">{line.tagline}</p>
-                <span className="row gap-6 mt-18 text-body text-13">
+                <span className="row gap-8 mt-20 text-body text-13">
                   了解详情 <Icon name="arrow-right" size={14} />
                 </span>
               </Link>
@@ -232,7 +232,7 @@ export default async function HomePage() {
           ) : (
             <div className="empty">
               <p className="text-body">当前没有可展示的模块</p>
-              <p className="meta mt-6">可以先下载插件，登录后自动获得免费模块。</p>
+              <p className="meta mt-8">可以先下载插件，登录后自动获得免费模块。</p>
             </div>
           )}
         </div>
@@ -256,7 +256,7 @@ export default async function HomePage() {
               {highlightPlans.map((plan) => (
                 <div key={plan.id} className="card card-pad">
                   <p className="h3">{plan.name}</p>
-                  <p className="meta mt-6 min-h-40">{plan.description}</p>
+                  <p className="meta mt-8 min-h-40">{plan.description}</p>
                   <p className="price-value mt-16">
                     {plan.code === "free"
                       ? "免费"
@@ -283,11 +283,11 @@ export default async function HomePage() {
         <div className="container-page">
           <div className="card cta-panel">
             <p className="eyebrow">现在开始</p>
-            <h2 className="h2 mt-10">把今天省下来的时间，留给真正的设计</h2>
+            <h2 className="h2 mt-12">把今天省下来的时间，留给真正的设计</h2>
             <p className="lead mt-12 mx-auto mw-560">
               注册墨鱼账号，下载插件，登录即用。免费模块不需要付费。
             </p>
-            <div className="row gap-12 justify-center mt-26">
+            <div className="row gap-12 justify-center mt-24">
               <Button href="/register" size="lg">免费注册</Button>
               <Button href="/download" size="lg" variant="secondary">下载插件</Button>
             </div>

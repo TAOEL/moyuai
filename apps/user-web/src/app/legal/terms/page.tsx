@@ -12,10 +12,10 @@ export default function TermsPage() {
   return (
     <div className="container-page section section-first is-legal">
       <p className="eyebrow">法律条款</p>
-      <h1 className="h2 mt-10">用户协议</h1>
+      <h1 className="h2 mt-12">用户协议</h1>
       <p className="meta mt-8">生效日期：{UPDATED}</p>
 
-      <div className="prose mt-28">
+      <div className="prose mt-24">
         <p>
           本协议是你与墨鱼 AI（下称“我们”）之间关于使用墨鱼软件、网站与相关服务的约定。
           注册账号或使用服务，即表示你已阅读并同意本协议。

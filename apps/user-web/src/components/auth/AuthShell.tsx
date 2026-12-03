@@ -41,8 +41,8 @@ export function AuthShell({
       <div>
         <div className="card card-pad">
           <h2 className="auth-card-title">{title}</h2>
-          <p className="meta mt-6">{subtitle}</p>
-          <div className="mt-22">{children}</div>
+          <p className="meta mt-8">{subtitle}</p>
+          <div className="mt-24">{children}</div>
         </div>
         <p className="meta auth-note">
           继续即表示同意 <Link href="/legal/terms" className="underline">用户协议</Link> 与{" "}

@@ -50,7 +50,7 @@ export default async function AnnouncementsPage() {
                     <Badge tone={levelTone(item.level)}>{levelLabel(item.level)}</Badge>
                     {item.productName ? <Badge>{item.productName}</Badge> : null}
                   </div>
-                  <h2 className="h3 mt-10">{item.title}</h2>
+                  <h2 className="h3 mt-12">{item.title}</h2>
                 </div>
                 <span className="meta nowrap">{formatDateTime(item.startsAt)}</span>
               </div>
@@ -58,7 +58,7 @@ export default async function AnnouncementsPage() {
                 {item.body}
               </p>
               {item.endsAt ? (
-                <p className="meta mt-10">有效期至 {formatDateTime(item.endsAt)}</p>
+                <p className="meta mt-12">有效期至 {formatDateTime(item.endsAt)}</p>
               ) : null}
             </Card>
           ))}
@@ -66,8 +66,8 @@ export default async function AnnouncementsPage() {
       ) : (
         <div className="empty mt-32">
           <p className="text-body">暂时没有需要通知的事项</p>
-          <p className="meta mt-6">有维护或版本变更时会在这里发布。</p>
-          <div className="row gap-12 justify-center mt-18">
+          <p className="meta mt-8">有维护或版本变更时会在这里发布。</p>
+          <div className="row gap-12 justify-center mt-20">
             <Button href="/changelog" size="sm" variant="secondary">查看更新日志</Button>
             <Button href="/account/support" size="sm" variant="ghost">提交问题</Button>
           </div>

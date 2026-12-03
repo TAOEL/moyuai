@@ -116,7 +116,7 @@ export function MarketBrowser({
         </div>
       </section>
 
-      <section className="mt-26">
+      <section className="mt-24">
         <div className="row gap-8 wrap">
           <button
             type="button"
@@ -150,7 +150,7 @@ export function MarketBrowser({
             />
             <Button size="sm" type="submit">搜索</Button>
           </form>
-          <div className="row gap-6">
+          <div className="row gap-8">
             {SORT_TABS.map((tab) => (
               <button
                 key={tab.key}
@@ -177,12 +177,12 @@ export function MarketBrowser({
           ))}
         </div>
       ) : items.length === 0 && !loading ? (
-        <div className="empty mt-28">
-          <div className="feature-icon mx-auto mb-14">
+        <div className="empty mt-24">
+          <div className="feature-icon mx-auto mb-16">
             <Icon name="search" size={18} />
           </div>
           <p className="text-body">没有找到匹配的模块</p>
-          <p className="meta mt-6">
+          <p className="meta mt-8">
             {activeFilter ? "换个关键词或切回全部分类试试。" : "当前没有可展示的模块，稍后再查看。"}
           </p>
           {activeFilter ? (

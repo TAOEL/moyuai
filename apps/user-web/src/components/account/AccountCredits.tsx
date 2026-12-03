@@ -90,7 +90,7 @@ export function AccountCredits() {
         </div>
       ) : null}
 
-      <section className="account-card mb-6">
+      <section className="account-card mb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-[11px] text-muted">可用积分</p>
