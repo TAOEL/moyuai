@@ -21,7 +21,7 @@
       "accentInk": "#1F0D06",
       "danger": "#F87171",
       "warning": "#FBBF24",
-      "success": "#07C160"
+      "success": "#FF6B35"
     },
     "light": {
       "bg": "#FAFAFA",
@@ -36,7 +36,7 @@
       "accentInk": "#1F0D06",
       "danger": "#DC2626",
       "warning": "#B45309",
-      "success": "#059A4C"
+      "success": "#FF6B35"
     }
   },
   "radii": {

@@ -20,7 +20,7 @@
   --accentInk: #1F0D06;
   --danger: #F87171;
   --warning: #FBBF24;
-  --success: #07C160;
+  --success: #FF6B35;
 
   /* 兼容旧类名（v1 页面还在用 bg-card / border-line / text-log-text） */
   --card: var(--surface);
@@ -60,7 +60,7 @@
   --accentInk: #1F0D06;
   --danger: #DC2626;
   --warning: #B45309;
-  --success: #059A4C;
+  --success: #FF6B35;
   --shadow-pop: 0 18px 48px rgb(0 0 0 / 0.08);
 }
 
