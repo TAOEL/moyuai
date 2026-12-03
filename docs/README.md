@@ -108,7 +108,8 @@
 | `acceptance/20_PHASE3_FINAL_REPORT.md` | 阶段 3 最终实施报告：19 卡提交、API/模型/契约、测试、证据、技术债、回退 | PASS（未合并、未 push） |
 | `archive/stage3/T-*.md、T-QA-01` | 阶段 3 逐卡验收卡与集成验收（含证据索引 `archive/stage3/evidence/README.md`） | 全部 PASS |
 | `archive/user-web/T-WEB-01…05、T-ADMIN-08、T-WEB-06` | 阶段 2 逐卡验收记录、证据索引与回退方式 | 全部 PASS（逐卡经用户确认） |
-| `archive/phase4/T4-08-billing-product-definition-v1.1.md` | 计费与权益产品定义 v1.1：现状证据、AI 访问权/用量双门、钱包批次、预占结算、开源 POC、迁移与验收 | PROPOSED（待技术负责人批准；未编码） |
+| `phase4/T4-08-billing-product-definition-v1.1.md` | 计费与权益产品定义 v1.1：现状证据、AI 访问权/用量双门、钱包批次、预占结算、开源 POC、迁移与验收 | PROPOSED（待技术负责人批准；未编码） |
+| `phase4/T4-10-P0-billing-design-poc-task-card.md` | P0 计费与权益设计与 POC 任务卡：D1～D7 决策门禁、开源 POC、迁移/回退、目标契约与 P1/P2 任务卡 | DRAFT（只出卡；未编码） |
 
 阶段 2 新增工程：`apps/user-web/`（手写最小 Next 16 骨架：首页 / 登录 / 注册 / 账户概览，会话 SDK + 服务端门禁 + noindex）、`apps/admin-web/`（Vite + React + Ant Design 5 的 Admin POC，`/admin-next` 含订单/订阅/审计/用户/页面与导航）、`server/src/web`（网页会话 BFF 与 `/web/me`）、`server/src/public`（公开导航接口）、`server/src/admin/admin-user.*`（Admin 用户管理）。任务卡与证据见 `docs/archive/user-web/`。
 

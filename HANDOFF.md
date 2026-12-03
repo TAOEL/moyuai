@@ -44,7 +44,8 @@
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
 1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；`docs/AI执行契约.md` 保留并纳入文档索引；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
-2. **push 已完成（2026-12-02）**：`feat/web-v2-delivery` 已推送到 `https://github.com/TAOEL/moyuai`，远端分支同名；当时 `main` 未动，后续归档与收尾已提交到本地 `main`。
+2. **push 已完成（2026-12-03）**：本地 `main` 已推送到 `https://github.com/TAOEL/moyuai`，远端 `main` 现为 `ffdba3a`；工作区干净，无待推送提交。
+3. **下一步 P0（2026-12-03）**：已出任务卡 `docs/phase4/T4-10-P0-billing-design-poc-task-card.md`；先等 D1/D3/D4 拍板，不写业务代码、不接真实支付/Provider。
 
 冷启动（AC-030 / AC-052）已全部通过，**不要再重复测**。
 
@@ -73,8 +74,11 @@
 4. **常驻服务**：本机有 uvicorn 服务占着 cmd 窗口，**不要在它里面敲命令**；另开 PowerShell 窗口操作。
 5. **迁移后的依赖目录**：`services/cloud/node_modules`、`apps/user-web/node_modules` 原是指向旧 `刀` 的 junction；退役前已复制为真实目录。以后若再搬仓库，先把 junction 实体化，否则 `npm test` 会报 `jest` / `vitest` 找不到。
 
-## 六、当前状态（仅剩 push 待确认）
+## 六、当前状态（2026-12-03）
 
 - 收尾项已全部执行：归档、AI 契约归属、空目录清理、测试账号清理均于 2026-12-02 完成。
 - 仓库主目录迁移已完成：`moyuai` 现在是独立仓库，`.git` 是自己的目录；旧工作区 `刀` 已退役（送入回收站）。
-- `main` 已包含归档提交与本次收尾文档，领先 `origin/main` 3 个提交，**尚未 push**；需要时再推。
+- 本地资产已统一收进 `local/`：备份、证据、保留构建均在 `local/` 下；Git 只跟踪 `local/README.md`，`release-keys` 仍在项目外。
+- `t4-09-dist` 旧构建已送回收站；回收站未清空前仍占磁盘，清空与否由技术负责人决定。
+- `main` 已与 `origin/main` 同步，当前 `ffdba3a`，工作区干净；完整回归 21/21 PASS（日志 `artifacts/test-runs/20261202-205142`）。
+- P0 任务卡已出，状态 DRAFT；下一步等 D1/D3/D4 拍板后再进入 POC，不写业务代码。
