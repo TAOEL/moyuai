@@ -10,6 +10,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     name: checks
@@ -17,6 +20,8 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: 准备 Node 22（与本地验证版本一致）
         uses: actions/setup-node@v4
@@ -29,6 +34,9 @@ jobs:
 
       - name: 文档断链检查
         run: npm run check:docs
+
+      - name: 密钥样式扫描（只报告位置与类型，不回显原文）
+        run: npm run check:secrets
 
       - name: 治理脚本单元测试
         run: npm run test:governance
