@@ -128,11 +128,13 @@ function validateGeneratedTs(relativePath, expected, label) {
 
 function validateAdminTheme(relativePath, label) {
   const source = read(relativePath, label);
+  /* 主色已改从 webTokens（v2）读取，只强制 import webTokens；
+   * designTokens（v1 存档）可留可去，避免为了兼容校验而保留未使用的 import。 */
   assert(
-    /import\s*\{[^}]*\bdesignTokens\b[^}]*\bwebTokens\b[^}]*\}\s*from\s*"\.\/generated\/design-tokens";/.test(
+    /import\s*\{[^}]*\bwebTokens\b[^}]*\}\s*from\s*"\.\/generated\/design-tokens";/.test(
       source,
     ),
-    `${label}: must import designTokens and webTokens from generated tokens`,
+    `${label}: must import webTokens from generated tokens`,
   );
   for (const [name, reference] of Object.entries(ADMIN_THEME_REFS)) {
     assert(source.includes(`${name}: ${reference}`), `${label}: ${name} must use ${reference}`);
@@ -557,7 +559,7 @@ function main() {
   // 3) Admin CSS：逐项比较品牌变量，包括 --brand-green-active / --teal-600。
   const adminCssTokenCount = validateCssFile(adminCssPath, adminCssMap(tokens), "Admin CSS");
 
-  // 4) Admin 生成文件：完整 brand + admin 对象必须与契约一致。
+  // 4) Admin 生成文件：完整 brand + admin 对象必须与 v1 契约一致（CDR 共享品牌层存档）。
   validateGeneratedTs(adminGeneratedPath, adminGeneratedExpected(tokens), "Admin generated TS");
 
   // 5) Admin App：必须从生成令牌读取，不能绕过写死品牌色。

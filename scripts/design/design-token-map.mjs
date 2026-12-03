@@ -94,9 +94,10 @@ export function adminGeneratedExpected(tokens) {
 }
 
 export const ADMIN_THEME_REFS = {
-  colorPrimary: "designTokens.admin.colorPrimary",
-  colorPrimaryActive: "designTokens.admin.colorPrimaryActive",
-  colorInfo: "designTokens.admin.colorInfo",
+  /* 主色跟 v2 双主题走（Web/Admin 换色不动 CDR 的 v1 品牌层），active 态取 v2 brand。 */
+  colorPrimary: "c.accent",
+  colorPrimaryActive: "webTokens.brand.accentActive",
+  colorInfo: "c.accent",
   // 成功/错误等状态色跟当前主题走，v2 由 webTokens 提供，不能再写死品牌色。
   colorSuccess: "c.success",
   siderBg: "c.surface",

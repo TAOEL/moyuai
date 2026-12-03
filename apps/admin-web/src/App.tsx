@@ -9,7 +9,7 @@ import { bootstrapSession, logout as apiLogout } from "./api/client";
 import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
 import { dataProvider } from "./providers/data-provider";
-import { designTokens, webTokens } from "./generated/design-tokens";
+import { webTokens } from "./generated/design-tokens";
 import type { WebThemeName } from "./generated/design-tokens";
 import "./styles.css";
 
@@ -94,10 +94,13 @@ function buildTheme(mode: WebThemeName): ThemeConfig {
     cssVar: { key: "moyu-admin" },
     algorithm: mode === "dark" ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
     token: {
-      colorPrimary: designTokens.admin.colorPrimary,
-      colorPrimaryActive: designTokens.admin.colorPrimaryActive,
-      colorInfo: designTokens.admin.colorInfo,
+      /* 主色跟 v2 双主题走：Web/Admin 换主色不必改 CDR 的 v1 品牌层。 */
+      colorPrimary: c.accent,
+      colorPrimaryActive: webTokens.brand.accentActive,
+      colorInfo: c.accent,
       colorSuccess: c.success,
+      /* 橙底白字对比度只有约 3:1；主按钮文字与 user-web 一致用 accentInk（深棕黑）。 */
+      colorTextLightSolid: c.accentInk,
       colorWarning: c.warning,
       colorError: c.danger,
       colorBgBase: c.bg,

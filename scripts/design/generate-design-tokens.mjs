@@ -16,6 +16,9 @@ const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
 const webContract = JSON.parse(fs.readFileSync(webContractPath, "utf8"));
 
 const brand = contract.brand;
+/* admin 段保留 v1 品牌层（CDR 共享契约的存档值）。
+ * Admin 界面的主色自 2026-12-03 起改读 webTokens.themes[mode].accent（v2），
+ * 这样 Web/Admin 换主色不必牵动 CDR 的 v1 品牌层。 */
 const admin = {
   colorPrimary: brand.accentPrimary,
   colorPrimaryHover: brand.accentPrimaryHover,
