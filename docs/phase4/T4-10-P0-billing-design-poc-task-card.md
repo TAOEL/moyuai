@@ -1,7 +1,7 @@
 # T4-10 P0 计费与权益设计与 POC — 任务卡（只出卡，不写码）
 
-- 状态：**DRAFT｜D1 访问权双轨 + 周期点数可配置（Pro/Team 默认 0；AI 增强包默认访问 + 3 点）已确认；D3 首个 AI 计费选 AI 抠图；D4 待批准**
-- 基线：`moyuai` `main` @ `ffdba3a`（2026-12-03，已与 `origin/main` 同步）
+- 状态：**DRAFT｜D1 访问权双轨 + 周期点数可配置（Pro/Team 默认 0；AI 增强包默认访问 + 3 点）已确认；D3 首个 AI 计费选 AI 抠图；D4 POC 已执行，结论待签收**
+- 基线：`moyuai` `main` @ `f95dffc`（2026-12-03，P0 文档提交后）
 - 依据：`docs/phase4/T4-08-billing-product-definition-v1.1.md`（PROPOSED）
 - 档位：中（设计与 POC，不改代码）
 - 验收档：决策档 + POC 证据档
@@ -13,7 +13,7 @@
 
 ## 1. 当前事实与边界
 
-- v1.1 仍是 **PROPOSED**，D1/D4 尚未完整批准；D1 的「访问权归属」「周期点数 D 方案」和 D3 已于 2026-12-03 确认：**Pro/Team 与独立 AI 增强包双轨支持，周期点数后台可配置、不写死；Pro/Team 默认 0 点/月，AI 增强包默认访问 + 3 点；首个 AI 计费 operation 选 AI 抠图**。加量包、VIP 赠送和 D4 仍未定。
+- v1.1 仍是 **PROPOSED**，D1 尚未完整批准；D1 的「访问权归属」「周期点数 D 方案」和 D3 已于 2026-12-03 确认：**Pro/Team 与独立 AI 增强包双轨支持，周期点数后台可配置、不写死；Pro/Team 默认 0 点/月，AI 增强包默认访问 + 3 点；首个 AI 计费 operation 选 AI 抠图**。加量包、VIP 赠送待定；D4 POC 已于 2026-12-03 执行，建议自研最小 AI 用量账本，结论待技术负责人签收（见 `T4-10-P0-poc-report.md`）。
 - 现有商业骨架：`Plan / PlanModule / Order / Subscription / ModuleGrant / PaymentEvent / CreditWallet / CreditLedger`；支付只有 `manual` 和 `fake_sandbox`。
 - 当前没有真实商户号、API 密钥、webhook secret，也没有真实 AI Provider；`fake_sandbox` 不能冒充真实收款。
 - 本卡不恢复离线授权，不把「设备永久买断」解释为永久离线可用。
@@ -26,7 +26,7 @@
 | D1 | AI 商业组合 | 访问权 + 周期包含 AI 点 + 超额加量包；VIP 默认只覆盖访问权 | **PARTIAL：访问权双轨 + 周期点数可配置（Pro/Team 默认 0；AI 增强包默认访问 + 3 点）已确认；其余待定** | AI 套餐、赠送额度、加量包都无法定契约 |
 | D2 | AI 内部单位 | 统一 `ai_point`，同时保留原始 token/页/张/字符 | PROPOSED，可随 D1 确认 | 账本和报价口径会反复改 |
 | D3 | 首个 AI 计费 operation | 选一个真实高频操作单独闭环；OCR 与翻译分开定价 | **CONFIRMED：AI 抠图（BackgroundRemoval）** | 已确认，P2 最小闭环对象为 AI 抠图 |
-| D4 | 开源 POC | OpenMeter 优先 AI 计量，Lago 备选整体计费；Keygate 不默认扩成授权迁移 | **DECISION REQUIRED** | 无法判断是否继续扩展自研计费 |
+| D4 | 开源 POC | OpenMeter 优先 AI 计量，Lago 备选整体计费；Keygate 不默认扩成授权迁移 | **POC 已执行：建议自研最小 AI 用量账本，OpenMeter 仅作设计参考；结论待签收（见 `T4-10-P0-poc-report.md`）** | 已给出建议；签收前不能宣称已完成 |
 | D5 | 超额策略 | 默认不允许透支，余额不足引导购买加量包 | PROPOSED | 负向测试和错误码无法定稿 |
 | D6 | 设备永久买断 | 保留商品模型，但继续在线授权，不恢复离线 Grant | PROPOSED，与现行规则一致 | 容易被误解为离线永久可用 |
 | D7 | 真实支付与 AI Provider | 暂无商户/Provider 证据，不擅自指定 | UNKNOWN / 后续立项 | P3 和 T4-10 真实支付实现被阻塞 |
@@ -76,7 +76,9 @@
 2. 配置变更的审批和审计角色：谁能改、是否需要双人复核。
 3. VIP 是否额外赠送 AI 点；如果赠送，单独配置 `vip_ai_allowance`，不写成无限。
 4. 超额加量包的点数、价格、有效期、限购和退款规则。
-5. D4 开源 POC 仍需单独拍板；D3 已确认首个 AI 计费 operation 为 AI 抠图。
+5. D4 POC 已执行，建议自研最小 AI 用量账本，结论待签收；D3 已确认首个 AI 计费 operation 为 AI 抠图。
+
+> 上述剩余参数的「建议值 + 待签收清单」已整理到 `T4-10-P0-decisions.md`；未签收前不按建议值编码。
 
 ### D3 已确认：首个 AI 计费 operation = AI 抠图（2026-12-03）
 
@@ -88,7 +90,7 @@
 - 上线前校验：D3 定价出来后，必须验证「3 点至少能完成 1 次典型抠图」；如果单次价格 >3，必须调整起始点数或单价，否则默认包一开就不可用。
 - 明确不做：不接 Provider、不写执行接口、不写前端、不定最终价格；这些留 P2/P3。
 
-**P0 开工门禁：D1 访问权双轨 + 周期点数可配置（Pro/Team 默认 0；AI 增强包默认访问 + 3 点）已确认；D3 已确认 AI 抠图；D1 剩余参数、D4 仍需技术负责人拍板。** D2/D5/D6 可随 D1 一并确认；D7 允许保持 UNKNOWN，但必须写进阻塞清单。
+**P0 开工门禁：D1 访问权双轨 + 周期点数可配置（Pro/Team 默认 0；AI 增强包默认访问 + 3 点）已确认；D3 已确认 AI 抠图；D4 POC 已执行，结论待签收；D1 剩余参数仍待技术负责人拍板。** D2/D5/D6 可随 D1 一并确认；D7 允许保持 UNKNOWN，但必须写进阻塞清单。
 
 ## 3. P0 任务卡
 
@@ -116,7 +118,7 @@
 
 ### 卡 P0-2：开源计费组件限时 POC
 
-- 前置门禁：D4 批准；依赖 P0-1 的 D1/D3 口径。
+- 前置门禁：D4 POC 已批准并于 2026-12-03 执行；依赖 P0-1 的 D1/D3 口径；最终选型结论待签收。
 - 一句话目标：用不超过 1 天的时间，判断 OpenMeter / Lago 是否值得接入，还是继续扩展现有 NestJS/Prisma。
 - 候选边界：
   - OpenMeter：优先验证 AI 原始事件、实时用量、额度、访问限制；Apache-2.0。
@@ -134,7 +136,7 @@
 - 产出：
   - 一页对比矩阵（候选 / 版本 / 许可证 / 部署成本 / 适配点 / 风险 / 结论）；
   - 可复现的最小验证命令或操作记录；
-  - **四选一结论**：直接采用 / 配置扩展 / Adapter 集成 / 确无合适才自研；
+  - **四选一结论**：直接采用 / 配置扩展 / Adapter 集成 / 确无合适才自研；本轮实测后建议「确无合适才自研」，见 `T4-10-P0-poc-report.md`；
   - 许可证复核记录，不把「公开仓库写了 MIT/Apache/AGPL」当成法律意见。
 - 验收口径：
   - AC-01：每个候选锁定版本并重读 LICENSE；
@@ -208,7 +210,7 @@ P0-1 商业组合与决策
 
 ## 5. P0 退出条件
 
-- D1 访问权归属、周期点数 D 方案、Pro/Team 默认 0 点/月、AI 增强包默认访问 + 3 点已确认；D3 已确认 AI 抠图；D1 剩余参数（AI 增强包周期/结转/有效期、审计、加量包、VIP 赠送）、D4 已由技术负责人批准；D2/D5/D6 已确认或明确标 UNKNOWN；D7 有阻塞清单。
+- D1 访问权归属、周期点数 D 方案、Pro/Team 默认 0 点/月、AI 增强包默认访问 + 3 点已确认；D3 已确认 AI 抠图；D1 剩余参数（AI 增强包周期/结转/有效期、审计、加量包、VIP 赠送）已由技术负责人批准；D4 POC 结论已签收；D2/D5/D6 已确认或明确标 UNKNOWN；D7 有阻塞清单。
 - POC 完成四选一，附许可证复核和可复现证据。
 - 数据迁移与回退设计完成，明确不改生产数据。
 - 目标契约、P1/P2 任务卡和验收矩阵完成。
@@ -242,8 +244,8 @@ P0-1 商业组合与决策
 ## 8. 交付物清单
 
 - 本任务卡：`docs/phase4/T4-10-P0-billing-design-poc-task-card.md`
-- 决策记录：建议 `docs/phase4/T4-10-P0-decisions.md`（执行时创建）
-- POC 对比：建议 `docs/phase4/T4-10-P0-poc-report.md`（执行时创建）
+- 决策记录：`docs/phase4/T4-10-P0-decisions.md`（已创建；确认项 + 待签收建议）
+- POC 对比：`docs/phase4/T4-10-P0-poc-report.md`（已创建，待签收）
 - 迁移与回退：建议 `docs/phase4/T4-10-P0-migration-rollback.md`（执行时创建）
 - 目标契约与任务卡：建议 `docs/phase4/T4-10-P0-contract-and-cards.md`（执行时创建）
 
