@@ -21,7 +21,7 @@ export function AuthShell({
           <br />
           管住所有授权。
         </h1>
-        <p className="lead" style={{ marginTop: 16, maxWidth: 460 }}>
+        <p className="lead mt-16 mw-460">
           订阅、订单、积分、设备与版本更新，在同一个工作台里闭环。换电脑也不用重新买。
         </p>
         <div className="auth-points">
@@ -41,12 +41,12 @@ export function AuthShell({
       <div>
         <div className="card card-pad">
           <h2 className="auth-card-title">{title}</h2>
-          <p className="meta" style={{ marginTop: 6 }}>{subtitle}</p>
-          <div style={{ marginTop: 22 }}>{children}</div>
+          <p className="meta mt-6">{subtitle}</p>
+          <div className="mt-22">{children}</div>
         </div>
-        <p className="meta" style={{ textAlign: "center", marginTop: 14, lineHeight: 1.8 }}>
-          继续即表示同意 <Link href="/legal/terms" style={{ textDecoration: "underline" }}>用户协议</Link> 与{" "}
-          <Link href="/legal/privacy" style={{ textDecoration: "underline" }}>隐私政策</Link>
+        <p className="meta auth-note">
+          继续即表示同意 <Link href="/legal/terms" className="underline">用户协议</Link> 与{" "}
+          <Link href="/legal/privacy" className="underline">隐私政策</Link>
         </p>
       </div>
     </div>

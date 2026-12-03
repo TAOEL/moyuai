@@ -33,7 +33,7 @@ export default async function AnnouncementsPage() {
   }
 
   return (
-    <div className="container-page section" style={{ paddingTop: 56, maxWidth: 900 }}>
+    <div className="container-page section section-first is-doc">
       <PageHeader
         eyebrow="公告"
         title="产品公告与维护通知"
@@ -41,33 +41,33 @@ export default async function AnnouncementsPage() {
       />
 
       {announcements.length > 0 ? (
-        <div className="stack gap-12" style={{ marginTop: 32 }}>
+        <div className="stack gap-12 mt-32">
           {announcements.map((item) => (
             <Card key={item.id}>
-              <div className="row between" style={{ alignItems: "flex-start" }}>
+              <div className="row between align-start">
                 <div>
                   <div className="row gap-8">
                     <Badge tone={levelTone(item.level)}>{levelLabel(item.level)}</Badge>
                     {item.productName ? <Badge>{item.productName}</Badge> : null}
                   </div>
-                  <h2 className="h3" style={{ marginTop: 10 }}>{item.title}</h2>
+                  <h2 className="h3 mt-10">{item.title}</h2>
                 </div>
-                <span className="meta" style={{ whiteSpace: "nowrap" }}>{formatDateTime(item.startsAt)}</span>
+                <span className="meta nowrap">{formatDateTime(item.startsAt)}</span>
               </div>
-              <p style={{ marginTop: 12, color: "var(--muted)", lineHeight: 1.9, whiteSpace: "pre-wrap" }}>
+              <p className="mt-12 text-muted lh-19 pre-wrap">
                 {item.body}
               </p>
               {item.endsAt ? (
-                <p className="meta" style={{ marginTop: 10 }}>有效期至 {formatDateTime(item.endsAt)}</p>
+                <p className="meta mt-10">有效期至 {formatDateTime(item.endsAt)}</p>
               ) : null}
             </Card>
           ))}
         </div>
       ) : (
-        <div className="empty" style={{ marginTop: 32 }}>
-          <p style={{ color: "var(--text)" }}>暂时没有需要通知的事项</p>
-          <p className="meta" style={{ marginTop: 6 }}>有维护或版本变更时会在这里发布。</p>
-          <div className="row gap-12" style={{ justifyContent: "center", marginTop: 18 }}>
+        <div className="empty mt-32">
+          <p className="text-body">暂时没有需要通知的事项</p>
+          <p className="meta mt-6">有维护或版本变更时会在这里发布。</p>
+          <div className="row gap-12 justify-center mt-18">
             <Button href="/changelog" size="sm" variant="secondary">查看更新日志</Button>
             <Button href="/account/support" size="sm" variant="ghost">提交问题</Button>
           </div>

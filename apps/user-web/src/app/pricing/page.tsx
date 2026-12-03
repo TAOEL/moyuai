@@ -54,7 +54,7 @@ export default async function PricingPage() {
   });
 
   return (
-    <div className="container-page section" style={{ paddingTop: 56 }}>
+    <div className="container-page section section-first">
       <PageHeader
         eyebrow="定价"
         title="先免费用，觉得值再升级"
@@ -62,7 +62,7 @@ export default async function PricingPage() {
       />
 
       {plans.length > 0 ? (
-        <div className="price-grid" style={{ marginTop: 40 }}>
+        <div className="price-grid mt-40">
           {plans.map((plan) => {
             const highlighted = plan.priceCents > 0 && plan.code !== "enterprise";
             return (
@@ -75,8 +75,8 @@ export default async function PricingPage() {
                   <p className="h3">{plan.name}</p>
                   {highlighted ? <Badge tone="accent">推荐</Badge> : null}
                 </div>
-                <p className="meta" style={{ marginTop: 8, minHeight: 44 }}>{plan.description}</p>
-                <p className="price-value" style={{ marginTop: 16 }}>
+                <p className="meta mt-8 min-h-44">{plan.description}</p>
+                <p className="price-value mt-16">
                   {plan.code === "free"
                     ? "免费"
                     : plan.priceCents === 0
@@ -84,16 +84,16 @@ export default async function PricingPage() {
                       : formatMoney(plan.priceCents, plan.currency)}
                   {plan.priceCents > 0 ? <small> / {plan.permanent ? "永久" : `${plan.periodDays ?? 30} 天`}</small> : null}
                 </p>
-                <p className="meta" style={{ marginTop: 4 }}>{planPeriod(plan)}</p>
+                <p className="meta mt-4">{planPeriod(plan)}</p>
 
-                <div style={{ marginTop: 18, borderTop: "1px solid var(--line)", paddingTop: 16 }}>
+                <div className="pricing-spec">
                   <p className="meta">设备额度</p>
-                  <p style={{ fontSize: 13, marginTop: 4 }}>{plan.deviceLimit} 台</p>
-                  <p className="meta" style={{ marginTop: 12 }}>包含模块</p>
-                  <div className="stack gap-6" style={{ marginTop: 6 }}>
+                  <p className="text-13 mt-4">{plan.deviceLimit} 台</p>
+                  <p className="meta mt-12">包含模块</p>
+                  <div className="stack gap-6 mt-6">
                     {plan.modules.length > 0 ? (
                       plan.modules.slice(0, 6).map((module) => (
-                        <span key={module.key} className="row gap-6" style={{ fontSize: 13 }}>
+                        <span key={module.key} className="row gap-6 text-13">
                           <Icon name="check" size={13} />
                           {module.name}
                         </span>
@@ -117,10 +117,10 @@ export default async function PricingPage() {
           })}
         </div>
       ) : (
-        <div className="empty" style={{ marginTop: 32 }}>
-          <p style={{ color: "var(--text)" }}>套餐暂时没有加载出来</p>
-          <p className="meta" style={{ marginTop: 6 }}>请稍后刷新，或直接注册账号后在账户中心查看。</p>
-          <div style={{ marginTop: 18 }}>
+        <div className="empty mt-32">
+          <p className="text-body">套餐暂时没有加载出来</p>
+          <p className="meta mt-6">请稍后刷新，或直接注册账号后在账户中心查看。</p>
+          <div className="mt-18">
             <Button href="/register" size="sm">先注册</Button>
           </div>
         </div>
@@ -130,22 +130,22 @@ export default async function PricingPage() {
         价格展示不含促销活动；实际应付金额以订单确认页与服务端套餐为准。
       </div>
 
-      <section className="section" style={{ paddingBottom: 0 }}>
+      <section className="section section-flush">
         <h2 className="h2">常见问题</h2>
         <div className="grid-2 mt-24">
           {FAQ.map((item) => (
-            <div key={item.q} style={{ padding: "18px 0", borderTop: "1px solid var(--line)" }}>
-              <p style={{ fontSize: 14, fontWeight: 600 }}>{item.q}</p>
-              <p className="meta" style={{ marginTop: 6, lineHeight: 1.8 }}>{item.a}</p>
+            <div key={item.q} className="bordered-row pad-y-18">
+              <p className="fw-600">{item.q}</p>
+              <p className="meta mt-6 lh-18">{item.a}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <div className="card card-pad mt-32" style={{ textAlign: "center" }}>
+      <div className="card card-pad mt-32 center">
         <p className="h3">企业采购或批量授权？</p>
-        <p className="meta" style={{ marginTop: 6 }}>把设备数量与使用场景发给我们，按需报价。</p>
-        <div style={{ marginTop: 16 }}>
+        <p className="meta mt-6">把设备数量与使用场景发给我们，按需报价。</p>
+        <div className="mt-16">
           <Link href="/account/support" className="btn btn-secondary btn-sm">联系商务</Link>
         </div>
       </div>

@@ -105,10 +105,10 @@ export function MarketBrowser({
     <div>
       <section>
         <p className="eyebrow">功能市场</p>
-        <div className="row between" style={{ alignItems: "flex-end", marginTop: 8, flexWrap: "wrap", gap: 12 }}>
+        <div className="row between align-end wrap gap-12 mt-8">
           <div>
             <h1 className="h2">先把工具选对，再开始墨鱼</h1>
-            <p className="lead" style={{ marginTop: 8, maxWidth: 620 }}>
+            <p className="lead mt-8 mw-620">
               这里只挂真实可用的模块。免费的直接用，付费的可以先试用，再决定要不要开通套餐。
             </p>
           </div>
@@ -116,20 +116,13 @@ export function MarketBrowser({
         </div>
       </section>
 
-      <section style={{ marginTop: 26 }}>
-        <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+      <section className="mt-26">
+        <div className="row gap-8 wrap">
           <button
             type="button"
             onClick={() => setCategory("")}
-            className="badge"
+            className="chip"
             data-active={category === ""}
-            style={{
-              cursor: "pointer",
-              padding: "6px 12px",
-              borderColor: category === "" ? "var(--accent)" : "var(--line)",
-              color: category === "" ? "var(--accent)" : "var(--muted)",
-              background: "transparent",
-            }}
           >
             全部
           </button>
@@ -138,29 +131,22 @@ export function MarketBrowser({
               key={item.key}
               type="button"
               onClick={() => setCategory(item.key)}
-              className="badge"
-              style={{
-                cursor: "pointer",
-                padding: "6px 12px",
-                borderColor: category === item.key ? "var(--accent)" : "var(--line)",
-                color: category === item.key ? "var(--accent)" : "var(--muted)",
-                background: "transparent",
-              }}
+              className="chip"
+              data-active={category === item.key}
             >
               {item.name}
-              <span style={{ marginLeft: 6, opacity: 0.7 }}>{item.moduleCount}</span>
+              <span className="chip-count">{item.moduleCount}</span>
             </button>
           ))}
         </div>
 
-        <div className="row between mt-16" style={{ flexWrap: "wrap", gap: 12 }}>
-          <form onSubmit={submitSearch} className="row gap-8" style={{ flex: 1, minWidth: 260 }}>
+        <div className="row between wrap gap-12 mt-16">
+          <form onSubmit={submitSearch} className="row gap-8 grow min-w-260">
             <input
               value={qInput}
               onChange={(event) => setQInput(event.target.value)}
               placeholder="搜模块名、用途或标签，例如：转曲、横幅、OCR"
-              className="input"
-              style={{ height: 38 }}
+              className="input input-compact"
             />
             <Button size="sm" type="submit">搜索</Button>
           </form>
@@ -170,9 +156,8 @@ export function MarketBrowser({
                 key={tab.key}
                 type="button"
                 onClick={() => setSort(tab.key)}
-                className="tab"
+                className="tab tab-sm"
                 data-active={sort === tab.key}
-                style={{ padding: "6px 10px" }}
               >
                 {tab.label}
               </button>
@@ -182,26 +167,26 @@ export function MarketBrowser({
       </section>
 
       {error ? (
-        <div className="alert alert-danger" style={{ marginTop: 20 }}>{error}</div>
+        <div className="alert alert-danger mt-20">{error}</div>
       ) : null}
 
       {loading && items.length === 0 ? (
         <div className="grid-3 mt-24">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="skeleton" style={{ height: 200 }} />
+            <div key={index} className="skeleton skeleton-card" />
           ))}
         </div>
       ) : items.length === 0 && !loading ? (
-        <div className="empty" style={{ marginTop: 28 }}>
-          <div className="feature-icon" style={{ margin: "0 auto 14px" }}>
+        <div className="empty mt-28">
+          <div className="feature-icon mx-auto mb-14">
             <Icon name="search" size={18} />
           </div>
-          <p style={{ color: "var(--text)" }}>没有找到匹配的模块</p>
-          <p className="meta" style={{ marginTop: 6 }}>
+          <p className="text-body">没有找到匹配的模块</p>
+          <p className="meta mt-6">
             {activeFilter ? "换个关键词或切回全部分类试试。" : "当前没有可展示的模块，稍后再查看。"}
           </p>
           {activeFilter ? (
-            <div style={{ marginTop: 16 }}>
+            <div className="mt-16">
               <Button size="sm" variant="secondary" onClick={resetFilters}>清空筛选</Button>
             </div>
           ) : null}
@@ -214,7 +199,7 @@ export function MarketBrowser({
             ))}
           </div>
           {hasMore ? (
-            <div style={{ marginTop: 24, textAlign: "center" }}>
+            <div className="mt-24 center">
               <Button size="sm" variant="secondary" onClick={loadMore} disabled={loadingMore}>
                 {loadingMore ? "加载中…" : "再看更多"}
               </Button>

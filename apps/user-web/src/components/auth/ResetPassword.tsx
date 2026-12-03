@@ -108,7 +108,7 @@ export function ResetPassword() {
           </Field>
           <PrimaryButton busy={busy} busyText="发送中…">发送重置邮件</PrimaryButton>
           <p className="meta">
-            想起来了？<Link href="/login" style={{ color: "var(--accent)" }}>返回登录</Link>
+            想起来了？<Link href="/login" className="text-accent">返回登录</Link>
           </p>
         </form>
       )}

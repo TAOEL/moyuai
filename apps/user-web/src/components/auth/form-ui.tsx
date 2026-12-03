@@ -54,7 +54,7 @@ export function StateRow({
   const cls =
     tone === "error" ? "alert alert-danger" : tone === "success" ? "alert" : "alert alert-warn";
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={cls} style={{ margin: 0 }}>
+    <p role={tone === "error" ? "alert" : "status"} className={`${cls} m-0`}>
       {children}
     </p>
   );

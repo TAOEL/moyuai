@@ -8,13 +8,13 @@ export function SiteFooter() {
       <div className="container-page">
         <div className="footer-grid">
           <div>
-            <p className="brand" style={{ marginBottom: 12 }}>
+            <p className="brand mb-12">
               墨鱼<span className="brand-dot">AI</span>
             </p>
-            <p className="meta" style={{ maxWidth: 280, lineHeight: 1.8 }}>
+            <p className="meta mw-280 lh-18">
               墨鱼 AI 设计工作台。一个账号，管理墨鱼 for CDR / PS / AI 的授权、订阅与设备。
             </p>
-            <p className="meta" style={{ marginTop: 16 }}>不加班，尽情墨鱼。</p>
+            <p className="meta mt-16">不加班，尽情墨鱼。</p>
           </div>
           {FOOTER_NAV.map((group) => (
             <div key={group.title}>
@@ -30,7 +30,7 @@ export function SiteFooter() {
         <div className="footer-bottom">
           <span>© 2026 墨鱼 AI</span>
           <span>
-            <Link href="/legal/terms" style={{ marginRight: 16 }}>用户协议</Link>
+            <Link href="/legal/terms" className="mr-16">用户协议</Link>
             <Link href="/legal/privacy">隐私政策</Link>
           </span>
         </div>

@@ -81,12 +81,12 @@ export function RegisterForm() {
         />
       </Field>
       <PrimaryButton busy={busy} busyText="注册中…">注册</PrimaryButton>
-      <p className="meta" style={{ lineHeight: 1.8 }}>
+      <p className="meta lh-18">
         注册后会向邮箱发送验证邮件；验证状态可在账户概览查看。
       </p>
       <p className="meta">
         已有账号？{" "}
-        <Link href={`/login?next=${encodeURIComponent(next)}`} style={{ color: "var(--accent)" }}>
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-accent">
           直接登录
         </Link>
       </p>

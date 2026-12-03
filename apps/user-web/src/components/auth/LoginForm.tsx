@@ -68,11 +68,11 @@ export function LoginForm() {
         />
       </Field>
       <PrimaryButton busy={busy} busyText="登录中…">登录</PrimaryButton>
-      <div className="row between" style={{ fontSize: 12 }}>
-        <Link href={`/register?next=${encodeURIComponent(next)}`} style={{ color: "var(--accent)" }}>
+      <div className="row between text-12">
+        <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-accent">
           还没有账号？注册
         </Link>
-        <Link href="/reset-password" style={{ color: "var(--muted)" }}>忘记密码</Link>
+        <Link href="/reset-password" className="text-muted">忘记密码</Link>
       </div>
     </form>
   );

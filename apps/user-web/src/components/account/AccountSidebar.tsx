@@ -24,7 +24,7 @@ export function AccountSidebar({ items }: { items: AccountNavItem[] }) {
     <aside className="account-side">
       <div className="account-id-card">
         <span className="account-avatar">{initial}</span>
-        <div style={{ minWidth: 0 }}>
+        <div className="min-w-0">
           <p className="account-name">{user?.displayName ?? "墨鱼用户"}</p>
           <p className="account-email">{user?.email ?? "加载中…"}</p>
         </div>

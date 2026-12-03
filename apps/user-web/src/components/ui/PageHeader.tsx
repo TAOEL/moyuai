@@ -12,11 +12,11 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="row between gap-24" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
+    <div className="row between gap-24 align-end wrap">
       <div className="stack gap-8">
         {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
         <h1 className="h2">{title}</h1>
-        {description ? <p className="lead" style={{ maxWidth: 720 }}>{description}</p> : null}
+        {description ? <p className="lead mw-720">{description}</p> : null}
       </div>
       {actions ? <div className="row gap-8">{actions}</div> : null}
     </div>
@@ -38,7 +38,7 @@ export function SectionHead({
     <div className="section-head">
       <div>
         {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-        <h2 className="h2" style={{ fontSize: 24 }}>{title}</h2>
+        <h2 className="h2 text-24">{title}</h2>
         {description ? <p>{description}</p> : null}
       </div>
       {actions}

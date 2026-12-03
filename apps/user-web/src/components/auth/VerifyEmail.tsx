@@ -36,18 +36,15 @@ export function VerifyEmail() {
   return (
     <div className="stack gap-16">
       <div className="row gap-8">
-        <span
-          className="feature-icon"
-          style={{ width: 32, height: 32, borderRadius: 8 }}
-        >
+        <span className="feature-icon feature-icon-sm">
           <Icon name={status === "success" ? "check" : status === "error" ? "alert" : "mail"} size={15} />
         </span>
-        <p style={{ fontSize: 14, fontWeight: 600 }}>
+        <p className="fw-600">
           {status === "loading" ? "正在验证…" : status === "success" ? "验证成功" : "验证失败"}
         </p>
       </div>
       {status !== "loading" ? (
-        <p className="meta" style={{ lineHeight: 1.9, margin: 0 }}>{message}</p>
+        <p className="meta lh-19 m-0">{message}</p>
       ) : null}
       {status === "success" ? (
         <Link href="/login" className="btn btn-primary btn-block">去登录</Link>
