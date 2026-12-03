@@ -183,6 +183,15 @@
 - 徽章只用 `.badge`（默认=中性，`badge-ok/warn/danger/accent`），不再用 Tailwind 拼彩色边框；按钮只用 `.btn` 系列，**不可购买的套餐用描边 disabled 按钮，不得用实心主色**（实心绿 = 可点击的暗示）。
 - 版心类的左右留白靠 `padding-block` 保护：与 `.container-page/.container-account` 同元素叠加的类（如 `.auth-shell`、`.account-shell`）禁止写 `padding` 简写，否则窄屏下内容会贴到屏幕边缘。
 
+首页与定价页样稿（2026-12-03）：
+
+- 首屏左侧：唯一实心主按钮 + `.hero-facts` 事实条（`.hero-fact-value` 数值 / `.hero-fact-label` 说明），替代一排小字。
+- 首屏右侧示意卡与真实账户概览同构：`.hero-demo-plan` 主状态卡 + `.hero-demo-grid` / `.hero-demo-kv` 两指标，底部保留宿主版本行；标注"界面示意"，不冒充实机截图。
+- 定价卡：`.price-card` 纵向 flex 等高，`.price-card-cta` 用 `margin-top:auto` 让按钮统一沉底；主推卡加 `.price-card-featured`（accent 45% 描边，不加渐变与光效）。
+- 推荐位按套餐编码（`pro`）判定，**不按"有没有定价"判定**，否则待定价阶段整页没有主推。
+- 待定价用 `.price-pending`（20px）+ `.price-note` 说明，不用 34px 大字占位。
+- 主推套餐（free/pro/team）与单功能增值包分区展示，不把九张卡平铺进同一个网格。
+
 ### 9.5 双主题实现
 
 - `layout.tsx` 首屏内联脚本读 `localStorage.moyu-theme` 并写 `html[data-theme]`，避免刷新闪白；默认 `dark`。
