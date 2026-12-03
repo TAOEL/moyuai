@@ -44,8 +44,8 @@
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
 1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；`docs/AI执行契约.md` 保留并纳入文档索引；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
-2. **push 已完成（2026-12-03）**：本地 `main` 曾推送到 `https://github.com/TAOEL/moyuai`，远端 `main` 为 `ffdba3a`；之后新增 7 个 P0 文档提交，当前待 push。
-3. **下一步 P0（2026-12-03）**：D1 访问权双轨/周期点数、D3 AI 抠图已确认；D4 POC 已执行并出 `docs/phase4/T4-10-P0-poc-report.md`，建议自研最小 AI 用量账本，结论待签收；D1 加量包/VIP 建议见 `docs/phase4/T4-10-P0-decisions.md`。下一步先签收这两份，再做 P0-3 迁移/回退与 P0-4 契约，不写业务代码、不接真实支付/Provider。
+2. **push 已完成（2026-12-03）**：本地 `main` 曾推送到 `https://github.com/TAOEL/moyuai`，远端 `main` 为 `ffdba3a`；之后新增 P0 文档提交（本轮 D1 v2 提交后为 9 个），当前待 push。
+3. **下一步 P0（2026-12-03）**：D1 v2 已确认：单账号三档只管功能市场、AI 对正常用户通用、点数钱包独立、不做组织/席位；D3 AI 抠图已确认；D4 POC 已执行并出 `docs/phase4/T4-10-P0-poc-report.md`，建议自研最小 AI 用量账本，结论待签收；D1 数值参数（赠送点数/点数包/审批）见 `docs/phase4/T4-10-P0-decisions.md`。下一步先签收 D4 与 D1 数值，再做 P0-3 迁移/回退与 P0-4 契约，不写业务代码、不接真实支付/Provider。
 
 冷启动（AC-030 / AC-052）已全部通过，**不要再重复测**。
 
@@ -80,5 +80,5 @@
 - 仓库主目录迁移已完成：`moyuai` 现在是独立仓库，`.git` 是自己的目录；旧工作区 `刀` 已退役（送入回收站）。
 - 本地资产已统一收进 `local/`：备份、证据、保留构建均在 `local/` 下；Git 只跟踪 `local/README.md`，`release-keys` 仍在项目外。
 - `t4-09-dist` 旧构建已送回收站；回收站未清空前仍占磁盘，清空与否由技术负责人决定。
-- `main` 本地领先 `origin/main` 7 个 P0 文档提交（本文件提交后为 8 个），尚未 push；工作区除 `docs/AI执行契约.md` 的时间戳状态外干净；完整回归 21/21 PASS（日志 `artifacts/test-runs/20261202-205142`）。
-- P0 任务卡、决策记录、POC 报告均已出，状态 DRAFT；D4 建议自研最小 AI 用量账本，D1 加量包/VIP 建议待签收；签收前不写业务代码。
+- `main` 本地领先 `origin/main`，本轮 D1 v2 提交后为 9 个 P0 文档提交，尚未 push；工作区除 `docs/AI执行契约.md` 的时间戳状态外干净；完整回归 21/21 PASS（日志 `artifacts/test-runs/20261202-205142`）。
+- P0 任务卡、决策记录 D1 v2、POC 报告均已出，状态 DRAFT；D4 建议自研最小 AI 用量账本；D1 数值参数待签收；签收前不写业务代码。
