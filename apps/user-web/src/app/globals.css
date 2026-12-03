@@ -32,6 +32,18 @@
   --radius-card: 12px;
   --radius-badge: 999px;
   --shadow-pop: 0 18px 48px rgb(0 0 0 / 0.45);
+
+  /*
+   * 账户批 2 的类引用了下面五个名字，但 v2 契约只到 control/card/badge，
+   * 之前一直没定义 —— border-radius 失效（卡片变直角）、--text-3 失效（次要文字和正文一样亮），
+   * 账户页“像表单集合”有一部分就是这个原因。这里按层级派生，不新增品牌色值：
+   * text-2/3 由 text/muted 与页面底混出来，深浅主题自动跟随。
+   */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: var(--radius-card);
+  --text-2: color-mix(in srgb, var(--text) 76%, var(--bg));
+  --text-3: color-mix(in srgb, var(--muted) 92%, var(--bg));
 }
 
 :root[data-theme="light"] {
@@ -535,6 +547,19 @@ img {
   gap: 16px;
 }
 
+/*
+ * 为什么把 display/gap 写进 .grid-2/3/4：
+ * 页面一直写 className="grid-3"（没有同时写 .grid），只拿到 grid-template-columns，
+ * 没有 display:grid —— 市场卡片、关于页两栏其实一直是单列堆叠。
+ * 让栅格类自带布局，页面少写一个类也不会再悄悄失效。
+ */
+.grid-2,
+.grid-3,
+.grid-4 {
+  display: grid;
+  gap: 16px;
+}
+
 .grid-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -883,6 +908,14 @@ img {
 .prose ul {
   margin: 0 0 16px;
   padding-left: 20px;
+  /* Tailwind 的 preflight 会把 ul 的圆点重置掉；法律页全是清单，必须显式恢复。 */
+  list-style: disc;
+}
+
+.prose strong {
+  /* 条款里的「账号信息：」这类引导词要能一眼分开，否则整段糊成一片。 */
+  color: var(--text);
+  font-weight: 600;
 }
 
 .prose li {
@@ -1102,4 +1135,215 @@ img {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ==========================================================================
+ * 版式工具层（2026-12-03）
+ *
+ * 为什么加：v2 一开始只给了 .mt-8/16/24/32/48 与 .gap-6/8/12/16/24，
+ * 页面为了对齐视觉节奏只能写 style={{ marginTop: 14 }}；结果 231 处内联样式
+ * 散在 28 个文件里，改版要逐页收拾。这里把页面真正用到的档位补成类，
+ * 页面只组合类，不再出现行内样式。
+ *
+ * 顺序要求：必须放在所有组件类之后。同权重时后定义者生效，
+ * 这样 .mt-16 才能覆盖 .lead/.meta 里的 margin: 0。
+ * 新增档位前先看这里有没有现成的，不要回到行内样式。
+ * ========================================================================== */
+
+/* ---------- 阅读版心与页面首节 ---------- */
+/* 法律 820、公告/日志 900、品牌介绍 980；叠加在 .container-page 上 */
+.container-page.is-legal { max-width: 820px; }
+.container-page.is-doc { max-width: 900px; }
+.container-page.is-brand { max-width: 980px; }
+
+/* 页头下的第一节不需要 .section 的 72px；详情页 48、市场列表 40 */
+.section-first { padding-top: 56px; }
+.section-first-sm { padding-top: 48px; }
+.section-first-xs { padding-top: 40px; }
+.section-flush { padding-bottom: 0; }
+
+/* ---------- 字号 ---------- */
+.text-11 { font-size: 11px; }
+.text-12 { font-size: 12px; }
+.text-13 { font-size: 13px; }
+.text-15 { font-size: 15px; }
+.text-18 { font-size: 18px; }
+.text-24 { font-size: 24px; }
+.text-56 { font-size: 56px; }
+
+/* ---------- 行高、字重、对齐、换行 ---------- */
+.lh-18 { line-height: 1.8; }
+.lh-19 { line-height: 1.9; }
+.fw-400 { font-weight: 400; }
+.fw-600 { font-weight: 600; }
+.center { text-align: center; }
+.justify-center { justify-content: center; }
+.nowrap { white-space: nowrap; }
+.pre-wrap { white-space: pre-wrap; }
+.break-all { word-break: break-all; }
+.wrap { flex-wrap: wrap; }
+.inline-row { display: inline-flex; align-items: center; }
+.underline { text-decoration: underline; }
+.align-start { align-items: flex-start; }
+.align-end { align-items: flex-end; }
+.block { display: block; }
+.m-0 { margin: 0; }
+.mx-auto { margin-inline: auto; }
+
+/* ---------- 颜色：只消费 token ---------- */
+.text-body { color: var(--text); }
+.text-muted { color: var(--muted); }
+.text-accent { color: var(--accent); }
+.text-success { color: var(--success); }
+
+/* ---------- 文本行宽 ---------- */
+.mw-280 { max-width: 280px; }
+.mw-420 { max-width: 420px; }
+.mw-460 { max-width: 460px; }
+.mw-560 { max-width: 560px; }
+.mw-620 { max-width: 620px; }
+.mw-720 { max-width: 720px; }
+
+/* ---------- 尺寸与弹性 ---------- */
+.min-h-40 { min-height: 40px; }
+.min-h-44 { min-height: 44px; }
+.min-h-46 { min-height: 46px; }
+.min-w-0 { min-width: 0; }
+.min-w-260 { min-width: 260px; }
+.grow { flex: 1; }
+.mr-16 { margin-right: 16px; }
+
+/* ---------- 间距（4px 基准，2px 细调档也在内） ---------- */
+.mt-2 { margin-top: 2px; }
+.mt-4 { margin-top: 4px; }
+.mt-6 { margin-top: 6px; }
+.mt-10 { margin-top: 10px; }
+.mt-12 { margin-top: 12px; }
+.mt-14 { margin-top: 14px; }
+.mt-18 { margin-top: 18px; }
+.mt-20 { margin-top: 20px; }
+.mt-22 { margin-top: 22px; }
+.mt-26 { margin-top: 26px; }
+.mt-28 { margin-top: 28px; }
+.mt-36 { margin-top: 36px; }
+.mt-40 { margin-top: 40px; }
+
+.mb-4 { margin-bottom: 4px; }
+.mb-6 { margin-bottom: 6px; }
+.mb-10 { margin-bottom: 10px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-14 { margin-bottom: 14px; }
+.mb-18 { margin-bottom: 18px; }
+.mb-36 { margin-bottom: 36px; }
+
+.gap-4 { gap: 4px; }
+.gap-10 { gap: 10px; }
+.gap-14 { gap: 14px; }
+.gap-20 { gap: 20px; }
+.gap-22 { gap: 22px; }
+.gap-32 { gap: 32px; }
+.gap-36 { gap: 36px; }
+.gap-40 { gap: 40px; }
+.gap-48 { gap: 48px; }
+
+/* ---------- 复合块 ---------- */
+/* 同色分段：把一段内容从页面底上托起来，替代页面里写 background/border */
+.band { background: var(--surface); border-block: 1px solid var(--line); }
+.band-top { background: var(--surface); border-top: 1px solid var(--line); }
+
+/* 带分隔线的行：12px 纵向节奏；其它档位用 .pad-y-* 叠加 */
+.bordered-row { padding-block: 12px; border-top: 1px solid var(--line); }
+.bordered-top { padding-top: 10px; border-top: 1px solid var(--line); }
+.pad-y-10 { padding-block: 10px; }
+.pad-y-16 { padding-block: 16px; }
+.pad-y-18 { padding-block: 18px; }
+.pad-y-20 { padding-block: 20px; }
+
+/* 筛选 chip：选中态走 data-active，不再在 JSX 里算颜色 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-badge);
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.chip:hover { color: var(--text); border-color: var(--lineStrong); }
+.chip[data-active="true"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.chip-count { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+/* .tab 的紧凑版（排序切换） */
+.tab-sm { padding: 6px 10px; }
+
+/* 认证页脚注、站点主区、帮助页右侧跟随卡 */
+.auth-note { margin-top: 14px; text-align: center; line-height: 1.8; }
+.site-main { min-height: 60vh; }
+.aside-sticky { position: sticky; top: 88px; align-self: start; }
+
+/* 更新日志的时间轴行：日期列固定 140，说明列自适应 */
+.log-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 24px;
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* 页面底部 CTA 面板：两种留白档 */
+.cta-panel { padding: 48px 32px; text-align: center; }
+.cta-panel-sm { padding: 40px 24px; text-align: center; }
+
+/* 模块详情占位封面：没有真实截图时用首字，不塞假图 */
+.thumb-lg {
+  height: 240px;
+  display: grid;
+  place-items: center;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 32px 小图标位（验证结果等）；边框与底色沿用 .feature-icon */
+.feature-icon-sm { width: 32px; height: 32px; border-radius: var(--radius-control); }
+
+/* 首页账户示意面板 */
+.hero-visual-body { padding: 20px; }
+.hero-visual-note {
+  margin-top: 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+/* 定价卡的「设备额度 / 包含模块」分组 */
+.pricing-spec { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* 紧凑输入框（市场搜索）与骨架卡高度 */
+.input-compact { height: 38px; }
+.skeleton-card { height: 200px; }
+
+/* 产品详情页的窄一号 H1：比首页主标语收一档 */
+.h1-sm {
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+/* 窄屏：.cta-panel 的留白保持原值（改造前就是固定 48/32，不借这次收敛顺手改版）；
+ * 更新日志在窄屏改为上下排，140px 的日期列会挤压说明文字。 */
+@media (max-width: 720px) {
+  .log-row { grid-template-columns: 1fr; gap: 10px; }
 }
