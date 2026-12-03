@@ -713,20 +713,22 @@ img {
 }
 
 /* ---------- 账户中心 ---------- */
+/* 基础规则只保留这一份，且必须留在下方两个 @media 之前：否则媒体查询里的 position:static、
+   display:flex 会被后面的基础规则盖掉，移动端导航会重新黏在顶部。 */
 .account-shell {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
   gap: 32px;
-  padding: 40px 0 72px;
+  padding-block: 40px 72px;
 }
 
 .account-nav {
   align-self: start;
   position: sticky;
   top: 96px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 2px;
+  margin-top: 14px;
 }
 
 .account-nav-title {
@@ -954,16 +956,10 @@ img {
     grid-template-columns: 1fr 1fr;
   }
 
-  .account-shell {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
   .account-nav {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
-    gap: 4px;
   }
 
   .account-user {
@@ -1032,7 +1028,8 @@ img {
   grid-template-columns: minmax(0, 1fr) 420px;
   gap: 64px;
   align-items: center;
-  padding: 72px 0;
+  /* 只写上下：简写 padding 会把 .container-page 的左右 24px 抹成 0，窄屏下表单直接贴到屏幕边缘。 */
+  padding-block: 72px;
 }
 
 .auth-aside-title {
@@ -1066,7 +1063,7 @@ img {
   .auth-shell {
     grid-template-columns: 1fr;
     gap: 28px;
-    padding: 40px 0;
+    padding-block: 40px;
   }
 
   .auth-aside {
@@ -1075,12 +1072,6 @@ img {
 }
 
 /* ---------- 账户中心（批 2） ---------- */
-.account-shell {
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  gap: 32px;
-  padding-block: 40px 72px;
-}
 .account-side { position: sticky; top: 88px; align-self: start; }
 .account-id-card {
   display: flex; align-items: center; gap: 12px;
@@ -1094,7 +1085,6 @@ img {
 }
 .account-name { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-email { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-.account-nav { display: grid; gap: 2px; margin-top: 14px; }
 .account-nav-link {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 9px 12px; border-radius: var(--radius-sm);
