@@ -315,10 +315,8 @@ export function PackageReleasesPage({ session }: { session: AdminPrincipal }) {
             <Typography.Title level={4}>
               <CloudUploadOutlined /> 安装包发布
             </Typography.Title>
-            <Typography.Paragraph className="admin-muted" style={{ marginBottom: 0 }}>
-              发布完整安装包（ZIP / EXE），不是模块。外链发布只需要填版本、网盘链接和摘要，
-              服务端会用发布私钥签好 metadata；客户端只会弹提示并打开网盘，不会静默替换安装。
-            </Typography.Paragraph>
+            {/* 这里发的是完整安装包（ZIP / EXE），不是模块。外链发布只填版本、网盘链接和摘要，
+                服务端用发布私钥签好 metadata；客户端只弹提示并打开网盘，不会静默替换安装。 */}
           </div>
           <Space wrap>
             <Button

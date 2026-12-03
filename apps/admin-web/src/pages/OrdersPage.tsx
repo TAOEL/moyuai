@@ -264,9 +264,6 @@ export function OrdersPage({ session }: { session: AdminPrincipal }) {
               订单
             </Typography.Title>
           </Space>
-          <Typography.Paragraph className="page-subtitle">
-            POC 仅开放订单确认；确认会立即生成订阅并下发套餐模块。
-          </Typography.Paragraph>
         </div>
         <Tag color="gold">POC 范围</Tag>
       </div>
@@ -470,9 +467,6 @@ export function OrdersPage({ session }: { session: AdminPrincipal }) {
 
             <div>
               <Typography.Text strong>确认原因（必填）</Typography.Text>
-              <Typography.Paragraph type="secondary" className="field-hint">
-                会写入 Admin 敏感操作审计；请写清人工核实依据。
-              </Typography.Paragraph>
               <Input.TextArea
                 value={reason}
                 onChange={(event) => {

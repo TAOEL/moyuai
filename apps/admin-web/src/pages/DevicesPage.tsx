@@ -81,7 +81,6 @@ export function DevicesPage({ session }: { session: AdminPrincipal }) {
       <AdminPageHeader
         icon={<DesktopOutlined />}
         title="设备管理"
-        subtitle="设备解绑会撤销该设备上的全部会话、令牌与授权激活；只用于换机或安全事件。"
         extra={
           <Space size={8} wrap>
             <Input

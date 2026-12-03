@@ -318,9 +318,6 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
               页面与导航
             </Typography.Title>
           </Space>
-          <Typography.Paragraph className="page-subtitle">
-            页面代码与路由由 Next.js 注册；这里只读核对页面身份、访问策略和导航位置。
-          </Typography.Paragraph>
         </div>
         {canRead ? (
           <Space size={8} wrap>
@@ -476,7 +473,7 @@ export function PageConfigPage({ session }: { session: AdminPrincipal }) {
             </Space>
 
             <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-              {detail.description || "暂无页面说明。"}
+              {detail.description || "—"}
             </Typography.Paragraph>
 
             <Descriptions

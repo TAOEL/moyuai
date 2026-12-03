@@ -150,7 +150,6 @@ export function PrincipalsPage({ session }: { session: AdminPrincipal }) {
       <AdminPageHeader
         icon={<TeamOutlined />}
         title="管理员与角色"
-        subtitle="管理员身份与普通用户隔离；开通时必须已登录邮箱验证，并当场保存 MFA 密钥与恢复码。"
         extra={
           <Space size={8}>
             <Button icon={<ReloadOutlined />} onClick={() => setReloadTick((tick) => tick + 1)}>

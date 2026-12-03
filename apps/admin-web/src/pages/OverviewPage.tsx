@@ -68,7 +68,6 @@ export function OverviewPage() {
       <AdminPageHeader
         icon={<DashboardOutlined />}
         title="概览"
-        subtitle="用户、收入、授权和待处理事项的实时计数；明细请进入对应页面。"
         extra={
           <Space size={8}>
             {data ? <Tag>{`更新于 ${formatDateTime(data.generatedAt)}`}</Tag> : null}

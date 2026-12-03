@@ -124,7 +124,6 @@ export function FeedbackPage({ session }: { session: AdminPrincipal }) {
       <AdminPageHeader
         icon={<InboxOutlined />}
         title="用户反馈"
-        subtitle="处理用户提交的问题与建议；关闭或重新打开都会写入审计。"
         extra={
           <Space size={8} wrap>
             <Segmented<StatusFilter>
@@ -287,16 +286,12 @@ export function FeedbackPage({ session }: { session: AdminPrincipal }) {
         width={520}
       >
         <Flex vertical gap={14}>
-          <Typography.Text type="secondary">
-            {target?.next === "closed"
-              ? "关闭后代表这条反馈已处理完；用户仍可在自己的账户里看到历史。"
-              : "重新打开会把状态改回待处理。"}
-          </Typography.Text>
+          {/* 关闭表示处理完毕，用户仍可在账户内看到历史；重新打开即回到待处理。 */}
           <Input.TextArea
             rows={3}
             maxLength={256}
             showCount
-            placeholder="处理说明，例如：已复现并修复，下个版本更新"
+            placeholder="处理说明"
             value={reason}
             onChange={(event) => {
               setReason(event.target.value);

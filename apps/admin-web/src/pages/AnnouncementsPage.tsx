@@ -174,7 +174,6 @@ export function AnnouncementsPage({ session }: { session: AdminPrincipal }) {
       <AdminPageHeader
         icon={<NotificationOutlined />}
         title="公告管理"
-        subtitle="公告按产品生效；发布与撤回都会立即改变官网公告页，需要 TOTP step-up。"
         extra={
           <Space size={8} wrap>
             <Segmented<StatusFilter>
