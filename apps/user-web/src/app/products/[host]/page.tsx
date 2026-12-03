@@ -46,7 +46,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       <div className="grid-2 gap-48 mt-24 align-start">
         <div>
           <div className="row gap-8">
-            <p className="eyebrow">{line.app}</p>
             <Badge tone={productStatusTone(line.status)}>{line.statusLabel}</Badge>
           </div>
           <h1 className="h1-sm mt-12">{line.name}</h1>
@@ -79,9 +78,10 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               </div>
             ))}
           </div>
-          <div className="alert mt-16">
-            授权按设备计算。换机前先在账户中心解绑旧设备，避免额度被占满。
-          </div>
+          {/* 授权按设备计数，额度满了必须先解绑旧机；这条规则放注释，不在卡片里复述 */}
+          <Link href="/account/devices" className="meta mt-16 inline-row">
+            设备管理 →
+          </Link>
         </Card>
       </div>
 
@@ -120,7 +120,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <div className="card cta-panel-sm">
           <h2 className="h2 text-24">想先试试再决定？</h2>
           <p className="meta mt-8">
-            注册账号即可使用免费模块；付费模块支持试用，到期不自动续费。
+            免费模块直接用，付费模块可试用。
           </p>
           <div className="row gap-12 justify-center mt-20">
             <Button href="/register" size="sm">免费注册</Button>

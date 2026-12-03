@@ -30,11 +30,7 @@ const PRINCIPLES = [
 export default function AboutPage() {
   return (
     <div className="container-page section section-first is-brand">
-      <PageHeader
-        eyebrow="关于"
-        title="墨鱼，是一种工作方式"
-        description="我们做的是设计工作流里的工具：把重复、机械、容易出错的环节收进插件，把判断与审美留给人。"
-      />
+      <PageHeader title="墨鱼，是一种工作方式" />
 
       <section className="section section-flush">
         <div className="grid-2 gap-40">

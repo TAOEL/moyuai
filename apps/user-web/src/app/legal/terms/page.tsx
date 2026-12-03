@@ -11,8 +11,7 @@ const UPDATED = "2026 年 12 月 1 日";
 export default function TermsPage() {
   return (
     <div className="container-page section section-first is-legal">
-      <p className="eyebrow">法律条款</p>
-      <h1 className="h2 mt-12">用户协议</h1>
+      <h1 className="h2">用户协议</h1>
       <p className="meta mt-8">生效日期：{UPDATED}</p>
 
       <div className="prose mt-24">

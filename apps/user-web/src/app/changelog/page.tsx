@@ -22,9 +22,7 @@ export default async function ChangelogPage() {
   return (
     <div className="container-page section section-first is-doc">
       <PageHeader
-        eyebrow="更新日志"
         title="每次更新，都写清楚改了什么"
-        description="只记录已发布版本。安装包与校验值在下载页，更新说明以这里为准。"
         actions={<Button href="/download" size="sm" variant="secondary">去下载</Button>}
       />
 
@@ -42,7 +40,7 @@ export default async function ChangelogPage() {
               <div>
                 <p className="fw-600">{release.productName}</p>
                 <p className="meta mt-8 lh-19 pre-wrap">
-                  {release.notes || "本版本以稳定性与兼容性修复为主，无新增功能说明。"}
+                  {release.notes || "稳定性与兼容性修复"}
                 </p>
               </div>
             </div>

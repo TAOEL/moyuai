@@ -89,10 +89,8 @@ export default function HelpPage() {
   return (
     <div className="container-page section section-first">
       <PageHeader
-        eyebrow="帮助中心"
         title="先自己排查，省一轮等待"
-        description="下面是最常见的问题与处理步骤。按顺序试一遍，多数问题能在几分钟内解决。"
-        actions={<Button href="/account/support" size="sm" variant="secondary">仍未解决，提交反馈</Button>}
+        actions={<Button href="/account/support" size="sm" variant="secondary">提交反馈</Button>}
       />
 
       <div className="grid-2 mt-32 align-start gap-40">
@@ -129,17 +127,8 @@ export default function HelpPage() {
               ))}
             </div>
           </Card>
-          <Card className="mt-16">
-            <p className="fw-600">提交问题时请附上</p>
-            <div className="stack gap-8 mt-12">
-              {["系统版本与宿主版本", "插件版本号", "报错截图或日志", "订单号（如涉及支付）"].map((item) => (
-                <span key={item} className="row gap-8 meta">
-                  <Icon name="check" size={13} />
-                  {item}
-                </span>
-              ))}
-            </div>
-          </Card>
+          {/* 「提交问题时请附上系统版本/日志/订单号」是引导清单：
+              反馈表单的占位符已经写明要写什么，侧栏不再重复一遍。 */}
         </aside>
       </div>
     </div>

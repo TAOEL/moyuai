@@ -104,13 +104,9 @@ export function MarketBrowser({
   return (
     <div>
       <section>
-        <p className="eyebrow">功能市场</p>
-        <div className="row between align-end wrap gap-12 mt-8">
+        <div className="row between align-end wrap gap-12">
           <div>
             <h1 className="h2">先把工具选对，再开始墨鱼</h1>
-            <p className="lead mt-8 mw-620">
-              这里只挂真实可用的模块。免费的直接用，付费的可以先试用，再决定要不要开通套餐。
-            </p>
           </div>
           <span className="meta">{activeFilter ? `找到 ${total} 个模块` : `${total} 个模块`}</span>
         </div>
@@ -145,7 +141,7 @@ export function MarketBrowser({
             <input
               value={qInput}
               onChange={(event) => setQInput(event.target.value)}
-              placeholder="搜模块名、用途或标签，例如：转曲、横幅、OCR"
+              placeholder="模块名 / 用途 / 标签"
               className="input input-compact"
             />
             <Button size="sm" type="submit">搜索</Button>
@@ -183,7 +179,7 @@ export function MarketBrowser({
           </div>
           <p className="text-body">没有找到匹配的模块</p>
           <p className="meta mt-8">
-            {activeFilter ? "换个关键词或切回全部分类试试。" : "当前没有可展示的模块，稍后再查看。"}
+            {activeFilter ? "换个关键词" : "暂无模块"}
           </p>
           {activeFilter ? (
             <div className="mt-16">

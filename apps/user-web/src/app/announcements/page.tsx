@@ -34,11 +34,7 @@ export default async function AnnouncementsPage() {
 
   return (
     <div className="container-page section section-first is-doc">
-      <PageHeader
-        eyebrow="公告"
-        title="产品公告与维护通知"
-        description="影响使用的变更会在这里提前说明。紧急问题请通过账户中心反馈，不依赖公告。"
-      />
+      <PageHeader title="产品公告与维护通知" />
 
       {announcements.length > 0 ? (
         <div className="stack gap-12 mt-32">

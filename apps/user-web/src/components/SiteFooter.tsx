@@ -11,10 +11,8 @@ export function SiteFooter() {
             <p className="brand mb-12">
               墨鱼<span className="brand-dot">AI</span>
             </p>
-            <p className="meta mw-280 lh-18">
-              墨鱼 AI 设计工作台。一个账号，管理墨鱼 for CDR / PS / AI 的授权、订阅与设备。
-            </p>
-            <p className="meta mt-16">不加班，尽情墨鱼。</p>
+            {/* 品牌简介不再重复写在页脚：产品线、能力与价格都由页面主体说明 */}
+            <p className="meta mw-280 lh-18">不加班，尽情墨鱼。</p>
           </div>
           {FOOTER_NAV.map((group) => (
             <div key={group.title}>

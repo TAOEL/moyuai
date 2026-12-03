@@ -119,11 +119,7 @@ export default async function PricingPage() {
 
   return (
     <div className="container-page section section-first">
-      <PageHeader
-        eyebrow="定价"
-        title="先免费用，觉得值再升级"
-        description="所有价格与权益由服务端套餐配置决定，页面只做展示。升级立即生效，到期不自动扣款。"
-      />
+      <PageHeader title="先免费用，觉得值再升级" />
 
       {plans.length > 0 ? (
         <>
@@ -133,10 +129,9 @@ export default async function PricingPage() {
               <div className="row between gap-12">
                 <div>
                   <h2 className="h3">单功能与增值包</h2>
-                  <p className="meta mt-8">只需要某一个模块时按需开通，不必买整套。</p>
                 </div>
                 <Button href="/market" variant="ghost" size="sm">
-                  去功能市场看看
+                  功能市场
                   <Icon name="arrow-right" size={14} />
                 </Button>
               </div>
@@ -146,8 +141,7 @@ export default async function PricingPage() {
         </>
       ) : (
         <div className="empty mt-32">
-          <p className="text-body">套餐暂时没有加载出来</p>
-          <p className="meta mt-8">请稍后刷新，或直接注册账号后在账户中心查看。</p>
+          <p className="text-body">套餐加载失败</p>
           <div className="mt-20">
             <Button href="/register" size="sm">先注册</Button>
           </div>
@@ -155,7 +149,7 @@ export default async function PricingPage() {
       )}
 
       <div className="alert mt-24">
-        价格展示不含促销活动；实际应付金额以订单确认页与服务端套餐为准。
+        实际应付金额以订单确认页为准。
       </div>
 
       <section className="section section-flush">

@@ -16,11 +16,7 @@ const ICONS: Record<string, "layers" | "package" | "spark"> = { cdr: "layers", p
 export default function ProductsPage() {
   return (
     <div className="container-page section section-first">
-      <PageHeader
-        eyebrow="产品"
-        title="三条产品线，按宿主做深"
-        description="同一个墨鱼账号，覆盖 CorelDRAW、Photoshop、Illustrator。每条产品线独立说明能力与限制，不夸大、不混讲。"
-      />
+      <PageHeader title="三条产品线，按宿主做深" />
 
       <div className="stack gap-16 mt-40">
         {PRODUCT_LINES.map((line) => (
@@ -70,9 +66,6 @@ export default function ProductsPage() {
 
       <div className="card card-pad mt-32 center">
         <p className="h3">不确定该用哪条产品线？</p>
-        <p className="meta mt-8">
-          在功能市场按宿主和用途筛选，或者直接提交需求，我们按实际场景给建议。
-        </p>
         <div className="row gap-12 justify-center mt-20">
           <Button href="/market" variant="secondary" size="sm">浏览功能市场</Button>
           <Link href="/account/support" className="btn btn-ghost btn-sm">提交需求</Link>

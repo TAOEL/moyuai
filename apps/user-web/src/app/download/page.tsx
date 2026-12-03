@@ -44,11 +44,7 @@ export default async function DownloadPage() {
 
   return (
     <div className="container-page section section-first">
-      <PageHeader
-        eyebrow="下载"
-        title="装好插件，登录就能用"
-        description="安装包由墨鱼云端统一发布。下载页展示版本、渠道与校验值；安装后自动检查更新。"
-      />
+      <PageHeader title="装好插件，登录就能用" />
 
       <div className="grid-3 mt-32">
         {PRODUCT_LINES.map((line) => {

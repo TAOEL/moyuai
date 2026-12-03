@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ key: stri
 }
 
 function renderDetail(markdown: string | null) {
-  if (!markdown) return <p className="meta">暂无详细介绍。</p>;
+  if (!markdown) return <p className="meta">暂无介绍</p>;
   const blocks = markdown
     .split("\n")
     .map((line) => line.trim())
@@ -121,9 +121,6 @@ export default async function MarketDetailPage({ params }: { params: Promise<{ k
           </Card>
           <Card className="mt-16">
             <p className="h3">遇到问题</p>
-            <p className="meta mt-8 lh-18">
-              先看帮助中心的排查步骤；仍未解决就在账户中心提交反馈，附上模块名与报错截图。
-            </p>
             <div className="row gap-8 mt-16">
               <Button href="/help" size="sm" variant="secondary">帮助中心</Button>
               <Button href="/account/support" size="sm" variant="ghost">提交反馈</Button>
