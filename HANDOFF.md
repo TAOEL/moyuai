@@ -1,7 +1,7 @@
 # 交接断点（HANDOFF）
 
 > 给「新接手的 AI 或人」看的。**看完这页就能接着干**，不用翻历史聊天。
-> 更新时间：2026-12-02｜执行者：AI（技术负责人授权）｜**四阶段、22 条 AC、冷启动与收尾均已闭环；仓库主目录已迁移到 `moyuai`**
+> 更新时间：2026-12-04｜执行者：AI（人类授权）｜**四阶段底座、22 条 AC 已闭环；G1 协作治理已落地，G2 产品盘点进行中；仓库主目录已迁移到 `moyuai`**
 
 ## 一、项目在做什么
 
@@ -19,11 +19,11 @@
 | 第一阶段 Setup（T-001～T-011） | ✅ **完成** | 基线、备份脚本、负向测试、真实备份、隔离恢复、四组迁移前基线全部通过 |
 | 第二阶段 Implementation（T-101～T-117） | ✅ **完成 17/17** | **B0～B6 全部完成**：SDK → `packages/platform-sdk`、CEP → `clients/adobe-cep`、发布工具 → `scripts/release`、两端 → `apps/`、Cloud → `services/cloud`、原型与证据 → `docs/prototypes/admin` 与 `docs/evidence/t4-08`、文档 → `docs/{product,architecture,decisions,work,acceptance,runbooks,archive}`。文档迁移：151 份 .md + 243 份附件、517 处引用改写；结构检查 0 警告、治理 14/14、契约 52/52 |
 | 第三阶段 Testing（T-201～T-206） | ✅ **完成 6/6** | 契约 52/52、令牌 52/52、云端 142 项 + 构建 + `tsc --noEmit`、用户端 40/40、管理端 41/41、SDK 7/7、CDR 464/464、进程 33+90、假秘密被拦截；新增 `npm run check:docs`，全仓 319 个 Markdown 断链 0。真实数据库 e2e、宿主内运行、真实签名与发布**未验证**（都不在本次范围） |
-| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；六份 ADR；底座模板 + 合成套版测试 15/15；最终报告已入库；22 条 AC：**通过 22、部分 0**；AC-030（真实项目三轮）与 AC-052（模板底座 5/5）均于 2026-12-02 通过 |
+| 第四阶段 Documentation（T-301～T-305） | ✅ **完成 5/5** | 入口文档定稿；ADR 体系（当时六份，后续增补至八份）；底座模板 + 合成套版测试 15/15；最终报告已入库；22 条 AC：**通过 22、部分 0**；AC-030（真实项目三轮）与 AC-052（模板底座 5/5）均于 2026-12-02 通过 |
 
 **收尾实跑（2026-12-02）**：修复 `.env` 加载顺序缺陷（`a4f3c0f`）；三端口 3000/3001/5173 起栈、健康检查 5/5；两端登录页用真实账号走通；AC-004 单批回退演练通过（证据 `docs/evidence/project-harness/ac-004-revert-drill.md`）；管理端入口包 890 KB → 480 KB。
 
-**当前分支**：`main`｜**HEAD**：以 `git log -1` 为准（本地 `main` 领先 `origin/main` 若干提交，准确数量以 `git rev-list --count origin/main..HEAD` 为准；**尚未 push**）
+**远端 main HEAD**：`2c0820908ba346c8bd102dd6b157558fba8d6183`（PR #14 合并提交，2026-12-04T06:56:25Z）｜**当前分支**：默认分支 `main`；本地工作分支可能不同，以 `git status -sb` 为准。
 
 ### 第一阶段留下的东西（别重复做）
 
@@ -44,7 +44,16 @@
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
 1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；`docs/AI执行契约.md` 保留并纳入文档索引；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
-2. **push 已完成（2026-12-02）**：`feat/web-v2-delivery` 已推送到 `https://github.com/TAOEL/moyuai`，远端分支同名；当时 `main` 未动，后续归档与收尾已提交到本地 `main`。
+2. **push 已完成（2026-12-02）**：`feat/web-v2-delivery` 已推送到 `https://github.com/TAOEL/moyuai`，远端分支同名；当时 `main` 未动，后续归档与收尾已提交并推送。
+
+### 2026-12-03～04 治理进展（G1/G2）
+
+- G1 协作治理已落地：PR #2、#4、#5、#6、#7、#10 已合并；10 个状态标签已建立；`main` 已开启保护（`protected: true`）；CI 工作流 `.github/workflows/ci.yml` 已存在。
+- G2-01 已完成：PR #11 合并，报告 `docs/reports/G2-01-主分支与交接状态证据盘点.md`。
+- G2-02 已提交：PR #17，报告 `docs/reports/G2-02-产品现状盘点.md`，等待 Muse 一审。
+- Issue #16 治理文档修订进行中。
+- CI 当前只跑六项静态检查，不覆盖云端、用户端、管理端、SDK、CDR 产品测试；`main` 在 `2c08209` 的 CI run 为 success。
+- 分支保护细则（必需检查、直推限制、审批失效）尚未核验，不要写成已强制。
 
 冷启动（AC-030 / AC-052）已全部通过，**不要再重复测**。
 
@@ -73,8 +82,13 @@
 4. **常驻服务**：本机有 uvicorn 服务占着 cmd 窗口，**不要在它里面敲命令**；另开 PowerShell 窗口操作。
 5. **迁移后的依赖目录**：`services/cloud/node_modules`、`apps/user-web/node_modules` 原是指向旧 `刀` 的 junction；退役前已复制为真实目录。以后若再搬仓库，先把 junction 实体化，否则 `npm test` 会报 `jest` / `vitest` 找不到。
 
-## 六、当前状态（仅剩 push 待确认）
+## 六、当前状态（2026-12-04 快照）
 
-- 收尾项已全部执行：归档、AI 契约归属、空目录清理、测试账号清理均于 2026-12-02 完成。
-- 仓库主目录迁移已完成：`moyuai` 现在是独立仓库，`.git` 是自己的目录；旧工作区 `刀` 已退役（送入回收站）。
-- `main` 已包含归档提交与本次收尾文档，领先 `origin/main` 3 个提交，**尚未 push**；需要时再推。
+- `main` 已推送到 GitHub，HEAD `2c08209`；不再有“本地 main 领先、尚未 push”的待办。
+- G1 协作治理已落地：PR #2、#4、#5、#6、#7、#10 已合并；10 个状态标签已建立；`main` 已开启保护（`protected: true`）。
+- G2-01 已完成：PR #11 合并，报告已入库。
+- G2-02 已提交：PR #17，等待 Muse 一审。
+- Issue #16 治理文档修订进行中。
+- CI 工作流已存在，`main` 在 `2c08209` 的 CI 为 success；当前只跑六项静态检查，产品测试不在 CI 内。
+- 分支保护的必需检查、直推限制、审批失效规则尚未核验；核验前按 `docs/REVIEW.md` 的人工核对口径执行。
+- 2026-12-02 的“仅剩 push 待确认”已经过期，不要再作为当前状态引用。

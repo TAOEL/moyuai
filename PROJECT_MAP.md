@@ -3,8 +3,8 @@
 > 这份文件回答三件事：**现在每个目录是干嘛的**、**它以后要搬到哪**、**搬了没有**。
 > 规则：只写真发生的事。标记为「未迁移」的目录，就是还在老位置，不要按新路径去找。
 
-**最后核对**：2026-12-02｜分支 `main`｜HEAD 以 `git log -1` 为准（仓库主目录已迁到 `moyuai`）
-**当前状态**：方案 C 的 Setup / Implementation / Testing 三阶段已完成，第四阶段文档与验收已完成；**业务目录已全部按第三节映射搬迁到位，空目录也已清理**。**2026-12-02 收尾：仓库主目录已从旧工作区 `刀` 迁到 `moyuai`，`.git` 已是本仓库自己的 Git 目录，`刀` 已退役。**
+**最后核对**：2026-12-04｜分支 `main`｜HEAD `2c0820908ba346c8bd102dd6b157558fba8d6183`（PR #14 合并提交）
+**当前状态**：方案 C 的 Setup / Implementation / Testing 三阶段已完成，第四阶段文档与验收已完成；G1 协作治理已落地，G2 产品盘点进行中；**业务目录已全部按第三节映射搬迁到位，空目录也已清理**。**2026-12-02 收尾：仓库主目录已从旧工作区 `刀` 迁到 `moyuai`，`.git` 已是本仓库自己的 Git 目录，`刀` 已退役。**
 
 ## 一、现在的目录（真实存在）
 
@@ -22,15 +22,22 @@
 | `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复/底座生成）、`release`（发布）、`governance`（结构/秘密检查）、`probes` | 工具 |
 | `docs/` | 文档总目录，按用途分类（见下行） | 文档 |
 | `docs/README.md` | 历史设计包索引（1.8 基线，路径已按新分类改写） | 文档 |
+| `docs/TEAM_ROLES.md` | 三 Agent 角色、账号、G0～G5 阶段与权限边界 | 文档 |
+| `docs/REVIEW.md` | 两轮审查、风险分档、CI 过渡规则、人类授权边界 | 文档 |
+| `docs/WORKSPACE.md` | 工作空间、Issue 状态机、交接表、发布/回滚流程 | 文档 |
+| `docs/decisions/ADR-007-agent-roles-and-governance-phases.md` | 角色映射与 G0–G5 治理阶段编号 | 决策 |
+| `docs/decisions/ADR-008-claude-review-skeleton-fixes.md` | 审查独立性、ADR 批准要求、人类授权边界 | 决策 |
+| `docs/reports/` | G2 盘点报告（G2-01 主分支/交接、G2-02 产品现状） | 文档 |
 | `docs/product/`、`docs/architecture/`、`docs/decisions/`、`docs/work/`、`docs/acceptance/`、`docs/runbooks/` | 编号文档按用途分类：产品、架构、决策、工作计划、验收、运行手册 | 文档 |
 | `docs/templates/project-base/` | 新项目底座模板（无业务代码、无秘密），配套 `New-ProjectBase.ps1` 与 15 项套版断言 | 模板 |
-| `docs/archive/` | 已完成阶段的全部历史记录（m0/m1/m2/m3、stage3/stage4、phase4、admin-refine、user-web）与旧编号文档（10/13/15/17），共 379 份，含历史截图与日志 | 归档 |
+| `docs/archive/` | 已完成阶段的全部历史记录（m0/m1/m2/m3、stage3/stage4、phase4、admin-refine、user-web）与旧编号文档（10/13/15/17），数量随归档增长，精确以 `git ls-files docs/archive` 为准；含历史截图与日志 | 归档 |
 | `docs/prototypes/admin/` | 管理后台 HTML/PNG 原型（非现役应用，原 `demo/`） | 原型 |
 | `docs/evidence/t4-08/` | T4-08 验证原始证据（含敏感内容，只登记不外传；原 `刀-t4-08-verify/`；旧原件现收在 `local\evidence\t4-08-legacy/`） | 证据 |
 | `local/` | 本地资产总入口：`backups/`、`evidence/`、`releases/`；除 `README.md` 外全部 Git 忽略，不入库 | 本地资产 |
 | `legacy/` | 历史契约与旧解决方案 | 历史 |
 | `artifacts/` | 运行期产物：`run/`（pids）、`test-runs/`（隔离测试输出） | 运行产物（不入库） |
 | `.spec-flow/archive/moyu-project-harness/` | 本次整理的提案、需求、设计、任务清单与证据 | 过程记录 |
+| `.github/` | GitHub Actions CI 与仓库协作配置（当前 CI 只跑六项静态检查） | 治理 |
 | `.git` | 本仓库自己的 Git 元数据目录（2026-12-02 从旧工作区 `刀` 迁入） | 版本控制 |
 
 > 注：`node_modules/`、`dist/`、`.next/`、`bin/`、`obj/`、`coverage/`、`.vs/` 属可重建产物，不进备份清单。
