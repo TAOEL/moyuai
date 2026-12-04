@@ -11,9 +11,11 @@
 | [ADR-004](./ADR-004-evidence-vs-output.md) | 历史证据与未来运行输出分离 | 证据被覆盖就等于没有证据 |
 | [ADR-005](./ADR-005-no-new-monorepo-tool.md) | 不引入新的 monorepo 包管理工具 | 目标是可维护不是提速，引入新工具风险和收益不匹配 |
 | [ADR-006](./ADR-006-legacy-contracts-exceptions.md) | `legacy`、`contracts`、`tests` 登记为例外保留 | 搬动它们收益为零、破坏面很大 |
+| [ADR-007](./ADR-007-agent-roles-and-governance-phases.md) | 三 Agent 角色映射与 G0–G5 治理阶段 | 把角色和治理阶段固定成可追溯决定 |
+| [ADR-008](./ADR-008-claude-review-skeleton-fixes.md) | 审查独立性、ADR 批准要求与人类授权边界 | 防止同一视角审两遍，并明确人类决定/授权、Muse 执行 |
 
 ## 与旧决策文档的关系
 
 - `08_AI_AGENT_RULES_DECISIONS.md`：早期 AI 协作规则与产品技术决策，**仍是有效依据**。
 - `09_DIRECTION_RESET.md`：方向重置决议，**优先级更高**，冲突时以它为准。
-- 本目录的 ADR 只覆盖“底座整理这件事”的六个结构性取舍，不重复上述两份的内容。
+- 本目录的 ADR 覆盖底座整理的六个结构性取舍，以及 ADR-007/008 的治理决定（共八份）；不重复上述两份的内容。

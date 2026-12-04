@@ -13,11 +13,11 @@
 | :-- | :-- | :-- |
 | `docs/product/` | 产品定义、账户与订阅模块 | `01_PRODUCT.md`、`11_M4_ACCOUNT_SUBSCRIPTION_MODULES.md` |
 | `docs/architecture/` | 架构、技术栈、SDK 桥、授权数据、安全分发、API 矩阵 | `02`～`06`、`19` |
-| `docs/decisions/` | 已生效的规则与方向决议、六份 ADR | `08`、`09`、`ADR-001`～`ADR-006`（见 `docs/decisions/README.md`） |
+| `docs/decisions/` | 已生效的规则与方向决议、八份 ADR | `08`、`09`、`ADR-001`～`ADR-008`（见 `docs/decisions/README.md`） |
 | `docs/work/` | 测试与发布计划 | `07` |
 | `docs/acceptance/` | 阶段验收报告 | `14`、`16`、`20` |
 | `docs/runbooks/` | 本机运行与部署手册 | `18` |
-| `docs/archive/` | 已完成阶段的全部历史记录（m0～m3、stage3/4、phase4、admin-refine、user-web） | 379 份，含历史截图与日志 |
+| `docs/archive/` | 已完成阶段的全部历史记录（m0～m3、stage3/4、phase4、admin-refine、user-web） | 数量随归档增长，精确以 `git ls-files docs/archive` 为准，含历史截图与日志 |
 | `docs/evidence/` | 当前证据区（整理工程 B0～B6、T4-08 原始证据） | 不放历史阶段记录 |
 | `docs/memory/inbox/` | 新经验收件箱 | 长期沉淀入口 |
 | `docs/prototypes/` | 原型 HTML/PNG | 非现役应用 |

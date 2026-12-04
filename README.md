@@ -48,7 +48,7 @@ npm run check:docs                # 全仓 Markdown 相对链接（断链则退�
 | 组件 | 版本基线 | 说明 |
 | :--- | :--- | :--- |
 | Windows + PowerShell 7 | 7.7.0 实测 | **必须 `pwsh`**。`test:health`、`test:process-*`、`test:phase4` 都写死用 `pwsh`；仓库里的 `.ps1` 是 UTF-8 无 BOM，用 5.1 跑会报「字符串缺少终止符」，那是编码假象，不是脚本坏了 |
-| Node / npm | v25.9.0 / 11.12.1 | 前端与云端共用 |
+| Node / npm | Node 22.x（CI 固定 22；开发机 2026-12-04 实测 v22.23.2 / npm 10.9.8） | 前端与云端共用；Node 25 不是当前基线 |
 | .NET SDK | 9.0.313 | SDK 与 CDR 插件测试 |
 | Git | 2.53.0 | 本仓库根 `.git` 是完整 Git 目录（2026-12-02 从旧工作区 `刀` 迁入），不再依赖外部 worktree |
 | Robocopy | 系统自带 | 备份脚本使用 |
@@ -65,7 +65,7 @@ npm run check:docs                # 全仓 Markdown 相对链接（断链则退�
 1. **Setup**：真实备份（`local\backups\pre-migration-r2`，原 `..\刀-t4-08-backup\方案C-迁移前-r2`）+ 隔离恢复演练（1639 文件哈希一致）+ 迁移前测试基线。
 2. **Implementation**：目录已收成 `apps / services / packages / clients` + `scripts / docs / contracts / tests / legacy`；文档按用途分类进 `docs/`，历史阶段记录整体进 `docs/archive/`。
 3. **Testing**：契约 52、令牌 52、云端 142、用户端 40、管理端 41、SDK 7、CDR 464、进程 33+90 全部通过；全仓文档断链 0。
-4. **Documentation**：入口文档定稿、六份 ADR、底座模板 15/15、最终验收报告（22 条 AC：通过 22、部分 0、未验证 0）。
+4. **Documentation**：入口文档定稿、ADR 体系（当时六份，后续增补至八份）、底座模板 15/15、最终验收报告（22 条 AC：通过 22、部分 0、未验证 0）。
 
 2026-12-02 收尾实跑：三端口（3000/3001/5173）起栈健康检查 5/5；修复 `.env` 加载顺序导致的启动崩溃；两端登录页用真实账号走通；AC-004 单批回退演练通过（回退后工作树哈希与批次前一致）；管理端入口包 890 KB → 480 KB。
 
