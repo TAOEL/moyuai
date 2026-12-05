@@ -35,6 +35,9 @@ $crossCuttingActions = @(
     # 账号与授权命令横切所有业务工具，面板实现见 src/Host/NativePanels/Panels/AccountPanel.cs；
     # 不放入任一业务功能，避免把云授权误当成某个工具的能力。
     "cloud.login",
+    "cloud.register",
+    "cloud.password.resetRequest",
+    "cloud.password.resetConfirm",
     "cloud.activate",
     "cloud.status",
     "cloud.logout",
