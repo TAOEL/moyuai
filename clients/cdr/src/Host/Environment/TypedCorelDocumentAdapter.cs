@@ -60,23 +60,38 @@ namespace Moyu.Cdr.Host.Environment
         {
             return _comDispatcher.InvokeAsync(() =>
             {
+                Document? document = null;
                 ShapeRange? range = null;
-                var ids = new List<int>();
+                var shapes = new List<SelectionShapeSnapshot>();
+                var documentName = string.Empty;
 
                 try
                 {
+                    document = _application.ActiveDocument;
+                    if (document == null)
+                    {
+                        return new SelectionSnapshot(string.Empty, shapes);
+                    }
+
+                    documentName = SafeString(() => document.Name);
                     range = _application.ActiveSelectionRange;
                     if (range == null)
                     {
-                        return new SelectionSnapshot(ids);
+                        return new SelectionSnapshot(documentName, shapes);
                     }
 
-                    ForEachShape(range, token, shape => ids.Add(SafeInt(() => shape.StaticID)));
-                    return new SelectionSnapshot(ids);
+                    ForEachShape(range, token, shape =>
+                    {
+                        shapes.Add(new SelectionShapeSnapshot(
+                            SafeInt(() => shape.StaticID),
+                            SafeInt(() => shape.Type)));
+                    });
+                    return new SelectionSnapshot(documentName, shapes);
                 }
                 finally
                 {
                     ReleaseComObject(range);
+                    ReleaseComObject(document);
                 }
             }, token);
         }

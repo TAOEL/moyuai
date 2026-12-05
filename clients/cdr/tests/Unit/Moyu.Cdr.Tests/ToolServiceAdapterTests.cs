@@ -2145,6 +2145,157 @@ namespace Moyu.Cdr.Tests
         }
 
         [TestMethod]
+        public async Task DetectToolRuntimeIncludesLiveDocumentAndSelectionSnapshot()
+        {
+            var adapter = new FakeCorelDocumentAdapter(hasOpenDocument: true)
+            {
+                DocumentName = "品牌画册.cdr",
+                ShapeIds = new[] { 10, 11, 12 },
+                ShapeTypes = new[] { 1, 2, 1 },
+                ShapeTypeNames = new[] { "cdrRectangleShape", "cdrEllipseShape", "cdrRectangleShape" }
+            };
+            var service = new DetectToolRuntimeService(adapter, new SelectionSnapshotService(adapter));
+
+            var response = await service.ExecuteAsync(new RequestDto
+            {
+                RequestId = "runtime-snapshot-1",
+                Action = Actions.DetectToolRuntime,
+                Payload = new JObject
+                {
+                    ["targetAction"] = Actions.CenterObjects,
+                    ["mode"] = "group"
+                }
+            }, CancellationToken.None);
+
+            Assert.IsTrue(response.Success);
+            var snapshot = (JObject)response.Payload["snapshot"]!;
+            Assert.IsTrue(snapshot.Value<bool>("hasDocument"));
+            Assert.AreEqual("品牌画册.cdr", snapshot.Value<string>("documentName"));
+            Assert.AreEqual(3, snapshot.Value<int>("selectionCount"));
+            CollectionAssert.AreEqual(new[] { "矩形", "椭圆" }, ((JArray)snapshot["objectTypes"]!).Values<string>().ToArray());
+            Assert.AreEqual(2, snapshot.Value<int>("objectTypeCount"));
+            Assert.IsFalse(string.IsNullOrWhiteSpace(snapshot.Value<string>("updatedAt")));
+        }
+
+        [TestMethod]
+        public async Task DetectToolRuntimeNoDocumentStillReturnsEmptySnapshot()
+        {
+            var adapter = new FakeCorelDocumentAdapter(hasOpenDocument: false);
+            var service = new DetectToolRuntimeService(adapter, new SelectionSnapshotService(adapter));
+
+            var response = await service.ExecuteAsync(new RequestDto
+            {
+                RequestId = "runtime-snapshot-2",
+                Action = Actions.DetectToolRuntime,
+                Payload = new JObject { ["targetAction"] = Actions.CenterObjects }
+            }, CancellationToken.None);
+
+            var snapshot = (JObject)response.Payload["snapshot"]!;
+            Assert.IsFalse(snapshot.Value<bool>("hasDocument"));
+            Assert.AreEqual(string.Empty, snapshot.Value<string>("documentName"));
+            Assert.AreEqual(0, snapshot.Value<int>("selectionCount"));
+            Assert.AreEqual(0, ((JArray)snapshot["objectTypes"]!).Count);
+        }
+
+        [TestMethod]
+        public async Task DetectToolRuntimeNoSelectionKeepsDocumentName()
+        {
+            var adapter = new FakeCorelDocumentAdapter(hasOpenDocument: true)
+            {
+                DocumentName = "空选区文档.cdr",
+                ShapeIds = Array.Empty<int>(),
+                ShapeTypes = Array.Empty<int>(),
+                ShapeTypeNames = Array.Empty<string>()
+            };
+            var service = new DetectToolRuntimeService(adapter, new SelectionSnapshotService(adapter));
+
+            var response = await service.ExecuteAsync(new RequestDto
+            {
+                RequestId = "runtime-snapshot-3",
+                Action = Actions.DetectToolRuntime,
+                Payload = new JObject
+                {
+                    ["targetAction"] = Actions.CenterObjects,
+                    ["mode"] = "group"
+                }
+            }, CancellationToken.None);
+
+            Assert.AreEqual(RuntimeState.NoSelection.ToString(), response.Payload.Value<string>("runtimeState"));
+            var snapshot = (JObject)response.Payload["snapshot"]!;
+            Assert.IsTrue(snapshot.Value<bool>("hasDocument"));
+            Assert.AreEqual("空选区文档.cdr", snapshot.Value<string>("documentName"));
+            Assert.AreEqual(0, snapshot.Value<int>("selectionCount"));
+            Assert.AreEqual(0, ((JArray)snapshot["objectTypes"]!).Count);
+        }
+
+        [TestMethod]
+        public async Task DetectToolRuntimeRefreshesSnapshotWhenDocumentAndSelectionChange()
+        {
+            var adapter = new FakeCorelDocumentAdapter(hasOpenDocument: true)
+            {
+                DocumentName = "第一份.cdr",
+                ShapeIds = new[] { 21 },
+                ShapeTypes = new[] { 1 },
+                ShapeTypeNames = new[] { "cdrRectangleShape" }
+            };
+            var service = new DetectToolRuntimeService(adapter, new SelectionSnapshotService(adapter));
+            var request = new RequestDto
+            {
+                RequestId = "runtime-snapshot-4",
+                Action = Actions.DetectToolRuntime,
+                Payload = new JObject
+                {
+                    ["targetAction"] = Actions.CenterObjects,
+                    ["mode"] = "group"
+                }
+            };
+
+            var first = await service.ExecuteAsync(request, CancellationToken.None);
+            adapter.DocumentName = "第二份.cdr";
+            adapter.ShapeIds = new[] { 31, 32 };
+            adapter.ShapeTypes = new[] { 2, 6 };
+            adapter.ShapeTypeNames = new[] { "cdrEllipseShape", "cdrTextShape" };
+            var second = await service.ExecuteAsync(request, CancellationToken.None);
+
+            var firstSnapshot = (JObject)first.Payload["snapshot"]!;
+            var secondSnapshot = (JObject)second.Payload["snapshot"]!;
+            Assert.AreEqual("第一份.cdr", firstSnapshot.Value<string>("documentName"));
+            Assert.AreEqual(1, firstSnapshot.Value<int>("selectionCount"));
+            Assert.AreEqual("第二份.cdr", secondSnapshot.Value<string>("documentName"));
+            Assert.AreEqual(2, secondSnapshot.Value<int>("selectionCount"));
+            CollectionAssert.AreEqual(new[] { "椭圆", "文本" }, ((JArray)secondSnapshot["objectTypes"]!).Values<string>().ToArray());
+        }
+
+        [TestMethod]
+        public async Task DetectToolRuntimeBatchLayoutKeepsTemplateCountSeparateFromLiveSnapshot()
+        {
+            var adapter = new FakeCorelDocumentAdapter(hasOpenDocument: true)
+            {
+                DocumentName = "模板文档.cdr",
+                ShapeIds = new[] { 99 },
+                ShapeTypes = new[] { 1 },
+                ShapeTypeNames = new[] { "cdrRectangleShape" }
+            };
+            var service = new DetectToolRuntimeService(adapter, new SelectionSnapshotService(adapter));
+            var payload = CreateBatchLayoutPayload();
+            payload["targetAction"] = Actions.BatchLayout;
+            payload.Remove("rows");
+            payload["rowCount"] = 3;
+
+            var response = await service.ExecuteAsync(new RequestDto
+            {
+                RequestId = "runtime-snapshot-layout",
+                Action = Actions.DetectToolRuntime,
+                Payload = payload
+            }, CancellationToken.None);
+
+            var snapshot = (JObject)response.Payload["snapshot"]!;
+            Assert.AreEqual(3, response.Payload.Value<int>("selectionCount"));
+            Assert.AreEqual(1, snapshot.Value<int>("selectionCount"));
+            Assert.AreEqual("模板文档.cdr", snapshot.Value<string>("documentName"));
+        }
+
+        [TestMethod]
         public async Task DetectToolRuntimeRejectsPageCenterWithMultipleSelection()
         {
             var adapter = new FakeCorelDocumentAdapter(hasOpenDocument: true);
@@ -2441,7 +2592,10 @@ namespace Moyu.Cdr.Tests
             public int CaptureSelectionImageCalls { get; private set; }
             public int CleanupRemoved { get; set; }
             public bool CanResolveSnapshot { get; set; } = true;
+            public string DocumentName { get; set; } = string.Empty;
             public IReadOnlyList<int> ShapeIds { get; set; } = new[] { 1, 2, 3 };
+            public IReadOnlyList<int> ShapeTypes { get; set; } = new[] { 1, 2, 3 };
+            public IReadOnlyList<string> ShapeTypeNames { get; set; } = new[] { "cdrRectangleShape", "cdrEllipseShape", "cdrCurveShape" };
             public IReadOnlyList<CorelShapeSnapshot> ShapeSnapshots { get; set; } = new[]
             {
                 new CorelShapeSnapshot(1, false, false, isText: true),
@@ -2472,7 +2626,15 @@ namespace Moyu.Cdr.Tests
 
             public Task<SelectionSnapshot> CaptureSelectionSnapshotAsync(CancellationToken token)
             {
-                return Task.FromResult(new SelectionSnapshot(ShapeIds));
+                var shapes = new List<SelectionShapeSnapshot>();
+                for (var index = 0; index < ShapeIds.Count; index++)
+                {
+                    var shapeType = index < ShapeTypes.Count ? ShapeTypes[index] : 0;
+                    var typeName = index < ShapeTypeNames.Count ? ShapeTypeNames[index] : string.Empty;
+                    shapes.Add(new SelectionShapeSnapshot(ShapeIds[index], shapeType, typeName));
+                }
+
+                return Task.FromResult(new SelectionSnapshot(DocumentName, shapes));
             }
 
             public Task<IReadOnlyList<CorelShapeSnapshot>> GetShapeSnapshotsAsync(ToolRange range, SelectionSnapshot? selectionSnapshot, bool includeHidden, CancellationToken token)
