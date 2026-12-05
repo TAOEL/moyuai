@@ -144,7 +144,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build/scripts/Test-MoyuRelea
 - 发布包必须包含 `tools/validation/Set-MoyuCorelDrawAddonAutoLoad.ps1`，用于安全启用或禁用 `CorelDrw.addon`。
 - CorelDRAW Addons 部署默认不得自动启用，默认标记应为 `CorelDrw.addon.disabled`。
 - 只有独立测试环境允许显式使用 `-EnableAutoLoad`。
-- 真实宿主测试前必须确认 CorelDRAW 27 没有生产文件正在编辑；当前阶段直接不启动 CorelDRAW 27。
+- 真实宿主测试前必须确认 CorelDRAW 27 没有生产文件正在编辑；v27 可在隔离测试文档上启动，正在编辑生产文档时先保存并切换。
 - Moyu.Cdr 的挂载参考记录见 `docs/CORELDRAW_ADDONS_MOUNT_REFERENCE.md`。
 ## 悬浮 Dock 结构验收（2026-05-29）
 
@@ -152,4 +152,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build/scripts/Test-MoyuRelea
 - Dock 底部必须只有 `我的 / 工具 / AI` 三个主导航。
 - 浏览器预览可使用 Web 参数浮层；CorelDRAW 真实宿主内工具参数必须以 WPF 原生参数窗口呈现，不允许为每个工具创建 WebView2。
 - AI 面板和账号入口在 V1.0 必须保持占位，不允许触发外网服务、登录注册或账号绑定。
-- 浏览器 Web 预览必须能加载同一套 WebUI；Dock 在 CorelDRAW 工作区内的悬浮效果以 CorelDRAW 26 真实宿主为准。
+- 浏览器 Web 预览必须能加载同一套 WebUI；Dock 在 CorelDRAW 工作区内的悬浮效果以 CorelDRAW 27 真实宿主为准。
