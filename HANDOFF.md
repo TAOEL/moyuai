@@ -52,7 +52,7 @@
 
 **已完成，别重复做**：T-105（SDK → `packages/platform-sdk`）、T-106（Adobe CEP → `clients/adobe-cep`）、T-107（发布工具 → `scripts/release`）、T-108（B2 验证）、T-109～T-111（两端迁 `apps/`，证据 `b3-verification.md`）、T-112～T-114（Cloud 迁 `services/cloud` 并验证，证据 `b4-verification.md`）、T-115（原型与证据归位）、T-116（文档映射）、T-117（文档搬迁，证据 `b6-doc-migration.md`），均 2026-12-02；AC-004 单批回退演练已于 2026-12-02 完成；M-015（`clients/cdr/memory/` 历史标注）已于 2026-12-02 补齐。
 
-1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；`docs/AI执行契约.md` 保留并纳入文档索引；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
+1. **收尾已执行（2026-12-02）**：过程记录归档到 `.spec-flow/archive/moyu-project-harness/`；原 `docs/AI执行契约.md` 已删除，内容提炼后并入 `WORKSPACE.md`「执行原则（通用参考）」；8 个空 `docs/` 旧目录与 `src/`、`tools/` 空壳已移除；测试账号 `smoke-20261202120334@example.test` 及其会话已清理。
 2. **push 已完成（2026-12-02）**：`feat/web-v2-delivery` 已推送到 `https://github.com/TAOEL/moyuai`，远端分支同名；当时 `main` 未动，后续归档与收尾已提交并推送。
 
 ### 2026-12-03～06 治理与产品交付进展（G1/G2/G3）
