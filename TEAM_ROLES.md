@@ -3,6 +3,8 @@
 > 本文件补充三 Agent 的角色、账号、项目阶段和协作方式，不覆盖 main 的 `AGENTS.md`。
 > `AGENTS.md` 是唯一正式规则入口；冲突时以它为准。
 
+冷启动入口：先看 [HANDOFF.md](HANDOFF.md) 了解项目当前状态与下一步；本文件说明三 Agent 的角色、账号和职责分工。
+
 ## 角色与账号
 
 | 角色 | 谁 | GitHub 账号 | 职责 |
@@ -34,8 +36,8 @@
 - 目录和代码地图：`PROJECT_MAP.md`
 - 产品定义和阶段范围：`docs/product/01_PRODUCT.md`
 - 重大决策：`docs/decisions/`
-- 审查流程：`docs/REVIEW.md`
-- 工作空间：`docs/WORKSPACE.md`
+- 审查流程：`REVIEW.md`
+- 工作空间：`WORKSPACE.md`
 
 ### 前置文档地基：最小内容、负责人、更新触发
 
@@ -118,7 +120,7 @@
 - 换机器前，原机器先提交并 push；新机器再 `git fetch`、切到同一分支并 `git pull --ff-only` 后继续。
 - `main` 只能通过 PR 进入，不得直推。若 `git pull --ff-only` 因本地与远端分叉失败，立即停止，保留现场并报告 Muse/项目负责人；不得自行改用 merge、rebase、reset 或强推。
 - 两台机器各自安装依赖；`node_modules`、构建产物、`.env`、密钥不得入库，继续依赖现有 `.gitignore` 和 secret 检查。
-- 双工位规则以本节为准；换机操作顺序见 `docs/WORKSPACE.md` 的“双机切换（home / office）”，那边只列步骤，不重复维护完整规则。
+- 双工位规则以本节为准；换机操作顺序见 `WORKSPACE.md` 的“双机切换（home / office）”，那边只列步骤，不重复维护完整规则。
 - 只能按 Issue 范围修改，不自行扩需求。
 - PR 必须说明：改了什么、怎么验证、没验证什么、是否有风险、如何回退；并写明 head 提交编号和 CI 链接。
 - 未实际运行的测试不得写“通过”。
@@ -127,7 +129,7 @@
 ## Muse nowtao 工作方式
 
 - 日常检查 GitHub 的 Issue、PR、CI（自动检查：每次提交后自动跑测试和构建）和阻塞项，不做无意义的高频轮询。
-- 每天发一行心跳摘要，格式见 `docs/WORKSPACE.md`“交接表”一节；无阻塞、无待审也要发。
+- 每天发一行心跳摘要，格式见 `WORKSPACE.md`“交接表”一节；无阻塞、无待审也要发。
 - taoel 提 PR 后先做一审（对抗审查），审查绑定 head 提交编号。
 - 可在人类明确授权后执行 commit、pull、push、merge 等具体 GitHub 操作；不得自行决定合并、发布、部署或产品方向。
 - 一审通过后把结论留在 PR 上，由用户触发 nicelinke 二审。

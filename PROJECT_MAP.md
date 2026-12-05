@@ -22,9 +22,9 @@
 | `scripts/` | `dev`（启停栈）、`design`（设计令牌）、`test`（门禁脚本）、`maintenance`（备份/恢复/底座生成）、`release`（发布）、`governance`（结构/秘密检查）、`probes` | 工具 |
 | `docs/` | 文档总目录，按用途分类（见下行） | 文档 |
 | `docs/README.md` | 历史设计包索引（1.8 基线，路径已按新分类改写） | 文档 |
-| `docs/TEAM_ROLES.md` | 三 Agent 角色、账号、G0～G5 阶段与权限边界 | 文档 |
-| `docs/REVIEW.md` | 两轮审查、风险分档、CI 过渡规则、人类授权边界 | 文档 |
-| `docs/WORKSPACE.md` | 工作空间、Issue 状态机、交接表、发布/回滚流程 | 文档 |
+| `TEAM_ROLES.md` | 三 Agent 角色、账号、G0～G5 阶段与权限边界 | 文档 |
+| `REVIEW.md` | 两轮审查、风险分档、CI 过渡规则、人类授权边界 | 文档 |
+| `WORKSPACE.md` | 工作空间、Issue 状态机、交接表、发布/回滚流程 | 文档 |
 | `docs/decisions/ADR-007-agent-roles-and-governance-phases.md` | 角色映射与 G0–G5 治理阶段编号 | 决策 |
 | `docs/decisions/ADR-008-claude-review-skeleton-fixes.md` | 审查独立性、ADR 批准要求、人类授权边界 | 决策 |
 | `docs/reports/` | G2 盘点报告（G2-01 主分支/交接、G2-02 产品现状） | 文档 |

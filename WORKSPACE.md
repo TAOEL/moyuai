@@ -2,6 +2,8 @@
 
 > 核心变化：项目大脑在云端，不在本地工作目录。
 
+冷启动入口：先看 [HANDOFF.md](HANDOFF.md) 了解项目当前状态与下一步；本文件说明工作空间、协作流程和权限边界。
+
 ## 三方在哪里工作
 
 | 角色 | 账号 | 工作位置 | 看什么 |
@@ -47,7 +49,7 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 
 `taoel/<工位>-<工单号>-<任务简称>`
 
-工位只允许 `home` / `office`，工位跟机器走；有 Issue 用 Issue 号，没有 Issue 用日期 `YYYYMMDD` 代替工单号。完整命名、账号和同步规则见 `docs/TEAM_ROLES.md` 的“员工 taoel 工作方式”，本文件不重复维护。
+工位只允许 `home` / `office`，工位跟机器走；有 Issue 用 Issue 号，没有 Issue 用日期 `YYYYMMDD` 代替工单号。完整命名、账号和同步规则见 `TEAM_ROLES.md` 的“员工 taoel 工作方式”，本文件不重复维护。
 
 ### nowtao
 
@@ -81,7 +83,7 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 
 ### 双机切换（home / office）
 
-完整命名、账号与同步规则见 `docs/TEAM_ROLES.md` 的“员工 taoel 工作方式”；这里只列操作顺序。
+完整命名、账号与同步规则见 `TEAM_ROLES.md` 的“员工 taoel 工作方式”；这里只列操作顺序。
 
 1. 开工前先 `git status` 确认工作区干净；新任务从最新 `main` 建 `taoel/<home|office>-<工单号>-<任务简称>`，已有任务切回原功能分支。
 2. 同步远端：`git fetch origin`，再 `git pull --ff-only`；不要用 merge/rebase 把两台机器的历史拧在一起。
@@ -104,9 +106,9 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 - **已核实**：`main` 已开启保护（`protected: true`，2026-12-04 G2-01 查询）。必需检查清单、直推/强推限制、审批失效规则是否已配置，尚未核验；核验前靠人工核对 head 提交编号。
 - **合并决定权属于人类**：人类可以自己合并，也可以明确授权 Muse 代为执行 GitHub 合并操作；AI 不得自行决定合并或直推 `main`。
 - **最小权限**：nowtao 是 Muse 的 GitHub 账号，不是人类负责人账号；默认只有 Issue、标签、评论权限，以及治理/文档类 PR 的 `nowtao/*` 前缀分支推送权限；经人类明确授权后可代为执行 GitHub 合并操作，授权需可追溯；taoel 只能推送 `taoel/*`；nicelinke 没有合并权。
-- **审查绑定版本**：审查意见必须写明 PR 的 head 提交编号；新提交使既有批准失效（见 `docs/REVIEW.md` §零）。
+- **审查绑定版本**：审查意见必须写明 PR 的 head 提交编号；新提交使既有批准失效（见 `REVIEW.md` §零）。
 - **密钥与推送保护**：开启 secret scanning 和推送保护，密钥泄露时推送应被拦住，而不是只靠审查时肉眼发现。
-- **CI 已存在**：`.github/workflows/ci.yml` 已随 PR #10 合并，`main` 在 `2c08209` 的 CI 为 success；当前只跑六项静态检查，不覆盖云端、用户端、管理端、SDK、CDR 产品测试。是否已在分支保护中设为必需检查尚未核验；未核验前按 `docs/REVIEW.md` 的“CI 过渡规则”提供本地测试结果 + 审查者核验记录。
+- **CI 已存在**：`.github/workflows/ci.yml` 已随 PR #10 合并，`main` 在 `2c08209` 的 CI 为 success；当前只跑六项静态检查，不覆盖云端、用户端、管理端、SDK、CDR 产品测试。是否已在分支保护中设为必需检查尚未核验；未核验前按 `REVIEW.md` 的“CI 过渡规则”提供本地测试结果 + 审查者核验记录。
 
 ## 信息同步
 
