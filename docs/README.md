@@ -5,7 +5,7 @@
 
 版本：1.8｜基线日期：2026-11-21
 
-> **2026-12-02 导航补充**：仓库已新增三个入口文档——`README.md`（怎么跑起来）、`PROJECT_MAP.md`（目录地图与迁移状态）、`HANDOFF.md`（交接断点）。根规则唯一入口是 `AGENTS.md`；新经验统一进 `docs/memory/inbox/`。通用 AI 执行契约保留在 `docs/AI执行契约.md`，按需引用，不替代项目规则。**本文件继续作为历史设计包索引，不承担交接职责。**
+> **2026-12-02 导航补充**：仓库已新增三个入口文档——`README.md`（怎么跑起来）、`PROJECT_MAP.md`（目录地图与迁移状态）、`HANDOFF.md`（交接断点）。根规则唯一入口是 `AGENTS.md`；角色与职责、审查流程、工作空间分别见根目录 [TEAM_ROLES.md](../TEAM_ROLES.md)、[REVIEW.md](../REVIEW.md)、[WORKSPACE.md](../WORKSPACE.md)；新经验统一进 `docs/memory/inbox/`。通用 AI 执行契约保留在 `docs/AI执行契约.md`，按需引用，不替代项目规则。**本文件继续作为历史设计包索引，不承担交接职责。**
 
 ## 目录导航（2026-12-02 分类治理后）
 
