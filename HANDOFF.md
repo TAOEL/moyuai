@@ -12,6 +12,15 @@
 - 目录现状与目标：`PROJECT_MAP.md`
 - 项目规矩（唯一）：`AGENTS.md`
 
+### 协作方式与角色
+
+- 角色、账号、职责分工：[TEAM_ROLES.md](TEAM_ROLES.md)
+- PR 一审/二审、证据与人类合并决定：[REVIEW.md](REVIEW.md)
+- 云端/本地工作空间、Issue→PR 工作流、权限与双工位：[WORKSPACE.md](WORKSPACE.md)
+- 唯一正式规则入口：[AGENTS.md](AGENTS.md)
+
+新会话先读 `AGENTS.md` 与 `HANDOFF.md`；按当前任务再读以上三份协作文档。`HANDOFF.md` 维护项目状态和下一步，不重复维护角色规则或审查细则；三份文档与 `AGENTS.md` 冲突时，以 `AGENTS.md` 为准。
+
 ## 二、现在到哪一步了
 
 | 阶段 | 状态 | 说明 |
@@ -90,5 +99,5 @@
 - G2-02 已提交：PR #17，等待 Muse 一审。
 - Issue #16 治理文档修订进行中。
 - CI 工作流已存在，`main` 在 `2c08209` 的 CI 为 success；当前只跑六项静态检查，产品测试不在 CI 内。
-- 分支保护的必需检查、直推限制、审批失效规则尚未核验；核验前按 `docs/REVIEW.md` 的人工核对口径执行。
+- 分支保护的必需检查、直推限制、审批失效规则尚未核验；核验前按 `REVIEW.md` 的人工核对口径执行。
 - 2026-12-02 的“仅剩 push 待确认”已经过期，不要再作为当前状态引用。
