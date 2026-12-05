@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using System.Windows;
 using Moyu.Cdr.Cloud.Modules;
 using Moyu.Cdr.Host.Lifecycle;
@@ -16,6 +18,12 @@ namespace Moyu.Cdr.HostHarness
         [STAThread]
         private static void Main(string[] args)
         {
+            if (Array.IndexOf(args, "--verify-release-assets") >= 0)
+            {
+                Environment.ExitCode = RunVerifyReleaseAssets(args) ? 0 : 1;
+                return;
+            }
+
             if (Array.IndexOf(args, "--prepare-module-smoke") >= 0)
             {
                 Environment.ExitCode = RunPrepareModuleSmoke(args) ? 0 : 1;
@@ -302,6 +310,82 @@ namespace Moyu.Cdr.HostHarness
                 Console.WriteLine("- RuntimeBlocked: true");
             }
             return true;
+        }
+
+        // 验证官方打包脚本产出的 bootstrap/trust 资产能被 C# 侧原样解析和验签。
+        // 这是打包脚本与客户端信任链之间的契约测试，不启动 CorelDRAW。
+        private static bool RunVerifyReleaseAssets(string[] args)
+        {
+            try
+            {
+                var bootstrapDir = ReadRequiredArgument(args, "--bootstrap-dir");
+                var trustDir = ReadRequiredArgument(args, "--trust-dir");
+                var manifestPath = Path.Combine(bootstrapDir, "module.manifest.json");
+                var packagePath = Path.Combine(bootstrapDir, "package.zip");
+                var keyringPath = Path.Combine(trustDir, "keyring.json");
+                var rootKeysPath = Path.Combine(trustDir, "root-keys.json");
+                var cachePath = Path.Combine(trustDir, "keyring-cache.json");
+
+                var manifest = ModuleManifestCodec.Parse(File.ReadAllText(manifestPath));
+                var keyringJson = File.ReadAllText(keyringPath);
+                var keyring = ModuleKeyringCodec.Parse(keyringJson);
+                var rootMap = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(rootKeysPath))
+                    as IDictionary<string, object>;
+                if (rootMap == null) throw new InvalidOperationException("root-keys.json must be an object");
+                var roots = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var pair in rootMap)
+                {
+                    roots[pair.Key] = pair.Value as string;
+                }
+                if (!ModuleKeyringCodec.VerifyRootSignature(keyring, roots))
+                {
+                    throw new InvalidOperationException("keyring root signature is invalid");
+                }
+
+                var packageBytes = File.ReadAllBytes(packagePath);
+                if (ModuleHashes.Sha256Hex(packageBytes) != manifest.PackageHash)
+                {
+                    throw new InvalidOperationException("packageHash does not match package.zip");
+                }
+                if (packageBytes.LongLength != manifest.PackageSize)
+                {
+                    throw new InvalidOperationException("packageSize does not match package.zip");
+                }
+                var key = keyring.Keys.FirstOrDefault(candidate => candidate.KeyId == manifest.KeyId);
+                if (key == null) throw new InvalidOperationException("manifest keyId is missing from keyring");
+                if (!ModuleSignatureVerifier.VerifyManifest(manifest, key.PublicKeySpki))
+                {
+                    throw new InvalidOperationException("manifest signature is invalid");
+                }
+
+                var cache = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(cachePath))
+                    as IDictionary<string, object>;
+                if (!Equals(cache["schema"], "moyu.module.keyring-cache.v1"))
+                {
+                    throw new InvalidOperationException("keyring-cache.json schema is invalid");
+                }
+                var cachedKeyringJson = cache["keyringJson"] as string;
+                if (string.IsNullOrWhiteSpace(cachedKeyringJson))
+                {
+                    throw new InvalidOperationException("keyring-cache.json keyringJson is missing");
+                }
+                var cachedKeyring = ModuleKeyringCodec.Parse(cachedKeyringJson);
+                if (ModuleHashes.Sha256Hex(ModuleKeyringCodec.Canonicalize(cachedKeyring)) !=
+                    ModuleHashes.Sha256Hex(ModuleKeyringCodec.Canonicalize(keyring)))
+                {
+                    throw new InvalidOperationException("keyring-cache.json keyringJson does not match keyring.json");
+                }
+
+                Console.WriteLine("RELEASE_ASSETS PASSED");
+                Console.WriteLine("manifest=" + manifest.SignedAt + " packageSize=" + packageBytes.Length);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine(exception);
+                Console.WriteLine("RELEASE_ASSETS FAILED");
+                return false;
+            }
         }
 
         // 隔离进程生成真实签名包；只用于测试宿主，不进入生产程序。

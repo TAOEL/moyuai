@@ -129,7 +129,10 @@ try {
 
         Invoke-CheckedPowerShellScript "build\scripts\Invoke-MoyuPackage.ps1" $packageArgs
 
-        $package = Get-ChildItem -LiteralPath (Join-Path $repoRoot "artifacts\release") -Filter "moyu-cdr-v*.zip" -File |
+        # 打包脚本历史上输出 Moyu.Cdr-<version>.zip，旧流水线按 moyu-cdr-v*.zip 找；
+        # 两种命名都接受，避免官方发布链生成成功却在下一步报“找不到包”。
+        $package = Get-ChildItem -LiteralPath (Join-Path $repoRoot "artifacts\release") -File |
+            Where-Object { $_.Name -like "moyu-cdr-v*.zip" -or $_.Name -like "Moyu.Cdr-*.zip" } |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1
         if (-not $package) {

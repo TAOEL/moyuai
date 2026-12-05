@@ -782,6 +782,7 @@ $requiredFiles = @(
     "App\Moyu.Cdr.Host.dll",
     "App\Moyu.Cdr.AddonShell.dll",
     "App\WebUI\index.html",
+    "App\license-keys.json",
     "Payload\module\module.manifest.json",
     "Payload\module\package.zip",
     "Trust\keyring.json",
@@ -886,6 +887,34 @@ try {
         Add-Failure $failures ("Package contains unexpected Trust files: " + (($unexpectedTrustFiles | ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\') }) -join ", "))
     }
 
+    # 正式包只允许带公钥。除文件名白名单外，再扫内容，防止把 PEM 私钥塞进合法文件名。
+    $licenseKeysPathForScan = Join-Path $root "App\license-keys.json"
+    if (Test-Path -LiteralPath $licenseKeysPathForScan) {
+        $licenseText = Get-Content -LiteralPath $licenseKeysPathForScan -Raw -Encoding UTF8
+        if ($licenseText -match "PRIVATE KEY") {
+            Add-Failure $failures "App\license-keys.json contains private key material."
+        }
+        try {
+            $licensePayload = $licenseText | ConvertFrom-Json
+            if (-not $licensePayload.keys -or @($licensePayload.keys).Count -eq 0) {
+                Add-Failure $failures "App\license-keys.json does not contain any public key."
+            }
+        }
+        catch {
+            Add-Failure $failures "App\license-keys.json is invalid: $($_.Exception.Message)"
+        }
+    }
+
+    foreach ($trustName in $allowedTrustFiles) {
+        $trustPath = Join-Path $root (Join-Path "Trust" $trustName)
+        if (Test-Path -LiteralPath $trustPath) {
+            $trustText = Get-Content -LiteralPath $trustPath -Raw -Encoding UTF8
+            if ($trustText -match "PRIVATE KEY") {
+                Add-Failure $failures "Trust\$trustName contains private key material."
+            }
+        }
+    }
+
     $bootstrapManifestPath = Join-Path $root "Payload\module\module.manifest.json"
     $bootstrapPackagePath = Join-Path $root "Payload\module\package.zip"
     if ((Test-Path -LiteralPath $bootstrapManifestPath) -and (Test-Path -LiteralPath $bootstrapPackagePath)) {
@@ -941,7 +970,7 @@ try {
             Add-Failure $failures "Manifest FileCount does not match package file count."
         }
 
-        foreach ($field in @("HostAssembly", "WebUiIndex", "Installer", "Uninstaller", "BootstrapManifest", "BootstrapPackage", "TrustKeyring", "TrustKeyringCache", "TrustRootKeys", "ValidationRecordGenerator")) {
+        foreach ($field in @("HostAssembly", "WebUiIndex", "LicenseTrust", "Installer", "Uninstaller", "BootstrapManifest", "BootstrapPackage", "TrustKeyring", "TrustKeyringCache", "TrustRootKeys", "ValidationRecordGenerator")) {
             if ([string]::IsNullOrWhiteSpace([string]$manifest.$field)) {
                 Add-Failure $failures "Manifest field is missing: $field"
             }

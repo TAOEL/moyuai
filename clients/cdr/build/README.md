@@ -109,32 +109,45 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build/scripts/Invoke-MoyuNsi
 
 安装器使用 NSIS 3 Unicode、`nsNiuniuSkin` 自定义无边框皮肤窗口、`skin.zip` 视觉资源和 `app.7z` 安装载荷；当前预览版只复制 Moyu.Cdr 运行文件、工具和文档。EXE 会把载荷解压到临时 staging，再调用与 ZIP 共用的 `Install-Moyu.Cdr.Release.ps1`（备份旧 `App` → 换新 → 失败回滚），不自动注册 CorelDRAW。
 
-## RapidOCR 运行时准备
+## 首装模块与发布信任材料
 
-`Assets/RapidOCR` 是外部大二进制运行时（`python.exe` + `Lib/site-packages` + ONNX 模型，约 270 MB / 2390 个文件），**不进 Git**，由构建机一次性准备：
-
-- 默认路径：`clients/cdr/artifacts/ocr-runtime/RapidOCR`（`artifacts/` 已在 `.gitignore` 中）。
-- 也可用 `Invoke-MoyuPackage.ps1 -OcrRuntimePath <目录>` 指向别处。
-- 必需文件（缺失即构建失败，不再产出"看起来完整"的包）：
-
-```text
-python.exe
-rapidocr_worker.py
-Lib\site-packages\onnxruntime\capi\onnxruntime.dll
-Lib\site-packages\rapidocr\__init__.py
-Lib\site-packages\rapidocr\models\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx
-Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx
-Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx
-Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx
-```
-
-准备完成后自检（应输出 3.12.x 与 onnxruntime 版本）：
+官方打包脚本默认会用当前 Host 输出自动生成首装模块和测试链信任材料：
 
 ```powershell
-.\artifacts\ocr-runtime\RapidOCR\python.exe -c "import rapidocr, onnxruntime; print(onnxruntime.__version__)"
+powershell -NoProfile -ExecutionPolicy Bypass -File build/scripts/Invoke-MoyuPackage.ps1
 ```
 
-打包时该目录会被复制到 `App/Assets/RapidOCR`，因此 ZIP 和 EXE 都自带完整运行时；`Test-MoyuPackage.ps1` 的"RapidOCR 运行时入口 / ONNX Runtime / PP-OCRv5 关键模型"检查项即校验这 8 个文件。
+生成逻辑在 `build/scripts/New-MoyuModuleTrustAssets.mjs`，产物写到 `clients/cdr/artifacts/release-trust`：
+
+- `Payload/module/module.manifest.json`：模块清单，`packageHash` / `packageSize` 绑定 `package.zip`。
+- `Payload/module/package.zip`：由 `src/Host/bin/Release/net48` 全部文件（不含 PDB）打成的 store ZIP。
+- `Trust/keyring.json`、`Trust/keyring-cache.json`、`Trust/root-keys.json`：只含公钥与签名。
+- `private/root-private.pem`、`private/release-private.pem`：签名私钥，**只在构建机本地保留，绝不进入发布包**。
+
+`artifacts/` 已被 `.gitignore` 忽略，私钥不会进 Git。重复打包会复用 `private/` 下已有密钥，保证根公钥稳定；删除该目录会生成新测试根，已安装旧客户端将不再信任新包。
+
+正式发布时可由发布机显式传入已经签好的资产，并指定正式密钥标识：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File build/scripts/Invoke-MoyuPackage.ps1 `
+  -BootstrapPayloadDirectory D:\release\moyu-bootstrap `
+  -TrustDirectory D:\release\moyu-trust `
+  -ModuleKeyId release-2026-12 `
+  -ModuleRootKeyId root-2026 `
+  -LicenseKeysPath D:\release\license-keys.json
+```
+
+`-BootstrapPayloadDirectory` 和 `-TrustDirectory` 必须同时提供，或都不提供；只给一个会直接失败，避免混用测试与正式信任链。
+
+## license 公钥注入
+
+打包时会调用 `services/cloud/scripts/export-license-keys.mjs`，从 `services/cloud/.env` 读取当前签发端的 `LICENSE_KEY_ID`、`LICENSE_JWT_PUBLIC_KEY` 和轮换公钥，导出到包内 `App/license-keys.json`。
+
+- 只导出 `publicKeyPem`，不读取、不复制 `LICENSE_JWT_PRIVATE_KEY`。
+- 打包和 `Test-MoyuPackage.ps1` 都会扫描 `PRIVATE KEY`，发现私钥材料立即失败。
+- 正式发布可用 `-LicenseKeysPath` 指向发布机导出的公钥文件，避免依赖构建机的本地 `.env`。
+
+RapidOCR 已从发布包退役，`Test-MoyuPackage.ps1` 会拒绝 `App/Assets/RapidOCR`；打包脚本不再要求或复制该运行时。
 
 
 ## 发布包验证
