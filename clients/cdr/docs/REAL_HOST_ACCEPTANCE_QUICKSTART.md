@@ -4,12 +4,12 @@
 
 ## 适用范围
 
-- 目标机器已安装 CorelDRAW 26；当前阶段真实验收只使用 v26。
+- 目标机器已安装 CorelDRAW 27（2026）；当前阶段真实验收使用 v27。
 - 目标机器为 Windows 10 / Windows 11 x64。
 - 当前目标是验证安装、注册、加载、面板和卸载清理链路。
 - 当前不代表真实 Docker adapter 已完成；默认仍应保持 `DockHostMode = Debug`。
-- CorelDRAW 27 如果正在用于生产设计，不允许启动、注册、挂载或测试 Moyu.Cdr。
-- 进入真实宿主前，先用 `http://127.0.0.1:4174/` 验证 Web 视觉和工具入口；WPF 参数窗口、配置持久化、状态栏反馈和无文档 `NO_DOCUMENT` 必须在 CorelDRAW 26 真实宿主内验证。
+- CorelDRAW 27 如果正在编辑生产文档，必须先保存并新建隔离测试文档；禁止在未保存的生产文档上执行写操作。
+- 进入真实宿主前，先用 `http://127.0.0.1:4174/` 验证 Web 视觉和工具入口；WPF 参数窗口、配置持久化、状态栏反馈和无文档 `NO_DOCUMENT` 必须在 CorelDRAW 27 真实宿主内验证。
 
 ## 1. 解压发布包
 
@@ -43,8 +43,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build\scripts\Test-MoyuPacka
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\validation\New-MoyuRealHostExecutionPlan.ps1 `
-  -CorelDrawVersion "CorelDRAW 26" `
-  -CorelVersionIdentifier 26
+  -CorelDrawVersion "CorelDRAW 27" `
+  -CorelVersionIdentifier 27
 ```
 
 通过标准：`artifacts\validation` 下生成 `moyu-cdr-real-host-execution-plan-*.md`。
@@ -53,8 +53,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\validation\New-MoyuRea
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\validation\New-MoyuRealHostValidationRecord.ps1 `
-  -CorelDrawVersion "CorelDRAW 26" `
-  -CorelVersionIdentifier 26
+  -CorelDrawVersion "CorelDRAW 27" `
+  -CorelVersionIdentifier 27
 ```
 
 通过标准：生成以下文件：
@@ -81,7 +81,7 @@ HKCU:\Software\Corel\...
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\New-MoyuConfirmedCorelRegistrationManifest.ps1 `
-  -CorelVersionIdentifier 26 `
+  -CorelVersionIdentifier 27 `
   -RegistrationKind AddIn `
   -RegistryPath "HKCU:\Software\Corel\..." `
   -ConfirmationSource "artifacts\validation\moyu-cdr-registration-confirmation-....md"
@@ -94,7 +94,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\New-MoyuConfirmedC
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\Install-Moyu.Cdr.ps1 `
   -PreviewCorelDrawRegistration `
-  -CorelDrawRegistrationManifestPath "artifacts\registration\moyu-cdr-coreldraw-registration-manifest.confirmed-26-*.json"
+  -CorelDrawRegistrationManifestPath "artifacts\registration\moyu-cdr-coreldraw-registration-manifest.confirmed-27-*.json"
 ```
 
 通过标准：
@@ -113,7 +113,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\Install-Moyu.Cdr.p
   -SourcePath App `
   -Force `
   -RegisterCorelDrawAddIn `
-  -CorelDrawRegistrationManifestPath "artifacts\registration\moyu-cdr-coreldraw-registration-manifest.confirmed-26-*.json"
+  -CorelDrawRegistrationManifestPath "artifacts\registration\moyu-cdr-coreldraw-registration-manifest.confirmed-27-*.json"
 ```
 
 通过标准：
@@ -142,7 +142,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\Install-Moyu.Cdr.p
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\Uninstall-Moyu.Cdr.ps1 `
   -UnregisterCorelDrawAddIn `
-  -CorelDrawRegistrationManifestPath "artifacts\registration\moyu-cdr-coreldraw-registration-manifest.confirmed-26-*.json"
+  -CorelDrawRegistrationManifestPath "artifacts\registration\moyu-cdr-coreldraw-registration-manifest.confirmed-27-*.json"
 ```
 
 通过标准：
@@ -182,4 +182,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\Uninstall-Moyu.Cdr
 - WPF 参数窗口点击执行后必须进入标准 Bridge / Core 命令链路。
 - `AI` 面板和 `我的` 面板中的账号入口只做占位，不应触发外网请求或登录流程。
 
-真实宿主测试仍只使用 CorelDRAW 26，不启动、不注册、不挂载 CorelDRAW 27。
+真实宿主测试使用 CorelDRAW 27（2026）；若当前实例正在编辑生产文档，先保存并切换到隔离测试文档，再启动、注册、挂载或执行 Moyu.Cdr 测试。

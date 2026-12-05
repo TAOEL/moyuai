@@ -30,7 +30,7 @@ powershell -ExecutionPolicy Bypass -File tools/diagnostics/Test-MoyuEnvironment.
 - `tools/validation/Test-MoyuFeatureDocs.ps1 -FailOnError` 返回 `Status: OK`，并确认业务 action 已映射到对应功能包 CONTRACT。
 - UI 视觉、布局、交互、主题、WPF/Web 对齐结果已经写入 `docs/UI_IMPLEMENTATION_LOG.md`。
 - 架构、生命周期、COM、WebView2、主题同步、Bridge 契约或运行状态规则变化已经同步到对应 `docs/` 文档。
-- 真实 CorelDRAW 26 验收、部署验证和稳定性测试结果已经写入当前验收/压测文档。
+- 真实 CorelDRAW 27（2026）验收、部署验证和稳定性测试结果已经写入当前验收/压测文档。
 - 延期事项、已知缺口和未完成风险已经写入 `docs/TODOS.md`。
 - `memory/` 中如果存在可复用根因结论，已经同步到正式文档；`memory/` 不作为发布依据。
 
@@ -81,9 +81,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build/scripts/Test-MoyuRelea
 
 ## 宿主检查
 
-- 当前阶段真实宿主验收只使用 CorelDRAW 26；CorelDRAW 27 如果正在用于生产设计，不得启动、注册、挂载或测试 Moyu.Cdr。
-- CorelDRAW 2021-2026 后续发布前至少选择一个版本完成真实加载；本轮以 v26 为准。
-- 进入真实 CorelDRAW 前，必须先用浏览器预览验证悬浮 Dock、我的 / 工具 / AI 三主面板和工具入口；WPF 参数窗口、配置持久化和状态栏反馈必须在 CorelDRAW 26 真实宿主中验证。
+- 当前阶段真实宿主验收使用 CorelDRAW 27（2026）；v27 可在隔离测试文档上启动、注册、挂载和测试，但不得影响生产文档。
+- CorelDRAW 2021-2026 后续发布前至少选择一个版本完成真实加载；本轮以 v27 为准。
+- 进入真实 CorelDRAW 前，必须先用浏览器预览验证悬浮 Dock、我的 / 工具 / AI 三主面板和工具入口；WPF 参数窗口、配置持久化和状态栏反馈必须在 CorelDRAW 27 真实宿主中验证。
 - 插件启动不明显拖慢 CorelDRAW 启动。
 - WebView2 只创建一个实例。
 - 面板关闭只隐藏，不销毁 WebView2。
