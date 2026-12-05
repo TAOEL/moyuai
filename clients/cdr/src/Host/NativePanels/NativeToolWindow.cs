@@ -26,6 +26,7 @@ namespace Moyu.Cdr.Host.NativePanels
         private readonly PluginConfig _config;
         private readonly IPluginConfigStore? _configStore;
         private Border? _bodyHost;
+        private SnapshotPreviewView? _snapshotPreview;
         private Border? _statusBar;
         private Button? _pinButton;
         private Button? _resetButton;
@@ -374,34 +375,13 @@ namespace Moyu.Cdr.Host.NativePanels
 
         private UIElement CreatePreviewBlock()
         {
-            var preview = new Border
+            _snapshotPreview = new SnapshotPreviewView();
+            if (_runtimeStatePanel == null)
             {
-                Height = 160,
-                Margin = new Thickness(0, 0, 0, 16)
-            };
-            preview.SetResourceReference(StyleProperty, "MoyuToolPreviewPanel");
+                _snapshotPreview.Apply(SnapshotPreviewState.NotSupported());
+            }
 
-            var stack = new StackPanel
-            {
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
-            stack.Children.Add(NativeIconPark.Create("LayoutFour", 40, "MoyuTextTertiary", opacity: 0.45));
-
-            var text = new TextBlock
-            {
-                Text = "实时预览区域",
-                FontSize = 13,
-                FontWeight = FontWeights.Normal,
-                Margin = new Thickness(0, 8, 0, 0),
-                HorizontalAlignment = HorizontalAlignment.Center
-            };
-            text.SetResourceReference(TextBlock.ForegroundProperty, "MoyuTextTertiary");
-            stack.Children.Add(text);
-
-            preview.Child = stack;
-            return preview;
+            return _snapshotPreview;
         }
 
         private Button CreateIconButton(string tooltip, UIElement icon)
@@ -1097,6 +1077,11 @@ namespace Moyu.Cdr.Host.NativePanels
             var showBusy = !_isBackgroundRuntimeRefresh;
             _isBackgroundRuntimeRefresh = false;
             _runtimeStatePanel.SetRuntimeStateRefreshing(showBusy);
+            if (showBusy)
+            {
+                // 文档/选区变化时先清空旧值，避免刷新期间仍显示上一份快照。
+                _snapshotPreview?.Apply(SnapshotPreviewState.Refreshing());
+            }
 
             try
             {
@@ -1111,6 +1096,7 @@ namespace Moyu.Cdr.Host.NativePanels
                 }
 
                 var state = ParseRuntimeStateResponse(response);
+                _snapshotPreview?.Apply(SnapshotPreviewState.FromPayload(response.Payload));
                 _runtimeStatePanel.ApplyRuntimeState(state, response.Payload);
                 if (ShouldShowRuntimeStateRefresh(state, showBusy))
                 {
@@ -1125,6 +1111,7 @@ namespace Moyu.Cdr.Host.NativePanels
                 }
 
                 _runtimeStatePanel.SetRuntimeStateRefreshing(false);
+                _snapshotPreview?.Apply(SnapshotPreviewState.Failure("读取失败：宿主暂不可用"));
                 SetRuntimeState(RuntimeState.Error, "检测失败：本地状态检测入口异常。", ErrorCodes.Unknown);
                 System.Diagnostics.Debug.WriteLine(ex);
             }

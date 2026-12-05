@@ -32,30 +32,57 @@ namespace Moyu.Cdr.Core.Tools.Runtime
 
             if (!_documentAdapter.HasOpenDocument)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoDocument, ErrorCodes.NoDocument);
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.NoDocument,
+                    ErrorCodes.NoDocument,
+                    snapshot: ToolRuntimeSnapshot.NoDocument(DateTimeOffset.UtcNow));
             }
+
+            // 先抓取一次当前快照，再进入各工具的参数校验。
+            // 这样即使参数校验失败，面板也能明确展示“当前没有旧值被沿用”，而不是停留在上一次数据。
+            var selectionSnapshot = await _selectionSnapshotService.CaptureAsync(token).ConfigureAwait(false);
+            var runtimeSnapshot = ToolRuntimeSnapshot.FromSelectionSnapshot(selectionSnapshot, DateTimeOffset.UtcNow);
 
             switch (targetAction)
             {
                 case Actions.CenterObjects:
-                    return await DetectSelectionToolAsync(dto, token).ConfigureAwait(false);
+                    return await DetectSelectionToolAsync(dto, selectionSnapshot, runtimeSnapshot, token).ConfigureAwait(false);
                 case Actions.NormalizeSize:
-                    return await DetectNormalizeAsync(dto, token).ConfigureAwait(false);
+                    return await DetectNormalizeAsync(dto, selectionSnapshot, runtimeSnapshot, token).ConfigureAwait(false);
                 case Actions.CleanupRedundant:
-                    return DetectCleanup(dto);
+                    return DetectCleanup(dto, runtimeSnapshot);
                 case Actions.BatchLayout:
-                    return DetectBatchLayout(dto);
+                    return DetectBatchLayout(dto, runtimeSnapshot);
                 default:
                     return CreateRuntimeResponse(dto.RequestId, RuntimeState.Error, ErrorCodes.InvalidPayload);
             }
         }
 
-        private async Task<ResponseDto> DetectSelectionToolAsync(RequestDto dto, CancellationToken token)
+        private async Task<ResponseDto> DetectSelectionToolAsync(
+            RequestDto dto,
+            SelectionSnapshot snapshot,
+            ToolRuntimeSnapshot runtimeSnapshot,
+            CancellationToken token)
         {
-            var snapshot = await CaptureResolvableSelectionAsync(token).ConfigureAwait(false);
-            if (snapshot == null)
+            if (snapshot.ShapeIds.Count == 0)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoSelection, ErrorCodes.EmptySelection);
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.NoSelection,
+                    ErrorCodes.EmptySelection,
+                    "未选中对象。",
+                    snapshot: runtimeSnapshot);
+            }
+
+            if (!await _documentAdapter.CanResolveSelectionSnapshotAsync(snapshot, token).ConfigureAwait(false))
+            {
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.NoSelection,
+                    ErrorCodes.EmptySelection,
+                    "选区对象已失效，请重新选择。",
+                    snapshot: runtimeSnapshot);
             }
 
             var targetAction = dto.Payload.Value<string>("targetAction");
@@ -64,12 +91,21 @@ namespace Moyu.Cdr.Core.Tools.Runtime
                 var mode = dto.Payload.Value<string>("mode") ?? "group";
                 if (mode != "group" && mode != "individual" && mode != "page")
                 {
-                    return CreateRuntimeResponse(dto.RequestId, RuntimeState.Error, ErrorCodes.InvalidPayload);
+                    return CreateRuntimeResponse(
+                        dto.RequestId,
+                        RuntimeState.Error,
+                        ErrorCodes.InvalidPayload,
+                        snapshot: runtimeSnapshot);
                 }
 
                 if (mode == "page" && snapshot.ShapeIds.Count != 1)
                 {
-                    return CreateRuntimeResponse(dto.RequestId, RuntimeState.Error, ErrorCodes.InvalidPayload, "请选择单个对象。");
+                    return CreateRuntimeResponse(
+                        dto.RequestId,
+                        RuntimeState.Error,
+                        ErrorCodes.InvalidPayload,
+                        "请选择单个对象。",
+                        snapshot: runtimeSnapshot);
                 }
             }
 
@@ -78,38 +114,63 @@ namespace Moyu.Cdr.Core.Tools.Runtime
                 RuntimeState.Ready,
                 null,
                 "就绪。",
-                new JObject { ["selectionCount"] = snapshot.ShapeIds.Count });
+                new JObject { ["selectionCount"] = snapshot.ShapeIds.Count },
+                runtimeSnapshot);
         }
 
-        private async Task<ResponseDto> DetectNormalizeAsync(RequestDto dto, CancellationToken token)
+        private async Task<ResponseDto> DetectNormalizeAsync(
+            RequestDto dto,
+            SelectionSnapshot snapshot,
+            ToolRuntimeSnapshot runtimeSnapshot,
+            CancellationToken token)
         {
             var width = dto.Payload.Value<double?>("width");
             var height = dto.Payload.Value<double?>("height");
             var outlineWidth = dto.Payload.Value<double?>("outlineWidth");
             if (width == null && height == null && outlineWidth == null)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.Error, ErrorCodes.InvalidPayload, "请填写参数。");
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.Error,
+                    ErrorCodes.InvalidPayload,
+                    "请填写参数。",
+                    snapshot: runtimeSnapshot);
             }
 
             if (!IsValidPositiveSize(width) || !IsValidPositiveSize(height) || !IsValidOutlineWidth(outlineWidth))
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.Error, ErrorCodes.InvalidPayload, "参数无效。");
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.Error,
+                    ErrorCodes.InvalidPayload,
+                    "参数无效。",
+                    snapshot: runtimeSnapshot);
             }
 
-            return await DetectSelectionToolAsync(dto, token).ConfigureAwait(false);
+            return await DetectSelectionToolAsync(dto, snapshot, runtimeSnapshot, token).ConfigureAwait(false);
         }
 
-        private ResponseDto DetectCleanup(RequestDto dto)
+        private ResponseDto DetectCleanup(RequestDto dto, ToolRuntimeSnapshot runtimeSnapshot)
         {
             if (dto.Payload.Value<bool?>("confirmed") != true)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoTargetObject, null, "请先确认。");
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.NoTargetObject,
+                    null,
+                    "请先确认。",
+                    snapshot: runtimeSnapshot);
             }
 
-            return CreateRuntimeResponse(dto.RequestId, RuntimeState.Ready, null, "就绪。");
+            return CreateRuntimeResponse(
+                dto.RequestId,
+                RuntimeState.Ready,
+                null,
+                "就绪。",
+                snapshot: runtimeSnapshot);
         }
 
-        private ResponseDto DetectBatchLayout(RequestDto dto)
+        private ResponseDto DetectBatchLayout(RequestDto dto, ToolRuntimeSnapshot runtimeSnapshot)
         {
             var perRow = dto.Payload.Value<int?>("perRow") ?? 3;
             var pageMargin = dto.Payload.Value<double?>("pageMargin") ?? 0;
@@ -124,24 +185,44 @@ namespace Moyu.Cdr.Core.Tools.Runtime
                 || autoPageStartPage < 1
                 || autoPageStartPage > 999)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.Error, ErrorCodes.InvalidPayload, "参数无效。");
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.Error,
+                    ErrorCodes.InvalidPayload,
+                    "参数无效。",
+                    snapshot: runtimeSnapshot);
             }
 
             var rowCount = ReadRowCount(dto.Payload);
             if (rowCount == 0)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoTargetObject, null, "请先导入数据。");
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.NoTargetObject,
+                    null,
+                    "请先导入数据。",
+                    snapshot: runtimeSnapshot);
             }
 
             var templateShapeIds = ReadTemplateShapeIds(dto.Payload["templateShapeIds"]);
             if (templateShapeIds.Count == 0)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoSelection, ErrorCodes.EmptySelection, "请先设为模板。");
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.NoSelection,
+                    ErrorCodes.EmptySelection,
+                    "请先设为模板。",
+                    snapshot: runtimeSnapshot);
             }
 
             if (dto.Payload["bindings"] is not JArray bindings || bindings.Count == 0)
             {
-                return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoTargetObject, null, "请先绑定对象。");
+                return CreateRuntimeResponse(
+                    dto.RequestId,
+                    RuntimeState.NoTargetObject,
+                    null,
+                    "请先绑定对象。",
+                    snapshot: runtimeSnapshot);
             }
 
             var templateIdSet = new HashSet<int>(templateShapeIds);
@@ -151,19 +232,34 @@ namespace Moyu.Cdr.Core.Tools.Runtime
                 var shapeIds = ReadTemplateShapeIds(binding["shapeIds"]);
                 if (shapeIds.Count == 0)
                 {
-                    return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoTargetObject, ErrorCodes.EmptySelection, "请先绑定对象。");
+                    return CreateRuntimeResponse(
+                        dto.RequestId,
+                        RuntimeState.NoTargetObject,
+                        ErrorCodes.EmptySelection,
+                        "请先绑定对象。",
+                        snapshot: runtimeSnapshot);
                 }
 
                 foreach (var shapeId in shapeIds)
                 {
                     if (!boundShapeIds.Add(shapeId))
                     {
-                        return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoTargetObject, ErrorCodes.InvalidPayload, "绑定重复。");
+                        return CreateRuntimeResponse(
+                            dto.RequestId,
+                            RuntimeState.NoTargetObject,
+                            ErrorCodes.InvalidPayload,
+                            "绑定重复。",
+                            snapshot: runtimeSnapshot);
                     }
 
                     if (!templateIdSet.Contains(shapeId))
                     {
-                        return CreateRuntimeResponse(dto.RequestId, RuntimeState.NoTargetObject, ErrorCodes.EmptySelection, "绑定不在模板内。");
+                        return CreateRuntimeResponse(
+                            dto.RequestId,
+                            RuntimeState.NoTargetObject,
+                            ErrorCodes.EmptySelection,
+                            "绑定不在模板内。",
+                            snapshot: runtimeSnapshot);
                     }
                 }
             }
@@ -175,9 +271,11 @@ namespace Moyu.Cdr.Core.Tools.Runtime
                 "就绪。",
                 new JObject
                 {
+                    // 这里的 selectionCount 仍是“模板对象数”，不要和快照里的当前选区混用。
                     ["selectionCount"] = templateShapeIds.Count,
                     ["rowCount"] = rowCount
-                });
+                },
+                runtimeSnapshot);
         }
 
         private static int ReadRowCount(JObject payload)
@@ -189,22 +287,6 @@ namespace Moyu.Cdr.Core.Tools.Runtime
 
             var rowCount = payload.Value<int?>("rowCount") ?? 0;
             return Math.Max(0, rowCount);
-        }
-
-        private async Task<SelectionSnapshot?> CaptureResolvableSelectionAsync(CancellationToken token)
-        {
-            var snapshot = await _selectionSnapshotService.CaptureAsync(token).ConfigureAwait(false);
-            if (snapshot.ShapeIds.Count == 0)
-            {
-                return null;
-            }
-
-            if (!await _documentAdapter.CanResolveSelectionSnapshotAsync(snapshot, token).ConfigureAwait(false))
-            {
-                return null;
-            }
-
-            return snapshot;
         }
 
         private static IReadOnlyList<int> ReadTemplateShapeIds(JToken? token)
@@ -247,7 +329,8 @@ namespace Moyu.Cdr.Core.Tools.Runtime
             RuntimeState state,
             string? errorCode,
             string? message = null,
-            JObject? payload = null)
+            JObject? payload = null,
+            ToolRuntimeSnapshot? snapshot = null)
         {
             var result = new RuntimeStateResult(
                 state,
@@ -259,6 +342,11 @@ namespace Moyu.Cdr.Core.Tools.Runtime
             if (!string.IsNullOrWhiteSpace(result.ErrorCode))
             {
                 responsePayload["errorCode"] = result.ErrorCode;
+            }
+
+            if (snapshot != null)
+            {
+                responsePayload["snapshot"] = snapshot.ToJson();
             }
 
             return ResponseDto.Ok(requestId, responsePayload, result.Message);
