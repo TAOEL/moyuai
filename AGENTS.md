@@ -68,7 +68,7 @@
 
 - **保护主分支**：不在 `main` 或 `master` 主分支上直接修改，开发前先新建功能分支，分支名按 `TEAM_ROLES.md` 的 `taoel/<工位>-<工单号>-<任务简称>` 规则（工位只允许 `home` / `office`），并向我解释这一步的作用。
 - **规范提交与核对**：提交信息用中文，格式为 `类型: 简短说明`（如 `feat: 新增首页布局`、`fix: 修复日期显示错误`）；单次提交只包含一类改动，提交前先核对改动范围与敏感信息。
-- **高危操作锁死**：未经我明确同意，**严禁执行** `commit`、`push`、`push --force`、`reset`、`rebase`、`clean -fd` 或删除分支。
+- **高危操作锁死**：未经我明确同意，**严禁执行** `commit`、`push`、`push --force`、`reset`、`rebase`、`clean -fd` 或删除分支。**例外（授权边界）**：只有**人类明确批准或创建**的任务 Issue，才授权 taoel 在该 Issue 对应分支上做普通 `commit` / `push`；Muse 等 AI 单方面创建、未经人类批准的 Issue 不自动构成授权，不能把“任意 Issue 一建立”当成无限授权。`push --force`、`reset`、`rebase`、`clean -fd`、删除分支等高危操作仍须逐次人类授权。完整授权口径见 `WORKSPACE.md`「权限边界与授权」。
 
 ---
 
