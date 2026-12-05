@@ -43,9 +43,11 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 - 自行合并 PR；
 - 直接推送或强制推送到 `main`。
 
-任务分支固定为：
+任务分支统一为：
 
-`taoel/<Issue号>-<简述>`
+`taoel/<工位>-<工单号>-<任务简称>`
+
+工位只允许 `home` / `office`，工位跟机器走；有 Issue 用 Issue 号，没有 Issue 用日期 `YYYYMMDD` 代替工单号。完整命名、账号和同步规则见 `docs/TEAM_ROLES.md` 的“员工 taoel 工作方式”，本文件不重复维护。
 
 ### nowtao
 
@@ -67,7 +69,7 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 1. 人类确认目标。
 2. nicelinke 给出规划，拆到里程碑和任务清单，并对覆盖度负责。
 3. Muse 把任务清单拆成 ≤1 小时的 Issue，写清目标、验收标准、档位、优先级、依赖、认领人、里程碑、允许修改文件和分支名。
-4. taoel 认领 Issue，从最新 `main` 建立 `taoel/<Issue号>-<简述>` 分支。
+4. taoel 认领 Issue，从最新 `main` 建立 `taoel/<工位>-<工单号>-<任务简称>` 分支（工位为 `home` 或 `office`）。
 5. taoel 完成任务、运行验证、提交 PR，PR 里写明 head 提交编号和 CI 链接。
 6. Muse 一审（审查绑定该 head 提交编号）。
 7. nicelinke 二审（审查绑定该 head 提交编号；高风险档抽查证据）。
@@ -76,6 +78,16 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 10. 按“发布、回滚与热修复”一节上线、验证、观察。
 
 “分支”就是互不影响的草稿副本；“PR”就是把草稿拿出来请别人检查。
+
+### 双机切换（home / office）
+
+完整命名、账号与同步规则见 `docs/TEAM_ROLES.md` 的“员工 taoel 工作方式”；这里只列操作顺序。
+
+1. 开工前先 `git status` 确认工作区干净；新任务从最新 `main` 建 `taoel/<home|office>-<工单号>-<任务简称>`，已有任务切回原功能分支。
+2. 同步远端：`git fetch origin`，再 `git pull --ff-only`；不要用 merge/rebase 把两台机器的历史拧在一起。
+3. 收工前提交并 `git push` 当前功能分支，确认工作区干净且没有未推送提交。
+4. 换到另一台机器：原机器先完成第 3 步；新机器 `git fetch origin`，切到同一分支，再 `git pull --ff-only`。同一工单此时只能由新机器编辑。
+5. 若 `git pull --ff-only` 因分叉失败：立即停止，保留现场并报告 Muse/项目负责人；不得自行 merge、rebase、reset 或强推。`main` 始终只通过 PR 进入。
 
 ## 权限边界与授权
 
