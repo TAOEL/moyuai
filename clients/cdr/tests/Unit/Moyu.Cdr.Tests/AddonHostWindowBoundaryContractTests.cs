@@ -165,6 +165,51 @@ namespace Moyu.Cdr.Tests
             StringAssert.Contains(identityCard, "CreateBrandModuleActionPill(\"账号设置\", OpenAccountPanel)");
         }
 
+        [TestMethod]
+        public void DockUserInfoUsesLiveCloudSessionInsteadOfHardcodedLogin()
+        {
+            var source = ReadAddonDockPanelHostSource();
+            var userInfo = ExtractMethod(source, "private UIElement CreateBrandUserInfo()");
+            var refresh = ExtractMethod(source, "private void RefreshBrandUserInfo()");
+
+            StringAssert.Contains(source, "private readonly ICloudAccessGate? _cloudGate;");
+            StringAssert.Contains(source, "ICloudAccessGate? cloudGate = null");
+            StringAssert.Contains(source, "_cloudGate = cloudGate;");
+            StringAssert.Contains(userInfo, "GetBrandUserPrimaryText()");
+            StringAssert.Contains(userInfo, "GetBrandUserStatusText()");
+            StringAssert.Contains(refresh, "_cloudGate?.GetStatus()");
+            StringAssert.Contains(refresh, "\" · 已登录\"");
+            StringAssert.Contains(refresh, "\" · 未登录\"");
+            StringAssert.Contains(source, "RefreshBrandUserInfo();");
+
+            Assert.IsFalse(userInfo.Contains("Wei Pro"), "Dock 用户信息不能再硬编码 Wei Pro。");
+            Assert.IsFalse(userInfo.Contains("Text = \" · 已登录\""), "Dock 不能把已登录状态写死成常量。");
+        }
+
+        [TestMethod]
+        public void PluginWindowCloseCancelsAndHidesInsteadOfClosingHost()
+        {
+            var source = ReadAddonDockPanelHostSource();
+            var handlers = new[]
+            {
+                "private void OnDockClosing(object? sender, CancelEventArgs e)",
+                "private void OnPanelClosing(object? sender, CancelEventArgs e)",
+                "private void OnAiAssistantClosing(object? sender, CancelEventArgs e)",
+                "private void OnBrandPanelClosing(object? sender, CancelEventArgs e)",
+                "private void OnLauncherClosing(object? sender, CancelEventArgs e)"
+            };
+
+            foreach (var signature in handlers)
+            {
+                var handler = ExtractMethod(source, signature);
+                StringAssert.Contains(handler, "e.Cancel = true", signature + " 必须取消用户触发的关闭。");
+                StringAssert.Contains(handler, ".Hide()", signature + " 必须改为隐藏插件窗口。");
+            }
+
+            Assert.IsFalse(source.Contains("host owner is shutting down"),
+                "用户关窗不能再走 host owner shutdown 路径。");
+        }
+
         private static string ReadAddonDockPanelHostSource()
         {
             var directory = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
