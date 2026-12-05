@@ -102,8 +102,23 @@
 
 ## 员工 taoel 工作方式
 
+### 双工位分支与同步纪律
+
 - 一个 Issue → 一个分支 → 一个 PR。
-- 分支固定为 `taoel/<Issue号>-<简述>`。
+- 分支统一为 `taoel/<工位>-<工单号>-<任务简称>`，一律小写英文和连字符；工位只允许 `home` / `office`。
+  - 示例：`taoel/home-27-g3-04-release-chain`、`taoel/office-27-g3-04-release-chain`。
+  - 工位跟机器走，不跟人走；每台机器同一时间只在一个功能分支上工作。
+  - 有 Issue 时 `<工单号>` 用 Issue 号；没有 Issue 时用日期 `YYYYMMDD` 代替，任务简称仍必填。
+  - 本规则生效前已有的 `taoel/*` 老分支（当时 6 条）不改名；本规则合并生效后新建分支一律带工位号。
+  - 同一工单换机器继续时，沿用原分支名，不因换机器另开分支；同一工单同一时间只能由一台机器编辑。
+- 两台机器的 `git config user.name` 都保持 `taoel`，不得设置为 `nicelinke` 或 `nowtao`；提交邮箱应是已关联/验证到 taoel GitHub 账号的邮箱（可用该账号的 GitHub noreply 邮箱）。不需要为了区分工位修改提交作者，优先通过分支名区分。
+- 每台机器独立保存 Git 凭据：各自使用系统凭据管理器/credential helper 登录同一个 `taoel` 账号，可多端同时登录；不要把 PAT/token 复制到另一台机器，也不要写进仓库。撤销某台机器的 token 只影响该 token，不会自动撤销其他机器的凭据。
+- 开工前先同步远端：新任务从最新 `main` 创建分支；已有任务先切到对应功能分支，再 `git fetch` + `git pull --ff-only`。
+- 收工前必须提交并 push 当前功能分支，确认没有本地提交滞留；不要把未提交改动误认为已同步。
+- 换机器前，原机器先提交并 push；新机器再 `git fetch`、切到同一分支并 `git pull --ff-only` 后继续。
+- `main` 只能通过 PR 进入，不得直推。若 `git pull --ff-only` 因本地与远端分叉失败，立即停止，保留现场并报告 Muse/项目负责人；不得自行改用 merge、rebase、reset 或强推。
+- 两台机器各自安装依赖；`node_modules`、构建产物、`.env`、密钥不得入库，继续依赖现有 `.gitignore` 和 secret 检查。
+- 双工位规则以本节为准；换机操作顺序见 `docs/WORKSPACE.md` 的“双机切换（home / office）”，那边只列步骤，不重复维护完整规则。
 - 只能按 Issue 范围修改，不自行扩需求。
 - PR 必须说明：改了什么、怎么验证、没验证什么、是否有风险、如何回退；并写明 head 提交编号和 CI 链接。
 - 未实际运行的测试不得写“通过”。
