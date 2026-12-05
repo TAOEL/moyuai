@@ -1,4 +1,5 @@
 using Moyu.Cdr.Host.WebView;
+using Moyu.Cdr.Cloud;
 using Moyu.Cdr.Infrastructure.Logging;
 using Moyu.Cdr.Host.NativePanels;
 using Moyu.Cdr.Host.NativePanels.Fluent;
@@ -156,6 +157,10 @@ namespace Moyu.Cdr.Host.Addons
         private string _brandSearchQuery = string.Empty;
         // 本次运行里刚登录成功过；重启后靠本地凭证文件判断，避免每次都写死"未登录"。
         private bool _brandSignedInThisSession;
+        // Dock 顶部用户信息必须和主面板共用同一个真实云会话，不能再显示硬编码的昵称和"已登录"。
+        private readonly ICloudAccessGate? _cloudGate;
+        private TextBlock? _brandUserPrimaryText;
+        private TextBlock? _brandUserStatusText;
         private string? _brandAiModelDrawerEditingId;
         private string? _brandAiModelDrawerExpandedProvider;
         private BrandAiProviderTemplate? _brandAiModelDialogEntryProvider;
@@ -200,10 +205,11 @@ namespace Moyu.Cdr.Host.Addons
         private System.Windows.Threading.DispatcherTimer? _hiddenWebViewReleaseTimer;
         private string _hiddenWebViewReleaseReason = string.Empty;
 
-        public AddonDockPanelHost(WebView2Manager? webView2Manager, ILogger logger)
+        public AddonDockPanelHost(WebView2Manager? webView2Manager, ILogger logger, ICloudAccessGate? cloudGate = null)
         {
             _webView2Manager = webView2Manager;
             _logger = logger;
+            _cloudGate = cloudGate;
             _configStore = new JsonPluginConfigStore(logger: logger);
             _config = _configStore.Load();
             _isLightTheme = string.Equals(_config.FloatingDock.ThemeMode, "Light", StringComparison.OrdinalIgnoreCase);
@@ -1495,6 +1501,7 @@ namespace Moyu.Cdr.Host.Addons
             UpdateDockActiveState();
             if (_brandPopup.IsOpen)
             {
+                RefreshBrandUserInfo();
                 _logger.Info("Addon split floating dock brand menu opened.");
             }
         }
@@ -4257,7 +4264,12 @@ namespace Moyu.Cdr.Host.Addons
                 return;
             }
 
-            _logger.Info("Addon launcher panel close allowed; host owner is shutting down.");
+            e.Cancel = true;
+            if (_launcherWindow != null)
+            {
+                _launcherWindow.Hide();
+            }
+            _logger.Info("Addon launcher panel close converted to hide.");
         }
 
         private void OnLauncherDeactivated(object? sender, EventArgs e)
@@ -11574,8 +11586,14 @@ namespace Moyu.Cdr.Host.Addons
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.Children.Add(CreateBrandSummaryTile("账号状态", "已登录", 0));
-            grid.Children.Add(CreateBrandSummaryTile("会员等级", "Wei Pro", 2));
+            var status = _cloudGate?.GetStatus();
+            var loggedIn = status != null && status.LoggedIn;
+            var email = status?.Email;
+            grid.Children.Add(CreateBrandSummaryTile("账号状态", loggedIn ? "已登录" : "未登录", 0));
+            grid.Children.Add(CreateBrandSummaryTile(
+                "账号邮箱",
+                loggedIn && !string.IsNullOrWhiteSpace(email) ? email! : "未登录",
+                2));
             return grid;
         }
 
@@ -11712,6 +11730,48 @@ namespace Moyu.Cdr.Host.Addons
             }
         }
 
+        private string GetBrandUserFallbackName()
+        {
+            return string.IsNullOrWhiteSpace(System.Environment.UserName)
+                ? "Moyu.Cdr 用户"
+                : System.Environment.UserName;
+        }
+
+        private string GetBrandUserPrimaryText()
+        {
+            var status = _cloudGate?.GetStatus();
+            if (status != null && status.LoggedIn && !string.IsNullOrWhiteSpace(status.Email))
+            {
+                return status.Email;
+            }
+
+            return GetBrandUserFallbackName();
+        }
+
+        private string GetBrandUserStatusText()
+        {
+            return _cloudGate != null && _cloudGate.GetStatus().LoggedIn ? " · 已登录" : " · 未登录";
+        }
+
+        // 打开 Dock 用户菜单时重新读一次同一份云会话，登录/退出后不需要重启 CorelDRAW。
+        private void RefreshBrandUserInfo()
+        {
+            var status = _cloudGate?.GetStatus();
+            var loggedIn = status != null && status.LoggedIn;
+            var email = status?.Email;
+            if (_brandUserPrimaryText != null)
+            {
+                _brandUserPrimaryText.Text = loggedIn && !string.IsNullOrWhiteSpace(email)
+                    ? email
+                    : GetBrandUserFallbackName();
+            }
+
+            if (_brandUserStatusText != null)
+            {
+                _brandUserStatusText.Text = loggedIn ? " · 已登录" : " · 未登录";
+            }
+        }
+
         private UIElement CreateBrandUserInfo()
         {
             var grid = new Grid
@@ -11747,37 +11807,31 @@ namespace Moyu.Cdr.Host.Addons
             {
                 VerticalAlignment = VerticalAlignment.Center
             };
-            textStack.Children.Add(new TextBlock
+            _brandUserPrimaryText = new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(System.Environment.UserName) ? "Moyu.Cdr 用户" : System.Environment.UserName,
+                Text = GetBrandUserPrimaryText(),
                 Tag = "brand-primary",
                 FontSize = 14,
                 FontWeight = FontWeights.Normal,
                 Foreground = new SolidColorBrush(DockPalette.Text(_isLightTheme)),
                 TextTrimming = TextTrimming.CharacterEllipsis
-            });
+            };
+            textStack.Children.Add(_brandUserPrimaryText);
 
             var status = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Margin = new Thickness(0, 4, 0, 0)
             };
-            status.Children.Add(new TextBlock
+            _brandUserStatusText = new TextBlock
             {
-                Text = "Wei Pro",
-                FontSize = 12,
-                FontWeight = FontWeights.Normal,
-                Foreground = new SolidColorBrush(DockPalette.ActiveIcon),
-                VerticalAlignment = VerticalAlignment.Center
-            });
-            status.Children.Add(new TextBlock
-            {
-                Text = " · 已登录",
+                Text = GetBrandUserStatusText(),
                 Tag = "brand-secondary",
                 FontSize = 12,
                 Foreground = new SolidColorBrush(DockPalette.SecondaryText(_isLightTheme)),
                 VerticalAlignment = VerticalAlignment.Center
-            });
+            };
+            status.Children.Add(_brandUserStatusText);
             textStack.Children.Add(status);
             Grid.SetColumn(textStack, 1);
             grid.Children.Add(textStack);
@@ -13562,7 +13616,11 @@ namespace Moyu.Cdr.Host.Addons
                 return;
             }
 
-            _logger.Info("Addon split floating dock close allowed; host owner is shutting down.");
+            // 用户关窗只隐藏插件自己的窗口。真正 Close 会触发 WPF 的窗口关闭级联，
+            // 在 CorelDRAW 进程里可能把宿主主窗口一起带走，表现为关闭面板后 CorelDRAW 崩溃。
+            e.Cancel = true;
+            _dockWindow.Hide();
+            _logger.Info("Addon split floating dock close converted to hide.");
         }
 
         private void OnPanelClosing(object? sender, CancelEventArgs e)
@@ -13572,7 +13630,9 @@ namespace Moyu.Cdr.Host.Addons
                 return;
             }
 
-            _logger.Info("Addon split floating panel close allowed; host owner is shutting down.");
+            e.Cancel = true;
+            _panelWindow.Hide();
+            _logger.Info("Addon split floating panel close converted to hide.");
         }
 
         private void OnAiAssistantClosing(object? sender, CancelEventArgs e)
@@ -13582,7 +13642,12 @@ namespace Moyu.Cdr.Host.Addons
                 return;
             }
 
-            _logger.Info("Addon split floating native AI assistant close allowed; host owner is shutting down.");
+            e.Cancel = true;
+            if (_aiAssistantWindow != null)
+            {
+                _aiAssistantWindow.Hide();
+            }
+            _logger.Info("Addon split floating native AI assistant close converted to hide.");
         }
 
         private void OnBrandPanelClosing(object? sender, CancelEventArgs e)
@@ -13592,7 +13657,14 @@ namespace Moyu.Cdr.Host.Addons
                 return;
             }
 
-            _logger.Info("Addon split floating brand center close allowed; host owner is shutting down.");
+            // G3-02 阻塞 4：主面板的 X 不能走 owner shutdown。取消关闭并隐藏窗口，
+            // 下一次打开复用同一个 Window，CorelDRAW 主窗口和当前文档都不受影响。
+            e.Cancel = true;
+            if (_brandPanelWindow != null)
+            {
+                _brandPanelWindow.Hide();
+            }
+            _logger.Info("Addon split floating brand center close converted to hide.");
         }
 
         private void OnDockPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

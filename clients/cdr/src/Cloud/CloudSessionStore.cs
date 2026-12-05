@@ -51,14 +51,29 @@ namespace Moyu.Cdr.Cloud
             {
                 return null;
             }
-            var encrypted = File.ReadAllBytes(_path);
-            var plaintext = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
-            var state = _serializer.Deserialize<CloudSessionState>(Encoding.UTF8.GetString(plaintext));
-            if (state == null)
+
+            try
             {
-                throw new CryptographicException("Cloud session document is invalid");
+                var encrypted = File.ReadAllBytes(_path);
+                var plaintext = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
+                return _serializer.Deserialize<CloudSessionState>(Encoding.UTF8.GetString(plaintext));
             }
-            return state;
+            catch (CryptographicException)
+            {
+                // 会话文件被截断、换过 Windows 用户或密钥失效时，DPAPI 会直接抛异常。
+                // 这里统一当成“没有会话”，让上层走明确的重新登录引导，而不是在构造期崩溃。
+                return null;
+            }
+            catch (ArgumentException)
+            {
+                // JavaScriptSerializer 对空内容/损坏 JSON 抛 ArgumentException，同样按无会话处理。
+                return null;
+            }
+            catch (InvalidOperationException)
+            {
+                // 反序列化出的结构不合法时也按无会话处理，避免把坏文件带进授权判断。
+                return null;
+            }
         }
 
         public void Save(CloudSessionState state)

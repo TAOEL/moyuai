@@ -292,6 +292,13 @@ namespace Moyu.Cdr.Cloud
         // a hard denial; cached entitlement state is never a fallback.
         public CloudLicenseStatus EnsureOnlineAccess(string entitlementKey)
         {
+            // 没有 session.dat 或文件损坏时 _state 为 null：这里必须先给出稳定的未登录错误，
+            // 不能继续解引用。UNAUTHORIZED 会被 Bridge 映射成 ONLINE_REQUIRED，前端已有登录引导。
+            if (_state == null)
+            {
+                throw new CloudApiException("UNAUTHORIZED", "Cloud login is required", 401, null);
+            }
+
             // 没有 License 时先静默开户；只有设备证明失败或账号被撤销才真正拒绝。
             if (!_state.HasLicense)
             {
