@@ -139,4 +139,4 @@ C3-A2（发布 / 公告 / 反馈）服务端与三宿主面板已接入：服务
 - **Superseded**：已被新决策取代，不得继续作为实施依据。
 - **Proposed**：仍待讨论，不得当作既定事实。
 
-未经真实宿主测试的兼容范围不构成对外承诺。文档之间如有冲突，以 `decisions/08_AI_AGENT_RULES_DECISIONS.md` 的决策状态和 `architecture/03_TECH_STACK_COMPATIBILITY.md` 的宿主矩阵为准，并应立即修正冲突文档。
+未经真实宿主测试的兼容范围不构成对外承诺。文档之间如有冲突，一律按根 `AGENTS.md` §十一 的七层优先级阶梯裁决，并应立即修正冲突文档；`architecture/03_TECH_STACK_COMPATIBILITY.md` 的宿主矩阵只在宿主兼容事项内作为事实来源，不能裁决其他规则。
