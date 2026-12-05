@@ -1,6 +1,6 @@
 ## 关联 Issue
 
-Closes #
+Refs #
 
 ## 本次审查的 head 提交编号
 
