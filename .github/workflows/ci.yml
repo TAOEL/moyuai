@@ -44,5 +44,8 @@ jobs:
       - name: 设计令牌校验
         run: npm run test:design-tokens
 
+      - name: 模块发布信任资产单元测试
+        run: npm run test:release-assets
+
       - name: Bridge 契约历史校验（legacy 快照，非现役 CDR 验收）
         run: node contracts/validate.mjs

@@ -22,6 +22,8 @@ describe("T4-07 release trust service", () => {
     mode: process.env.RELEASE_TRUST_MODE,
     keyring: process.env.RELEASE_KEYRING_PATH,
     root: process.env.RELEASE_ROOT_TRUST_PATH,
+    nodeEnv: process.env.NODE_ENV,
+    localAppData: process.env.LOCALAPPDATA,
   };
   let rootDir: string;
 
@@ -37,6 +39,10 @@ describe("T4-07 release trust service", () => {
     else process.env.RELEASE_KEYRING_PATH = previous.keyring;
     if (previous.root === undefined) delete process.env.RELEASE_ROOT_TRUST_PATH;
     else process.env.RELEASE_ROOT_TRUST_PATH = previous.root;
+    if (previous.nodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous.nodeEnv;
+    if (previous.localAppData === undefined) delete process.env.LOCALAPPDATA;
+    else process.env.LOCALAPPDATA = previous.localAppData;
   });
 
   function writeTrust(keyring = fixture.keyring, rootTrust = fixture.rootTrust): void {
@@ -313,5 +319,30 @@ describe("T4-07 release trust service", () => {
         now: new Date("2027-06-01T00:00:00Z"),
       }),
     ).toThrow(/expired/i);
+  });
+
+  it("loads local test trust from the default path when the mode is unset", () => {
+    const defaultDir = path.join(rootDir, "MoyuTest", "release-trust");
+    fs.mkdirSync(defaultDir, { recursive: true });
+    fs.writeFileSync(path.join(defaultDir, "release-keyring.json"), JSON.stringify(fixture.keyring), "utf8");
+    fs.writeFileSync(path.join(defaultDir, "root-trust.json"), JSON.stringify(fixture.rootTrust), "utf8");
+    process.env.NODE_ENV = "development";
+    process.env.LOCALAPPDATA = rootDir;
+    delete process.env.RELEASE_TRUST_MODE;
+    delete process.env.RELEASE_KEYRING_PATH;
+    delete process.env.RELEASE_ROOT_TRUST_PATH;
+
+    const service = new ReleaseTrustService();
+    expect(service.keyring().environment).toBe("test");
+    expect(service.keyring().version).toBe(1);
+  });
+
+  it("production still fails closed when the mode is unset", () => {
+    process.env.NODE_ENV = "production";
+    delete process.env.RELEASE_TRUST_MODE;
+    delete process.env.RELEASE_KEYRING_PATH;
+    delete process.env.RELEASE_ROOT_TRUST_PATH;
+
+    expect(() => new ReleaseTrustService().keyring()).toThrow(/must be test\|prod/i);
   });
 });

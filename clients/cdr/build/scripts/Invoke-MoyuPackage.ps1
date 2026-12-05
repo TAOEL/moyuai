@@ -6,9 +6,13 @@
     [string]$TrustDirectory,
     [string]$OutputDirectory,
     [string]$Timestamp,
-    # RapidOCR 运行时（python.exe + site-packages + 模型）。默认取 artifacts\ocr-runtime\RapidOCR，
-    # 该目录不进 Git（体积 270MB 级二进制），由团队按 build/README 一次性准备。
-    [string]$OcrRuntimePath,
+    # 模块发布密钥标识。测试链默认使用 release-2026-12 / root-2026；
+    # 正式发布必须由发布机显式传入与生产根匹配的标识。
+    [string]$ModuleKeyId = "release-2026-12",
+    [string]$ModuleRootKeyId = "root-2026",
+    # 可选：直接指定已经导出的 license 公钥文件。为空时从 services/cloud/.env
+    # 读取签发端公钥并导出，保证包内公钥与当前授权服务匹配，且不会带入私钥。
+    [string]$LicenseKeysPath,
     [switch]$SkipPrerequisites,
     [switch]$NoZip
 )
@@ -18,6 +22,8 @@ $ErrorActionPreference = "Stop"
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
+# monorepo 根用于读取 services/cloud 的签发端公钥导出脚本。
+$monorepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")
 
 function Assert-ChildPath {
     param(
@@ -134,9 +140,35 @@ if (-not (Test-Path -LiteralPath $shellDll)) {
     throw "Moyu.Cdr.AddonShell.dll is missing: $shellDll"
 }
 
-if ([string]::IsNullOrWhiteSpace($BootstrapPayloadDirectory)) {
-    throw "BootstrapPayloadDirectory is required: first click needs a signed bootstrap module."
+$bootstrapProvided = -not [string]::IsNullOrWhiteSpace($BootstrapPayloadDirectory)
+$trustProvided = -not [string]::IsNullOrWhiteSpace($TrustDirectory)
+if ($bootstrapProvided -xor $trustProvided) {
+    throw "BootstrapPayloadDirectory and TrustDirectory must be provided together, or both omitted for the local test chain."
 }
+
+if (-not $bootstrapProvided) {
+    # 默认走本机构建链：每次按当前 Host 输出重新生成 package.zip、manifest 与 keyring。
+    # 私钥保存在 artifacts\release-trust\private（已被 .gitignore 忽略），发布区只复制公钥材料。
+    $releaseAssetsRoot = Join-Path $repoRoot "artifacts\release-trust"
+    $BootstrapPayloadDirectory = Join-Path $releaseAssetsRoot "Payload\module"
+    $TrustDirectory = Join-Path $releaseAssetsRoot "Trust"
+    $assetGenerator = Join-Path $PSScriptRoot "New-MoyuModuleTrustAssets.mjs"
+    if (-not (Test-Path -LiteralPath $assetGenerator)) {
+        throw "Module trust asset generator is missing: $assetGenerator"
+    }
+
+    Write-Host "==> module trust assets (key $ModuleKeyId / root $ModuleRootKeyId)" -ForegroundColor Cyan
+    & node $assetGenerator `
+        --host-dir $sourceFull `
+        --out $releaseAssetsRoot `
+        --version $Version `
+        --key-id $ModuleKeyId `
+        --root-key-id $ModuleRootKeyId | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw "Module trust asset generation failed with exit code $LASTEXITCODE."
+    }
+}
+
 $bootstrapPayloadFull = [System.IO.Path]::GetFullPath($BootstrapPayloadDirectory)
 foreach ($required in @("module.manifest.json", "package.zip")) {
     if (-not (Test-Path -LiteralPath (Join-Path $bootstrapPayloadFull $required))) {
@@ -144,13 +176,18 @@ foreach ($required in @("module.manifest.json", "package.zip")) {
     }
 }
 
-if ([string]::IsNullOrWhiteSpace($TrustDirectory)) {
-    throw "TrustDirectory is required: first click needs keyring, cache and root public keys."
-}
 $trustFull = [System.IO.Path]::GetFullPath($TrustDirectory)
 foreach ($required in @("keyring.json", "keyring-cache.json", "root-keys.json")) {
     if (-not (Test-Path -LiteralPath (Join-Path $trustFull $required))) {
         throw "Trust directory is missing $required`: $trustFull"
+    }
+}
+
+# 信任材料只能含公钥。这里提前拦截，避免把发布机私钥误拷进 stage。
+foreach ($trustFile in @("keyring.json", "keyring-cache.json", "root-keys.json")) {
+    $trustText = Get-Content -LiteralPath (Join-Path $trustFull $trustFile) -Raw -Encoding UTF8
+    if ($trustText -match "PRIVATE KEY") {
+        throw "Trust file contains private key material: $trustFile"
     }
 }
 
@@ -172,32 +209,39 @@ foreach ($trustFile in @("keyring.json", "keyring-cache.json", "root-keys.json")
 # CorelDRAW 的注册入口改为 AddonShell；Host 仍由 Shell 在门禁通过后动态加载。
 Copy-DirectoryContents $shellSource $appStage
 
-# RapidOCR 运行时是外部大二进制（python.exe + site-packages + onnx 模型），不进 Git。
-# 发布包必须带上它，否则本地 OCR 在客户机上必然不可用；缺失时直接失败，避免又发一个"看起来完整"的包。
-$ocrRuntimeFull = if ([string]::IsNullOrWhiteSpace($OcrRuntimePath)) {
-    Join-Path $repoRoot "artifacts\ocr-runtime\RapidOCR"
-} else {
-    [System.IO.Path]::GetFullPath($OcrRuntimePath)
+# license 公钥必须来自当前签发端，而不是仓库里的旧快照。
+# 只导出 publicKeyPem，绝不读取或复制 LICENSE_JWT_PRIVATE_KEY。
+$licenseKeysStage = Join-Path $appStage "license-keys.json"
+if (-not [string]::IsNullOrWhiteSpace($LicenseKeysPath)) {
+    $licenseKeysFull = [System.IO.Path]::GetFullPath($LicenseKeysPath)
+    if (-not (Test-Path -LiteralPath $licenseKeysFull -PathType Leaf)) {
+        throw "LicenseKeysPath does not exist: $licenseKeysFull"
+    }
+    Copy-Item -LiteralPath $licenseKeysFull -Destination $licenseKeysStage -Force
+}
+else {
+    $licenseExporter = Join-Path $monorepoRoot "services\cloud\scripts\export-license-keys.mjs"
+    if (-not (Test-Path -LiteralPath $licenseExporter)) {
+        throw "License key exporter is missing: $licenseExporter"
+    }
+    Write-Host "==> export license public keys from issuer" -ForegroundColor Cyan
+    & node $licenseExporter --out $licenseKeysStage | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw "License public key export failed with exit code $LASTEXITCODE."
+    }
 }
 
-$ocrRequired = @(
-    "python.exe",
-    "rapidocr_worker.py",
-    "Lib\site-packages\onnxruntime\capi\onnxruntime.dll",
-    "Lib\site-packages\rapidocr\__init__.py",
-    "Lib\site-packages\rapidocr\models\ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
-    "Lib\site-packages\rapidocr\models\ch_PP-OCRv5_det_mobile.onnx",
-    "Lib\site-packages\rapidocr\models\ch_PP-OCRv5_rec_mobile.onnx",
-    "Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx"
-)
-
-$ocrMissing = @($ocrRequired | Where-Object { -not (Test-Path -LiteralPath (Join-Path $ocrRuntimeFull $_) -PathType Leaf) })
-if ($ocrMissing.Count -gt 0) {
-    throw ("RapidOCR runtime is incomplete at '{0}'. Missing: {1}. See build/README.md (RapidOCR runtime) for how to prepare it." -f $ocrRuntimeFull, ($ocrMissing -join ', '))
+$licenseText = Get-Content -LiteralPath $licenseKeysStage -Raw -Encoding UTF8
+if ($licenseText -match "PRIVATE KEY") {
+    throw "license-keys.json contains private key material; only public keys may be shipped."
+}
+$licensePayload = $licenseText | ConvertFrom-Json
+if (-not $licensePayload.keys -or @($licensePayload.keys).Count -eq 0) {
+    throw "license-keys.json does not contain any public key."
 }
 
-$ocrStage = Join-Path $appStage "Assets\RapidOCR"
-Copy-DirectoryContents $ocrRuntimeFull $ocrStage
+# RapidOCR 已从发布包退役：Test-MoyuPackage.ps1 明确禁止 App\Assets\RapidOCR，
+# 因此这里不再要求或复制 270MB 运行时，避免官方发布链被已下线能力卡住。
 
 Copy-DirectoryContents (Join-Path $repoRoot "installer") $installerStage
 Copy-DirectoryContents (Join-Path $repoRoot "tools") $toolsStage
@@ -239,8 +283,7 @@ $manifest = [ordered]@{
     StageRoot = $stageRoot
     HostAssembly = "App\Moyu.Cdr.Host.dll"
     WebUiIndex = "App\WebUI\index.html"
-    OcrRuntime = "App\Assets\RapidOCR"
-    OcrRuntimeSource = $ocrRuntimeFull
+    LicenseTrust = "App\license-keys.json"
     Installer = "installer\Install-Moyu.Cdr.ps1"
     # ZIP 手动分发入口：解压后双击包根的 install.cmd。
     ZipEntryPoint = "install.cmd"
@@ -251,6 +294,8 @@ $manifest = [ordered]@{
     TrustKeyring = "Trust\keyring.json"
     TrustKeyringCache = "Trust\keyring-cache.json"
     TrustRootKeys = "Trust\root-keys.json"
+    ModuleKeyId = $ModuleKeyId
+    ModuleRootKeyId = $ModuleRootKeyId
     ValidationRecordGenerator = "tools\validation\New-MoyuRealHostValidationRecord.ps1"
     RuntimeSafety = [ordered]@{
         DefaultDockHostMode = "Debug"
