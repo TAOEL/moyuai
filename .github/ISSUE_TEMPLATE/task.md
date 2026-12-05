@@ -51,7 +51,7 @@ about: 给 taoel 的小任务单，控制在 1 小时内
 
 ## 分支名
 
-`taoel/<Issue号>-<简述>`（Issue 号建单后才有，建单后补填）
+`taoel/<工位>-<Issue号>-<任务简称>`（工位为 `home` 或 `office`，跟机器走；无 Issue 时用日期 `YYYYMMDD` 代工单号；Issue 号建单后才有，建单后补填）
 
 ## 验收证据（完成时填写）
 
