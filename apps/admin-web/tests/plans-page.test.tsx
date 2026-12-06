@@ -38,7 +38,9 @@ describe("PlansPage", () => {
     for (const header of ["套餐", "价格 / 周期", "包含模块", "使用", "状态"]) {
       expect(html).toContain(header);
     }
-    expect(html).toContain("改价只影响之后的新订单");
+    /* 改价说明只挂在写权限的提示里，只读视图看不到；改锁「表格真的渲染 + 空态文案」。 */
+    expect(html).toContain("<table");
+    expect(html).toContain("还没有套餐");
     expect(html).not.toContain("新建套餐");
     expect(html).not.toContain("授予套餐 / 单模块");
   });
