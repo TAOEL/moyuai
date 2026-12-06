@@ -48,7 +48,7 @@
 ## 已锁定实施路线
 
 - 仅开发 CDR Windows；不开发 CDR macOS。
-- CDR 插件采用 C# / .NET Framework 4.8 + WPF Docker + WebView2；**CorelDRAW 2024 为当前开发与调试宿主**。
+- CDR 插件采用 C# / .NET Framework 4.8 + WPF Docker + WebView2；**CorelDRAW 2026（v27）为当前验收目标宿主，2024/2025 仅作兼容冒烟**。
 - Photoshop 采用 **CEP + ExtendScript/JSX**；原 UXP 方案已被取代，不作为当前路线、备选路线或本期迁移目标。
 - Illustrator 采用 CEP + ExtendScript；未来平台迁移不在本期承诺范围内。
 - Python 仅作为可选 AI / 算法 Worker，不是插件运行的硬依赖。
@@ -62,7 +62,7 @@
 |---|---|---|---|
 | CorelDRAW 2024 | 开发基线；真实宿主主链路 PASS，M1 P0 主链路 PASS；2026-11-22 注入式自测 S1–S7 PASS（文本用例被宿主启动弹窗阻断，按决定以 2025 为准，见 `archive/m1/evidence/version-smoke/cdr2024/`） | 功能开发、调试、主 POC | 不对外声明 |
 | CorelDRAW 2025 | 26.2.0.170 隔离冒烟通过：VS-01～VS-11 PASS，VS-12 并存条件回归 PASS（证据 `archive/m1/evidence/version-smoke/cdr2025/`） | 核心回归，不得干扰 2024 | 不对外声明 |
-| CorelDRAW 2026 | 27.0.0.121，本机冒烟暂缓（用户实例占用 DLL，按决定后置） | 后续独立安装与核心回归 | 未测试，不声明 |
+| CorelDRAW 2026 | 27.3.0.141，G3-01 已真实宿主验收通过 | 当前验收目标宿主 | 内部验收通过，不对外声明 |
 | CorelDRAW 2020 | 远期目标 | 旧版兼容目标 | 未安装、未测试，不声明 |
 | Photoshop 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |
 | Illustrator 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |

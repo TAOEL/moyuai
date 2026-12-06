@@ -74,4 +74,4 @@ npm run check:docs                # 全仓 Markdown 相对链接（断链则退�
 
 2026-12-02 晚：仓库主目录已迁到 `moyuai`，旧工作区 `刀` 已退役（送入回收站）；迁移前 `.git` 与全引用 bundle 备份在 `local\backups\git-20261202-194145`（原 `..\moyuai-git-backup-20261202-194145`）。
 
-**还没验证的事**（别当成已经跑过）：真实数据库 e2e、宿主内（CDR/PS/AI）实跑、真实签名与发布、登录后页面的人工细看。逐项状态见 [`HANDOFF.md`](./HANDOFF.md) 与 `docs/acceptance/`。
+**还没验证的事**（别当成已经跑过）：真实数据库 e2e、宿主内实跑（CDR v27 已做，PS/AI 仍待验证）、真实签名与发布（G3-04 已补齐发布链与信任公钥，生产信任根仍待验证）、登录后页面的人工细看。逐项状态见 [`HANDOFF.md`](./HANDOFF.md) 与 `docs/acceptance/`。
