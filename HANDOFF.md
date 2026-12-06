@@ -6,7 +6,7 @@
 ## 一、项目在做什么
 
 「墨鱼 AI」仓库底座整理，路线为**方案 C**：把混乱的多套目录，收敛成
-`apps / services / packages / clients` 四层，并让任何新接手的 AI 能在 10 分钟内接手。
+`apps / services / packages / clients` 四层，并让任何新接手的 AI 先读 `HANDOFF.md` 与 `AGENTS.md` §十一（约 15 分钟）了解现状与规则，按任务再读其余骨架文档。
 
 - 提案 / 需求 / 设计 / 任务清单：`.spec-flow/archive/moyu-project-harness/`
 - 目录现状与目标：`PROJECT_MAP.md`
@@ -89,13 +89,9 @@
 | 界面 | 浏览器测试只用隔离窗口，不占用主窗口 |
 | 终端 | 命令给 PowerShell 写法；`.ps1` 必须用 `pwsh` 跑（5.1 会因 UTF-8 无 BOM 误报语法错） |
 
-## 五、容易踩的坑（都实测过）
+## 五、容易踩的坑
 
-1. **`git bundle verify` 的 stderr**：成功提示写在 stderr，PowerShell 5.1 会当致命错误 → 必须 stdout/stderr 分文件重定向，且用退出码判定。
-2. **恢复副本 `git status` 变多**：Robocopy 刷新时间戳导致索引缓存失效，会误报大量 `M`；跑一次 `git diff` 刷新索引即恢复真实结果（真差异只有 `docs/README.md`）。真回退要用「快照覆盖原仓库」，不要在新仓库 checkout。
-3. **目录名含中文**（如 `docs/evidence/t4-08`）：路径一律用 `-LiteralPath`，脚本内避免依赖 `-Path` 的通配解析。
-4. **常驻服务**：本机有 uvicorn 服务占着 cmd 窗口，**不要在它里面敲命令**；另开 PowerShell 窗口操作。
-5. **迁移后的依赖目录**：`services/cloud/node_modules`、`apps/user-web/node_modules` 原是指向旧 `刀` 的 junction；退役前已复制为真实目录。以后若再搬仓库，先把 junction 实体化，否则 `npm test` 会报 `jest` / `vitest` 找不到。
+当前无已知坑位。2026-12-02 迁移期的旧坑已归档到本页末尾折叠区，仅作追溯。
 
 ## 六、当前状态（核对时间：2026-12-06 05:26，UTC+8）
 
@@ -107,3 +103,14 @@
 - `main` 保护对象存在，但必需状态检查未启用；按 `REVIEW.md` 的 CI 过渡规则与人工 head 核对口径执行。
 - **快照同步规则**：本页不写死 main HEAD / CI run，只写「最近核对时间」与核对时看到的状态（Issue/PR 清单仍保留具体编号与状态）；冷启动时以 GitHub 上实际的 main、Issue、PR 状态为准，本页只作导航，暂不做自动生成器。PR 合并后不必为了追一格快照单开一次同步——下次任何人核对该页时顺手刷新「核对时间」和清单即可。
 - 2026-12-02 的“仅剩 push 待确认”和 2026-12-04 的“G2-02 等待一审、Issue #16 进行中”均已过期，不要再作为当前状态引用。
+
+<details>
+<summary>历史坑位（2026-12-02 迁移期，已归档）</summary>
+
+1. **`git bundle verify` 的 stderr**：成功提示写在 stderr，PowerShell 5.1 会当致命错误 → 必须 stdout/stderr 分文件重定向，且用退出码判定。
+2. **恢复副本 `git status` 变多**：Robocopy 刷新时间戳导致索引缓存失效，会误报大量 `M`；跑一次 `git diff` 刷新索引即恢复真实结果（真差异只有 `docs/README.md`）。真回退要用「快照覆盖原仓库」，不要在新仓库 checkout。
+3. **目录名含中文**（如 `docs/evidence/t4-08`）：路径一律用 `-LiteralPath`，脚本内避免依赖 `-Path` 的通配解析。
+4. **常驻服务**：本机有 uvicorn 服务占着 cmd 窗口，**不要在它里面敲命令**；另开 PowerShell 窗口操作。
+5. **迁移后的依赖目录**：`services/cloud/node_modules`、`apps/user-web/node_modules` 原是指向旧 `刀` 的 junction；退役前已复制为真实目录。以后若再搬仓库，先把 junction 实体化，否则 `npm test` 会报 `jest` / `vitest` 找不到。
+
+</details>
