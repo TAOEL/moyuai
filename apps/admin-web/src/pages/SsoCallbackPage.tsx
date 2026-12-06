@@ -3,31 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminApiError, exchangeSsoCode } from "../api/client";
 import type { AdminPrincipal } from "../api/types";
+import { readCodeFromHash, safeReturnTo } from "../lib/sso-callback";
 
 const USER_WEB_ORIGIN =
   (import.meta.env.VITE_USER_WEB_ORIGIN as string | undefined) ?? "http://127.0.0.1:3001";
-const CALLBACK_PATH = "/admin-next/sso-callback";
-
-/**
- * 只接受本应用内的相对路径：
- * - 必须以 / 开头且不能是 //（否则浏览器当成站外跳转）；
- * - 不能回到登录/回调页自身，避免死循环；
- * - 不能跨到 /admin 之外的 BFF 路径。
- */
-function safeReturnTo(raw: string | null): string {
-  if (!raw) return "/overview";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/overview";
-  if (raw.includes("\\") || raw.includes("://")) return "/overview";
-  if (raw === "/login" || raw.startsWith(CALLBACK_PATH)) return "/overview";
-  return raw;
-}
-
-/** 码在 #fragment 里：读完立刻从地址栏抹掉，避免被复制、截图或写进历史记录。 */
-function readCodeFromHash(): string | null {
-  const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
-  if (!hash) return null;
-  return new URLSearchParams(hash).get("code");
-}
 
 export function SsoCallbackPage({ onLogin }: { onLogin: (principal: AdminPrincipal) => void }) {
   const navigate = useNavigate();
@@ -39,7 +18,7 @@ export function SsoCallbackPage({ onLogin }: { onLogin: (principal: AdminPrincip
     if (started.current) return;
     started.current = true;
 
-    const code = readCodeFromHash();
+    const code = readCodeFromHash(window.location.hash);
     const returnTo = safeReturnTo(new URLSearchParams(window.location.search).get("returnTo"));
     if (window.location.hash) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
