@@ -9,7 +9,7 @@ import { bootstrapSession, logout as apiLogout } from "./api/client";
 import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
 import { dataProvider } from "./providers/data-provider";
-import { designTokens, webTokens } from "./generated/design-tokens";
+import { webTokens } from "./generated/design-tokens";
 import type { WebThemeName } from "./generated/design-tokens";
 import "./styles.css";
 
@@ -94,10 +94,13 @@ function buildTheme(mode: WebThemeName): ThemeConfig {
     cssVar: { key: "moyu-admin" },
     algorithm: mode === "dark" ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
     token: {
-      colorPrimary: designTokens.admin.colorPrimary,
-      colorPrimaryActive: designTokens.admin.colorPrimaryActive,
-      colorInfo: designTokens.admin.colorInfo,
+      /* 主色跟 v2 双主题走：Web/Admin 换主色不必改 CDR 的 v1 品牌层。 */
+      colorPrimary: c.accent,
+      colorPrimaryActive: webTokens.brand.accentActive,
+      colorInfo: c.accent,
       colorSuccess: c.success,
+      /* 橙底白字对比度只有约 3:1；主按钮文字与 user-web 一致用 accentInk（深棕黑）。 */
+      colorTextLightSolid: c.accentInk,
       colorWarning: c.warning,
       colorError: c.danger,
       colorBgBase: c.bg,
@@ -122,7 +125,9 @@ function buildTheme(mode: WebThemeName): ThemeConfig {
         itemColor: c.muted,
         itemHoverBg: c.elevated,
         itemHoverColor: c.text,
-        itemSelectedBg: mode === "dark" ? "rgba(7, 193, 96, 0.14)" : "rgba(7, 193, 96, 0.10)",
+        /* 选中底色跟主色走：rgba 由 --accent（品牌橙）换算；旧值 rgba(7,193,96,…) 是已废弃的微信绿。 */
+        itemSelectedBg:
+          mode === "dark" ? "rgba(255, 107, 53, 0.16)" : "rgba(255, 107, 53, 0.10)",
         itemSelectedColor: c.text,
         groupTitleColor: c.muted,
       },

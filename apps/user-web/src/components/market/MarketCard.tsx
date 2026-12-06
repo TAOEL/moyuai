@@ -10,26 +10,23 @@ import { Icon } from "@/components/ui/Icon";
 export function MarketCard({ module }: { module: MarketModule }) {
   const hostLabel = module.host === "cdr" ? "CorelDRAW" : module.host.toUpperCase();
   return (
-    <Link href={`/market/${module.key}`} className="card card-pad card-hover" style={{ display: "block" }}>
-      <div className="row between" style={{ alignItems: "flex-start" }}>
-        <div className="feature-icon" style={{ width: 40, height: 40, borderRadius: 8, fontWeight: 600 }}>
+    <Link href={`/market/${module.key}`} className="card card-pad card-hover block">
+      <div className="row between align-start">
+        <div className="feature-icon fw-600">
           {module.name.slice(0, 1)}
         </div>
-        <div className="row gap-6">
+        <div className="row gap-8">
           {module.featured ? <Badge tone="accent">精选</Badge> : null}
           <Badge tone={module.free ? "ok" : "warn"}>{module.priceLabel}</Badge>
         </div>
       </div>
-      <h3 className="h3" style={{ marginTop: 14, fontSize: 15 }}>{module.name}</h3>
-      <p style={{ marginTop: 8, color: "var(--muted)", fontSize: 13, lineHeight: 1.8, minHeight: 46 }}>
+      <h3 className="h3 mt-16 text-15">{module.name}</h3>
+      <p className="mt-8 text-muted text-13 lh-18 min-h-46">
         {module.summary}
       </p>
-      <div
-        className="row between"
-        style={{ marginTop: 14, paddingTop: 10, borderTop: "1px solid var(--line)", fontSize: 12 }}
-      >
+      <div className="row between bordered-top mt-16">
         <span className="meta">{module.category?.name ?? "未分类"} · {hostLabel}</span>
-        <span className="meta row gap-6">
+        <span className="meta row gap-8">
           {module.orderCount30d > 0 ? `近 30 天 ${module.orderCount30d} 次开通` : "新上架"}
           <Icon name="chevron-right" size={13} />
         </span>

@@ -78,9 +78,6 @@ export function LoginPage({
           <Typography.Title level={2} className="login-brand-title">
             墨鱼 AI
           </Typography.Title>
-          <Typography.Text className="login-brand-sub">
-            OPERATIONS CONSOLE
-          </Typography.Text>
         </div>
       </div>
 
@@ -92,9 +89,6 @@ export function LoginPage({
             </Typography.Title>
             <Tag color="gold">POC</Tag>
           </Space>
-          <Typography.Text type="secondary">
-            登录后进入订单运营。仅限已授权管理员。
-          </Typography.Text>
         </Space>
 
         {error ? (
@@ -173,18 +167,11 @@ export function LoginPage({
           </Button>
         </Form>
 
-        <div className="login-foot">
-          <SafetyCertificateOutlined />
-          <span>
-            {requireTotp
-              ? "Cookie 会话 · TOTP · 双提交 CSRF · 操作审计"
-              : "Cookie 会话 · 双提交 CSRF · 操作审计"}
-          </span>
-        </div>
+        {/* 会话是 Cookie + 双提交 CSRF，敏感操作走 TOTP step-up；这些约束由后端强制，页面不再复述 */}
       </Card>
 
       <Typography.Text className="login-version">
-        墨鱼 AI Admin POC · v0.1
+        v0.1
       </Typography.Text>
     </div>
   );

@@ -13,7 +13,7 @@ export function MarketDetailCta({ moduleKey, free = false }: { moduleKey: string
 
   if (session.status === "authenticated") {
     return (
-      <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+      <div className="row gap-8 wrap">
         <Button href={`/account/orders?module=${encodeURIComponent(moduleKey)}`}>
           {free ? "直接使用" : "选套餐开通"}
         </Button>
@@ -25,7 +25,7 @@ export function MarketDetailCta({ moduleKey, free = false }: { moduleKey: string
   }
 
   return (
-    <div className="row gap-8" style={{ flexWrap: "wrap" }}>
+    <div className="row gap-8 wrap">
       <Button href={`/login?next=${encodeURIComponent(next)}`}>
         {free ? "登录后免费使用" : "登录后开通"}
       </Button>

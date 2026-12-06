@@ -43,7 +43,7 @@ export function RegisterForm() {
   return (
     <form onSubmit={onSubmit} className="stack gap-16">
       {error ? <StateRow tone="error">{error}</StateRow> : null}
-      <Field label="昵称" hint="账户中心与工单里用它称呼你，别用纯符号。">
+      <Field label="昵称">
         <input
           className={inputClass}
           type="text"
@@ -52,10 +52,9 @@ export function RegisterForm() {
           autoComplete="nickname"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="例如：墨鱼小工"
         />
       </Field>
-      <Field label="邮箱" hint="用于登录、找回密码与接收验证邮件。">
+      <Field label="邮箱">
         <input
           className={inputClass}
           type="email"
@@ -67,7 +66,7 @@ export function RegisterForm() {
           placeholder="you@example.com"
         />
       </Field>
-      <Field label="密码" hint="8–128 位，别用太常见的密码。">
+      <Field label="密码" hint="8–128 位">
         <input
           className={inputClass}
           type="password"
@@ -77,17 +76,14 @@ export function RegisterForm() {
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="设置密码"
         />
       </Field>
       <PrimaryButton busy={busy} busyText="注册中…">注册</PrimaryButton>
-      <p className="meta" style={{ lineHeight: 1.8 }}>
-        注册后会向邮箱发送验证邮件；验证状态可在账户概览查看。
-      </p>
+      {/* 注册后发验证邮件是既定流程，账户概览会给出未验证状态，
+          不需要在表单底部预告一遍。 */}
       <p className="meta">
-        已有账号？{" "}
-        <Link href={`/login?next=${encodeURIComponent(next)}`} style={{ color: "var(--accent)" }}>
-          直接登录
+        <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-accent">
+          登录
         </Link>
       </p>
     </form>

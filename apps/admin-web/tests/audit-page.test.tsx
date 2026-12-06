@@ -94,7 +94,10 @@ describe("AuditPage", () => {
     const html = renderPage(readOnlySession);
 
     expect(html).toContain("只读查询");
-    expect(html).toContain("审计事件");
+    /* 页面标题在批 3 文案精简中由「审计事件」改为「审计」；改锁表格列头，确保列表真的渲染。 */
+    for (const header of ["动作", "操作者", "目标"]) {
+      expect(html).toContain(header);
+    }
     expect(html).toContain("admin.sensitive_operation");
     expect(html).toContain("lic_test_1");
     expect(html).not.toContain("导出审计");

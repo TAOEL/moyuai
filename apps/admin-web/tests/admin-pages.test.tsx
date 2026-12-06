@@ -36,7 +36,10 @@ describe("批 3 后台页面权限门禁", () => {
   it("概览渲染标题，数据由登录后请求填充", () => {
     const html = render(<OverviewPage />);
     expect(html).toContain("概览");
-    expect(html).toContain("用户、收入、授权和待处理事项的实时计数");
+    /* 副标题在批 3 文案精简中移除；改锁核心指标卡，避免概览页退化成只剩标题的空壳。 */
+    for (const metric of ["用户", "有效订阅", "在线设备"]) {
+      expect(html).toContain(metric);
+    }
   });
 
   it("授权页无 license.read 时只显示提示", () => {

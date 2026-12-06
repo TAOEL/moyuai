@@ -87,24 +87,22 @@ const GROUPS = [
 
 export default function HelpPage() {
   return (
-    <div className="container-page section" style={{ paddingTop: 56 }}>
+    <div className="container-page section section-first">
       <PageHeader
-        eyebrow="帮助中心"
         title="先自己排查，省一轮等待"
-        description="下面是最常见的问题与处理步骤。按顺序试一遍，多数问题能在几分钟内解决。"
-        actions={<Button href="/account/support" size="sm" variant="secondary">仍未解决，提交反馈</Button>}
+        actions={<Button href="/account/support" size="sm" variant="secondary">提交反馈</Button>}
       />
 
-      <div className="grid-2 mt-32" style={{ alignItems: "start", gap: 40 }}>
+      <div className="grid-2 mt-32 align-start gap-40">
         <div>
           {GROUPS.map((group) => (
-            <section key={group.id} id={group.id} style={{ marginBottom: 36 }}>
+            <section key={group.id} id={group.id} className="mb-32">
               <h2 className="h3">{group.title}</h2>
-              <div style={{ marginTop: 12 }}>
+              <div className="mt-12">
                 {group.items.map((item) => (
-                  <div key={item.q} style={{ padding: "16px 0", borderTop: "1px solid var(--line)" }}>
-                    <p style={{ fontSize: 14, fontWeight: 600 }}>{item.q}</p>
-                    <p className="meta" style={{ marginTop: 6, lineHeight: 1.9 }}>{item.a}</p>
+                  <div key={item.q} className="bordered-row pad-y-16">
+                    <p className="fw-600">{item.q}</p>
+                    <p className="meta mt-8 lh-19">{item.a}</p>
                   </div>
                 ))}
               </div>
@@ -112,34 +110,25 @@ export default function HelpPage() {
           ))}
         </div>
 
-        <aside style={{ position: "sticky", top: 88 }}>
+        <aside className="aside-sticky">
           <Card>
             <p className="eyebrow">快速入口</p>
-            <div className="stack gap-10 mt-16">
+            <div className="stack gap-12 mt-16">
               {[
                 { href: "/download", label: "下载安装包", icon: "download" as const },
                 { href: "/pricing", label: "查看套餐", icon: "credit" as const },
                 { href: "/account/devices", label: "管理设备", icon: "device" as const },
                 { href: "/announcements", label: "产品公告", icon: "message" as const },
               ].map((item) => (
-                <Link key={item.href} href={item.href} className="row gap-8" style={{ fontSize: 13 }}>
+                <Link key={item.href} href={item.href} className="row gap-8 text-13">
                   <Icon name={item.icon} size={15} />
                   {item.label}
                 </Link>
               ))}
             </div>
           </Card>
-          <Card className="mt-16">
-            <p style={{ fontSize: 14, fontWeight: 600 }}>提交问题时请附上</p>
-            <div className="stack gap-6 mt-12">
-              {["系统版本与宿主版本", "插件版本号", "报错截图或日志", "订单号（如涉及支付）"].map((item) => (
-                <span key={item} className="row gap-6 meta">
-                  <Icon name="check" size={13} />
-                  {item}
-                </span>
-              ))}
-            </div>
-          </Card>
+          {/* 「提交问题时请附上系统版本/日志/订单号」是引导清单：
+              反馈表单的占位符已经写明要写什么，侧栏不再重复一遍。 */}
         </aside>
       </div>
     </div>

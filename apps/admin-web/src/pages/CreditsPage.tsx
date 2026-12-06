@@ -140,10 +140,8 @@ export function CreditsPage({ session }: { session: AdminPrincipal }) {
             <Typography.Title level={4}>
               <AuditOutlined /> 积分调整
             </Typography.Title>
-            <Typography.Paragraph className="admin-muted" style={{ marginBottom: 0 }}>
-              只做后台人工调账。钱包余额与流水在同一事务内推进，余额不允许为负；
-              当前阶段不做任务扣减、冻结或网页端写入。
-            </Typography.Paragraph>
+            {/* 只做后台人工调账：余额与流水在同一事务推进、余额不允许为负；
+                当前阶段不做任务扣减、冻结或网页端写入。 */}
           </div>
           <Space wrap>
             <Tag color="gold">credit.adjust</Tag>
@@ -257,7 +255,7 @@ export function CreditsPage({ session }: { session: AdminPrincipal }) {
             </Flex>
           ) : (
             <Typography.Paragraph className="admin-muted">
-              还没有本次会话的调整结果。提交一笔调账后，这里会展示服务端返回的新余额和流水号。
+              暂无调整记录
             </Typography.Paragraph>
           )}
         </Card>

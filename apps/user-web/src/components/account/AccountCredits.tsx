@@ -77,9 +77,10 @@ export function AccountCredits() {
 
   return (
     <div className="w-full">
-      <div className="mb-6">
-        <h1 className="account-title">积分账户</h1>
-        <p className="account-subtitle">查看当前余额与不可修改的积分流水。</p>
+      <div className="account-section-head">
+        <div>
+          <h1 className="account-title">积分账户</h1>
+        </div>
       </div>
 
       {error ? (
@@ -88,7 +89,7 @@ export function AccountCredits() {
         </div>
       ) : null}
 
-      <section className="mb-6 rounded-card border border-line bg-card p-5">
+      <section className="account-card mb-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-[11px] text-muted">可用积分</p>
@@ -97,11 +98,8 @@ export function AccountCredits() {
               <span className="ml-2 text-[12px] font-normal text-muted">{unitLabel}</span>
             </p>
           </div>
-          <p className="max-w-[320px] text-right text-[11px] leading-5 text-muted">
-            当前积分只支持查看，暂不提供消耗入口。
-            <br />
-            流水只追加、不修改；余额由服务端在后台调整时同步更新。
-          </p>
+          {/* 积分只读、流水只追加、余额由服务端调整——都是实现约束，
+              界面上不解释；用户能看到的差异只有「没有消耗按钮」。 */}
         </div>
         <p className="mt-4 border-t border-line pt-3 text-[11px] text-muted">
           {balance?.updatedAt ? `最近变动：${formatDateTime(balance.updatedAt)}` : "还没有积分变动记录"}
@@ -110,16 +108,16 @@ export function AccountCredits() {
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-[13px] font-semibold">积分流水</h2>
-          <span className="text-[11px] text-muted">共 {total} 条</span>
+          <h2 className="account-section-title m-0">积分流水</h2>
+          <span className="text-11 text-muted">共 {total} 条</span>
         </div>
 
         {entries.length === 0 ? (
-          <p className="rounded-card border border-line bg-card px-4 py-10 text-center text-[12px] text-muted">
-            {page > 1 ? "这一页没有更多流水。" : "还没有积分流水。后台调整后会出现在这里。"}
+          <p className="account-card account-empty">
+            {page > 1 ? "没有更多流水" : "还没有积分流水"}
           </p>
         ) : (
-          <div className="overflow-hidden rounded-card border border-line bg-card">
+          <div className="account-card account-card-flush">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-[12px]">
                 <thead className="border-b border-line bg-bg/40 text-[11px] text-muted">
@@ -162,7 +160,7 @@ export function AccountCredits() {
           <div className="flex gap-2">
             <button
               type="button"
-              className="rounded-control border border-line bg-card px-3 py-1.5 text-text transition-colors hover:border-accent-dark disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn btn-sm"
               disabled={page <= 1 || loading}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
             >
@@ -170,7 +168,7 @@ export function AccountCredits() {
             </button>
             <button
               type="button"
-              className="rounded-control border border-line bg-card px-3 py-1.5 text-text transition-colors hover:border-accent-dark disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn btn-sm"
               disabled={!hasMore || loading}
               onClick={() => setPage((current) => current + 1)}
             >

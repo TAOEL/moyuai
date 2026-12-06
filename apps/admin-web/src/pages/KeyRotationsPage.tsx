@@ -142,7 +142,6 @@ export function KeyRotationsPage({ session }: { session: AdminPrincipal }) {
       <AdminPageHeader
         icon={<KeyOutlined />}
         title="密钥轮换"
-        subtitle="在线验签密钥采用双人审批：一个人发起，另一个人批准后才可执行；申请 15 分钟内有效。"
         extra={
           <Space size={8} wrap>
             <Segmented<StatusFilter>

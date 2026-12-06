@@ -118,11 +118,8 @@ export function AccountOrderDetail() {
             </div>
           </div>
 
-          {order.status === "pending" ? (
-            <p className="mt-5 rounded-[10px] border border-line bg-bg px-3 py-2 text-[12px] text-muted">
-              该订单还未支付，可回订单列表用余额支付；余额不足请联系管理员充值。
-            </p>
-          ) : null}
+          {/* 待支付订单的支付入口只在列表页提供（需要余额校验上下文），
+              详情页顶部已有「返回列表」，不再补一段引导文案。 */}
         </div>
       ) : null}
     </div>

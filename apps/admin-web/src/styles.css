@@ -12,10 +12,12 @@
   --astrong-line: #333333;
   --atext: #ededed;
   --amuted: #8a8a8a;
-  --abrand: #07c160;
-  --abrand-ink: #04240f;
+  --abrand: #ff6b35;
+  --abrand-ink: #1f0d06;
 
-  /* v1 令牌兼容别名：旧 Admin 类名与 T4-05 品牌层校验仍读取这组变量。 */
+  /* v1 令牌兼容别名：旧 Admin 类名与 T4-05 品牌层校验仍读取这组变量。
+   * 界面主色用上面的 --abrand（v2 珊瑚橙）；这组绿色只属于 CDR 共享的 v1 品牌层，
+   * 改它会牵动 CDR 校验，所以保持原值。 */
   --brand-green: #07c160;
   --brand-green-hover: #38CD7F;
   --brand-green-active: #059A4C;
@@ -32,8 +34,8 @@
   --astrong-line: #d4d4d4;
   --atext: #171717;
   --amuted: #737373;
-  --abrand: #07c160;
-  --abrand-ink: #04240f;
+  --abrand: #ff6b35;
+  --abrand-ink: #1f0d06;
 }
 
 * {

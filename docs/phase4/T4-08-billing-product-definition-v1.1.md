@@ -4,9 +4,11 @@
 > 版本：v1.1  
 > 修订日期：2026-12-01  
 > 原始输入：用户上传的《计费模块产品定义.md》  
-> 适用仓库：`刀-t4-08`  
+> 适用仓库：`moyuai`（原 `刀-t4-08` 迁移）
 > 审计基线：`feat/web-v2-delivery@efc0bb91d35b3d88389c509ed5d492584f02e1b9`  
-> 本轮边界：**只修订文档，不修改业务代码、契约、数据库，不安装依赖，不提交 Git。**
+> 本轮边界：**只修订文档，不修改业务代码、契约、数据库，不安装依赖。**
+
+> **2026-12-03 D1 v3 修订**：本文第 3、6、9、12 节及第 0 节中与「AI 访问权双轨」「AI 增强包 = 访问 + 3 点」「Pro/Team 只给访问权」「静态用户档位」相关的旧口径，已被 `T4-10-P0-decisions.md` 的 v3 决策取代：**功能市场支持单功能订阅 + 三档打包并存；`effectiveTier` 由权益推导，不是用户类型；AI 对所有正常用户开放；AI 点钱包独立；v1 不做组织/成员/席位**。后续契约和编码以新决策为准。
 
 ## 0. 先给结论
 
@@ -16,7 +18,7 @@ v1.1 采用以下总路线：
 
 1. **不另起一套平行计费系统。** 以现有 `Plan / PlanModule / Order / Subscription / ModuleGrant / PaymentEvent / CreditWallet / CreditLedger` 为基线做增量演进。
 2. **SKU 是逻辑商品概念，当前优先映射到 `Plan`。** `PlanModule` 继续表达多模块套餐；只有 POC 证明现有模型无法承载时，才讨论新增独立 SKU/Offer 表。
-3. **AI 采用“访问权 + 用量”双门。** 有没有 AI 功能权限，与本次 AI 调用有没有额度，是两个独立判断。
+3. **AI 访问与点数分开。** 所有正常用户默认可进 AI；真正收费的是 AI 点数钱包：能不能进 AI，与本次有没有点数，是两个独立判断。
 4. **支付积分与 AI 用量分账。** 现有 `credit` 继续用于套餐余额支付；AI 使用独立的 `ai_point` 逻辑单位，不把人民币、支付积分、token 混成一个数字。
 5. **AI 套餐包含额度与加量包必须按批次记录有效期。** 只有一个总余额无法正确处理“月度额度到期、付费包仍保留”。
 6. **先完成开源 POC 和契约，再编码。** 当前不默认继续自研通用计费基础设施，也不预设迁移整套授权系统。
@@ -98,7 +100,7 @@ git log -1 --oneline
 | 没有 Subscription | 与当前代码不符 | 复用现有 Subscription，不重复建设 |
 | 退款列入非目标，但又要求退款冲正 | 规则冲突 | 本期定义最小退款/撤销语义；真实渠道退款可后置，账本不得删除历史 |
 | 输入直接接受 userId/deviceId/channel | 公开接口会有伪造风险 | 用户来自认证会话，设备来自设备证明，渠道由服务端路由/配置派生 |
-| `VIP` 无限覆盖所有 AI 用量 | 会形成成本失控 | VIP 访问权与 AI 赠送额度分开配置；默认不送无限用量 |
+| `VIP` 自动送 AI 点 | 会形成成本失控 | VIP 不再覆盖 AI 访问；如送点单独配置 `vip_ai_allowance`，默认 0，不默认无限 |
 | `DEVICE_PERPETUAL` 可离线理解 | 与当前在线授权冲突 | 只表达一次买断和设备作用域；CDR 仍在线校验 |
 | 审计日志“推荐” | 钱、权益、调账不可缺审计 | 改为强制；日志不得记录原始设计内容或密钥 |
 
@@ -123,15 +125,15 @@ git log -1 --oneline
 |---|---|---|
 | `grantSource` | `FREE / TRIAL / ORDER / ADMIN / PROMO / LEGACY / MIGRATION` | 权益从哪里来；`RENEWAL` 可作为 Subscription 的业务来源，但最终权益仍可追溯到 Order 或 Admin |
 | `billingMode` | `NONE / SUBSCRIPTION / ONE_TIME / METERED` | 怎么收费；永久买断是 `ONE_TIME + 无到期日`，不是来源 |
-| `scope` | `ACCOUNT / DEVICE / SEAT` | 权益绑在哪里；`SEAT` 仅保留模型，本期不实现团队席位 |
-| `planKind` | `ACCESS / AI_USAGE_PACK / BUNDLE` | 商品组成；BUNDLE 可包含模块访问权和 AI 包含额度 |
-| `coveragePolicy` | `NONE / VIP` | 营销覆盖；VIP 是否覆盖 AI 访问权、是否赠送 AI 点必须分别配置 |
+| `scope` | `ACCOUNT / DEVICE` | 权益绑在哪里；不做席位/组织，P1/P2 只实现单账号 |
+| `planKind` | `ACCESS / AI_USAGE_PACK / BUNDLE` | 商品组成；BUNDLE 可包含功能市场模块和 AI 点数 |
+| `coveragePolicy` | `NONE / VIP` | 营销覆盖；VIP 只覆盖功能市场模块；是否赠送 AI 点单独配置 `vip_ai_allowance`，默认 0 |
 
 示例：
 
 - 账号永久买断：`billingMode=ONE_TIME + scope=ACCOUNT + endsAt=null`。
 - 设备永久买断：`billingMode=ONE_TIME + scope=DEVICE + endsAt=null`，仍服从在线校验。
-- VIP 试用 AI：`grantSource=TRIAL + coveragePolicy=VIP`，同时有独立试用额度。
+- VIP 功能市场权益：`grantSource=TRIAL + coveragePolicy=VIP`；不附带 AI 访问权，如送点单独发 `UsageLot`。
 - AI 套餐含额度并允许超额：`planKind=BUNDLE + 模块 Grant + 周期 UsageLot + 可选加量包`。
 
 ### 3.3 Plan 与 SKU 的落地关系｜PROPOSED
@@ -143,19 +145,19 @@ git log -1 --oneline
 - 第一阶段不做多商品购物车；Order 先保持一笔订单一个 OrderItem，为未来组合保留结构。
 - 所有历史 Plan/Order/Subscription 保持可读，不做改名式破坏迁移。
 
-### 3.4 AI 商业组合｜DECISION REQUIRED
+### 3.4 功能市场与 AI 商业组合｜CONFIRMED v3（2026-12-03）
 
-**推荐默认方案：**
+**已确认方案：**
 
-> AI 访问权（订阅/套餐）+ 周期内包含 AI 点 + 超额 AI 加量包；VIP 默认只覆盖 AI 访问权，不送无限 AI 用量；内部统一折算 AI 点，同时保留 token、页、张、字符等原始用量。
+> 功能市场支持单功能订阅 + 三档打包并存；`NORMAL/PRO/TEAM` 是套餐，`effectiveTier` 由有效套餐 Grant 推导，不是静态用户字段；AI 对所有正常 `USER` 开放；AI 点钱包按用户独立，普通档买点，专业档/团队档可每月赠送 + 买点；VIP 不再作为 AI 访问权来源，如送点单独配置；内部统一折算 AI 点，同时保留 token、页/张/字符等原始用量。
 
 补充边界：
 
 - AI 点不是人民币，不默认与现有支付 `credit` 互换，不支持提现。
-- 月度包含额度和付费加量包是不同 UsageLot，分别记录有效期和来源。
+- 档位每月赠送和付费点数包是不同 `UsageLot`，分别记录有效期和来源。
 - 默认先消耗即将到期的赠送/套餐额度，再消耗付费加量包；退款或释放必须回到原批次。
 - 本地 OCR 与外部模型调用可以是不同计量规则；不能因为名称带“AI”就假定每次都产生外部 Provider 成本。
-- 本方案尚未获得技术负责人批准，不能写成已上线销售政策。
+- D1 商业模式已于 2026-12-03 确认；赠送点数、价格、有效期等数值参数仍待签收，不能写成已上线销售政策。
 
 ---
 
@@ -191,7 +193,7 @@ git log -1 --oneline
 3. 收集当前时间窗口内的订阅、购买、试用、管理员、营销和 legacy 候选。
 4. 多个有效候选以“并集”提供访问权；展示来源和到期时间按明确规则选取，不让短期试用覆盖长期付费权益。
 5. 只有没有任何有效候选时才拒绝。针对单笔 Grant 的撤销只影响该 Grant；账号封禁走独立安全门禁。
-6. AI 访问权通过后，仍需检查对应 operation、费率版本和用量钱包。
+6. AI 访问通过后，仍需检查对应 operation、费率版本和用量钱包；点数不足返回 `INSUFFICIENT_POINTS`。
 
 ### 4.4 判定输出最小契约｜PROPOSED
 
@@ -434,7 +436,7 @@ AI 请求状态：
 | 套餐包含 AI 点、结转、试用额度 | 按 Plan/版本配置 | 只影响新成交或新周期，不回写已发 Lot |
 | UsageRateVersion | 版本化发布 | 新请求使用新版本，进行中的请求沿用快照 |
 | Provider 路由、超时、预算和熔断 | 数据库存业务参数 | 改配置只影响新请求；Provider 密钥走受控秘密配置 |
-| VIP 覆盖 AI 访问权/赠送 AI 点 | 分开配置 | 不用一个 VIP 布尔值同时控制两件事 |
+| VIP 赠送 AI 点 | 单独配置 `vip_ai_allowance`，默认 0 | VIP 不再控制 AI 访问权，避免一个布尔值同时管两件事 |
 
 所有后台开关必须遵守当前注册表约定：“登记了就必须已经接线”。价格、额度和补偿操作必须带权限、原因、二次验证和审计；管理员不能直接修改账本历史。
 
@@ -487,9 +489,9 @@ POC 结束必须四选一，不允许只写“都可以”或直接开始写新�
 |---|---|---|---|
 | P0：设计与 POC | 批准 AI 商业组合，完成开源 POC、数据迁移和回退设计 | 决策记录、POC 对比、目标契约、任务卡 | 不改生产数据，不接真实支付/Provider |
 | P1：商业一致性地基 | 补成交版本、OrderItem、显式发放关联；校正 deviceLimit 与试用发放边界 | 增量迁移、兼容读取、负向测试、旧数据回填报告 | 不建第二套 Subscription，不做购物车 |
-| P2：AI 最小闭环 | 只选一个 operation，打通访问权、报价、钱包、Lot、预占、执行、结算、释放 | AI 契约、沙箱 Provider/本地探针、账本与异常队列 | 不一次接所有模型，不开超额透支 |
+| P2：AI 最小闭环 | 只选一个 operation，打通 AI 访问、报价、钱包、Lot、预占、执行、结算、释放 | AI 契约、沙箱 Provider/本地探针、账本与异常队列 | 不一次接所有模型，不开超额透支 |
 | P3：运营与真实渠道 | Admin 价格版本、补偿、异常处理、成本对账；按批准渠道接真实支付/AI | 后台页面、审计、对账、真实环境验收 | 不用 fake_sandbox 冒充真实收款 |
-| P4：后续增长 | 自动续费、更多 AI operation、团队席位等 | 另行立项 | 不属于本次默认承诺 |
+| P4：后续增长 | 自动续费、更多 AI operation 等 | 另行立项 | 不做组织/成员/席位；不属于本次默认承诺 |
 
 每个阶段独立验收、独立回退，不能把 P0 文档完成写成 P1/P2 功能完成。
 
@@ -547,10 +549,10 @@ POC 结束必须四选一，不允许只写“都可以”或直接开始写新�
 
 | 编号 | 决策 | 推荐 | 状态 |
 |---|---|---|---|
-| D1 | AI 商业组合 | **访问权 + 周期包含 AI 点 + 超额加量包；VIP 默认只覆盖访问权** | DECISION REQUIRED |
+| D1 | 功能市场与 AI 商业组合 | **单功能订阅 + 三档打包并存；`effectiveTier` 由权益推导；AI 通用访问；点数钱包独立；v1 不做组织/席位** | CONFIRMED v3（2026-12-03） |
 | D2 | AI 内部单位 | 统一 `ai_point`，同时保留原始 token/页/张/字符 | PROPOSED，可随 D1 一并确认 |
-| D3 | 首个 AI 计费 operation | 选一个真实高频操作单独闭环；OCR 与翻译分开定价，不打包猜测 | DECISION REQUIRED，实施前确认 |
-| D4 | 开源 POC | OpenMeter 优先 AI 计量，Lago 备选整体计费；Keygate 不默认扩成授权迁移 | DECISION REQUIRED |
+| D3 | 首个 AI 计费 operation | AI 抠图（`BackgroundRemoval`，逻辑键建议 `ai.background_removal`） | CONFIRMED（2026-12-03） |
+| D4 | 开源 POC | OpenMeter 优先 AI 计量，Lago 备选整体计费；Keygate 不默认扩成授权迁移 | POC 已执行：建议自研最小 AI 用量账本；结论待签收 |
 | D5 | 超额策略 | 默认不允许透支，余额不足引导购买加量包 | PROPOSED |
 | D6 | 设备永久买断 | 保留商品模型，但继续在线授权，不恢复离线 Grant | PROPOSED，与现行规则一致 |
 | D7 | 真实支付与 AI Provider | 暂无商户/Provider 证据，不在本文擅自指定 | UNKNOWN / 后续立项 |
@@ -565,7 +567,7 @@ POC 结束必须四选一，不允许只写“都可以”或直接开始写新�
 - 不恢复离线授权，不把设备永久买断解释为永久离线可用。
 - 不接真实支付、不声称已有真实收款。
 - 不一次接入所有 AI 模型，不允许默认无限 AI 或默认透支。
-- 不实现团队席位、发票税务、完整会计系统；仅在模型上保留未来空间。
+- 不实现组织、成员、席位、组织钱包、双身份上下文、发票税务、完整会计系统；不预留半套 ORG 分支。
 - 不用原始 prompt、图片或设计文件做计费日志。
 - 不删除旧数据、不修改历史流水、不靠伪造 allowed 通过测试。
 - 未经技术负责人明确同意，不进入 P1/P2 编码。

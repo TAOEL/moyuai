@@ -29,56 +29,52 @@ const PRINCIPLES = [
 
 export default function AboutPage() {
   return (
-    <div className="container-page section" style={{ paddingTop: 56, maxWidth: 980 }}>
-      <PageHeader
-        eyebrow="关于"
-        title="墨鱼，是一种工作方式"
-        description="我们做的是设计工作流里的工具：把重复、机械、容易出错的环节收进插件，把判断与审美留给人。"
-      />
+    <div className="container-page section section-first is-brand">
+      <PageHeader title="墨鱼，是一种工作方式" />
 
-      <section className="section" style={{ paddingBottom: 0 }}>
-        <div className="grid-2" style={{ gap: 40 }}>
+      <section className="section section-flush">
+        <div className="grid-2 gap-40">
           <div>
-            <h2 className="h2" style={{ fontSize: 24 }}>为什么叫墨鱼</h2>
-            <p style={{ marginTop: 14, color: "var(--muted)", lineHeight: 1.9 }}>
+            <h2 className="h2 text-24">为什么叫墨鱼</h2>
+            <p className="mt-16 text-muted lh-19">
               墨鱼看着懒，遇到事会喷墨、会变色、会躲。做设计也一样：不是每一分钟都要硬扛，
               该省力的地方省下来，才有精力处理真正重要的那几笔。
             </p>
-            <p style={{ marginTop: 12, color: "var(--muted)", lineHeight: 1.9 }}>
+            <p className="mt-12 text-muted lh-19">
               「不加班，尽情墨鱼」不是鼓励摸鱼，而是把时间从重复劳动里拿回来。
             </p>
           </div>
           <div>
-            <h2 className="h2" style={{ fontSize: 24 }}>我们怎么做</h2>
-            <p style={{ marginTop: 14, color: "var(--muted)", lineHeight: 1.9 }}>
+            <h2 className="h2 text-24">我们怎么做</h2>
+            <p className="mt-16 text-muted lh-19">
               从真实的印前、广告制作场景出发，先解决每天都会遇到的重复动作，再考虑更复杂的自动化。
               每个版本都保留更新说明与回滚路径，不用「黑盒升级」绑架用户。
             </p>
-            <p style={{ marginTop: 12, color: "var(--muted)", lineHeight: 1.9 }}>
+            <p className="mt-12 text-muted lh-19">
               服务端与客户端都按可审计的方式建设：授权、订单、设备变更全部留痕。
             </p>
           </div>
         </div>
       </section>
 
-      <section className="section" style={{ paddingBottom: 0 }}>
+      <section className="section section-flush">
         <h2 className="h2">四条底线</h2>
         <div className="grid-2 mt-24">
           {PRINCIPLES.map((item) => (
             <Card key={item.title}>
-              <p style={{ fontSize: 14, fontWeight: 600 }}>{item.title}</p>
-              <p className="meta" style={{ marginTop: 6, lineHeight: 1.8 }}>{item.description}</p>
+              <p className="fw-600">{item.title}</p>
+              <p className="meta mt-8 lh-18">{item.description}</p>
             </Card>
           ))}
         </div>
       </section>
 
-      <section className="section" style={{ paddingBottom: 0 }}>
+      <section className="section section-flush">
         <Card>
-          <div className="row between" style={{ flexWrap: "wrap", gap: 16 }}>
+          <div className="row between wrap gap-16">
             <div>
               <p className="h3">想聊合作、采购或反馈？</p>
-              <p className="meta" style={{ marginTop: 6 }}>
+              <p className="meta mt-8">
                 在账户中心提交反馈，或直接注册后联系我们。工作日通常 24 小时内回复。
               </p>
             </div>

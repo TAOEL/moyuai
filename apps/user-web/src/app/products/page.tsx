@@ -15,17 +15,13 @@ const ICONS: Record<string, "layers" | "package" | "spark"> = { cdr: "layers", p
 
 export default function ProductsPage() {
   return (
-    <div className="container-page section" style={{ paddingTop: 56 }}>
-      <PageHeader
-        eyebrow="产品"
-        title="三条产品线，按宿主做深"
-        description="同一个墨鱼账号，覆盖 CorelDRAW、Photoshop、Illustrator。每条产品线独立说明能力与限制，不夸大、不混讲。"
-      />
+    <div className="container-page section section-first">
+      <PageHeader title="三条产品线，按宿主做深" />
 
-      <div className="stack gap-16" style={{ marginTop: 40 }}>
+      <div className="stack gap-16 mt-40">
         {PRODUCT_LINES.map((line) => (
           <Card key={line.host} className="card-hover">
-            <div className="grid-2" style={{ gap: 32, alignItems: "start" }}>
+            <div className="grid-2 gap-32 align-start">
               <div>
                 <div className="row gap-12">
                   <div className="feature-icon">
@@ -36,11 +32,11 @@ export default function ProductsPage() {
                       <h2 className="h3">{line.name}</h2>
                       <Badge tone={productStatusTone(line.status)}>{line.statusLabel}</Badge>
                     </div>
-                    <p className="meta" style={{ marginTop: 4 }}>{line.app}</p>
+                    <p className="meta mt-4">{line.app}</p>
                   </div>
                 </div>
-                <p style={{ marginTop: 16, color: "var(--muted)", lineHeight: 1.8 }}>{line.summary}</p>
-                <div className="row gap-12" style={{ marginTop: 22 }}>
+                <p className="mt-16 text-muted lh-18">{line.summary}</p>
+                <div className="row gap-12 mt-24">
                   <Button href={`/products/${line.host}`} size="sm">
                     查看详情
                     <Icon name="arrow-right" size={14} />
@@ -54,15 +50,11 @@ export default function ProductsPage() {
               </div>
               <div>
                 {line.features.map((feature) => (
-                  <div
-                    key={feature.title}
-                    className="row gap-8"
-                    style={{ padding: "10px 0", borderTop: "1px solid var(--line)", alignItems: "flex-start" }}
-                  >
+                  <div key={feature.title} className="row gap-8 bordered-row pad-y-12 align-start">
                     <Icon name="check" size={15} />
                     <div>
-                      <p style={{ fontSize: 13 }}>{feature.title}</p>
-                      <p className="meta" style={{ marginTop: 2 }}>{feature.description}</p>
+                      <p className="text-13">{feature.title}</p>
+                      <p className="meta mt-2">{feature.description}</p>
                     </div>
                   </div>
                 ))}
@@ -72,12 +64,9 @@ export default function ProductsPage() {
         ))}
       </div>
 
-      <div className="card card-pad mt-32" style={{ textAlign: "center" }}>
+      <div className="card card-pad mt-32 center">
         <p className="h3">不确定该用哪条产品线？</p>
-        <p className="meta" style={{ marginTop: 6 }}>
-          在功能市场按宿主和用途筛选，或者直接提交需求，我们按实际场景给建议。
-        </p>
-        <div className="row gap-12" style={{ justifyContent: "center", marginTop: 18 }}>
+        <div className="row gap-12 justify-center mt-20">
           <Button href="/market" variant="secondary" size="sm">浏览功能市场</Button>
           <Link href="/account/support" className="btn btn-ghost btn-sm">提交需求</Link>
         </div>

@@ -30,13 +30,13 @@ function StatusBadge({ status }: { status: string }) {
   const view = ORDER_STATUS[status] ?? { label: status, tone: "muted" as const };
   const cls =
     view.tone === "ok"
-      ? "border-accent-dark bg-accent-dark/30 text-accent"
+      ? "badge badge-ok"
       : view.tone === "warn"
-        ? "border-warning/50 bg-warning/10 text-warning"
+        ? "badge badge-warn"
         : view.tone === "bad"
-          ? "border-danger/50 bg-danger/10 text-danger"
-          : "border-line bg-card text-muted";
-  return <span className={`rounded-badge border px-2 py-0.5 text-[11px] ${cls}`}>{view.label}</span>;
+          ? "badge badge-danger"
+          : "badge";
+  return <span className={cls}>{view.label}</span>;
 }
 
 export function AccountOrders() {
@@ -181,19 +181,18 @@ export function AccountOrders() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">我的订单</h1>
-          <p className="account-subtitle">下单后直接用账户余额开通，扣款成功立即生效；余额不足可联系管理员充值。</p>
+          {/* 下单走账户余额、扣款即生效、余额不足找管理员——都是流程说明，
+              界面上只保留可执行的部分（可购套餐 + 下单按钮）。 */}
         </div>
         <Link href="/account/subscriptions" className="text-[12px] text-accent hover:underline">
-          查看订阅与权益 →
+          订阅与权益 →
         </Link>
       </div>
 
       {moduleKey ? (
         <div className="mb-4 rounded-card border border-accent-dark/60 bg-accent-dark/10 px-4 py-3 text-[12px]">
-          你从功能市场带来模块 <span className="font-mono text-accent">{moduleKey}</span>。
-          {matchedPlans.length > 0
-            ? " 可购买包含它的套餐，提交后等后台确认。"
-            : " 当前在售套餐尚未包含该模块，请先查看订阅页或稍后再试。"}
+          模块 <span className="font-mono text-accent">{moduleKey}</span>
+          {matchedPlans.length > 0 ? " · 可购买包含它的套餐" : " · 当前套餐不含该模块"}
         </div>
       ) : null}
 
@@ -209,70 +208,70 @@ export function AccountOrders() {
       ) : null}
 
       <section className="mb-8">
-        <h2 className="mb-3 text-[13px] font-semibold">可购套餐</h2>
+        <h2 className="account-section-title">可购套餐</h2>
         {matchedPlans.length === 0 ? (
-          <p className="rounded-card border border-line bg-card px-4 py-6 text-center text-[12px] text-muted">
-            当前没有匹配的套餐。
-          </p>
+          <p className="account-card account-empty">没有匹配的套餐</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {matchedPlans.map((plan) => (
-              <article key={plan.id} className="flex flex-col rounded-card border border-line bg-card p-4">
-                <div className="mb-1 flex items-start justify-between gap-2">
-                  <h3 className="text-[14px] font-semibold">{plan.name}</h3>
-                  <span className="text-[16px] font-bold text-accent">
-                    {plan.code === "free"
-                      ? "免费"
-                      : plan.priceCents === 0
-                        ? "待定价"
-                        : formatPrice(plan.priceCents, plan.currency)}
-                  </span>
-                </div>
-                <p className="mb-2 text-[11px] text-muted">
-                  {plan.periodDays ? `${plan.periodDays} 天` : "长期"}
-                  {plan.deviceLimit ? ` · 最多 ${plan.deviceLimit} 台设备` : ""}
-                </p>
-                {plan.description ? (
-                  <p className="mb-2 text-[12px] leading-relaxed text-log-text">{plan.description}</p>
-                ) : null}
-                <p className="mb-3 text-[11px] text-muted">
-                  {plan.modules.length > 0
-                    ? `包含：${plan.modules.map((module) => module.name).join("、")}`
-                    : "包含套餐内全部权益"}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onBuy(plan)}
-                  disabled={buying !== null || (plan.code !== "free" && plan.priceCents === 0)}
-                  className="mt-auto min-h-9 rounded-control bg-accent px-3 py-2 text-[12px] font-semibold text-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  {plan.code !== "free" && plan.priceCents === 0
-                    ? "价格待定"
-                    : buying === plan.id
-                      ? "开通中…"
-                      : "用余额开通"}
-                </button>
-              </article>
-            ))}
+            {matchedPlans.map((plan) => {
+              // 待定价的套餐不能买，按钮就不能长成主行动按钮的样子（实心绿=可点的暗示）
+              const purchasable = plan.code === "free" || plan.priceCents > 0;
+              return (
+                <article key={plan.id} className="account-card account-card-sm flex flex-col">
+                  <div className="mb-1 flex items-start justify-between gap-2">
+                    <h3 className="text-[14px] font-semibold">{plan.name}</h3>
+                    <span className="text-[16px] font-bold text-accent">
+                      {plan.code === "free"
+                        ? "免费"
+                        : plan.priceCents === 0
+                          ? "待定价"
+                          : formatPrice(plan.priceCents, plan.currency)}
+                    </span>
+                  </div>
+                  <p className="mb-2 text-[11px] text-muted">
+                    {plan.periodDays ? `${plan.periodDays} 天` : "长期"}
+                    {plan.deviceLimit ? ` · 最多 ${plan.deviceLimit} 台设备` : ""}
+                  </p>
+                  {plan.description ? (
+                    <p className="mb-2 text-[12px] leading-relaxed text-log-text">{plan.description}</p>
+                  ) : null}
+                  <p className="mb-3 text-[11px] text-muted">
+                    {plan.modules.length > 0
+                      ? `包含：${plan.modules.map((module) => module.name).join("、")}`
+                      : "包含套餐内全部权益"}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onBuy(plan)}
+                    disabled={buying !== null || !purchasable}
+                    className={`mt-auto btn btn-block ${purchasable ? "btn-primary" : ""}`}
+                  >
+                    {!purchasable
+                      ? "价格待定"
+                      : buying === plan.id
+                        ? "开通中…"
+                        : "用余额开通"}
+                  </button>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold">我的订单</h2>
-          <span className="text-[11px] text-muted">共 {total} 笔</span>
+          <h2 className="account-section-title m-0">我的订单</h2>
+          <span className="text-11 text-muted">共 {total} 笔</span>
         </div>
         {orders.length === 0 ? (
-          <p className="rounded-card border border-line bg-card px-4 py-10 text-center text-[12px] text-muted">
-            还没有订单。选择上方套餐提交后，会出现在这里。
-          </p>
+          <p className="account-card account-empty">还没有订单</p>
         ) : (
           <div className="space-y-2">
             {orders.map((order) => (
               <article
                 key={order.id}
-                className="rounded-card border border-line bg-card px-4 py-3"
+                className="account-card account-card-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -298,14 +297,14 @@ export function AccountOrders() {
                     type="button"
                     onClick={() => onPayExisting(order)}
                     disabled={buying !== null}
-                    className="mt-2 min-h-8 rounded-control border border-accent-dark bg-accent-dark/20 px-3 py-1.5 text-[11px] font-semibold text-accent transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-45"
+                    className="mt-2 btn btn-primary btn-sm"
                   >
                     {buying === order.id ? "支付中…" : "用余额支付"}
                   </button>
                 ) : null}
                 <Link
                   href={`/account/orders/${encodeURIComponent(order.id)}`}
-                  className="mt-2 inline-block text-[11px] text-muted hover:text-text hover:underline"
+                  className="account-kv-link"
                 >
                   查看详情 →
                 </Link>
@@ -318,7 +317,7 @@ export function AccountOrders() {
             type="button"
             onClick={loadMore}
             disabled={loading}
-            className="mt-3 min-h-9 w-full rounded-control border border-line px-4 py-2 text-[12px] text-muted transition-colors hover:border-accent hover:text-text disabled:cursor-wait disabled:opacity-45"
+            className="mt-3 btn btn-block"
           >
             {loading ? "加载中…" : "加载更多"}
           </button>

@@ -227,9 +227,6 @@ export function SubscriptionsPage({ session }: { session: AdminPrincipal }) {
               订阅
             </Typography.Title>
           </Space>
-          <Typography.Paragraph className="page-subtitle">
-            只读查看账号已发放的订阅与套餐模块；退款、撤销和手动开通仍走后续接口。
-          </Typography.Paragraph>
         </div>
         <Tag color="cyan">只读台账</Tag>
       </div>

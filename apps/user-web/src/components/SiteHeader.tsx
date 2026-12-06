@@ -20,7 +20,7 @@ export function SiteHeader() {
       <div className="container-page site-header-inner">
         <Link href="/" className="brand" aria-label="墨鱼 AI 首页">
           墨鱼<span className="brand-dot">AI</span>
-          <span className="meta" style={{ fontWeight: 400 }}>设计工作台</span>
+          <span className="meta fw-400">设计工作台</span>
         </Link>
 
         <nav className="nav" aria-label="主导航">

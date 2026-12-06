@@ -69,10 +69,14 @@ export function AccountDevices() {
 
   return (
     <div className="w-full">
-      <h1 className="account-title">设备管理</h1>
-      <p className="mb-5 text-[12px] text-muted">
-        网页端只读：这里能看到已登记设备，解绑仍需在插件内由当前设备发起。
-      </p>
+      <div className="account-section-head">
+        <div className="row gap-8">
+          <h1 className="account-title">设备管理</h1>
+          {/* 只读用徽章表达，不写句子：网页没有设备私钥，解绑必须由插件侧发起，
+              因此本页只提供查看。这个约束属于实现细节，不占界面文字。 */}
+          <span className="badge">只读</span>
+        </div>
+      </div>
 
       {error ? (
         <div className="mb-4">
@@ -80,30 +84,20 @@ export function AccountDevices() {
         </div>
       ) : null}
 
-      <div className="mb-4 rounded-card border border-line bg-card px-4 py-3 text-[12px] text-muted">
-        为什么不能在网页解绑：设备解绑需要插件侧签名和当前设备会话，网页没有私钥，不能代替插件授权。
-      </div>
-
       {devices.length === 0 ? (
-        <p className="rounded-card border border-line bg-card px-4 py-10 text-center text-[12px] text-muted">
+        <p className="account-card account-empty">
           还没有登记设备。安装插件并登录后会出现在这里。
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {devices.map((device) => (
-            <article key={device.deviceId} className="rounded-card border border-line bg-card p-4">
+            <article key={device.deviceId} className="account-card account-card-sm">
               <div className="mb-2 flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[13px] font-semibold">{device.deviceName || "未命名设备"}</h2>
                   <p className="font-mono text-[11px] text-muted">{device.deviceId}</p>
                 </div>
-                <span
-                  className={`rounded-badge border px-2 py-0.5 text-[11px] ${
-                    device.status === "active"
-                      ? "border-accent-dark bg-accent-dark/30 text-accent"
-                      : "border-line bg-bg text-muted"
-                  }`}
-                >
+                <span className={device.status === "active" ? "badge badge-ok" : "badge"}>
                   {device.status === "active" ? "活跃" : "已撤销"}
                 </span>
               </div>
@@ -123,7 +117,7 @@ export function AccountDevices() {
           type="button"
           onClick={loadMore}
           disabled={loading}
-          className="mt-3 min-h-9 w-full rounded-control border border-line px-4 py-2 text-[12px] text-muted transition-colors hover:border-accent hover:text-text disabled:cursor-wait disabled:opacity-45"
+          className="mt-3 btn btn-block"
         >
           {loading ? "加载中…" : "加载更多"}
         </button>

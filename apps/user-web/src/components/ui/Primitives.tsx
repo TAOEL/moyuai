@@ -39,7 +39,7 @@ export function Stat({
     <div>
       <p className="stat-label">{label}</p>
       <p className={size === "lg" ? "stat-value" : "stat-value-sm"}>{value}</p>
-      {hint ? <p className="meta" style={{ marginTop: 6 }}>{hint}</p> : null}
+      {hint ? <p className="meta mt-8">{hint}</p> : null}
     </div>
   );
 }
@@ -67,12 +67,12 @@ export function EmptyState({
 }) {
   return (
     <div className="empty">
-      <div className="feature-icon" style={{ margin: "0 auto 16px" }}>
+      <div className="feature-icon mx-auto mb-16">
         <Icon name={icon} size={18} />
       </div>
-      <p style={{ color: "var(--text)", fontSize: 15, margin: "0 0 6px" }}>{title}</p>
-      {description ? <p style={{ margin: "0 auto", maxWidth: 420 }}>{description}</p> : null}
-      {action ? <div style={{ marginTop: 20 }}>{action}</div> : null}
+      <p className="text-body text-15 m-0 mb-8">{title}</p>
+      {description ? <p className="mx-auto mw-420">{description}</p> : null}
+      {action ? <div className="mt-20">{action}</div> : null}
     </div>
   );
 }

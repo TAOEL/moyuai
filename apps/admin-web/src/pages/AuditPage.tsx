@@ -265,9 +265,6 @@ export function AuditPage({ session }: { session: AdminPrincipal }) {
               审计
             </Typography.Title>
           </Space>
-          <Typography.Paragraph className="page-subtitle">
-            只读查看最近审计事件；导出会写入敏感操作审计并要求 TOTP step-up。
-          </Typography.Paragraph>
         </div>
         {canRead ? (
           <Space size={8}>
@@ -470,9 +467,6 @@ export function AuditPage({ session }: { session: AdminPrincipal }) {
           ) : null}
           <div>
             <Typography.Text strong>导出原因（必填）</Typography.Text>
-            <Typography.Paragraph type="secondary" className="field-hint">
-              请写清用途，例如季度审计留档、外部合规检查。
-            </Typography.Paragraph>
             <Input.TextArea
               value={exportReason}
               onChange={(event) => {

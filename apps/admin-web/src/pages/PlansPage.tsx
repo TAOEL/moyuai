@@ -343,10 +343,7 @@ export function PlansPage({ session }: { session: AdminPrincipal }) {
             <Typography.Title level={4}>
               <AppstoreOutlined /> 套餐与授予
             </Typography.Title>
-            <Typography.Paragraph className="admin-muted" style={{ marginBottom: 0 }}>
-              维护套餐价格、周期、设备数和模块组成；也可给指定用户发放套餐或单模块权益。
-              改价只影响之后的新订单，历史订单金额与订阅快照保留发放时的值。
-            </Typography.Paragraph>
+            {/* 改价只影响之后的新订单；历史订单金额与订阅快照保留发放时的值。 */}
           </div>
           <Space wrap>
             <Button

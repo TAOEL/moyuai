@@ -47,9 +47,9 @@ export const designTokens = {
 } as const;
 export const webTokens = {
   "brand": {
-    "accent": "#07C160",
-    "accentHover": "#38CD7F",
-    "accentActive": "#059A4C"
+    "accent": "#FF6B35",
+    "accentHover": "#FF8A5C",
+    "accentActive": "#E5531F"
   },
   "themes": {
     "dark": {
@@ -61,11 +61,11 @@ export const webTokens = {
       "lineStrong": "#333333",
       "text": "#EDEDED",
       "muted": "#8A8A8A",
-      "accent": "#07C160",
-      "accentInk": "#04240F",
+      "accent": "#FF6B35",
+      "accentInk": "#1F0D06",
       "danger": "#F87171",
       "warning": "#FBBF24",
-      "success": "#07C160"
+      "success": "#FF6B35"
     },
     "light": {
       "bg": "#FAFAFA",
@@ -76,11 +76,11 @@ export const webTokens = {
       "lineStrong": "#D4D4D4",
       "text": "#171717",
       "muted": "#737373",
-      "accent": "#07C160",
-      "accentInk": "#04240F",
+      "accent": "#FF6B35",
+      "accentInk": "#1F0D06",
       "danger": "#DC2626",
       "warning": "#B45309",
-      "success": "#059A4C"
+      "success": "#FF6B35"
     }
   },
   "radii": {

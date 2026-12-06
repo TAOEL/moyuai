@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <SessionProvider>
           <SiteHeader />
-          <main style={{ minHeight: "60vh" }}>{children}</main>
+          <main className="site-main">{children}</main>
           <SiteFooter />
         </SessionProvider>
       </body>

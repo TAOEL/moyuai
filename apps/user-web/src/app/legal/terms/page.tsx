@@ -10,12 +10,11 @@ const UPDATED = "2026 年 12 月 1 日";
 
 export default function TermsPage() {
   return (
-    <div className="container-page section" style={{ paddingTop: 56, maxWidth: 820 }}>
-      <p className="eyebrow">法律条款</p>
-      <h1 className="h2" style={{ marginTop: 10 }}>用户协议</h1>
-      <p className="meta" style={{ marginTop: 8 }}>生效日期：{UPDATED}</p>
+    <div className="container-page section section-first is-legal">
+      <h1 className="h2">用户协议</h1>
+      <p className="meta mt-8">生效日期：{UPDATED}</p>
 
-      <div className="prose" style={{ marginTop: 28 }}>
+      <div className="prose mt-24">
         <p>
           本协议是你与墨鱼 AI（下称“我们”）之间关于使用墨鱼软件、网站与相关服务的约定。
           注册账号或使用服务，即表示你已阅读并同意本协议。
@@ -73,7 +72,7 @@ export default function TermsPage() {
         </p>
       </div>
 
-      <p className="meta" style={{ marginTop: 32 }}>
+      <p className="meta mt-32">
         另见：<Link href="/legal/privacy">隐私政策</Link>
       </p>
     </div>

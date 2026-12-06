@@ -1,16 +1,15 @@
 import { Space, Typography } from "antd";
 import type { ReactNode } from "react";
 
-/* 后台页头统一结构：图标 + 标题 + 一句说明 + 右侧操作。 */
+/* 后台页头统一结构：图标 + 标题 + 右侧操作。
+   页头只放"这是哪个页面"，不放解释性副标题 —— 说明性内容写进代码注释。 */
 export function AdminPageHeader({
   icon,
   title,
-  subtitle,
   extra,
 }: {
   icon: ReactNode;
   title: string;
-  subtitle: string;
   extra?: ReactNode;
 }) {
   return (
@@ -22,7 +21,6 @@ export function AdminPageHeader({
             {title}
           </Typography.Title>
         </Space>
-        <Typography.Paragraph className="page-subtitle">{subtitle}</Typography.Paragraph>
       </div>
       {extra}
     </div>

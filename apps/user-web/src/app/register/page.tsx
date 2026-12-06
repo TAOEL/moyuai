@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <AuthShell title="注册墨鱼账号" subtitle="注册后即可使用免费模块，付费模块可先试用。">
+    <AuthShell title="注册墨鱼账号">
       <Suspense fallback={<p className="meta">加载中…</p>}>
         <RegisterForm />
       </Suspense>

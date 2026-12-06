@@ -78,6 +78,12 @@ Web/Admin 色值以 `contracts/web-tokens.v2.json` 为准；CDR 面板视觉以 
 - apps/user-web：`src/app/globals.css` 消费品牌主色；Admin：`src/generated/design-tokens.ts`、`src/styles.css`、`src/App.tsx` 消费。
 - 漂移校验：`scripts/design/generate-design-tokens.mjs --check` + `scripts/design/validate-design-tokens.mjs`，通过 `npm run test:design-tokens` 执行。
 
+**2026-12-03 品牌主色（Web/Admin，CDR 不变）**：
+- **只换主色，底色不动**：珊瑚橙 `#FF6B35`（hover `#FF8A5C` / active `#E5531F`）；深色底/卡片/边框/文字仍为原中性黑灰（`#0A0A0A` / `#111111` / `#161616` / `#262626` / `#333333` / `#EDEDED` / `#8A8A8A`），浅色文字仍 `#171717` / `#737373`。不引入参考站的蓝黑底、渐变与光晕。
+- 机器源 `contracts/web-tokens.v2.json`，同步 user-web `globals.css` 双主题与 Admin `styles.css`。
+- 主按钮文字用 `accentInk #1F0D06`（深棕黑）：橙底白字对比度约 3:1 不达标。**成功状态色跟随主色**（`success` = `#FF6B35`，深浅两主题同值），状态与操作按钮靠**文案 + 图标**区分，不能只靠颜色；警告 `#FBBF24` / 危险 `#F87171` 保持原值。
+- Admin 的 AntD `colorPrimary / colorInfo / colorTextLightSolid` 从 v2 当前主题读取，`colorPrimaryActive` 取 v2 `brand.accentActive`；Admin 生成文件里的 v1 `brand` 仅为 CDR 共享品牌层存档，不再是 Admin 界面主色来源。CDR 的 v1 品牌绿不变。
+
 ## 3. 图标规范
 
 - 统一**内联 SVG**：`16px` 视口、`1.5px` 描边、`currentColor` 着色；不引图标字体、不引运行时图标库。
@@ -166,13 +172,40 @@ Web/Admin 色值以 `contracts/web-tokens.v2.json` 为准；CDR 面板视觉以 
 ### 9.3 排版、圆角与版心
 
 - 正文 14px / 行高 1.7；辅助文字 12px；H1 `clamp(32px, 5vw, 56px)`、字重 600、字距 -0.03em。
-- 圆角：控件 8px、卡片 12px、标签 999px。
-- 版心：营销 1200px、账户 1120px、后台 1440px。
+- 圆角：控件 8px、卡片 12px、标签 999px；层级别名 `--radius-sm/md/lg` 由 control/card 派生，账户批 2 的类在用。
+- 版心：营销 1200px、账户 1120px、后台 1440px；阅读型页面在 `.container-page` 上叠加 `.is-legal`（820）、`.is-doc`（900）、`.is-brand`（980）。
+- 间距：4px 基准，页面用 `.mt-*` / `.mb-*` / `.gap-*` / `.pad-y-*` 工具类，不再写行内数字。2026-12-03 已把 2px 杂值档全部归并：6→8、10→12、14→16、18→20、22/26/28→24、36→32；允许档位只有 `2(微距) / 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48`。
+- **这些工具类覆盖 Tailwind 同名类**：本层 `.mt-8` 是 8px，而 Tailwind 的 `mt-8` 是 32px。写间距一律以 `globals.css` 工具层为准，不要按 Tailwind 的 rem 语义心算；新增间距只能补进工具层，不得再引入第二套同名类。
 
 ### 9.4 组件类（Web）
 
 `globals.css` 提供一套与框架无关的类：`.container-page` / `.section` / `.h1`~`.h3` / `.lead` / `.meta` / `.eyebrow` / `.btn`(+`-primary/-ghost/-danger/-sm/-lg/-block`) / `.card`(+`-pad/-head/-hover`) / `.field` / `.input` / `.badge`(+`-ok/-warn/-danger/-accent`) / `.table` / `.tabs` / `.empty` / `.alert` / `.stat-*` / `.account-shell` / `.hero` / `.prose`。
-页面只允许组合这些类，不允许写十六进制色值（校验会 FAIL）。
+
+版式工具层（2026-12-03 扩展，位于 `globals.css` 末尾）：
+
+- 版心/节距：`.is-legal` `.is-doc` `.is-brand`、`.section-first`(`-sm/-xs`)、`.section-flush`、`.band` `.band-top`。
+- 文字：`.text-11/12/13/15/18/24/56`、`.lh-18/19`、`.fw-400/600`、`.text-body/muted/accent/success`、`.center` `.justify-center`、`.nowrap` `.pre-wrap` `.break-all` `.wrap`、`.mw-280~720`。
+- 间距：`.mt-2/4/8/12/16/20/24/32/40`（另有早期 `.mt-48`）、`.mb-4/8/12/16/20/24/32`、`.gap-4/8/12/16/20/24/32/40/48`、`.pad-y-12/16/20`。
+- 复合：`.bordered-row` `.bordered-top`、`.chip`(+`[data-active]`/`.chip-count`)、`.tab-sm`、`.log-row`、`.cta-panel`(`-sm`)、`.thumb-lg`、`.feature-icon-sm`、`.hero-visual-body/-note`、`.pricing-spec`、`.input-compact`、`.skeleton-card`、`.h1-sm`、`.aside-sticky`、`.auth-note`、`.site-main`。
+
+页面只允许组合这些类，不允许写行内 `style`，也不允许写十六进制色值（校验会 FAIL）。栅格 `.grid-2/3/4` 自带 `display:grid` 与 16px 间距，页面不必再写 `.grid`；需要别的间距时叠加 `.gap-*` 覆盖即可。
+
+账户中心（2026-12-03 结构重排后）：
+
+- 页头一律 `.account-section-head`（`.account-title` + `.account-subtitle`，右侧放唯一主操作），不再各页自写 flex 标题。
+- 概览层级：`.account-hero` 主状态卡（套餐 + 唯一主按钮）→ `.account-grid` 两张指标卡（`.account-kv`，大数字用 `.account-kv-lg`，出口用 `.account-kv-link`）→ `.account-quick` 常用入口（固定 2×2，720px 以下 1 列）→ 带 `.account-card-head` 的资料卡。
+- 分区与卡片：`.account-block` / `.account-block-title` / `.account-section-title`；卡片一律 `.account-card`，紧凑用 `.account-card-sm`，表格贴边用 `.account-card-flush`；空态 `.account-card account-empty`。
+- 徽章只用 `.badge`（默认=中性，`badge-ok/warn/danger/accent`），不再用 Tailwind 拼彩色边框；按钮只用 `.btn` 系列，**不可购买的套餐用描边 disabled 按钮，不得用实心主色**（实心绿 = 可点击的暗示）。
+- 版心类的左右留白靠 `padding-block` 保护：与 `.container-page/.container-account` 同元素叠加的类（如 `.auth-shell`、`.account-shell`）禁止写 `padding` 简写，否则窄屏下内容会贴到屏幕边缘。
+
+首页与定价页样稿（2026-12-03）：
+
+- 首屏左侧：唯一实心主按钮 + `.hero-facts` 事实条（`.hero-fact-value` 数值 / `.hero-fact-label` 说明），替代一排小字。
+- 首屏右侧示意卡与真实账户概览同构：`.hero-demo-plan` 主状态卡 + `.hero-demo-grid` / `.hero-demo-kv` 两指标，底部保留宿主版本行；标注"界面示意"，不冒充实机截图。
+- 定价卡：`.price-card` 纵向 flex 等高，`.price-card-cta` 用 `margin-top:auto` 让按钮统一沉底；主推卡加 `.price-card-featured`（accent 45% 描边，不加渐变与光效）。
+- 推荐位按套餐编码（`pro`）判定，**不按"有没有定价"判定**，否则待定价阶段整页没有主推。
+- 待定价用 `.price-pending`（20px）+ `.price-note` 说明，不用 34px 大字占位。
+- 主推套餐（free/pro/team）与单功能增值包分区展示，不把九张卡平铺进同一个网格。
 
 ### 9.5 双主题实现
 

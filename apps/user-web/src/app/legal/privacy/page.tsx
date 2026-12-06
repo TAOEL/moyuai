@@ -10,12 +10,11 @@ const UPDATED = "2026 年 12 月 1 日";
 
 export default function PrivacyPage() {
   return (
-    <div className="container-page section" style={{ paddingTop: 56, maxWidth: 820 }}>
-      <p className="eyebrow">法律条款</p>
-      <h1 className="h2" style={{ marginTop: 10 }}>隐私政策</h1>
-      <p className="meta" style={{ marginTop: 8 }}>生效日期：{UPDATED}</p>
+    <div className="container-page section section-first is-legal">
+      <h1 className="h2">隐私政策</h1>
+      <p className="meta mt-8">生效日期：{UPDATED}</p>
 
-      <div className="prose" style={{ marginTop: 28 }}>
+      <div className="prose mt-24">
         <p>
           我们只收集完成账号、授权与售后所必需的信息。这份政策说明收集什么、为什么收集、
           保存多久，以及你可以怎么处理。
@@ -76,7 +75,7 @@ export default function PrivacyPage() {
         </p>
       </div>
 
-      <p className="meta" style={{ marginTop: 32 }}>
+      <p className="meta mt-32">
         另见：<Link href="/legal/terms">用户协议</Link>
       </p>
     </div>

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <AuthShell title="登录" subtitle="用邮箱和密码继续。">
+    <AuthShell title="登录">
       <Suspense fallback={<p className="meta">加载中…</p>}>
         <LoginForm />
       </Suspense>

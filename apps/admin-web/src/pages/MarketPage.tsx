@@ -399,9 +399,7 @@ export function MarketPage({ session }: { session: AdminPrincipal }) {
             <ShopOutlined />
             <Typography.Text strong>市场内容</Typography.Text>
             <Tag>分类 / 资料 / 上下架</Tag>
-            <Typography.Text type="secondary">
-              只改真实 Module 的市场资料，不删除模块；上架后公开接口最多 60 秒缓存。
-            </Typography.Text>
+            {/* 只改真实 Module 的市场资料，不删除模块；上架后公开接口最多 60 秒缓存。 */}
           </Space>
           <Space size={8} wrap>
             <Input
@@ -526,7 +524,7 @@ export function MarketPage({ session }: { session: AdminPrincipal }) {
             </Space>
             <Typography.Title level={4}>{previewModule.name}</Typography.Title>
             <Typography.Paragraph type="secondary">
-              {previewModule.profile?.summary || "还没有一句话简介。"}
+              {previewModule.profile?.summary || "—"}
             </Typography.Paragraph>
             <Space size={4} wrap>
               {(previewModule.profile?.tags ?? []).map((tag) => (

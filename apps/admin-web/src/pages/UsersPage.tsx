@@ -283,9 +283,7 @@ export function UsersPage({ session }: { session: AdminPrincipal }) {
             <TeamOutlined />
             <Typography.Text strong>用户管理</Typography.Text>
             <Tag>只读 + 禁用/启用</Tag>
-            <Typography.Text type="secondary">
-              禁用会立即撤销该用户全部插件与网页会话；启用不会复活旧会话。
-            </Typography.Text>
+            {/* 禁用会立即撤销该用户全部插件与网页会话；启用不会复活旧会话。 */}
           </Space>
           <Space size={8} wrap>
             <Input

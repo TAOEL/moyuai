@@ -164,7 +164,6 @@ export function AdminShell({
           <div className="brand-mark">墨</div>
           <div>
             <div className="brand-name">墨鱼 AI</div>
-            <div className="brand-sub">产品生态控制台</div>
           </div>
         </div>
 
@@ -176,10 +175,6 @@ export function AdminShell({
           onClick={({ key }) => navigate(`/${key}`)}
           style={{ borderInlineEnd: "none", paddingTop: 8 }}
         />
-
-        <div className="sider-foot">
-          <span>TOTP · step-up · 全量审计</span>
-        </div>
       </Sider>
 
       <Layout>

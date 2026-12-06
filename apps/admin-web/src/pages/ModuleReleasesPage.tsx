@@ -314,10 +314,8 @@ export function ModuleReleasesPage({ session }: { session: AdminPrincipal }) {
             <Typography.Title level={4}>
               <CloudUploadOutlined /> 模块发布
             </Typography.Title>
-            <Typography.Paragraph className="admin-muted" style={{ marginBottom: 0 }}>
-              维护模块安装包版本、制品引用与签名 Manifest。公开目录只返回最新且已验签的 stable 版本；
-              撤回最新版后会回退到上一条仍为 published 的 stable 记录。
-            </Typography.Paragraph>
+            {/* 公开目录只返回最新且已验签的 stable 版本；
+                撤回最新版后会回退到上一条仍为 published 的 stable 记录。 */}
           </div>
           <Space wrap>
             <Button

@@ -74,7 +74,6 @@ export function AccountOverview() {
       <div className="account-section-head">
         <div>
           <h1 className="account-title">账户概览</h1>
-          <p className="account-subtitle">你在墨鱼 AI 的账号状态、套餐与算力，一处看清。</p>
         </div>
         <button
           type="button"
@@ -88,57 +87,89 @@ export function AccountOverview() {
 
       {error ? <div className="mb-4"><StateRow tone="error">{error}</StateRow></div> : null}
 
-      <div className="account-grid mb-4">
-        <div className="account-kv">
-          <p className="account-kv-label">账号状态</p>
-          <p className="account-kv-value">
-            {user && user.status === "active" ? "正常" : "已停用"}
-          </p>
+      <section className="account-hero">
+        <div>
+          <p className="account-hero-label">当前套餐</p>
+          <p className="account-hero-plan">{subscription ? subscription.planName : "免费版"}</p>
+          {/* 套餐发放与到期口径由后台订单决定，属于实现细节：
+              旁边就有「订阅与续费」入口，界面不再复述流程。 */}
         </div>
-        <div className="account-kv">
-          <p className="account-kv-label">当前套餐</p>
-          <p className="account-kv-value">{subscription ? subscription.planName : "免费版"}</p>
+        <div className="account-hero-actions">
+          <Link href="/pricing" className="btn btn-primary btn-sm">查看套餐</Link>
+          <Link href="/account/subscriptions" className="btn btn-ghost btn-sm">订阅与续费</Link>
         </div>
+      </section>
+
+      <div className="account-grid mt-12">
         <div className="account-kv">
           <p className="account-kv-label">算力余额</p>
-          <p className="account-kv-value">
+          <p className="account-kv-value account-kv-lg">
             {balance ? `${balance.balance.toLocaleString("zh-CN")} ${balance.unit === "credit" || balance.unit === "credits" || balance.unit === "points" ? "点" : balance.unit}` : "—"}
           </p>
+          <Link href="/account/credits" className="account-kv-link">查看积分流水 →</Link>
+        </div>
+        <div className="account-kv">
+          <p className="account-kv-label">账号状态</p>
+          <p className="account-kv-value account-kv-lg">
+            {user && user.status === "active" ? "正常" : "已停用"}
+          </p>
+          <Link href="/account/security" className="account-kv-link">密码与账号安全 →</Link>
         </div>
       </div>
 
-      {user ? (
-        <div className="account-card">
-          <div className="flex items-start justify-between gap-4 border-b border-line/60 py-3 first:pt-0">
-            <span className="text-[11.5px] text-muted">昵称</span>
-            <span className="text-right text-[13px] text-text">{user.displayName}</span>
-          </div>
-          <div className="flex items-start justify-between gap-4 border-b border-line/60 py-3">
-            <span className="text-[11.5px] text-muted">邮箱</span>
-            <span className="text-right text-[13px] text-text">{user.email}</span>
-          </div>
-          <div className="flex items-start justify-between gap-4 border-b border-line/60 py-3">
-            <span className="text-[11.5px] text-muted">邮箱验证</span>
-            <span className="text-right">
-              {user.emailVerified ? (
-                <Badge tone="ok">已验证</Badge>
-              ) : (
-                <>
-                  <Badge tone="warn">未验证</Badge>
-                  <span className="mt-1 block text-[11px] text-muted">
-                    去「个人资料」重新发送验证邮件。
-                  </span>
-                </>
-              )}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-4 pt-3">
-            <span className="text-[11.5px] text-muted">安全</span>
-            <Link href="/account/security" className="text-[12px] text-text-2 hover:text-text hover:underline">
-              修改密码与会话管理 →
+      <section className="account-block">
+        <h2 className="account-block-title">常用入口</h2>
+        <div className="account-quick">
+          {[
+            // 入口标题本身足够自解释，删掉原先每条的说明句
+            { href: "/account/orders", title: "我的订单" },
+            { href: "/account/devices", title: "设备管理" },
+            { href: "/account/sessions", title: "登录会话" },
+            { href: "/account/support", title: "帮助与反馈" },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="account-quick-item">
+              <span>
+                <span className="account-quick-title block">{item.title}</span>
+              </span>
+              <span aria-hidden="true">→</span>
             </Link>
-          </div>
+          ))}
         </div>
+      </section>
+
+      {user ? (
+        <section className="account-block">
+          <div className="account-card">
+            <div className="account-card-head">
+              <h2 className="account-card-title">账号资料</h2>
+              <Link href="/account/profile" className="account-card-link">编辑资料 →</Link>
+            </div>
+            <div className="account-row">
+              <span className="text-12 text-muted">昵称</span>
+              <span className="text-13 text-body">{user.displayName}</span>
+            </div>
+            <div className="account-row">
+              <span className="text-12 text-muted">邮箱</span>
+              <span className="text-13 text-body">{user.email}</span>
+            </div>
+            <div className="account-row">
+              <span className="text-12 text-muted">邮箱验证</span>
+              <span className="text-right">
+                {user.emailVerified ? (
+                  <Badge tone="ok">已验证</Badge>
+                ) : (
+                  <Badge tone="warn">未验证</Badge>
+                )}
+              </span>
+            </div>
+            <div className="account-row">
+              <span className="text-12 text-muted">安全</span>
+              <Link href="/account/security" className="account-card-link">
+                修改密码与会话管理 →
+              </Link>
+            </div>
+          </div>
+        </section>
       ) : null}
     </div>
   );

@@ -149,7 +149,6 @@ export function LicensesPage({ session }: { session: AdminPrincipal }) {
       <AdminPageHeader
         icon={<KeyOutlined />}
         title="授权管理"
-        subtitle="查看授权有效期与激活设备数；撤销会立即让该授权的设备与令牌失效。"
         extra={
           <Space size={8} wrap>
             <Input

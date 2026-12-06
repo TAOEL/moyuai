@@ -50,7 +50,7 @@ export default async function MarketPage({
   }
 
   return (
-    <div className="container-page section" style={{ paddingTop: 40 }}>
+    <div className="container-page section section-first-xs">
       <MarketBrowser
         initialItems={items}
         initialTotal={total}
