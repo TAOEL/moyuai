@@ -43,6 +43,7 @@
 12. `architecture/19_PLATFORM_API_MATRIX.md` 平台 API 契约与能力矩阵（SDK v1）
 13. `acceptance/20_PHASE3_FINAL_REPORT.md` 阶段三最终实施报告（19 卡提交、测试、证据、技术债、回退）
 14. `archive/stage4/T4-01-cdr-baseline-audit.md` 阶段四 CDR 基线审计与统一入库方案（源码已导入，构建/测试通过）
+15. `runbooks/21_ADMIN_ENTRY.md` 管理员入口运行手册（首次初始化、演示模式、SSO 交接、迁移与回滚）
 
 核心原则：**一套产品、一套业务契约、一套 UI 规范、多套宿主兼容适配层。**
 

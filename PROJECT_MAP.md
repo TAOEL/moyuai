@@ -34,6 +34,7 @@
 | `docs/decisions/ADR-008-claude-review-skeleton-fixes.md` | 审查独立性、ADR 批准要求、人类授权边界 | 决策 |
 | `docs/reports/` | G2 盘点报告（G2-01 主分支/交接、G2-02 产品现状） | 文档 |
 | `docs/product/`、`docs/architecture/`、`docs/decisions/`、`docs/work/`、`docs/acceptance/`、`docs/runbooks/` | 编号文档按用途分类：产品、架构、决策、工作计划、验收、运行手册 | 文档 |
+| `docs/runbooks/21_ADMIN_ENTRY.md` | 管理员入口运行手册：首次初始化、演示模式、SSO 交接、Cookie/反代、迁移与回滚 | 文档 |
 | `docs/templates/project-base/` | 新项目底座模板（无业务代码、无秘密），配套 `New-ProjectBase.ps1` 与 15 项套版断言 | 模板 |
 | `docs/archive/` | 已完成阶段的全部历史记录（m0/m1/m2/m3、stage3/stage4、phase4、admin-refine、user-web）与旧编号文档（10/13/15/17），数量随归档增长，精确以 `git ls-files docs/archive` 为准；含历史截图与日志 | 归档 |
 | `docs/prototypes/admin/` | 管理后台 HTML/PNG 原型（非现役应用，原 `demo/`） | 原型 |
