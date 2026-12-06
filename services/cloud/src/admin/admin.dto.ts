@@ -35,11 +35,20 @@ export class AdminRefreshDto {
   refreshToken: string;
 }
 
-/** SSO 兑换请求：只接受前台签发的一次性交接码。 */
+/**
+ * SSO 兑换请求：前台签发的一次性交接码 + 可选的动态口令。
+ * 动态口令只在后台设置 admin.requireTotp 开启时必填（与 /admin/auth/login 一致），
+ * 关闭时允许不传，避免演示/内网环境多一步。
+ */
 export class AdminSsoExchangeDto {
   @IsString()
   @Length(8, 256)
   code: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^(\d{6})?$/)
+  totp?: string;
 }
 
 export class AdminStepUpDto {

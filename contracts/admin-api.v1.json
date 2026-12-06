@@ -3000,6 +3000,11 @@
                     "minLength": 8,
                     "maxLength": 256,
                     "description": "One-time handoff code issued by POST /web/bff/admin-handoff."
+                  },
+                  "totp": {
+                    "type": "string",
+                    "pattern": "^(\\d{6})?$",
+                    "description": "Optional 6-digit TOTP. Required when the admin.requireTotp setting is on; ignored when off."
                   }
                 }
               }

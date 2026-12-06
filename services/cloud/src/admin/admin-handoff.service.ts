@@ -3,12 +3,15 @@ import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import { DemoModePolicy } from "../common/demo-mode.policy";
 import { AppError } from "../common/errors";
+import { RateLimitService } from "../common/rate-limit.service";
 import { TokenService } from "../common/token.service";
 import { config } from "../config";
 import { PrismaService } from "../prisma/prisma.service";
 import { SettingsService } from "../settings/settings.service";
 import { AdminAccessService } from "./admin-access.service";
 import { AdminAuthService } from "./admin-auth.service";
+import { AdminSecretService } from "./admin-secret.service";
+import { AdminTotpService } from "./admin-totp.service";
 
 /** 交接码受众：只允许换后台会话，防止同一张码被当成别的东西用。 */
 const HANDOFF_AUDIENCE = "admin";
@@ -54,6 +57,9 @@ export class AdminHandoffService {
     private readonly demoMode: DemoModePolicy,
     private readonly adminAuth: AdminAuthService,
     private readonly access: AdminAccessService,
+    private readonly rateLimit: RateLimitService,
+    private readonly secrets: AdminSecretService,
+    private readonly totp: AdminTotpService,
   ) {}
 
   /**
@@ -96,8 +102,19 @@ export class AdminHandoffService {
       throw new AppError("FORBIDDEN", "User is not active");
     }
     await this.demoMode.assertAccountAllowed(user);
-    if (config.requireEmailVerified && user.emailVerifiedAt === null) {
-      throw new AppError("FORBIDDEN", "Email is not verified");
+    // 二审（review 6211405089）阻塞点 2：后台入口条件是「User active + 邮箱已验证 + AdminPrincipal active」，
+    // 属于管理员入口自己的准入门槛，不跟随普通用户注册流程的 REQUIRE_EMAIL_VERIFIED 环境开关。
+    // 否则运维把该开关关掉（例如测试环境放宽注册）时，未验证邮箱的账号也能签发后台交接码。
+    if (user.emailVerifiedAt === null) {
+      await this.audit.record({
+        actorId: user.id,
+        action: AUDIT_ACTIONS.adminHandoffRejected,
+        targetType: AUDIT_TARGET_TYPES.admin,
+        targetId: null,
+        correlationId,
+        metadata: { reason: "email_unverified" },
+      });
+      throw new AppError("EMAIL_NOT_VERIFIED", "邮箱未验证，无法进入管理后台");
     }
     const principal = await this.prisma.adminPrincipal.findFirst({
       where: { userId: user.id, status: "active" },
@@ -163,9 +180,18 @@ export class AdminHandoffService {
 
   /**
    * 后台兑换交接码并签发 Admin 会话。
-   * 顺序：先原子消费码，再复核源会话与权限；任一步失败都不签发会话。
+   * 顺序：先原子消费码，再复核源会话、邮箱、权限与动态口令；任一步失败都不签发会话。
+   *
+   * 二审（review 6211405089）阻塞点 1：SSO 不是「免 MFA 的后门」。
+   * admin.requireTotp 开启时必须在这里做真实的 TOTP 校验（复用密钥解密、校验与 adminMfa 限流），
+   * 校验通过前不签发任何会话；关闭时沿用原有无需 TOTP 的路径。
+   * 码在校验前就已原子消费：同一张码无法被反复拿来试口令，输错要回用户端重新进入。
    */
-  async exchange(code: string, correlationId: string): Promise<HandoffExchangeResult> {
+  async exchange(
+    code: string,
+    totpCode: string | undefined,
+    correlationId: string,
+  ): Promise<HandoffExchangeResult> {
     const trimmed = code?.trim();
     if (!trimmed || trimmed.length > 256) {
       throw new AppError("INVALID_ARGUMENT", "交接码无效");
@@ -207,6 +233,10 @@ export class AdminHandoffService {
     if (source.user.status !== "active") {
       throw new AppError("FORBIDDEN", "User is not active");
     }
+    // 二审阻塞点 2：兑换端再复核一次邮箱，避免「签发后邮箱被清空/被回滚」时仍能换到后台会话。
+    if (source.user.emailVerifiedAt === null) {
+      throw new AppError("EMAIL_NOT_VERIFIED", "邮箱未验证，无法进入管理后台");
+    }
     await this.demoMode.assertAccountAllowed(source.user);
 
     const principal = await this.prisma.adminPrincipal.findFirst({
@@ -215,6 +245,26 @@ export class AdminHandoffService {
     });
     if (!principal) {
       throw new AppError("FORBIDDEN", "当前账号没有后台身份");
+    }
+
+    // 动态口令是否必填与密码登录共用同一个设置开关（admin.requireTotp），改完即时生效。
+    // 复用同一把密钥解密与同一个 adminMfa 限流桶：SSO 尝试会和密码登录的 TOTP 尝试合并计数，
+    // 不会因为多一条入口而放宽爆破预算。
+    if (await this.settings.getBoolean("admin.requireTotp")) {
+      await this.rateLimit.assertScope("adminMfa", `admin-mfa:${principal.id}`);
+      const secret = this.secrets.decrypt(principal.mfaSecretEncrypted);
+      const provided = (totpCode ?? "").trim();
+      if (!this.totp.verify(secret, provided)) {
+        await this.audit.record({
+          actorId: record.userId,
+          action: AUDIT_ACTIONS.adminHandoffRejected,
+          targetType: AUDIT_TARGET_TYPES.admin,
+          targetId: principal.id,
+          correlationId,
+          metadata: { reason: provided ? "invalid_totp" : "missing_totp", via: "sso" },
+        });
+        throw new AppError("INVALID_CREDENTIALS", "动态口令校验失败");
+      }
     }
 
     const tokens = await this.adminAuth.issueSession(record.userId, principal.id, correlationId, {

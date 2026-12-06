@@ -113,7 +113,7 @@ export class AdminBffController {
 
   /**
    * SSO 兑换：拿前台交接码换一套自己的 Admin Cookie。
-   * 这个接口天然无登录态（它就是来换登录态的），所以安全完全落在「一次性 + 短期 + 绑定源会话」上，
+   * 这个接口天然无登录态（它就是来换登录态的），所以安全完全落在「一次性 + 短期 + 绑定源会话 + 动态口令」上，
    * 兑换成功后与密码登录走同一个 setAdminCookies，Cookie 作用域仍是 /admin。
    */
   @Post("sso/exchange")
@@ -123,7 +123,11 @@ export class AdminBffController {
     @Req() request: AdminRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const result = await this.handoff.exchange(body?.code, correlationOf(request));
+    const result = await this.handoff.exchange(
+      body?.code,
+      body?.totp,
+      correlationOf(request),
+    );
     setAdminCookies(response, result.tokens);
     return {
       principal: result.principal,
