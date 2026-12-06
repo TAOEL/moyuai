@@ -4,13 +4,7 @@
 
 ## 我该先看哪个文件
 
-| 我想知道 | 看这个 |
-| :--- | :--- |
-| 项目现在长什么样、每个目录干嘛用、以后要搬到哪 | [`PROJECT_MAP.md`](./PROJECT_MAP.md) |
-| 现在做到哪一步了、下次从哪继续 | [`HANDOFF.md`](./HANDOFF.md) |
-| 跟我（AI 或人）协作的规矩 | [`AGENTS.md`](./AGENTS.md) |
-| 视觉、配色、排版规范 | [`DESIGN.md`](./DESIGN.md) |
-| 文档总索引（历史设计包） | [`docs/README.md`](./docs/README.md) |
+入口清单统一以 [`AGENTS.md`](./AGENTS.md) §十一「入口文档与经验收件箱」为准，那里按"文件 / 作用 / 什么时候看"列出全部入口文档；本页不再另列一份。
 
 ## 快速上手
 
@@ -48,7 +42,7 @@ npm run check:docs                # 全仓 Markdown 相对链接（断链则退�
 | 组件 | 版本基线 | 说明 |
 | :--- | :--- | :--- |
 | Windows + PowerShell 7 | 7.7.0 实测 | **必须 `pwsh`**。`test:health`、`test:process-*`、`test:phase4` 都写死用 `pwsh`；仓库里的 `.ps1` 是 UTF-8 无 BOM，用 5.1 跑会报「字符串缺少终止符」，那是编码假象，不是脚本坏了 |
-| Node / npm | v25.9.0 / 11.12.1 | 前端与云端共用 |
+| Node / npm | Node 22.x（CI 固定 22；开发机 2026-12-04 实测 v22.23.2 / npm 10.9.8） | 前端与云端共用；Node 25 不是当前基线 |
 | .NET SDK | 9.0.313 | SDK 与 CDR 插件测试 |
 | Git | 2.53.0 | 本仓库根 `.git` 是完整 Git 目录（2026-12-02 从旧工作区 `刀` 迁入），不再依赖外部 worktree |
 | Robocopy | 系统自带 | 备份脚本使用 |
@@ -65,10 +59,10 @@ npm run check:docs                # 全仓 Markdown 相对链接（断链则退�
 1. **Setup**：真实备份（`local\backups\pre-migration-r2`，原 `..\刀-t4-08-backup\方案C-迁移前-r2`）+ 隔离恢复演练（1639 文件哈希一致）+ 迁移前测试基线。
 2. **Implementation**：目录已收成 `apps / services / packages / clients` + `scripts / docs / contracts / tests / legacy`；文档按用途分类进 `docs/`，历史阶段记录整体进 `docs/archive/`。
 3. **Testing**：契约 52、令牌 52、云端 142、用户端 40、管理端 41、SDK 7、CDR 464、进程 33+90 全部通过；全仓文档断链 0。
-4. **Documentation**：入口文档定稿、六份 ADR、底座模板 15/15、最终验收报告（22 条 AC：通过 22、部分 0、未验证 0）。
+4. **Documentation**：入口文档定稿、ADR 体系（当时六份，后续增补至八份）、底座模板 15/15、最终验收报告（22 条 AC：通过 22、部分 0、未验证 0）。
 
 2026-12-02 收尾实跑：三端口（3000/3001/5173）起栈健康检查 5/5；修复 `.env` 加载顺序导致的启动崩溃；两端登录页用真实账号走通；AC-004 单批回退演练通过（回退后工作树哈希与批次前一致）；管理端入口包 890 KB → 480 KB。
 
 2026-12-02 晚：仓库主目录已迁到 `moyuai`，旧工作区 `刀` 已退役（送入回收站）；迁移前 `.git` 与全引用 bundle 备份在 `local\backups\git-20261202-194145`（原 `..\moyuai-git-backup-20261202-194145`）。
 
-**还没验证的事**（别当成已经跑过）：真实数据库 e2e、宿主内（CDR/PS/AI）实跑、真实签名与发布、登录后页面的人工细看。逐项状态见 [`HANDOFF.md`](./HANDOFF.md) 与 `docs/acceptance/`。
+**还没验证的事**（别当成已经跑过）：真实数据库 e2e、宿主内实跑（CDR v27 已做，PS/AI 仍待验证）、真实签名与发布（G3-04 已补齐发布链与信任公钥，生产信任根仍待验证）、登录后页面的人工细看。逐项状态见 [`HANDOFF.md`](./HANDOFF.md) 与 `docs/acceptance/`。

@@ -1,0 +1,51 @@
+# MOYUAI 持续集成（CI）工作流 —— Issue #9 / ADR-008
+# 为什么只跑这些：仓库是 monorepo，Windows 专属脚本（pwsh）与需子包依赖的构建
+# 不能放进 Linux CI；这里只跑“纯 Node、无需安装依赖、Linux 可跑”的治理/契约/令牌检查，
+# 与根 package.json 现有脚本一一对应，不引入新依赖、不改业务代码。
+name: CI
+
+on:
+  push:
+    branches: [main, "taoel/**", "nowtao/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 准备 Node 22（与本地验证版本一致）
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 以下命令均为纯 Node 脚本，无需 npm install；任一失败即 CI 红。
+      - name: 项目结构检查（迁移清单/脚本路径/入口链接）
+        run: npm run check:project
+
+      - name: 文档断链检查
+        run: npm run check:docs
+
+      - name: 密钥样式扫描（只报告位置与类型，不回显原文）
+        run: npm run check:secrets
+
+      - name: 治理脚本单元测试
+        run: npm run test:governance
+
+      - name: 设计令牌校验
+        run: npm run test:design-tokens
+
+      - name: 模块发布信任资产单元测试
+        run: npm run test:release-assets
+
+      - name: Bridge 契约历史校验（legacy 快照，非现役 CDR 验收）
+        run: node contracts/validate.mjs

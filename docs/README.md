@@ -1,11 +1,13 @@
-# DESIGN STUDIO｜基线文档包
+# 墨鱼 AI｜基线文档包（历史设计包索引）
+
+> 原名 DESIGN STUDIO，2026-11-23 更名。
 
 > **2026-11-21 更新：离线授权已退役。** 所有 CDR 业务命令必须联网并完成在线 License 校验。本文涉及 OfflineGrant、离线宽限或离线 allowlist 的内容为历史设计记录；当前口径见 `docs/archive/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md`。
 
 
 版本：1.8｜基线日期：2026-11-21
 
-> **2026-12-02 导航补充**：仓库已新增三个入口文档——`README.md`（怎么跑起来）、`PROJECT_MAP.md`（目录地图与迁移状态）、`HANDOFF.md`（交接断点）。根规则唯一入口是 `AGENTS.md`；新经验统一进 `docs/memory/inbox/`。通用 AI 执行契约保留在 `docs/AI执行契约.md`，按需引用，不替代项目规则。**本文件继续作为历史设计包索引，不承担交接职责。**
+> **2026-12-02 导航补充**：仓库已新增三个入口文档——`README.md`（怎么跑起来）、`PROJECT_MAP.md`（目录地图与迁移状态）、`HANDOFF.md`（交接断点）。根规则唯一入口是 `AGENTS.md`；角色与职责、审查流程、工作空间分别见根目录 [TEAM_ROLES.md](../TEAM_ROLES.md)、[REVIEW.md](../REVIEW.md)、[WORKSPACE.md](../WORKSPACE.md)；新经验统一进 `docs/memory/inbox/`。通用 AI 执行原则见根目录 `WORKSPACE.md`「执行原则（通用参考）」一节，不替代项目规则。**本文件继续作为历史设计包索引，不承担交接职责。**
 
 ## 目录导航（2026-12-02 分类治理后）
 
@@ -13,11 +15,11 @@
 | :-- | :-- | :-- |
 | `docs/product/` | 产品定义、账户与订阅模块 | `01_PRODUCT.md`、`11_M4_ACCOUNT_SUBSCRIPTION_MODULES.md` |
 | `docs/architecture/` | 架构、技术栈、SDK 桥、授权数据、安全分发、API 矩阵 | `02`～`06`、`19` |
-| `docs/decisions/` | 已生效的规则与方向决议、六份 ADR | `08`、`09`、`ADR-001`～`ADR-006`（见 `docs/decisions/README.md`） |
+| `docs/decisions/` | 已生效的规则与方向决议、八份 ADR | `08`、`09`、`ADR-001`～`ADR-008`（见 `docs/decisions/README.md`） |
 | `docs/work/` | 测试与发布计划 | `07` |
 | `docs/acceptance/` | 阶段验收报告 | `14`、`16`、`20` |
 | `docs/runbooks/` | 本机运行与部署手册 | `18` |
-| `docs/archive/` | 已完成阶段的全部历史记录（m0～m3、stage3/4、phase4、admin-refine、user-web） | 379 份，含历史截图与日志 |
+| `docs/archive/` | 已完成阶段的全部历史记录（m0～m3、stage3/4、phase4、admin-refine、user-web） | 数量随归档增长，精确以 `git ls-files docs/archive` 为准，含历史截图与日志 |
 | `docs/evidence/` | 当前证据区（整理工程 B0～B6、T4-08 原始证据） | 不放历史阶段记录 |
 | `docs/memory/inbox/` | 新经验收件箱 | 长期沉淀入口 |
 | `docs/prototypes/` | 原型 HTML/PNG | 非现役应用 |
@@ -41,14 +43,13 @@
 12. `architecture/19_PLATFORM_API_MATRIX.md` 平台 API 契约与能力矩阵（SDK v1）
 13. `acceptance/20_PHASE3_FINAL_REPORT.md` 阶段三最终实施报告（19 卡提交、测试、证据、技术债、回退）
 14. `archive/stage4/T4-01-cdr-baseline-audit.md` 阶段四 CDR 基线审计与统一入库方案（源码已导入，构建/测试通过）
-11. `runbooks/18_RUNTIME_AND_DEPLOY_BASELINE.md` 本机运行脚本与生产部署基线（未实际部署）
 
 核心原则：**一套产品、一套业务契约、一套 UI 规范、多套宿主兼容适配层。**
 
 ## 已锁定实施路线
 
 - 仅开发 CDR Windows；不开发 CDR macOS。
-- CDR 插件采用 C# / .NET Framework 4.8 + WPF Docker + WebView2；**CorelDRAW 2024 为当前开发与调试宿主**。
+- CDR 插件采用 C# / .NET Framework 4.8 + WPF Docker + WebView2；**CorelDRAW 2026（v27）为当前验收目标宿主，2024/2025 仅作兼容冒烟**。
 - Photoshop 采用 **CEP + ExtendScript/JSX**；原 UXP 方案已被取代，不作为当前路线、备选路线或本期迁移目标。
 - Illustrator 采用 CEP + ExtendScript；未来平台迁移不在本期承诺范围内。
 - Python 仅作为可选 AI / 算法 Worker，不是插件运行的硬依赖。
@@ -62,7 +63,7 @@
 |---|---|---|---|
 | CorelDRAW 2024 | 开发基线；真实宿主主链路 PASS，M1 P0 主链路 PASS；2026-11-22 注入式自测 S1–S7 PASS（文本用例被宿主启动弹窗阻断，按决定以 2025 为准，见 `archive/m1/evidence/version-smoke/cdr2024/`） | 功能开发、调试、主 POC | 不对外声明 |
 | CorelDRAW 2025 | 26.2.0.170 隔离冒烟通过：VS-01～VS-11 PASS，VS-12 并存条件回归 PASS（证据 `archive/m1/evidence/version-smoke/cdr2025/`） | 核心回归，不得干扰 2024 | 不对外声明 |
-| CorelDRAW 2026 | 27.0.0.121，本机冒烟暂缓（用户实例占用 DLL，按决定后置） | 后续独立安装与核心回归 | 未测试，不声明 |
+| CorelDRAW 2026 | 27.3.0.141，G3-01 已真实宿主验收通过 | 当前验收目标宿主 | 内部验收通过，不对外声明 |
 | CorelDRAW 2020 | 远期目标 | 旧版兼容目标 | 未安装、未测试，不声明 |
 | Photoshop 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |
 | Illustrator 2026 | 开发基线 | CEP 面板与 ExtendScript POC | 通过 POC 后才可声明 |
@@ -142,4 +143,4 @@ C3-A2（发布 / 公告 / 反馈）服务端与三宿主面板已接入：服务
 - **Superseded**：已被新决策取代，不得继续作为实施依据。
 - **Proposed**：仍待讨论，不得当作既定事实。
 
-未经真实宿主测试的兼容范围不构成对外承诺。文档之间如有冲突，以 `decisions/08_AI_AGENT_RULES_DECISIONS.md` 的决策状态和 `architecture/03_TECH_STACK_COMPATIBILITY.md` 的宿主矩阵为准，并应立即修正冲突文档。
+未经真实宿主测试的兼容范围不构成对外承诺。文档之间如有冲突，一律按根 `AGENTS.md` §十一 的七层优先级阶梯裁决，并应立即修正冲突文档；`decisions/08_AI_AGENT_RULES_DECISIONS.md` 的决策状态与 `architecture/03_TECH_STACK_COMPATIBILITY.md` 的宿主矩阵作为各自领域的专项事实来源，其中宿主矩阵只在宿主兼容事项内生效，不能裁决其他规则。

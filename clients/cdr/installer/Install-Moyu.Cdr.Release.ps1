@@ -206,6 +206,55 @@ function Test-RequiredPackageFiles {
     return $missing
 }
 
+function Copy-ModuleTrustContent {
+    param(
+        [string]$PackageRootFull,
+        [string]$InstallRootFull
+    )
+
+    # 首装模块必须落到 ModuleLayout 约定的位置：Addons\Moyu.Cdr\bootstrap\module。
+    # 信任材料落到 InstallRoot\Trust，keyring-cache.json 也随包预置，避免首次启动
+    # 因为没有离线缓存直接失败。只复制公钥/签名文件，发现 PRIVATE KEY 立即中止。
+    $bootstrapSource = Join-Path $PackageRootFull "Payload\module"
+    $trustSource = Join-Path $PackageRootFull "Trust"
+    if (-not (Test-Path -LiteralPath $bootstrapSource -PathType Container) -and
+        -not (Test-Path -LiteralPath $trustSource -PathType Container)) {
+        Write-Step "发布包不含首装模块/信任材料，跳过（兼容旧包）。"
+        return
+    }
+
+    if (Test-Path -LiteralPath $bootstrapSource -PathType Container) {
+        foreach ($required in @("module.manifest.json", "package.zip")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $bootstrapSource $required) -PathType Leaf)) {
+                throw "PACKAGE_INCOMPLETE: 首装模块缺少 $required"
+            }
+        }
+        $bootstrapTarget = Join-Path (Join-Path $InstallRootFull "Addons\Moyu.Cdr") "bootstrap\module"
+        New-Item -ItemType Directory -Force -Path $bootstrapTarget | Out-Null
+        foreach ($required in @("module.manifest.json", "package.zip")) {
+            Copy-Item -LiteralPath (Join-Path $bootstrapSource $required) -Destination (Join-Path $bootstrapTarget $required) -Force
+        }
+        Write-Step "已部署首装模块：$bootstrapTarget"
+    }
+
+    if (Test-Path -LiteralPath $trustSource -PathType Container) {
+        $trustTarget = Join-Path $InstallRootFull "Trust"
+        New-Item -ItemType Directory -Force -Path $trustTarget | Out-Null
+        foreach ($trustFile in @("keyring.json", "keyring-cache.json", "root-keys.json")) {
+            $source = Join-Path $trustSource $trustFile
+            if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+                throw "PACKAGE_INCOMPLETE: 信任目录缺少 $trustFile"
+            }
+            $text = Get-Content -LiteralPath $source -Raw -Encoding UTF8
+            if ($text -match "PRIVATE KEY") {
+                throw "PACKAGE_INVALID: 信任文件包含私钥材料 $trustFile"
+            }
+            Copy-Item -LiteralPath $source -Destination (Join-Path $trustTarget $trustFile) -Force
+        }
+        Write-Step "已部署信任材料：$trustTarget"
+    }
+}
+
 function Copy-SideContent {
     param(
         [string]$PackageRootFull,
@@ -535,6 +584,7 @@ try {
 
     # 2) 非 App 内容先落盘：失败也不影响旧版本，因为它们不覆盖 App。
     Copy-SideContent -PackageRootFull $packageFull -InstallRootFull $installRootFull
+    Copy-ModuleTrustContent -PackageRootFull $packageFull -InstallRootFull $installRootFull
     Initialize-Config -Path $configPath
 
     # 3) 旧版本改名成备份（同盘 rename，秒级、可回滚），再让 staging 顶上。

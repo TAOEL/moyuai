@@ -77,6 +77,9 @@ if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
 $installRootFull = [System.IO.Path]::GetFullPath($InstallRoot)
 $appDirectory = Join-Path $installRootFull "App"
 $hostAssembly = Join-Path $appDirectory "Moyu.Cdr.Host.dll"
+# T4-06 起 CorelDRAW 注册入口是 AddonShell，Host 由 Shell 在门禁通过后动态加载。
+# 注册表里的 AssemblyPath 因此允许指向 AddonShell，不能再用 Host 单值判断。
+$shellAssembly = Join-Path $appDirectory "Moyu.Cdr.AddonShell.dll"
 $webUiIndex = Join-Path $appDirectory "WebUI\index.html"
 $settingsPath = Join-Path $installRootFull "Config\settings.json"
 $logDirectory = Join-Path $installRootFull "Logs"
@@ -174,8 +177,8 @@ foreach ($registryPath in $expectedRegistryPaths.ToArray()) {
                 Add-Failure $failures "Registry Name is not Moyu.Cdr: $registryPath"
             }
 
-            if ($registryAssemblyPath -ne $hostAssembly) {
-                Add-Failure $failures "Registry AssemblyPath does not match installed Host assembly: $registryPath"
+            if ($registryAssemblyPath -ne $hostAssembly -and $registryAssemblyPath -ne $shellAssembly) {
+                Add-Failure $failures "Registry AssemblyPath does not match installed Host/AddonShell assembly: $registryPath"
             }
 
             if ([string]::IsNullOrWhiteSpace($registryVersion)) {

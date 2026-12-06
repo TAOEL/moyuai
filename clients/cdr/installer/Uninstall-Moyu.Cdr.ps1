@@ -198,11 +198,8 @@ function Remove-CorelDrawAddon {
     Remove-PathWithRetry $target
     $Removed.Add($target) | Out-Null
 
-    $backup = [string]$Entry.BackupDirectory
-    if (-not [string]::IsNullOrWhiteSpace($backup) -and (Test-Path -LiteralPath $backup)) {
-        [System.IO.Directory]::Move($backup, $target)
-        $Removed.Add("已恢复安装前的插件版本：$target") | Out-Null
-    }
+    # 卸载必须真的把插件从 Addons 里拿掉。安装/升级备份只用于失败回滚，
+    # 不能在这里搬回来，否则用户卸载后会看到旧版本插件又被恢复。
 }
 
 if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
@@ -214,6 +211,9 @@ $appDirectory = Join-Path $installRootFull "App"
 $configDirectory = Join-Path $installRootFull "Config"
 $logDirectory = Join-Path $installRootFull "Logs"
 $manifestPath = Join-Path $installRootFull "install-manifest.json"
+# 安装根下也有一份模块目录；它不在宿主 Addons 里，但卸载后若留下空壳，
+# 验收时仍会被当成“Moyu.Cdr 插件目录未清理”。只清本产品自己的子目录，不动 Addons 容器和其他内容。
+$moduleDirectory = Join-Path $installRootFull "Addons\Moyu.Cdr"
 
 if ($UnregisterCorelDrawAddIn -and -not [string]::IsNullOrWhiteSpace($CorelDrawRegistrationManifestPath)) {
     Assert-NoTargetCorelDrawProcess @(Get-RegistrationVersionsFromManifest $CorelDrawRegistrationManifestPath)
@@ -234,7 +234,7 @@ if (Test-Path -LiteralPath $manifestPath) {
     }
 }
 
-foreach ($path in @($appDirectory, $manifestPath)) {
+foreach ($path in @($appDirectory, $manifestPath, $moduleDirectory)) {
     if (Test-Path -LiteralPath $path) {
         Assert-ChildPath $installRootFull $path
         Remove-PathWithRetry $path

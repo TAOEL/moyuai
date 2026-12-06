@@ -20,7 +20,10 @@ import {
   verifyReleaseMetadataSignature,
 } from "./release-metadata";
 import { packageManifestDigest, parsePackageManifestJson, verifyPackageManifestSignature } from "./package-manifest";
-import { assertReleaseTrustMode } from "./release-trust-config";
+import {
+  defaultReleaseTrustMaterialPaths,
+  resolveReleaseTrustMode,
+} from "./release-trust-config";
 import {
   AuthenticodeEvidence,
   assertAuthenticodeEvidenceBindsPackage,
@@ -55,8 +58,9 @@ export class ReleaseTrustService {
 
   reload(): LoadedReleaseTrust {
     const environment = this.requiredEnvironment();
-    const keyringPath = process.env.RELEASE_KEYRING_PATH?.trim();
-    const rootTrustPath = process.env.RELEASE_ROOT_TRUST_PATH?.trim();
+    const defaults = defaultReleaseTrustMaterialPaths(environment);
+    const keyringPath = process.env.RELEASE_KEYRING_PATH?.trim() || defaults.keyringPath;
+    const rootTrustPath = process.env.RELEASE_ROOT_TRUST_PATH?.trim() || defaults.rootTrustPath;
     if (!keyringPath || !rootTrustPath) {
       throw new ReleaseContractError(
         "RELEASE_TRUST_NOT_CONFIGURED",
@@ -241,7 +245,11 @@ export class ReleaseTrustService {
   }
 
   private requiredEnvironment(): ReleaseTrustEnvironment {
-    return assertReleaseTrustMode((process.env.RELEASE_TRUST_MODE ?? "").trim());
+    // 开发/测试默认 test，生产必须显式 prod；具体边界在 release-trust-config.ts。
+    return resolveReleaseTrustMode(
+      (process.env.RELEASE_TRUST_MODE ?? "").trim(),
+      process.env.NODE_ENV ?? "development",
+    );
   }
 
   private readTrustFile(filePath: string, label: string): string {

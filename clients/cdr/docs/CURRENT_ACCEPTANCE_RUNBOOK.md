@@ -1,18 +1,18 @@
 # 当前开发态验收运行手册
 
-本文档用于当前仓库开发态验收，不等同于最终发布包安装说明。当前真实宿主只使用 CorelDRAW 26，不操作 CorelDRAW 27。
+本文档用于当前仓库开发态验收，不等同于最终发布包安装说明。当前真实宿主使用 CorelDRAW 27（2026）；历史记录中的 v26 只代表当时口径，不再作为当前限制。
 
 ## 1. 当前验收目标
 
 本轮重点验证：
 
-- CorelDRAW 26 启动后 Moyu.Cdr icon 是否正常。
+- CorelDRAW 27 启动后 Moyu.Cdr icon 是否正常。
 - 点击 icon 后 WPF 悬浮 Dock 是否正常显示、移动、贴边隐藏。
 - Dock 中 `我的 / 工具 / AI` 三个入口是否能打开对应面板。
 - 工具面板是否能打开四个 WPF 原生参数窗口。
 - 四个参数窗口是否都接入统一运行状态模型。
 - 批量转曲智能检测和执行链路是否符合真实文档结果。
-- 不影响正在使用的 CorelDRAW 27。
+- 验收前保存并隔离当前文档，避免影响正在使用的生产设计。
 
 ## 2. 验收前必须确认
 
@@ -24,15 +24,15 @@ Get-Process CorelDRW -ErrorAction SilentlyContinue | Select-Object Id,ProcessNam
 
 确认结果：
 
-- 如果只看到 CorelDRAW 27：可以继续部署到 v26；v27 不参与 Moyu.Cdr 挂载和功能验证。
-- 如果看到 CorelDRAW 26：先手动关闭 v26，再部署，避免目标 DLL 被占用。
-- 如果 v26 和 v27 都在运行：只关闭 v26；不要结束或干扰 v27。
+- 如果只看到 CorelDRAW 27：先保存当前文档并新建隔离测试文档，再部署和验证。
+- 如果看到 CorelDRAW 26：本轮不以 v26 为目标；不要影响已打开的 v26 文档。
+- 如果 v26 和 v27 都在运行：只在 v27 的隔离测试文档上执行验收；不要结束或干扰 v26。
 
 ## 3. 当前开发态部署命令
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\validation\Install-MoyuCorelDrawAddon.ps1 `
-  -CorelProgramsDirectory "C:\Program Files\Corel\CorelDRAW Graphics Suite\26\Programs64" `
+  -CorelProgramsDirectory "C:\Program Files\Corel\CorelDRAW Graphics Suite\27\Programs64" `
   -SourcePath "C:\Users\Administrator\Desktop\DEo\codex\CDRWFP\src\Host\bin\Debug\net48" `
   -AddonName Moyu.Cdr `
   -Force `
@@ -47,11 +47,11 @@ Status: OK
 AutoLoadEnabled: True
 ```
 
-## 4. v26 内人工验收顺序
+## 4. v27 内人工验收顺序
 
 ### 4.1 启动入口
 
-1. 手动启动 CorelDRAW 26。
+1. 手动启动 CorelDRAW 27。
 2. 等待欢迎界面或主界面可操作。
 3. 查看 Moyu.Cdr icon 是否显示。
 4. 点击 Moyu.Cdr icon。
@@ -60,7 +60,7 @@ AutoLoadEnabled: True
 
 - 出现 WPF 悬浮 Dock。
 - 不出现旧工具条二级菜单。
-- 不影响 CorelDRAW 27；如果 CDR27 正在运行，v26 写入型部署脚本仍可执行，但不得把 Moyu.Cdr 挂载到 v27。
+- 不影响生产文档；如果当前实例正在编辑生产文档，先保存并切换到隔离测试文档，再执行 Moyu.Cdr 挂载和功能验证。
 
 ### 4.2 Dock 验收
 
@@ -156,12 +156,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\stress\Invoke-MoyuDocu
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\stress\Invoke-MoyuHostEventStress.ps1 -Iterations 3 -DelayMs 50
 ```
 
-如果 CorelDRAW 26 已经打开，可做快速内存采样：
+如果 CorelDRAW 27 已经打开，可做快速内存采样：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\stress\Invoke-MoyuMemoryWatch.ps1 `
   -ProcessName CorelDRW `
-  -ProcessPathContains "Graphics Suite\26\Programs64" `
+  -ProcessPathContains "Graphics Suite\27\Programs64" `
   -SampleCount 2 `
   -IntervalSeconds 1
 ```
@@ -170,8 +170,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\stress\Invoke-MoyuMemo
 
 出现以下情况立即停止验收并记录：
 
-- CorelDRAW 26 卡死。
-- CorelDRAW 27 被影响。
+- CorelDRAW 27 卡死。
+- 生产文档被影响或出现未保存修改风险。
 - 面板二次打开空白。
 - 工具参数窗口无法切换。
 - 执行按钮状态和状态栏明显不一致。

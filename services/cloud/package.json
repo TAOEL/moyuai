@@ -16,6 +16,7 @@
     "admin:key-rotate": "ts-node scripts/admin-key-rotate.ts",
     "admin:mfa-rekey": "ts-node scripts/admin-mfa-rekey.ts",
     "dev:local-setup": "node scripts/dev-local-setup.mjs",
+    "dev:release-trust": "node scripts/dev-release-trust.mjs",
     "dev:totp": "node scripts/dev-totp.mjs",
     "test": "jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",

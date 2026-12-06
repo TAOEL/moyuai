@@ -8,6 +8,7 @@
     "test:design-tokens": "node scripts/design/validate-design-tokens.mjs && node scripts/design/validate-web-tokens.mjs && node scripts/design/generate-design-tokens.mjs --check && node --test scripts/design/validate-design-tokens.test.mjs",
     "test:web-tokens": "node scripts/design/validate-web-tokens.mjs && node scripts/design/generate-design-tokens.mjs --check",
     "test:server": "npm --prefix services/cloud test",
+    "test:release-assets": "node --test clients/cdr/build/scripts/tests/module-trust-assets.test.mjs",
     "test:server:e2e": "npm --prefix services/cloud run test:e2e",
     "test:user-web": "npm --prefix apps/user-web test",
     "build:user-web": "npm --prefix apps/user-web run build",

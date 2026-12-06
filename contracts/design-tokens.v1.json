@@ -133,6 +133,7 @@
         "clients/cdr/src/Host/NativePanels/Components/MoyuSourceSwitch.cs",
         "clients/cdr/src/Host/NativePanels/Components/MoyuStatusPresenter.cs",
         "clients/cdr/src/Host/NativePanels/Components/MoyuTokenSorter.cs",
+        "clients/cdr/src/Host/NativePanels/Components/SnapshotPreviewView.cs",
         "clients/cdr/src/Host/NativePanels/NativeInputDialog.cs",
         "clients/cdr/src/Host/NativePanels/NativePromptDialog.cs",
         "clients/cdr/src/Host/NativePanels/NativeToolWindow.cs",
