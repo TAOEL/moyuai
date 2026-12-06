@@ -25,6 +25,11 @@
 | `TEAM_ROLES.md` | 三 Agent 角色、账号、G0～G5 阶段与权限边界 | 文档 |
 | `REVIEW.md` | 两轮审查、风险分档、CI 过渡规则、人类授权边界 | 文档 |
 | `WORKSPACE.md` | 工作空间、Issue 状态机、交接表、发布/回滚流程 | 文档 |
+| `AGENTS.md` | 唯一正式规则入口 | 文档 |
+| `HANDOFF.md` | 交接断点/冷启动 | 文档 |
+| `README.md` | 项目介绍与快速上手 | 文档 |
+| `DESIGN.md` | 设计系统规范 | 文档 |
+| `BRAND.md` | 品牌与文案规范 | 文档 |
 | `docs/decisions/ADR-007-agent-roles-and-governance-phases.md` | 角色映射与 G0–G5 治理阶段编号 | 决策 |
 | `docs/decisions/ADR-008-claude-review-skeleton-fixes.md` | 审查独立性、ADR 批准要求、人类授权边界 | 决策 |
 | `docs/reports/` | G2 盘点报告（G2-01 主分支/交接、G2-02 产品现状） | 文档 |

@@ -1,4 +1,6 @@
-# DESIGN STUDIO｜基线文档包
+# 墨鱼 AI｜基线文档包（历史设计包索引）
+
+> 原名 DESIGN STUDIO，2026-11-23 更名。
 
 > **2026-11-21 更新：离线授权已退役。** 所有 CDR 业务命令必须联网并完成在线 License 校验。本文涉及 OfflineGrant、离线宽限或离线 allowlist 的内容为历史设计记录；当前口径见 `docs/archive/m3/M3_C_ONLINE_ONLY_AUTHORIZATION.md`。
 
@@ -41,7 +43,6 @@
 12. `architecture/19_PLATFORM_API_MATRIX.md` 平台 API 契约与能力矩阵（SDK v1）
 13. `acceptance/20_PHASE3_FINAL_REPORT.md` 阶段三最终实施报告（19 卡提交、测试、证据、技术债、回退）
 14. `archive/stage4/T4-01-cdr-baseline-audit.md` 阶段四 CDR 基线审计与统一入库方案（源码已导入，构建/测试通过）
-11. `runbooks/18_RUNTIME_AND_DEPLOY_BASELINE.md` 本机运行脚本与生产部署基线（未实际部署）
 
 核心原则：**一套产品、一套业务契约、一套 UI 规范、多套宿主兼容适配层。**
 
