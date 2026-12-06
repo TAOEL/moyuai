@@ -29,7 +29,7 @@ assert(contract["x-session-type"] === "web", "contract must be scoped to web ses
 assert(contract.paths && typeof contract.paths === "object", "paths must be an object");
 
 const paths = Object.keys(contract.paths);
-assert(paths.length === 17, `expected 17 paths, found ${paths.length}`);
+assert(paths.length === 20, `expected 20 paths, found ${paths.length}`);
 assert(Array.isArray(contract["x-error-codes"]), "x-error-codes must be an array");
 for (const code of contract["x-error-codes"]) {
   assert(actualErrorCodes.has(code), `unknown error code ${code}`);
@@ -75,8 +75,8 @@ for (const [routePath, item] of Object.entries(contract.paths)) {
   }
 }
 
-assert(operationCount === 19, `expected 19 operations, found ${operationCount}`);
-assert(protectedCount === 13, `expected 13 protected operations, found ${protectedCount}`);
+assert(operationCount === 22, `expected 22 operations, found ${operationCount}`);
+assert(protectedCount === 14, `expected 14 protected operations, found ${protectedCount}`);
 assert(new Set(operationIds).size === operationIds.length, "duplicate operationId");
 
 const schemaNames = Object.keys(contract.components?.schemas ?? {});
@@ -89,6 +89,12 @@ for (const required of [
   "WebAuthResponse",
   "WebMeResponse",
   "PublicNavigationResponse",
+  "WebCapabilities",
+  "SetupStatus",
+  "AdminSetupRequest",
+  "FirstRunSetupResponse",
+  "AdminHandoffRequest",
+  "AdminHandoffResponse",
 ]) {
   assert(schemaNames.includes(required), `missing schema ${required}`);
 }
@@ -106,6 +112,9 @@ for (const fixture of [
   "me.response.json",
   "error.response.json",
   "navigation.response.json",
+  "setup-status.response.json",
+  "admin-setup.response.json",
+  "admin-handoff.response.json",
 ]) {
   assert(fs.existsSync(path.join(fixturesDir, fixture)), `missing fixture ${fixture}`);
 }
@@ -116,6 +125,39 @@ assert(login.tokens === undefined, "login fixture must not contain tokens");
 
 const me = JSON.parse(fs.readFileSync(path.join(fixturesDir, "me.response.json"), "utf8"));
 assert(me.user?.status === "active", "me fixture user.status must be active");
+assert(me.capabilities?.canAccessAdmin === true, "me fixture must carry capabilities.canAccessAdmin");
+assert(
+  login.capabilities?.canAccessAdmin === false,
+  "login fixture must carry capabilities.canAccessAdmin",
+);
+
+const setupStatus = JSON.parse(
+  fs.readFileSync(path.join(fixturesDir, "setup-status.response.json"), "utf8"),
+);
+assert(typeof setupStatus.setupRequired === "boolean", "setup-status fixture must declare setupRequired");
+assert(setupStatus.demoMode === false, "setup-status fixture demoMode must be false");
+assert(setupStatus.demoLoginHint === null, "setup-status fixture demoLoginHint must be null when demo is off");
+
+const adminSetup = JSON.parse(
+  fs.readFileSync(path.join(fixturesDir, "admin-setup.response.json"), "utf8"),
+);
+assert(adminSetup.mfa?.secret && Array.isArray(adminSetup.mfa.recoveryCodes), "admin-setup fixture missing mfa");
+assert(
+  !JSON.stringify(adminSetup).includes("token") && !JSON.stringify(adminSetup).includes("cookie"),
+  "admin-setup fixture must not carry tokens or cookies",
+);
+
+const adminHandoff = JSON.parse(
+  fs.readFileSync(path.join(fixturesDir, "admin-handoff.response.json"), "utf8"),
+);
+assert(
+  adminHandoff.callbackUrl?.includes("/admin-next/sso-callback"),
+  "admin-handoff fixture must point at the admin-web callback",
+);
+assert(
+  adminHandoff.callbackUrl.includes("#code=") && !adminHandoff.callbackUrl.includes("?code="),
+  "admin-handoff fixture must carry the code in the fragment, not the query",
+);
 
 const error = JSON.parse(fs.readFileSync(path.join(fixturesDir, "error.response.json"), "utf8"));
 assert(error.error?.code === "FORBIDDEN", "error fixture code must be FORBIDDEN");
@@ -134,8 +176,9 @@ assert(
 
 console.log(
   `PASS WebApi v1: ${paths.length} paths, ${operationCount} operations, ` +
-    `${protectedCount} protected, ${contract["x-error-codes"].length} error codes, 4 fixtures`,
+    `${protectedCount} protected, ${contract["x-error-codes"].length} error codes, 7 fixtures`,
 );
+
 
 
 

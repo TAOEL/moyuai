@@ -1,0 +1,5 @@
+{
+  "code": "aho_example0000000000000000000000000000000000",
+  "expiresInSeconds": 60,
+  "callbackUrl": "http://127.0.0.1:5173/admin-next/sso-callback?returnTo=%2Foverview#code=aho_example0000000000000000000000000000000000"
+}

@@ -64,6 +64,24 @@
 - CI 当前跑七项静态检查，不覆盖云端、用户端、管理端、SDK、CDR 产品测试；`main` 在 `25dfe38` 的 [CI run](https://github.com/TAOEL/moyuai/actions/runs/47558708358) 为 success。
 - 2026-12-06 查询 `main` 分支对象：保护对象存在（`protected: true`），但必需状态检查为 `off` 且 `contexts/checks` 为空；过渡规则仍适用，直推限制与审批失效细则不得写成已强制。
 
+### 2026-12-06 管理员入口（Issue #79 / #80～#85）
+
+按设计 Issue #79 评论 7458509084 拆成 6 条线，分支从 `c5c23a6` 起**堆叠**（每个 PR 的 base 是上一条分支，diff 只含本线）：
+
+| 线 | Issue | 分支 | PR | 状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| A 云端首次初始化 | #80 | `taoel/home-80-cloud-init` | #86（base `main`） | 已推送，待审 |
+| B Demo 与启动安全 | #81 | `taoel/home-81-demo-safety` | #87（base A） | 已推送，待审 |
+| D SSO 与会话安全 | #85 | `taoel/home-85-sso-session` | #88（base B） | 已推送，待审 |
+| C 统一登录前端 | #82 | `taoel/home-82-unified-login` | #89（base D） | 已推送，待审 |
+| F 自动化验收 | #84 | `taoel/home-84-acceptance` | #90（base C） | 已推送，待审 |
+| E 迁移/契约/文档 | #83 | `taoel/home-83-migration-docs` | —（base F） | 本地提交，待推 |
+
+合并顺序 A → B → D → C → F → E；未合并前一律写「待审」，不写成已完成。
+
+新增运维口径见 [docs/runbooks/21_ADMIN_ENTRY.md](docs/runbooks/21_ADMIN_ENTRY.md)：首次初始化走一次性 ticket + 浏览器表单，后台不再单独收密码；演示模式只由后台开关控制，生产开启会拒绝启动；用户端到后台走一次性交接码（`#fragment`），前台退登联动后台会话失效。
+
+
 当前按以下顺序推进：
 
 1. Issue #33：A（文档搬家）已随 PR #35 合并；B（本快照，PR #36）与 C（PR #37）仍开放，按 B → C 顺序合并，三条线都保持 `Refs #33`，未合并前不写成已完成。

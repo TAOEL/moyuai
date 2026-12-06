@@ -7,5 +7,8 @@
     "emailVerified": true,
     "emailVerifiedAt": "2026-11-25T08:00:00.000Z"
   },
+  "capabilities": {
+    "canAccessAdmin": true
+  },
   "correlationId": "corr-example"
 }

@@ -1298,6 +1298,191 @@
           }
         }
       }
+    },
+    "/web/setup/status": {
+      "get": {
+        "tags": [
+          "WebSetup"
+        ],
+        "summary": "公开探测是否需要首次管理员初始化（含演示模式提示）",
+        "operationId": "webSetupStatus",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "探测结果；读设置失败时按未开启演示处理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatus"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/admin-setup": {
+      "post": {
+        "tags": [
+          "WebSetup"
+        ],
+        "summary": "用一次性 ticket 完成首次管理员初始化",
+        "description": "公开接口：此时库里没有任何管理员与登录态。安全性由一次性 ticket、Origin 校验、限流、服务端事务行锁与永久完成标记共同保证；成功不签发 session。",
+        "operationId": "webAdminSetup",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "初始化成功；只回身份与一次性 MFA 材料",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirstRunSetupResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ticket 无效 / 口令不合规 / 参数不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin 不可信或安全策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "初始化已完成（SETUP_ALREADY_COMPLETED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/bff/admin-handoff": {
+      "post": {
+        "tags": [
+          "WebBff"
+        ],
+        "summary": "用当前网页会话换一次性后台交接码与回调地址",
+        "description": "只签发码，不种后台 Cookie。回调地址形如 http://<admin-web>/admin-next/sso-callback?returnTo=…#code=…。",
+        "operationId": "webAdminHandoff",
+        "security": [
+          {
+            "webCookie": []
+          },
+          {
+            "webBearer": []
+          }
+        ],
+        "x-csrf": "required-for-cookie-writes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CorrelationId"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminHandoffRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "交接码已签发（同一用户此前的未消费码会被作废）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminHandoffResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无后台身份 / 非 web 会话 / CSRF 或 Origin 失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "限流",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1474,7 +1659,8 @@
         "required": [
           "user",
           "csrfToken",
-          "correlationId"
+          "correlationId",
+          "capabilities"
         ],
         "description": "响应体不含任何 Token 明文；Token 仅通过 HttpOnly Cookie 下发。",
         "properties": {
@@ -1486,6 +1672,9 @@
           },
           "correlationId": {
             "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/WebCapabilities"
           }
         }
       },
@@ -1493,7 +1682,8 @@
         "type": "object",
         "required": [
           "user",
-          "correlationId"
+          "correlationId",
+          "capabilities"
         ],
         "properties": {
           "user": {
@@ -1501,6 +1691,9 @@
           },
           "correlationId": {
             "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/WebCapabilities"
           }
         }
       },
@@ -2137,6 +2330,166 @@
           },
           "hasMore": {
             "type": "boolean"
+          }
+        }
+      },
+      "WebCapabilities": {
+        "type": "object",
+        "required": [
+          "canAccessAdmin"
+        ],
+        "description": "当前用户在管理后台的能力位；只用于界面展示，不替代后台侧鉴权。",
+        "properties": {
+          "canAccessAdmin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DemoLoginHint": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "description": "演示管理员登录信息；仅演示模式生效且库里确有演示账号时下发，属于公开凭据。",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "SetupStatus": {
+        "type": "object",
+        "required": [
+          "setupRequired",
+          "demoMode",
+          "demoLoginHint"
+        ],
+        "description": "首次初始化探测结果。setupRequired 只用于界面展示，不是创建管理员的依据。",
+        "properties": {
+          "setupRequired": {
+            "type": "boolean"
+          },
+          "demoMode": {
+            "type": "boolean"
+          },
+          "demoLoginHint": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DemoLoginHint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "AdminSetupRequest": {
+        "type": "object",
+        "required": [
+          "ticket",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 512
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "AdminMfaMaterial": {
+        "type": "object",
+        "required": [
+          "secret",
+          "recoveryCodes"
+        ],
+        "description": "只下发一次，服务端只存加密值；刷新或再次初始化不会再给。",
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "recoveryCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FirstRunSetupResponse": {
+        "type": "object",
+        "required": [
+          "userId",
+          "principalId",
+          "email",
+          "displayName",
+          "mfa"
+        ],
+        "description": "初始化成功响应：不含任何 Token、不种 Cookie，用户需回登录页正常登录。",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "mfa": {
+            "$ref": "#/components/schemas/AdminMfaMaterial"
+          }
+        }
+      },
+      "AdminHandoffRequest": {
+        "type": "object",
+        "properties": {
+          "returnTo": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "AdminHandoffResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "expiresInSeconds",
+          "callbackUrl"
+        ],
+        "description": "一次性交接码；码只出现在响应体与回调地址的 #fragment 中，不进 query 与日志。",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "type": "integer"
+          },
+          "callbackUrl": {
+            "type": "string",
+            "format": "uri"
           }
         }
       }

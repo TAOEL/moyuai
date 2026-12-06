@@ -7,5 +7,8 @@
     "emailVerified": false
   },
   "csrfToken": "wcsrf_example0000000000000000000000000000000000000",
+  "capabilities": {
+    "canAccessAdmin": false
+  },
   "correlationId": "corr-example"
 }
