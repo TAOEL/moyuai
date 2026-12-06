@@ -98,10 +98,9 @@ Muse 看不到员工尚未推到 GitHub 的本地内容；因此“本地做完�
 完整命名、账号与同步规则见 `TEAM_ROLES.md` 的“员工 taoel 工作方式”；这里只列操作顺序。
 
 1. 开工前先 `git status` 确认工作区干净；新任务从最新 `main` 建 `taoel/<home|office>-<工单号>-<任务简称>`，已有任务切回原功能分支。
-2. 同步远端：`git fetch origin`，再 `git pull --ff-only`；不要用 merge/rebase 把两台机器的历史拧在一起。
+2. 同步远端：`git fetch origin`，再 `git pull --ff-only`。
 3. 收工前提交并 `git push` 当前功能分支，确认工作区干净且没有未推送提交。
-4. 换到另一台机器：原机器先完成第 3 步；新机器 `git fetch origin`，切到同一分支，再 `git pull --ff-only`。同一工单此时只能由新机器编辑。
-5. 若 `git pull --ff-only` 因分叉失败：立即停止，保留现场并报告 Muse/项目负责人；不得自行 merge、rebase、reset 或强推。`main` 始终只通过 PR 进入。
+4. 换到另一台机器：原机器先完成第 3 步；新机器 `git fetch origin`，切到同一分支，再 `git pull --ff-only`。
 
 ## 权限边界与授权
 
