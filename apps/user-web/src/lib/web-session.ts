@@ -4,7 +4,14 @@
  * 所以 bootstrap 必须"单飞"——并发调用共享同一次 refresh，绝不能并行发两次。
  * Token 明文只在 HttpOnly Cookie 里；内存只存 user 与 csrfToken（CSRF 双提交用）。
  */
-import { WebApiError, type UserProfile, type WebAuthResponse, type WebMeResponse } from "./web-api";
+import {
+  WebApiError,
+  type SetupStatus,
+  type UserProfile,
+  type WebAuthResponse,
+  type WebCapabilities,
+  type WebMeResponse,
+} from "./web-api";
 
 export type SessionStatus = "loading" | "authenticated" | "anonymous";
 
@@ -12,11 +19,23 @@ export interface SessionState {
   status: SessionStatus;
   user: UserProfile | null;
   csrfToken: string | null;
+  /** 当前用户的能力位；匿名时为 null，页面据此决定是否显示「管理后台」入口 */
+  capabilities: WebCapabilities | null;
 }
 
-const ANONYMOUS: SessionState = { status: "anonymous", user: null, csrfToken: null };
+const ANONYMOUS: SessionState = {
+  status: "anonymous",
+  user: null,
+  csrfToken: null,
+  capabilities: null,
+};
 
-let state: SessionState = { status: "loading", user: null, csrfToken: null };
+let state: SessionState = {
+  status: "loading",
+  user: null,
+  csrfToken: null,
+  capabilities: null,
+};
 const listeners = new Set<() => void>();
 
 function publish(next: SessionState): void {
@@ -115,7 +134,12 @@ function forgetCsrf(): void {
 }
 
 function adoptAuth(body: WebAuthResponse): UserProfile {
-  publish({ status: "authenticated", user: body.user, csrfToken: body.csrfToken });
+  publish({
+    status: "authenticated",
+    user: body.user,
+    csrfToken: body.csrfToken,
+    capabilities: body.capabilities ?? null,
+  });
   rememberCsrf(body.csrfToken);
   return body.user;
 }
@@ -134,10 +158,16 @@ export function bootstrap(): Promise<SessionState> {
     try {
       try {
         const { json } = await request("/web/me", "GET");
-        const user = (json as WebMeResponse).user;
+        const me = json as WebMeResponse;
+        const user = me.user;
         const csrf = readCsrf();
         if (csrf) {
-          publish({ status: "authenticated", user, csrfToken: csrf });
+          publish({
+            status: "authenticated",
+            user,
+            csrfToken: csrf,
+            capabilities: me.capabilities ?? null,
+          });
           return state;
         }
       } catch {
@@ -216,6 +246,58 @@ export async function updateProfile(
     { "x-csrf-token": csrfToken },
   );
   const user = (json as WebMeResponse).user;
-  publish({ ...state, user });
+  publish({ ...state, user, capabilities: (json as WebMeResponse).capabilities ?? state.capabilities });
   return user;
+}
+
+/**
+ * 公开探测：登录页用它决定显示「首次初始化」卡片还是普通登录表单。
+ * 失败一律当作「不需要初始化」——页面不能因为探测失败就打不开登录框。
+ */
+export async function fetchSetupStatus(): Promise<SetupStatus> {
+  const fallback: SetupStatus = { setupRequired: false, demoMode: false, demoLoginHint: null };
+  try {
+    const { json } = await request("/web/setup/status", "GET");
+    const data = json as Partial<SetupStatus> | null;
+    return {
+      setupRequired: data?.setupRequired === true,
+      demoMode: data?.demoMode === true,
+      demoLoginHint: data?.demoLoginHint ?? null,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export interface AdminSetupInput {
+  ticket: string;
+  email: string;
+  password: string;
+  displayName?: string;
+}
+
+/** 首次初始化提交；成功后服务端不签发 session，用户回登录页正常登录。 */
+export async function submitAdminSetup(
+  input: AdminSetupInput,
+): Promise<{ userId: string; principalId: string; mfa: { secret: string; recoveryCodes: string[] } }> {
+  const { json } = await request("/web/admin-setup", "POST", input);
+  return json as { userId: string; principalId: string; mfa: { secret: string; recoveryCodes: string[] } };
+}
+
+/**
+ * 从用户端进入后台：先换一次性交接码，再把整个页面跳到 5173 的回调地址。
+ * 码在 callbackUrl 的 #fragment 里，绝不放进窗口 location 之外的地方（不写日志、不拼 query）。
+ */
+export async function startAdminHandoff(returnTo = "/overview"): Promise<void> {
+  const { json } = await request(
+    "/web/bff/admin-handoff",
+    "POST",
+    { returnTo },
+    { "x-csrf-token": state.csrfToken ?? "" },
+  );
+  const callbackUrl = (json as { callbackUrl?: string } | null)?.callbackUrl;
+  if (!callbackUrl) {
+    throw new WebApiError("INTERNAL_ERROR", 0, false, "", [], "没拿到后台入口地址");
+  }
+  window.location.assign(callbackUrl);
 }

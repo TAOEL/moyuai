@@ -19,18 +19,29 @@ function correlationOf(request: AuthenticatedRequest): string {
 export class WebMeController {
   constructor(private readonly auth: AuthService) {}
 
+  private async composeMe(userId: string, request: AuthenticatedRequest) {
+    const [profile, capabilities] = await Promise.all([
+      this.auth.me(userId, correlationOf(request)),
+      this.auth.capabilitiesFor(userId),
+    ]);
+    return { ...profile, capabilities };
+  }
+
   @Get()
   me(@CurrentUser() user: AuthenticatedUser, @Req() request: AuthenticatedRequest) {
-    return this.auth.me(user.userId, correlationOf(request));
+    // capabilities 只在网页端返回：插件端 /me 的契约保持不变
+    return this.composeMe(user.userId, request);
   }
 
   @Patch()
-  patchMe(
+  async patchMe(
     @Body() body: PatchProfileDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.auth.patchMe(user.userId, body ?? {}, correlationOf(request));
+    // 修改资料后同样带回 capabilities，页面不必二次请求
+    const profile = await this.auth.patchMe(user.userId, body ?? {}, correlationOf(request));
+    return { ...profile, capabilities: await this.auth.capabilitiesFor(user.userId) };
   }
 
   /**

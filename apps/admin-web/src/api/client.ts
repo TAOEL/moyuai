@@ -120,18 +120,15 @@ async function request<T>(
   return payload as T;
 }
 
-/** 登录成功后把 CSRF 只保存在内存里；页面刷新时由 refresh 重新领取。 */
-export async function login(input: {
-  email: string;
-  password: string;
-  totp: string;
-}): Promise<AdminPrincipal> {
+/**
+ * 统一登录后的唯一入口：用前台签发的一次性交接码换后台 Cookie。
+ * 密码登录接口服务端仍保留（外部脚本兼容），但 5173 不再有密码表单。
+ * totp 只在 admin.requireTotp 开启时传；口令不落任何持久化存储，只随这一次请求体发送。
+ */
+export async function exchangeSsoCode(code: string, totp?: string): Promise<AdminPrincipal> {
   const response = await request<BffIdentityResponse>(
-    "/admin/bff/login",
-    {
-      method: "POST",
-      body: JSON.stringify(input),
-    },
+    "/admin/bff/sso/exchange",
+    { method: "POST", body: JSON.stringify(totp ? { code, totp } : { code }) },
     null,
   );
   csrfToken = response.csrfToken;
