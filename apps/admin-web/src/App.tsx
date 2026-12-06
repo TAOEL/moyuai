@@ -125,7 +125,9 @@ function buildTheme(mode: WebThemeName): ThemeConfig {
         itemColor: c.muted,
         itemHoverBg: c.elevated,
         itemHoverColor: c.text,
-        itemSelectedBg: mode === "dark" ? "rgba(7, 193, 96, 0.14)" : "rgba(7, 193, 96, 0.10)",
+        /* 选中底色跟主色走：rgba 由 --accent #FF6B35 换算；旧值 rgba(7,193,96,…) 是已废弃的微信绿。 */
+        itemSelectedBg:
+          mode === "dark" ? "rgba(255, 107, 53, 0.16)" : "rgba(255, 107, 53, 0.10)",
         itemSelectedColor: c.text,
         groupTitleColor: c.muted,
       },
