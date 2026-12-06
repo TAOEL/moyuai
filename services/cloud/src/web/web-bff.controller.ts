@@ -86,7 +86,13 @@ export class WebBffController {
     );
     const csrfToken = await this.webSessions.issueCsrfToken(result.tokens.accessToken);
     setWebCookies(response, result.tokens);
-    return { user: result.user, csrfToken, correlationId: result.correlationId };
+    return {
+      user: result.user,
+      // 注册/登录/续期都带回能力位，前端据此决定是否显示管理后台入口
+      capabilities: await this.auth.capabilitiesFor(result.user.userId),
+      csrfToken,
+      correlationId: result.correlationId,
+    };
   }
 
   @Post("login")
@@ -99,7 +105,12 @@ export class WebBffController {
     const result = await this.auth.login(body, ipOf(request), correlationOf(request), "web");
     const csrfToken = await this.webSessions.issueCsrfToken(result.tokens.accessToken);
     setWebCookies(response, result.tokens);
-    return { user: result.user, csrfToken, correlationId: result.correlationId };
+    return {
+      user: result.user,
+      capabilities: await this.auth.capabilitiesFor(result.user.userId),
+      csrfToken,
+      correlationId: result.correlationId,
+    };
   }
 
   @Post("refresh")
@@ -121,7 +132,12 @@ export class WebBffController {
     );
     const csrfToken = await this.webSessions.issueCsrfToken(result.tokens.accessToken);
     setWebCookies(response, result.tokens);
-    return { user: result.user, csrfToken, correlationId: result.correlationId };
+    return {
+      user: result.user,
+      capabilities: await this.auth.capabilitiesFor(result.user.userId),
+      csrfToken,
+      correlationId: result.correlationId,
+    };
   }
 
   @Post("logout")

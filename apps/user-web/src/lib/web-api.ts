@@ -17,13 +17,27 @@ export interface UserProfile {
 
 export interface WebAuthResponse {
   user: UserProfile;
+  /** 能力位：只控制「入口显示」，真正的准入由服务端交接接口再判一次 */
+  capabilities?: WebCapabilities;
   csrfToken: string;
   correlationId: string;
 }
 
+export interface WebCapabilities {
+  canAccessAdmin: boolean;
+}
+
 export interface WebMeResponse {
   user: UserProfile;
+  capabilities?: WebCapabilities;
   correlationId: string;
+}
+
+/** GET /web/setup/status：公开探测，只回展示用字段，不含任何敏感信息 */
+export interface SetupStatus {
+  setupRequired: boolean;
+  demoMode: boolean;
+  demoLoginHint: { email: string; password: string } | null;
 }
 
 export class WebApiError extends Error {
@@ -77,6 +91,8 @@ const CODE_COPY: Record<string, string> = {
   INVALID_ARGUMENT: "填写内容没通过校验：密码需 8–128 位且不能太常见，邮箱格式需正确。请修改后重试。",
   IDEMPOTENCY_CONFLICT: "这次提交与之前一次重复了，请刷新页面确认结果后再操作。",
   VERIFICATION_INVALID: "验证链接已失效或过期，请重新申请一封邮件。",
+  SETUP_ALREADY_COMPLETED: "管理员已经初始化过了，请直接用管理员账号登录。",
+  SETUP_TICKET_INVALID: "初始化链接无效、过期或已被使用，请在服务器上用 CLI 重新生成一条。",
   INTERNAL_ERROR: "服务器开了个小差，请稍后重试。",
   NETWORK: "连不上服务器，请检查网络后重试。",
 };

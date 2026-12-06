@@ -1451,3 +1451,44 @@ img {
 @media (max-width: 720px) {
   .hero-facts { gap: 24px; }
 }
+/* 页头账号菜单：右上角头像下拉，管理后台入口只对有后台身份的人显示。
+   用绝对定位小面板而不是弹窗：这里是「顺手去另一个系统」的次要动作，不打断当前页面。 */
+.header-menu {
+  position: relative;
+}
+.header-menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 168px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  background: var(--elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+}
+.header-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.header-menu-item:hover:not(:disabled),
+.header-menu-item:focus-visible {
+  background: var(--surface);
+  outline: none;
+}
+.header-menu-item:disabled {
+  color: var(--muted);
+  cursor: progress;
+}

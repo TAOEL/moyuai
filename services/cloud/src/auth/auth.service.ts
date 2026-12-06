@@ -32,8 +32,19 @@ export class AuthService {
     private readonly demoMode: DemoModePolicy,
   ) {}
 
-  profileOf(user: UserWithProfile): UserProfileDto {
-    return {
+  /**
+   * 当前登录者的能力位。前端只据此决定「显示不显示管理后台入口」，
+   * 真正的准入由交接接口与后台守卫各自再判一次——展示控制不能当权限控制用。
+   */
+  async capabilitiesFor(userId: string): Promise<{ canAccessAdmin: boolean }> {
+    const principal = await this.prisma.adminPrincipal.findFirst({
+      where: { userId, status: "active", user: { status: "active" } },
+      select: { id: true },
+    });
+    return { canAccessAdmin: principal !== null };
+  }
+
+  profileOf(user: UserWithProfile): UserProfileDto {    return {
       userId: user.id,
       email: user.email,
       displayName: user.profile?.displayName ?? user.email.split("@")[0] ?? "User",

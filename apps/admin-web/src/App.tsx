@@ -4,7 +4,7 @@ import type { ThemeConfig } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { Refine } from "@refinedev/core";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { bootstrapSession, logout as apiLogout } from "./api/client";
 import type { AdminPrincipal } from "./api/types";
 import { AdminShell } from "./components/AdminShell";
@@ -13,9 +13,17 @@ import { webTokens } from "./generated/design-tokens";
 import type { WebThemeName } from "./generated/design-tokens";
 import "./styles.css";
 
+/** 统一登录所在的用户端地址：本地是 3001，部署时用 VITE_USER_WEB_ORIGIN 覆盖。 */
+const USER_WEB_ORIGIN =
+  (import.meta.env.VITE_USER_WEB_ORIGIN as string | undefined) ?? "http://127.0.0.1:3001";
+
 // 页面按需加载：登录后只拉当前业务页，避免首屏把全部页面一起下载。
 const LoginPage = lazy(() =>
   import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+/** 统一登录回调：从 3001 带着一次性交接码跳回来，兑换成功后才有后台会话。 */
+const SsoCallbackPage = lazy(() =>
+  import("./pages/SsoCallbackPage").then((m) => ({ default: m.SsoCallbackPage })),
 );
 const MarketPage = lazy(() =>
   import("./pages/MarketPage").then((m) => ({ default: m.MarketPage })),
@@ -159,8 +167,29 @@ function LoginLoading() {
   );
 }
 
-function ContentLoading() {
+/**
+ * 未登录访问后台：整页跳到用户端统一登录（3001），并把当前后台路径作为 returnTo 带过去。
+ * 为什么整页跳转而不是在后台内弹登录框：两个站点不同端口，只有前台才有用户 Cookie，
+ * 后台登录态只能由前台签发的交接码换出来（见 #85）。
+ */
+function RedirectToUnifiedLogin() {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
+  const target = `${USER_WEB_ORIGIN}/login?returnTo=${encodeURIComponent(returnTo)}`;
+
+  useEffect(() => {
+    window.location.replace(target);
+  }, [target]);
+
   return (
+    <div className="boot-screen">
+      <Spin size="large" />
+      <Typography.Text type="secondary">正在前往统一登录…</Typography.Text>
+    </div>
+  );
+}
+
+function ContentLoading() {  return (
     <div
       style={{
         minHeight: "50vh",
@@ -298,7 +327,19 @@ function App() {
                     <Navigate to="/overview" replace />
                   ) : (
                     <Suspense fallback={<LoginLoading />}>
-                      <LoginPage onLogin={setSession} />
+                      <LoginPage />
+                    </Suspense>
+                  )
+                }
+              />
+              <Route
+                path="/sso-callback"
+                element={
+                  session ? (
+                    <Navigate to="/overview" replace />
+                  ) : (
+                    <Suspense fallback={<LoginLoading />}>
+                      <SsoCallbackPage onLogin={setSession} />
                     </Suspense>
                   )
                 }
@@ -313,7 +354,7 @@ function App() {
                       onToggleTheme={toggleTheme}
                     />
                   ) : (
-                    <Navigate to="/login" replace />
+                    <RedirectToUnifiedLogin />
                   )
                 }
               >
@@ -350,7 +391,9 @@ function App() {
               </Route>
               <Route
                 path="*"
-                element={<Navigate to={session ? "/overview" : "/login"} replace />}
+                element={
+                  session ? <Navigate to="/overview" replace /> : <RedirectToUnifiedLogin />
+                }
               />
             </Routes>
           </BrowserRouter>

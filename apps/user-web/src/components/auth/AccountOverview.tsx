@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { humanCopy, WebApiError, type UserProfile } from "@/lib/web-api";
-import { fetchMe, logout } from "@/lib/web-session";
+import { fetchMe, logout, startAdminHandoff } from "@/lib/web-session";
 import { getCreditBalance, listSubscriptions, type WebCreditBalance, type WebSubscription } from "@/lib/web-account-api";
 import { useWebSession } from "@/lib/use-web-session";
 import { StateRow } from "./form-ui";
@@ -23,6 +23,7 @@ export function AccountOverview() {
   const [balance, setBalance] = useState<WebCreditBalance | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [enteringAdmin, setEnteringAdmin] = useState(false);
 
   // 客户端兜底门禁：会话恢复失败时回登录页（直访场景由 account/layout 服务端门禁先挡）
   useEffect(() => {
@@ -53,8 +54,22 @@ export function AccountOverview() {
     };
   }, [session.status, router]);
 
-  async function onLogout() {
-    setLeaving(true);
+  /**
+   * 进管理后台：换一次性交接码后整页跳 5173。
+   * 为什么不做新窗口：交接码绑定当前前台会话，跳转后前台会话仍在，退登能联动后台。
+   */
+  async function onEnterAdmin() {
+    setEnteringAdmin(true);
+    setError(null);
+    try {
+      await startAdminHandoff("/overview");
+    } catch (err) {
+      setError(humanCopy(err));
+      setEnteringAdmin(false);
+    }
+  }
+
+  async function onLogout() {    setLeaving(true);
     setError(null);
     try {
       await logout();
@@ -95,6 +110,11 @@ export function AccountOverview() {
               旁边就有「订阅与续费」入口，界面不再复述流程。 */}
         </div>
         <div className="account-hero-actions">
+          {session.capabilities?.canAccessAdmin ? (
+            <button type="button" onClick={onEnterAdmin} disabled={enteringAdmin} className="btn btn-ghost btn-sm">
+              {enteringAdmin ? "正在进入…" : "管理后台"}
+            </button>
+          ) : null}
           <Link href="/pricing" className="btn btn-primary btn-sm">查看套餐</Link>
           <Link href="/account/subscriptions" className="btn btn-ghost btn-sm">订阅与续费</Link>
         </div>
