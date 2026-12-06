@@ -1,16 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { humanCopy, type SetupStatus } from "@/lib/web-api";
-import {
-  fetchSetupStatus,
-  login,
-  sessionSnapshot,
-  startAdminHandoff,
-} from "@/lib/web-session";
+import { fetchSetupStatus, login } from "@/lib/web-session";
 import { useWebSession } from "@/lib/use-web-session";
+import { createPostAuthNavigator, type PostAuthNavigator } from "./post-auth-route";
 import { Field, PrimaryButton, StateRow, inputClass } from "./form-ui";
 
 /** 只允许站内路径，防开放重定向（// 开头会跳外站）。 */
@@ -29,6 +25,13 @@ export function LoginForm() {
   const next = safeNext(params.get("next"));
   const returnTo = safeReturnTo(params.get("returnTo"));
   const session = useWebSession();
+  // 一次登录只允许一次「去向动作」（交接回后台 / 跳 next）：
+  // 闸门实例放在 ref 里跨 re-render 复用，重复通知也只会真正执行一次。
+  const navigatorRef = useRef<PostAuthNavigator | null>(null);
+  if (navigatorRef.current === null) {
+    navigatorRef.current = createPostAuthNavigator({ replace: (href) => router.replace(href) });
+  }
+  const navigator = navigatorRef.current;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,19 +49,11 @@ export function LoginForm() {
     };
   }, []);
 
-  // 已登录（含 bootstrap 恢复出来的）就不再停在登录页
+  // 登录成功后的唯一去向出口：会话一旦变 authenticated 就在这里决定「交接回后台」还是「跳 next」。
+  // 提交回调不再单独发起交接——两处同时触发会并发签两张一次性码（二审阻塞项）。
   useEffect(() => {
-    if (session.status !== "authenticated") return;
-    // 从后台被踢回来时（returnTo 存在 + 有后台身份），登录成功即用交接码跳回 5173
-    if (returnTo && session.capabilities?.canAccessAdmin) {
-      void startAdminHandoff(returnTo).catch(() => {
-        // 交接失败退回账户页，至少不把用户困在登录页
-        router.replace(next);
-      });
-      return;
-    }
-    router.replace(next);
-  }, [session.status, session.capabilities, returnTo, next, router]);
+    navigator.notify(session, { returnTo, next });
+  }, [navigator, session, returnTo, next]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -66,12 +61,8 @@ export function LoginForm() {
     setError(null);
     try {
       await login(email.trim(), password);
-      const capabilities = sessionSnapshot().capabilities;
-      if (returnTo && capabilities?.canAccessAdmin) {
-        await startAdminHandoff(returnTo);
-        return;
-      }
-      router.replace(next);
+      // login() 内部（adoptAuth）已同步发布登录态，上面的 effect 必然收到并处理跳转，
+      // 这里什么都不做：再调一次 startAdminHandoff 就会签出第二张交接码。
     } catch (err) {
       // 失败保留输入：只落错误状态行，不清空已填内容
       setError(humanCopy(err));
