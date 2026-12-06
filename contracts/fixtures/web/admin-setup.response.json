@@ -1,0 +1,10 @@
+{
+  "userId": "usr_example000000000000",
+  "principalId": "adp_example000000000000",
+  "email": "owner@example.com",
+  "displayName": "首位管理员",
+  "mfa": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "recoveryCodes": ["7F2K-9QLM", "3XR8-PT4N"]
+  }
+}
