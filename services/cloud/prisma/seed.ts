@@ -20,6 +20,13 @@ const DEFAULT_ENTITLEMENTS = [
 ];
 
 async function main(): Promise<void> {
+  /*
+   * 硬约束（管理员入口 #79 落地后）：
+   * 1) seed 绝不创建管理员（不带 User/AdminPrincipal），管理员只能走「浏览器首次初始化」或 CLI；
+   *    否则任何环境跑一次 seed 就会凭空多出一个不知道密码的 owner。
+   * 2) seed 绝不写 `admin.demoModeEnabled`，演示模式只能由后台开关打开，也不要把演示账号写进这里。
+   * 3) seed 不碰 AdminBootstrapState，迁移 20261206170000 已按「库里是否有 active 管理员」补齐完成标记。
+   */
   const productId = process.env.DEFAULT_PRODUCT_ID ?? "prod_moyu";
   const productCode = process.env.DEFAULT_PRODUCT_CODE ?? "moyu";
   const activationCode = process.env.SEED_ACTIVATION_CODE ?? "ACT-EXAMPLE-ONLY";
