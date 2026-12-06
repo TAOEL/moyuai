@@ -4,16 +4,7 @@
 
 ## 我该先看哪个文件
 
-| 我想知道 | 看这个 |
-| :--- | :--- |
-| 项目现在长什么样、每个目录干嘛用、以后要搬到哪 | [`PROJECT_MAP.md`](./PROJECT_MAP.md) |
-| 现在做到哪一步了、下次从哪继续 | [`HANDOFF.md`](./HANDOFF.md) |
-| 跟我（AI 或人）协作的规矩 | [`AGENTS.md`](./AGENTS.md) |
-| 角色、账号、职责分工与治理阶段 | [`TEAM_ROLES.md`](./TEAM_ROLES.md) |
-| PR 审查流程、证据与人类决定边界 | [`REVIEW.md`](./REVIEW.md) |
-| 工作空间、Issue→PR 工作流与权限边界 | [`WORKSPACE.md`](./WORKSPACE.md) |
-| 视觉、配色、排版规范 | [`DESIGN.md`](./DESIGN.md) |
-| 文档总索引（历史设计包） | [`docs/README.md`](./docs/README.md) |
+入口清单统一以 [`AGENTS.md`](./AGENTS.md) §十一「入口文档与经验收件箱」为准，那里按"文件 / 作用 / 什么时候看"列出全部入口文档；本页不再另列一份。
 
 ## 快速上手
 
