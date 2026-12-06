@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { config } from "../config";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
+import { DemoModePolicy } from "../common/demo-mode.policy";
 import { AppError } from "../common/errors";
 import { PasswordService } from "../common/password.service";
 import { RateLimitService } from "../common/rate-limit.service";
@@ -48,6 +49,7 @@ export class AdminAuthService {
     private readonly totp: AdminTotpService,
     private readonly access: AdminAccessService,
     private readonly settings: SettingsService,
+    private readonly demoMode: DemoModePolicy,
   ) {}
 
   async login(
@@ -77,6 +79,12 @@ export class AdminAuthService {
     if (!user) return fail("unknown_email");
     if (!(await this.passwords.verify(user.passwordHash, input.password))) return fail("invalid_password");
     if (user.status !== "active") return fail("user_disabled");
+    // 演示账号的准入：开关关闭后连后台密码登录也必须失败
+    try {
+      await this.demoMode.assertAccountAllowed(user);
+    } catch {
+      return fail("demo_mode_disabled");
+    }
     const principal = user.adminPrincipal;
     if (!principal || principal.status !== "active" || principal.userId !== user.id) {
       return fail("admin_principal_missing_or_disabled");
@@ -147,6 +155,8 @@ export class AdminAuthService {
       throw new AppError("FORBIDDEN", "Admin principal is not active");
     }
     if (session.user.status !== "active") throw new AppError("FORBIDDEN", "Admin user is disabled");
+    // 演示账号关闭开关后 Admin session 不能再续期
+    await this.demoMode.assertAccountAllowed(session.user);
 
     const rotated = await this.rotateRefresh(record.id, session.id, session.userId, session.absoluteExpiresAt, correlationId);
     const grants = await this.access.grantsFor(principal.id);

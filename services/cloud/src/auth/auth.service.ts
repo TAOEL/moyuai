@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { config } from "../config";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES, AuditAction } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
+import { DemoModePolicy } from "../common/demo-mode.policy";
 import { AppError } from "../common/errors";
 import { IdempotencyService } from "../common/idempotency.service";
 import { PasswordService } from "../common/password.service";
@@ -28,6 +29,7 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly nicknames: ContentSafetyService,
     private readonly settings: SettingsService,
+    private readonly demoMode: DemoModePolicy,
   ) {}
 
   profileOf(user: UserWithProfile): UserProfileDto {
@@ -150,6 +152,9 @@ export class AuthService {
       });
       throw new AppError("ACCOUNT_LOCKED", "Account is disabled");
     }
+    // 演示账号的准入与真实账号分开判：开关关掉后演示账号在这里就必须被拒，
+    // 不能出现「3001 登录成功、进后台才失败」的不一致
+    await this.demoMode.assertAccountAllowed(user);
     const tokens = await this.createSession(
       user.id,
       null,
@@ -202,6 +207,8 @@ export class AuthService {
         if (current.expiresAt <= new Date()) throw new AppError("TOKEN_EXPIRED", "Refresh token expired");
         if (current.session.revokedAt) throw new AppError("TOKEN_REVOKED", "Session revoked");
         if (current.session.user.status !== "active") throw new AppError("FORBIDDEN", "User disabled");
+        // 会话恢复同样要拦演示账号：否则关掉开关后旧 refresh 仍能续期
+        await this.demoMode.assertAccountAllowed(current.session.user);
         const rotated = await this.rotateRefresh(
           current.id,
           current.sessionId,

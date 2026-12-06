@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { timingSafeEqual } from "node:crypto";
 import type { Request } from "express";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
+import { DemoModePolicy } from "../common/demo-mode.policy";
 import { AuditService } from "../common/audit.service";
 import {
   hashToken,
@@ -53,6 +54,7 @@ export class WebTokenGuard implements CanActivate {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly demoMode: DemoModePolicy,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -94,6 +96,12 @@ export class WebTokenGuard implements CanActivate {
     }
     if (record.user.status !== "active") {
       return deny("user_disabled", "User disabled");
+    }
+    // 演示账号在网页会话恢复时也要按开关判一次（关闭后连 /web/me 都不通）
+    try {
+      await this.demoMode.assertAccountAllowed(record.user);
+    } catch {
+      return deny("demo_mode_disabled", "Demo account is not available");
     }
 
     if (viaCookie && requiresCsrf(request)) {

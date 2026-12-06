@@ -34,6 +34,8 @@ export const AUDIT_ACTIONS = {
   adminBootstrapConsumed: "admin.bootstrap_consumed",
   // 首次管理员初始化（浏览器 setup / CLI consume）完成时写一条，source 区分来源
   adminSetupCompleted: "admin.setup.completed",
+  // 演示模式启动时自动创建演示管理员（只记模式与结果，不记口令）
+  adminDemoAutoCreated: "admin.demo.auto_created",
   adminPermissionDenied: "admin.permission_denied",
   subscriptionExpired: "subscription.expired",
   subscriptionRenewed: "subscription.renewed",

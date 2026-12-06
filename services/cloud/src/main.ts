@@ -5,6 +5,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe, Logger } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
 import { AppModule } from "./app.module";
+import { DemoModeService } from "./admin/demo-mode.service";
 import { CloudExceptionFilter } from "./common/cloud-exception.filter";
 import { installRequestBodyLimits } from "./common/request-body-limits";
 import { config, loadEnv } from "./config";
@@ -48,6 +49,12 @@ async function bootstrap(): Promise<void> {
   // bodyParser 关闭后由 installRequestBodyLimits 自己安装：
   // 默认全局仍是 100KB，只有 Admin 完整安装包发布路由允许 8MB。
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  /*
+   * 演示模式启动检查必须早于 listen：生产环境读到 demo 开关为 true 时直接抛错退出，
+   * 不允许出现「端口已经对外服务、只是页面藏起来了」这种半安全状态。
+   * 数据库不可用、设置读取失败同样抛错（fail-closed），不把读取失败当成 false。
+   */
+  await app.get(DemoModeService).prepareStartup();
   installRequestBodyLimits(app);
   app.useGlobalPipes(
     new ValidationPipe({
