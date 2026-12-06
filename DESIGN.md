@@ -15,7 +15,15 @@
 
 **复用边界**：面板两端不共享任何 HTML/JS 组件代码；Admin/用户中心/官网只继承品牌 tokens（色彩/字体），不继承面板组件规格。
 
-## 2. Tokens v1（唯一信息源）
+## 2. Tokens 与视觉基线（按端分源）
+
+| 端 | 以哪份文件为准 | 说明 |
+| :-- | :-- | :-- |
+| Web / Admin | `contracts/web-tokens.v2.json` | 色值唯一机器可读源；`brand.*` 与 v1 同值 |
+| CDR 面板视觉 | `clients/cdr/docs/UI_DESIGN_SYSTEM.md` | 微信黑/白/灰 + `#07C160` + 4px 密度 |
+| 机器校验源 | `contracts/design-tokens.v1.json` | 仅作机器校验源（`npm run test:design-tokens`），不反向改 CDR WPF 数值 |
+
+Web/Admin 色值以 `contracts/web-tokens.v2.json` 为准；CDR 面板视觉以 `clients/cdr/docs/UI_DESIGN_SYSTEM.md` 为准，`design-tokens.v1.json` 仅作机器校验源；三者并存，各管一端，不互相覆盖。
 
 基准取 CDR 面板现值（旗舰端，已真机验收）。**CEP 现值与基准的漂移见 §6，对齐属实施项，需另行确认。**
 
@@ -114,7 +122,7 @@
 
 ## 7. 落地与防漂移（T4-05 已落地）
 
-1. `contracts/design-tokens.v1.json` 作为唯一信息源（数值即 §2，消费路径见 `consumers`）。
+1. `contracts/design-tokens.v1.json` 仅作机器校验源（数值即 §2，消费路径见 `consumers`）；Web/Admin 色值以 `contracts/web-tokens.v2.json` 为准，CDR 面板视觉以 `clients/cdr/docs/UI_DESIGN_SYSTEM.md` 为准，三者并存、各管一端，不互相覆盖。
 2. Admin 由 `scripts/design/generate-design-tokens.mjs` 生成 `admin-web/src/generated/design-tokens.ts`，App 主题直接读取。
 3. `scripts/design/validate-design-tokens.mjs` 逐项比对已登记消费端的令牌实际值，并检查同名声明冲突、未登记品牌消费文件；CDR 仍是手写 XAML 直接消费，不是运行时读取 JSON。未登记的品牌消费文件、重复声明或值漂移会 FAIL；不属于品牌层的页面样式不在本校验范围。
 4. CDR 主题 XAML 直接消费品牌层；T4-05 只加校验，不改其既有微信黑白灰视觉。
