@@ -12,6 +12,7 @@ import { AdminAuthController, AdminMeController } from "./admin-auth.controller"
 import { AdminPermissionGuard, AdminTokenGuard } from "./admin-auth.guard";
 import { AdminAuthService } from "./admin-auth.service";
 import { AdminBootstrapService } from "./admin-bootstrap.service";
+import { AdminHandoffService } from "./admin-handoff.service";
 import { AdminCatalogController } from "./admin-catalog.controller";
 import { AdminCommerceController } from "./admin-commerce.controller";
 import { AdminCommerceService } from "./admin-commerce.service";
@@ -75,6 +76,7 @@ import { AdminUserService } from "./admin-user.service";
     AdminAuthService,
     AdminPrincipalService,
     AdminBootstrapService,
+    AdminHandoffService,
     AdminLicenseService,
     AdminDeviceService,
     AdminAuditService,
@@ -91,6 +93,12 @@ import { AdminUserService } from "./admin-user.service";
     AdminPermissionGuard,
     DemoModeService,
   ],
-  exports: [AdminAuthService, AdminPrincipalService, AdminBootstrapService, DemoModeService],
+  exports: [
+    AdminAuthService,
+    AdminPrincipalService,
+    AdminBootstrapService,
+    AdminHandoffService,
+    DemoModeService,
+  ],
 })
 export class AdminModule {}

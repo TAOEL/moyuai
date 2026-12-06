@@ -193,6 +193,22 @@ export class AdminTokenGuard implements CanActivate {
     if (!record.session.mfaVerifiedAt) {
       throw new AppError("FORBIDDEN", "Admin MFA is not verified for this session");
     }
+    /*
+     * SSO 会话联动：只在 sourceUserSessionId 非空时多查一次（密码登录的会话零开销）。
+     * 前台退登/会话被撤销后，后台即使 cookie 还在也必须立刻失效。
+     */
+    if (record.session.sourceUserSessionId) {
+      const source = await this.prisma.session.findUnique({
+        where: { id: record.session.sourceUserSessionId },
+        select: { revokedAt: true, sessionType: true, absoluteExpiresAt: true },
+      });
+      const ended =
+        !source ||
+        source.sessionType !== "web" ||
+        source.revokedAt !== null ||
+        (source.absoluteExpiresAt !== null && source.absoluteExpiresAt <= new Date());
+      if (ended) throw new AppError("TOKEN_REVOKED", "Source user session ended");
+    }
 
     const now = new Date();
     const absolute = record.session.absoluteExpiresAt;

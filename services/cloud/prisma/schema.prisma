@@ -58,6 +58,9 @@ model Session {
   stepUpAt          DateTime?
   absoluteExpiresAt DateTime?
   csrfHash          String?
+  /// SSO 进后台时绑定「签发它的用户端会话」：该会话被撤销/过期后，
+  /// Admin 续期与后续请求必须一起失效，避免用户退了前台后台还留着一条命。
+  sourceUserSessionId String?
   revokedAt         DateTime?
   createdAt         DateTime  @default(now())
   lastSeenAt        DateTime  @default(now())
@@ -73,6 +76,7 @@ model Session {
   @@index([deviceId])
   @@index([sessionType])
   @@index([adminPrincipalId])
+  @@index([sourceUserSessionId])
 }
 
 model RefreshToken {
@@ -859,6 +863,27 @@ model AdminBootstrapState {
   source            String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+}
+
+/// 用户端 → 后台的一次性交接码。
+/// 为什么不直接把 Admin cookie 种到前台域：两个站点不同端口/域，
+/// 只有「前台拿码、后台拿码换自己的 Cookie」才能既跨站又不用放宽 Cookie 作用域。
+model AdminSessionHandoff {
+  id            String    @id
+  /// 只存哈希；码原文仅在签发响应里出现一次，且放在 #fragment
+  codeHash      String    @unique
+  userId        String
+  /// 绑定签发它的用户端会话，用于「前台退登 → 后台随之失效」
+  userSessionId String
+  /// 预留受众隔离，当前只允许 admin
+  audience      String    @default("admin")
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([expiresAt])
+  @@index([userId, createdAt])
+  @@index([userSessionId])
 }
 
 model ModuleCategory {

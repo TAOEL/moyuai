@@ -10,8 +10,9 @@ import {
   adminCookieValue,
 } from "./admin-auth.guard";
 import { AdminAuthService } from "./admin-auth.service";
+import { AdminHandoffService } from "./admin-handoff.service";
 import { CurrentAdmin } from "./current-admin.decorator";
-import { AdminLoginDto } from "./admin.dto";
+import { AdminLoginDto, AdminSsoExchangeDto } from "./admin.dto";
 
 function correlationOf(request: AdminRequest): string {
   return request.correlationId ?? "corr-unknown";
@@ -50,8 +51,15 @@ function clearAdminCookies(response: Response): void {
 
 @Controller("admin/bff")
 export class AdminBffController {
-  constructor(private readonly auth: AdminAuthService) {}
+  constructor(
+    private readonly auth: AdminAuthService,
+    private readonly handoff: AdminHandoffService,
+  ) {}
 
+  /**
+   * 兼容保留：3001 已统一登录后，5173 旧登录页不再调用这个接口，
+   * 但服务端接口不删——外部脚本/旧书签仍可用，权限与审计路径不变。
+   */
   @Post("login")
   @HttpCode(200)
   async login(
@@ -101,5 +109,30 @@ export class AdminBffController {
   ): Promise<void> {
     await this.auth.logout(admin.sessionId, admin.userId, correlationOf(request));
     clearAdminCookies(response);
+  }
+
+  /**
+   * SSO 兑换：拿前台交接码换一套自己的 Admin Cookie。
+   * 这个接口天然无登录态（它就是来换登录态的），所以安全完全落在「一次性 + 短期 + 绑定源会话 + 动态口令」上，
+   * 兑换成功后与密码登录走同一个 setAdminCookies，Cookie 作用域仍是 /admin。
+   */
+  @Post("sso/exchange")
+  @HttpCode(200)
+  async ssoExchange(
+    @Body() body: AdminSsoExchangeDto,
+    @Req() request: AdminRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.handoff.exchange(
+      body?.code,
+      body?.totp,
+      correlationOf(request),
+    );
+    setAdminCookies(response, result.tokens);
+    return {
+      principal: result.principal,
+      csrfToken: result.tokens.csrfToken,
+      correlationId: result.correlationId,
+    };
   }
 }

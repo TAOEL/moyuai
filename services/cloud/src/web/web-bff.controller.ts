@@ -1,11 +1,13 @@
 import { Body, Controller, Headers, HttpCode, Post, Req, Res, UseGuards } from "@nestjs/common";
 import type { Response } from "express";
+import { AdminHandoffService } from "../admin/admin-handoff.service";
 import { config } from "../config";
 import type { AuthenticatedRequest, AuthenticatedUser } from "../common/access-token.guard";
 import { CurrentUser } from "../common/current-user.decorator";
 import { AppError } from "../common/errors";
 import { LoginDto, RegisterDto } from "../auth/auth.dto";
 import { AuthService } from "../auth/auth.service";
+import { AdminHandoffDto } from "./web-bff.dto";
 import {
   WEB_ACCESS_COOKIE,
   WEB_REFRESH_COOKIE,
@@ -64,6 +66,7 @@ export class WebBffController {
   constructor(
     private readonly auth: AuthService,
     private readonly webSessions: WebSessionService,
+    private readonly handoff: AdminHandoffService,
   ) {}
 
   @Post("register")
@@ -132,5 +135,25 @@ export class WebBffController {
     // 只撤销当前 web 会话；"退出所有设备"沿用 /auth/logout {allSessions}（跨类型撤销为既定安全默认）。
     await this.auth.logout(user.userId, user.sessionId, false, correlationOf(request));
     clearWebCookies(response);
+  }
+
+  /**
+   * 用户端 → 后台的交接：前台用当前 Cookie 会话换一张一次性码，返回 5173 的回调地址。
+   * 码只出现在响应体与 #fragment 里；这里不种任何后台 Cookie。
+   */
+  @Post("admin-handoff")
+  @HttpCode(201)
+  @UseGuards(WebTokenGuard)
+  async adminHandoff(
+    @Body() body: AdminHandoffDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.handoff.issue(
+      user.userId,
+      user.sessionId,
+      body?.returnTo,
+      correlationOf(request),
+    );
   }
 }

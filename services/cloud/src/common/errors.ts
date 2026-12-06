@@ -27,6 +27,7 @@ export type CloudErrorCode =
   | "CLOUD_UNAVAILABLE"
   | "INTERNAL_ERROR"
   | "EMAIL_NOT_VERIFIED"
+  | "MFA_REQUIRED"
   | "VERIFICATION_INVALID"
   | "CREDENTIAL_REPLAY_REJECTED"
   | "RELEASE_NOT_FOUND"
@@ -65,6 +66,8 @@ const statusByCode: Partial<Record<CloudErrorCode, number>> = {
   CLOUD_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
   EMAIL_NOT_VERIFIED: 403,
+  // 「还需要一次性口令才能继续」不是凭证错误：调用方据此展示口令输入，而不是当作登录失败。
+  MFA_REQUIRED: 401,
   VERIFICATION_INVALID: 400,
   CREDENTIAL_REPLAY_REJECTED: 409,
   RELEASE_NOT_FOUND: 404,

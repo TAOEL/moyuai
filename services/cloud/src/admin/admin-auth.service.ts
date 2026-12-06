@@ -98,7 +98,7 @@ export class AdminAuthService {
       if (!this.totp.verify(secret, input.totp)) return fail("invalid_totp");
     }
 
-    const tokens = await this.createSession(user.id, principal.id, correlationId);
+    const tokens = await this.issueSession(user.id, principal.id, correlationId, { via: "password" });
     const grants = await this.access.grantsFor(principal.id);
     return {
       tokens,
@@ -157,6 +157,19 @@ export class AdminAuthService {
     if (session.user.status !== "active") throw new AppError("FORBIDDEN", "Admin user is disabled");
     // 演示账号关闭开关后 Admin session 不能再续期
     await this.demoMode.assertAccountAllowed(session.user);
+    // SSO 换来的后台会话：前台会话一被撤销/过期，后台续期立即失效（退登即下后台）
+    if (session.sourceUserSessionId) {
+      const source = await this.prisma.session.findUnique({
+        where: { id: session.sourceUserSessionId },
+        select: { revokedAt: true, sessionType: true, absoluteExpiresAt: true },
+      });
+      const ended =
+        !source ||
+        source.sessionType !== "web" ||
+        source.revokedAt !== null ||
+        (source.absoluteExpiresAt !== null && source.absoluteExpiresAt <= new Date());
+      if (ended) throw new AppError("TOKEN_REVOKED", "Source user session ended");
+    }
 
     const rotated = await this.rotateRefresh(record.id, session.id, session.userId, session.absoluteExpiresAt, correlationId);
     const grants = await this.access.grantsFor(principal.id);
@@ -253,10 +266,15 @@ export class AdminAuthService {
     };
   }
 
-  private async createSession(
+  /**
+   * 签发 Admin 会话。密码登录与 SSO 交接共用同一条路径，
+   * 差别只在 via 与 sourceUserSessionId：SSO 换来的会话要能被前台会话的撤销带下线。
+   */
+  async issueSession(
     userId: string,
     principalId: string,
     correlationId: string,
+    options: { via?: "password" | "sso"; sourceUserSessionId?: string } = {},
   ): Promise<AdminTokensDto> {
     // 三个有效期都在事务外先读好，避免事务里再查设置表
     const accessTokenTtlSeconds = await this.settings.getNumber("admin.accessTokenTtlSeconds");
@@ -282,6 +300,7 @@ export class AdminAuthService {
           mfaVerifiedAt: now,
           absoluteExpiresAt,
           csrfHash: this.tokens.hash(csrfToken),
+          sourceUserSessionId: options.sourceUserSessionId ?? null,
         },
       });
       await tx.accessToken.create({
@@ -309,7 +328,7 @@ export class AdminAuthService {
           targetType: AUDIT_TARGET_TYPES.admin,
           targetId: principalId,
           correlationId,
-          metadata: { sessionType: "admin", mfaVerified: true },
+          metadata: { sessionType: "admin", mfaVerified: true, via: options.via ?? "password" },
         },
         tx,
       );
