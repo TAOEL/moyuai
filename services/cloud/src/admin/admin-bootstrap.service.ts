@@ -2,6 +2,11 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
+import {
+  DEMO_ADMIN_EMAIL,
+  DEMO_ADMIN_PASSWORD,
+  DemoModePolicy,
+} from "../common/demo-mode.policy";
 import { AppError } from "../common/errors";
 import { PasswordService } from "../common/password.service";
 import { TokenService } from "../common/token.service";
@@ -16,6 +21,10 @@ export const SETUP_TICKET_PURPOSE = "first-run";
 
 export interface SetupStatus {
   setupRequired: boolean;
+  /** 演示模式是否生效（开关开启且非生产，且确实存在演示账号） */
+  demoMode: boolean;
+  /** 演示登录信息；仅在 demoMode=true 时非空，属于公开凭据 */
+  demoLoginHint: { email: string; password: string } | null;
 }
 
 export interface FirstRunSetupInput {
@@ -53,6 +62,7 @@ export class AdminBootstrapService {
     private readonly principals: AdminPrincipalService,
     private readonly settings: SettingsService,
     private readonly passwords: PasswordService,
+    private readonly demoMode: DemoModePolicy,
   ) {}
 
   /**
@@ -81,8 +91,34 @@ export class AdminBootstrapService {
       select: { completedAt: true },
     });
     // 迁移未落库时 state 为 null：按「不可引导」处理，宁可让管理员走 CLI，也不误开公网创建口
-    if (!state || state.completedAt !== null) return { setupRequired: false };
-    return { setupRequired: !(await this.hasActiveAdmin(this.prisma)) };
+    const setupRequired =
+      Boolean(state) && state!.completedAt === null && !(await this.hasActiveAdmin(this.prisma));
+    return { setupRequired, ...(await this.demoStatus()) };
+  }
+
+  /**
+   * 演示展示字段：只有「开关开着 + 非生产 + 库里确实有演示账号」才提示。
+   * 三个条件缺一就回 false，避免登录页展示一个登不进去的演示账号。
+   */
+  private async demoStatus(): Promise<Pick<SetupStatus, "demoMode" | "demoLoginHint">> {
+    const hidden = { demoMode: false, demoLoginHint: null } as const;
+    let enabled = false;
+    try {
+      enabled = await this.demoMode.isEnabled();
+    } catch {
+      // 公开接口读设置失败不抛错：按未开启处理，绝不影响登录页本身
+      return hidden;
+    }
+    if (!enabled || this.demoMode.isProductionLike()) return hidden;
+    const demoUser = await this.prisma.user.findUnique({
+      where: { email: DEMO_ADMIN_EMAIL },
+      select: { isDemo: true },
+    });
+    if (!demoUser?.isDemo) return hidden;
+    return {
+      demoMode: true,
+      demoLoginHint: { email: DEMO_ADMIN_EMAIL, password: DEMO_ADMIN_PASSWORD },
+    };
   }
 
   async createToken(): Promise<{ token: string; expiresAt: Date }> {

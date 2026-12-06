@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { config } from "../config";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
 import { SETTING_DEFINITIONS, SETTING_MAP, SettingDefinition } from "./settings.registry";
@@ -95,6 +96,7 @@ export class SettingsService {
   ): Promise<SettingView> {
     const definition = SETTING_MAP.get(key);
     if (!definition) throw new AppError("INVALID_ARGUMENT", `Unknown setting key: ${key}`);
+    this.assertWritable(key, definition, input);
     const raw = this.encode(definition, input);
     await this.prisma.systemSetting.upsert({
       where: { key },
@@ -115,8 +117,26 @@ export class SettingsService {
     return { ...view, updatedBy };
   }
 
-  private requireDefinition(key: string, kind: SettingDefinition["kind"]): SettingDefinition {
-    const definition = SETTING_MAP.get(key);
+  /**
+   * 写入前的业务防线：演示模式在生产环境永远不能打开。
+   * 为什么后台也要拦：启动检查只能拦住「已写库的脏值」，拦不住「人在后台手滑点开关」；
+   * 两层都保留——后台拦写入，启动拦历史数据与人工 SQL。
+   */
+  private assertWritable(
+    key: string,
+    definition: SettingDefinition,
+    input: boolean | number | string,
+  ): void {
+    if (key !== "admin.demoModeEnabled") return;
+    const enabled = definition.kind === "boolean" ? input === true : String(input) === "true";
+    const env = (config.nodeEnv ?? "").trim().toLowerCase();
+    const productionLike = !["development", "test", "local"].includes(env);
+    if (enabled && productionLike) {
+      throw new AppError("FORBIDDEN", "生产环境禁止开启演示模式");
+    }
+  }
+
+  private requireDefinition(key: string, kind: SettingDefinition["kind"]): SettingDefinition {    const definition = SETTING_MAP.get(key);
     if (!definition) throw new AppError("INVALID_ARGUMENT", `Unknown setting key: ${key}`);
     if (definition.kind !== kind) {
       throw new AppError(

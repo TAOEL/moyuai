@@ -9,6 +9,7 @@ import type { Request } from "express";
 import { config } from "../config";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
+import { DemoModePolicy } from "../common/demo-mode.policy";
 import { hashToken } from "../common/access-token.guard";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
@@ -115,6 +116,7 @@ export class AdminTokenGuard implements CanActivate {
     private readonly audit: AuditService,
     private readonly access: AdminAccessService,
     private readonly settings: SettingsService,
+    private readonly demoMode: DemoModePolicy,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -186,6 +188,8 @@ export class AdminTokenGuard implements CanActivate {
       throw new AppError("FORBIDDEN", "Admin principal is not active");
     }
     if (record.user.status !== "active") throw new AppError("FORBIDDEN", "Admin user is disabled");
+    // 演示账号：开关关闭后 Admin cookie 仍在也无权继续访问后台
+    await this.demoMode.assertAccountAllowed(record.user);
     if (!record.session.mfaVerifiedAt) {
       throw new AppError("FORBIDDEN", "Admin MFA is not verified for this session");
     }

@@ -18,6 +18,7 @@ import { AdminCommerceService } from "./admin-commerce.service";
 import { AdminCreditController } from "./admin-credit.controller";
 import { AdminDeviceController } from "./admin-device.controller";
 import { AdminDeviceService } from "./admin-device.service";
+import { DemoModeService } from "./demo-mode.service";
 import { AdminKeyRotationController } from "./admin-key-rotation.controller";
 import { AdminKeyRotationService } from "./admin-key-rotation.service";
 import { AdminLicenseController } from "./admin-license.controller";
@@ -88,7 +89,8 @@ import { AdminUserService } from "./admin-user.service";
     AdminUserService,
     AdminTokenGuard,
     AdminPermissionGuard,
+    DemoModeService,
   ],
-  exports: [AdminAuthService, AdminPrincipalService, AdminBootstrapService],
+  exports: [AdminAuthService, AdminPrincipalService, AdminBootstrapService, DemoModeService],
 })
 export class AdminModule {}

@@ -533,6 +533,17 @@ const CORE_SETTINGS: SettingDefinition[] = [
     unit: "秒",
   },
   {
+    key: "admin.demoModeEnabled",
+    label: "演示模式",
+    description:
+      "仅用于隔离的演示环境：开启后，在没有初始化管理员的新库里自动创建演示管理员，并在 3001 登录页明确提示。生产环境禁止开启（开启则服务直接拒绝启动）。",
+    kind: "boolean",
+    defaultValue: false,
+    group: "后台与安全",
+    risk: "high",
+    effectNote: "立即生效：开关变化即时影响演示账号能否登录、续期与进入后台；演示账号只在启动时创建一次。",
+  },
+  {
     key: "ratelimit.enabled",
     label: "限流总开关",
     description:
