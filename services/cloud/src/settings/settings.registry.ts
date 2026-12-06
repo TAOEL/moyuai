@@ -186,6 +186,15 @@ export const RATE_LIMIT_SCOPES: readonly RateLimitScope[] = [
     note: "所有敏感写操作的总频率，防止脚本化批量改动。",
     risk: "high",
   },
+  {
+    scope: "adminSetup",
+    label: "首次管理员初始化提交",
+    group: "后台与安全",
+    limit: 5,
+    windowSeconds: 900,
+    note: "浏览器首次引导页提交创建管理员的次数，防止拿着一次性 ticket 反复试密码。",
+    risk: "high",
+  },
 
   // 授权与设备
   {
@@ -317,7 +326,7 @@ export const RATE_LIMIT_SCOPES: readonly RateLimitScope[] = [
   },
 ];
 
-/** 把上面 27 个场景展开成 54 条独立配置（次数 + 窗口各一条）。 */
+/** 把上面 28 个场景展开成 56 条独立配置（次数 + 窗口各一条）。 */
 function buildRateLimitSettings(): SettingDefinition[] {
   const result: SettingDefinition[] = [];
   for (const item of RATE_LIMIT_SCOPES) {

@@ -32,6 +32,8 @@ export const AUDIT_ACTIONS = {
   adminAuthStepUp: "admin.auth.step_up",
   adminAuthLogout: "admin.auth.logout",
   adminBootstrapConsumed: "admin.bootstrap_consumed",
+  // 首次管理员初始化（浏览器 setup / CLI consume）完成时写一条，source 区分来源
+  adminSetupCompleted: "admin.setup.completed",
   adminPermissionDenied: "admin.permission_denied",
   subscriptionExpired: "subscription.expired",
   subscriptionRenewed: "subscription.renewed",

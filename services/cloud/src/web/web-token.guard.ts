@@ -1,7 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { timingSafeEqual } from "node:crypto";
 import type { Request } from "express";
-import { config } from "../config";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "../common/audit-actions";
 import { AuditService } from "../common/audit.service";
 import {
@@ -10,6 +9,7 @@ import {
 } from "../common/access-token.guard";
 import { AppError } from "../common/errors";
 import { PrismaService } from "../prisma/prisma.service";
+import { requestOrigin, expectedOrigin } from "./web-origin";
 
 export const WEB_ACCESS_COOKIE = "moyu_web_at";
 export const WEB_REFRESH_COOKIE = "moyu_web_rt";
@@ -40,42 +40,6 @@ function constantTimeHexEqual(left: string, right: string): boolean {
 
 function requiresCsrf(request: Request): boolean {
   return !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
-}
-
-function normalizedOrigin(value: string | undefined): string | null {
-  if (!value) return null;
-  try {
-    return new URL(value).origin.toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
-function requestOrigin(request: Request): string | null {
-  const origin = normalizedOrigin(request.header("origin"));
-  if (origin) return origin;
-  const referer = request.header("referer");
-  if (!referer) return null;
-  try {
-    return new URL(referer).origin.toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
-function expectedOrigin(request: Request): string | null {
-  const configured = normalizedOrigin(config.webBffOrigin);
-  if (configured) return configured;
-  /*
-   * Next 的同源反代会把 Host 改写成 API 端口，真实前台域名在 x-forwarded-* 里。
-   * 优先取转发头，否则生产反代下所有 Cookie 写操作都会被误判为跨站。
-   */
-  const forwardedProto = request.header("x-forwarded-proto")?.split(",")[0]?.trim();
-  const forwardedHost = request.header("x-forwarded-host")?.split(",")[0]?.trim();
-  const protocol = forwardedProto || request.protocol;
-  const host = forwardedHost || request.header("host");
-  if (!protocol || !host) return null;
-  return `${protocol}://${host}`.toLowerCase();
 }
 
 /**

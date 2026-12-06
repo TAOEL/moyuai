@@ -32,7 +32,9 @@ export type CloudErrorCode =
   | "RELEASE_NOT_FOUND"
   | "RELEASE_CONFLICT"
   | "RELEASE_INVALID"
-  | "OFFLINE_DISABLED";
+  | "OFFLINE_DISABLED"
+  | "SETUP_ALREADY_COMPLETED"
+  | "SETUP_TICKET_INVALID";
 
 export type CloudErrorCategory = "protocol" | "cloud";
 
@@ -69,6 +71,8 @@ const statusByCode: Partial<Record<CloudErrorCode, number>> = {
   RELEASE_CONFLICT: 409,
   RELEASE_INVALID: 400,
   OFFLINE_DISABLED: 410,
+  SETUP_ALREADY_COMPLETED: 409,
+  SETUP_TICKET_INVALID: 400,
 };
 
 const retryableByCode: Partial<Record<CloudErrorCode, boolean>> = {

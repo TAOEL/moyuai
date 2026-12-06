@@ -835,11 +835,27 @@ model AdminApproval {
 model AdminBootstrapToken {
   id         String    @id
   tokenHash  String    @unique
+  /// 用途隔离：legacy-cli=旧 CLI token/consume；first-run=浏览器首次引导的一次性链接
+  purpose    String    @default("legacy-cli")
   expiresAt  DateTime
   consumedAt DateTime?
   createdAt  DateTime  @default(now())
 
   @@index([expiresAt])
+  @@index([purpose])
+}
+
+/// 首次管理员初始化状态（单例表，主键固定 primary）。
+/// 为什么需要独立表：只要 completedAt 写过一次，浏览器 setup 就永久关闭；
+/// 即使后来所有管理员都被禁用也不再重新开放（恢复只能走受控 CLI）。
+model AdminBootstrapState {
+  id                String    @id
+  completedAt       DateTime?
+  completedByUserId String?
+  /// setup | demo | cli
+  source            String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 }
 
 model ModuleCategory {
