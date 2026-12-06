@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -131,12 +131,20 @@ async function issueCode(state: { cookie: string; csrf: string }): Promise<strin
   return response.body.code as string;
 }
 
-/** 造一个「正确口令之外」的 6 位码，避免和当前时间窗撞车。 */
+/** 造一个「当前校验窗口（±1）内一定不正确」的 6 位码，避免跨窗口边界时偶发误判。 */
 function wrongTotp(secret: string): string {
-  const correct = totp.code(secret);
-  const shifted = (Number(correct) + 7) % 1000000;
-  const wrong = String(shifted).padStart(6, "0");
-  return wrong === correct ? "000000" : wrong;
+  const at = Date.now();
+  const accepted = new Set([
+    totp.code(secret, at, -1),
+    totp.code(secret, at, 0),
+    totp.code(secret, at, 1),
+  ]);
+  const base = Number(totp.code(secret, at, 0));
+  for (let step = 1; step < 1000; step += 1) {
+    const candidate = String((base + step) % 1000000).padStart(6, "0");
+    if (!accepted.has(candidate)) return candidate;
+  }
+  throw new Error("无法构造错误动态口令");
 }
 
 async function setRequireTotp(value: boolean): Promise<void> {
@@ -200,7 +208,50 @@ afterAll(async () => {
 });
 
 describe("D admin SSO handoff: TOTP gate (blocker 1)", () => {
-  it("admin.requireTotp 开启时，缺少 TOTP 的兑换被拒绝且不下发后台 Cookie", async () => {
+  it("签发时 admin.requireTotp=true：返回 totpRequired=true，并把同值写进 callbackUrl query（码仍在 fragment）", async () => {
+    await setRequireTotp(true);
+    const admin = await createAdminUser();
+    const web = await webLogin(admin.email);
+
+    const issued = await api("/web/bff/admin-handoff", {
+      method: "POST",
+      cookie: web.cookie,
+      origin: baseUrl,
+      csrf: web.csrf,
+      body: { returnTo: "/overview" },
+    });
+
+    expect(issued.status).toBe(201);
+    expect(issued.body.totpRequired).toBe(true);
+    const callback = new URL(issued.body.callbackUrl);
+    expect(callback.pathname).toBe("/admin-next/sso-callback");
+    expect(callback.searchParams.get("totpRequired")).toBe("1");
+    expect(callback.searchParams.get("returnTo")).toBe("/overview");
+    // 交接码只能出现在 fragment，且与响应体一致
+    expect(callback.searchParams.get("code")).toBeNull();
+    expect(callback.hash).toBe(`#code=${encodeURIComponent(issued.body.code)}`);
+  });
+
+  it("签发时 admin.requireTotp=false：totpRequired=false 且 query 为 totpRequired=0", async () => {
+    await setRequireTotp(false);
+    const admin = await createAdminUser();
+    const web = await webLogin(admin.email);
+
+    const issued = await api("/web/bff/admin-handoff", {
+      method: "POST",
+      cookie: web.cookie,
+      origin: baseUrl,
+      csrf: web.csrf,
+      body: { returnTo: "/overview" },
+    });
+
+    expect(issued.status).toBe(201);
+    expect(issued.body.totpRequired).toBe(false);
+    const callback = new URL(issued.body.callbackUrl);
+    expect(callback.searchParams.get("totpRequired")).toBe("0");
+  });
+
+  it("admin.requireTotp 开启时未带 TOTP：返回 MFA_REQUIRED，不消费交接码、不下发 Cookie", async () => {
     await setRequireTotp(true);
     const admin = await createAdminUser();
     const web = await webLogin(admin.email);
@@ -209,7 +260,7 @@ describe("D admin SSO handoff: TOTP gate (blocker 1)", () => {
     const exchanged = await api("/admin/bff/sso/exchange", { method: "POST", body: { code } });
 
     expect(exchanged.status).toBe(401);
-    expect(exchanged.body.error.code).toBe("INVALID_CREDENTIALS");
+    expect(exchanged.body.error.code).toBe("MFA_REQUIRED");
     expect(exchanged.setCookies.some((cookie) => cookie.startsWith("ds_admin_at="))).toBe(false);
     // 没有签发任何后台会话
     await expect(prisma.session.count({ where: { sessionType: "admin" } })).resolves.toBe(0);
@@ -218,7 +269,65 @@ describe("D admin SSO handoff: TOTP gate (blocker 1)", () => {
       where: { action: "admin.handoff.rejected" },
       orderBy: { createdAt: "desc" },
     });
-    expect((rejected?.metadataRedacted as any)?.reason).toBe("missing_totp");
+    expect((rejected?.metadataRedacted as any)?.reason).toBe("mfa_required");
+    // 关键：码没有被消费，补上口令后同一张码仍可用（页面据此切到输入态）
+    const stored = await prisma.adminSessionHandoff.findFirst({ where: { userId: admin.userId } });
+    expect(stored!.consumedAt).toBeNull();
+
+    const retried = await api("/admin/bff/sso/exchange", {
+      method: "POST",
+      body: { code, totp: totp.code(admin.secret) },
+    });
+    expect(retried.status).toBe(200);
+    expect(retried.setCookies.some((cookie) => cookie.startsWith("ds_admin_at="))).toBe(true);
+  });
+
+  it("MFA_REQUIRED 不计入 adminMfa 限流；换成错误口令才是真实尝试（会计数并消费码）", async () => {
+    await setRequireTotp(true);
+    await settings.setValue("ratelimit.enabled", true, "e2e-sso-handoff");
+    // 默认测试环境用 RATE_LIMIT_DISABLED 绕过限流；这条用例要真计数，临时打开。
+    const previousDisabled = process.env.RATE_LIMIT_DISABLED;
+    process.env.RATE_LIMIT_DISABLED = "false";
+    try {
+      const admin = await createAdminUser();
+      const web = await webLogin(admin.email);
+      const code = await issueCode(web);
+
+      // adminMfa 默认阈值是 5 次/300 秒；缺口令请求跑 7 次也不该被限流，且这个桶里一条记录都没有。
+      // （登录本身会写别的 scope 的桶，所以只按 adminMfa 的 keyHash 精确断言。）
+      const mfaKeyHash = createHash("sha256")
+        .update(`admin-mfa:${admin.principalId}`, "utf8")
+        .digest("hex");
+      for (let attempt = 0; attempt < 7; attempt += 1) {
+        const exchanged = await api("/admin/bff/sso/exchange", { method: "POST", body: { code } });
+        expect(exchanged.status).toBe(401);
+        expect(exchanged.body.error.code).toBe("MFA_REQUIRED");
+      }
+      await expect(prisma.rateLimitBucket.count({ where: { keyHash: mfaKeyHash } })).resolves.toBe(0);
+
+      // 带错误口令才算一次尝试：写入限流桶，并且码已消费、不能重试。
+      const wrong = await api("/admin/bff/sso/exchange", {
+        method: "POST",
+        body: { code, totp: wrongTotp(admin.secret) },
+      });
+      expect(wrong.status).toBe(401);
+      expect(wrong.body.error.code).toBe("INVALID_CREDENTIALS");
+      await expect(prisma.rateLimitBucket.count({ where: { keyHash: mfaKeyHash } })).resolves.toBe(1);
+
+      const stored = await prisma.adminSessionHandoff.findFirst({ where: { userId: admin.userId } });
+      expect(stored!.consumedAt).not.toBeNull();
+      const replay = await api("/admin/bff/sso/exchange", {
+        method: "POST",
+        body: { code, totp: totp.code(admin.secret) },
+      });
+      expect(replay.status).toBe(409);
+      expect(replay.body.error.code).toBe("IDEMPOTENCY_CONFLICT");
+    } finally {
+      if (previousDisabled === undefined) delete process.env.RATE_LIMIT_DISABLED;
+      else process.env.RATE_LIMIT_DISABLED = previousDisabled;
+      // 注册表默认就是开启；用例结束后删掉这条覆盖记录，不把测试库留在特殊状态。
+      await prisma.systemSetting.deleteMany({ where: { key: "ratelimit.enabled" } });
+    }
   });
 
   it("admin.requireTotp 开启时，错误 TOTP 同样被拒绝", async () => {
