@@ -36,6 +36,10 @@ export const AUDIT_ACTIONS = {
   adminSetupCompleted: "admin.setup.completed",
   // 演示模式启动时自动创建演示管理员（只记模式与结果，不记口令）
   adminDemoAutoCreated: "admin.demo.auto_created",
+  // 用户端 → 后台的一次性交接：签发、兑换、被拒三条都留痕
+  adminHandoffIssued: "admin.handoff.issued",
+  adminHandoffExchanged: "admin.handoff.exchanged",
+  adminHandoffRejected: "admin.handoff.rejected",
   adminPermissionDenied: "admin.permission_denied",
   subscriptionExpired: "subscription.expired",
   subscriptionRenewed: "subscription.renewed",

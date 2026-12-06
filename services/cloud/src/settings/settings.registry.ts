@@ -544,6 +544,17 @@ const CORE_SETTINGS: SettingDefinition[] = [
     effectNote: "立即生效：开关变化即时影响演示账号能否登录、续期与进入后台；演示账号只在启动时创建一次。",
   },
   {
+    key: "admin.handoffTtlSeconds",
+    label: "进后台交接码有效期",
+    description: "从用户端跳进后台时那张一次性交接码多久失效（越短越安全，网络慢时可调大）。",
+    kind: "number",
+    defaultValue: 60,
+    group: "后台与安全",
+    min: 30,
+    max: 600,
+    unit: "秒",
+  },
+  {
     key: "ratelimit.enabled",
     label: "限流总开关",
     description:

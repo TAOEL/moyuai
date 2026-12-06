@@ -35,6 +35,13 @@ export class AdminRefreshDto {
   refreshToken: string;
 }
 
+/** SSO 兑换请求：只接受前台签发的一次性交接码。 */
+export class AdminSsoExchangeDto {
+  @IsString()
+  @Length(8, 256)
+  code: string;
+}
+
 export class AdminStepUpDto {
   // 同 AdminLoginDto：关闭 REQUIRE_ADMIN_TOTP 时允许留空。
   @IsString()

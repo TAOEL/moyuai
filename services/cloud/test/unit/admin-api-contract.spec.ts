@@ -67,7 +67,8 @@ describe("Admin OpenAPI contract covers registered routes", () => {
       }
     }
 
-    expect(registered).toHaveLength(26);
+    // 26 → 27：管理员入口 D（#85）新增 /admin/bff/sso/exchange（SSO 兑换，无登录态）
+    expect(registered).toHaveLength(27);
     for (const route of registered) {
       const operation = contract.paths[route.path]?.[route.method];
       expect(operation).toBeDefined();

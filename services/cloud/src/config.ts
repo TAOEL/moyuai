@@ -53,6 +53,9 @@ export const config = {
   adminBffOrigin: process.env.ADMIN_BFF_ORIGIN ?? "",
   // T-WEB-01：用户端 BFF 的允许 Origin；留空时按请求自身 protocol://host 判定（本地/同源反代）。
   webBffOrigin: process.env.WEB_BFF_ORIGIN ?? "",
+  // 后台前端地址（本地 5173）。只用来拼 SSO 回调地址，不是行为开关；
+  // 部署时按实际域名覆盖，避免把 127.0.0.1 写进线上回调。
+  adminWebOrigin: process.env.ADMIN_WEB_ORIGIN ?? "http://127.0.0.1:5173",
   devExposeEmailTokens: process.env.DEV_EXPOSE_EMAIL_TOKENS === "true",
   // 是否强制"邮箱已通过验证"才能激活/使用授权。默认开启；本地联调可设 REQUIRE_EMAIL_VERIFIED=false 关闭。
   requireEmailVerified: process.env.REQUIRE_EMAIL_VERIFIED !== "false",
